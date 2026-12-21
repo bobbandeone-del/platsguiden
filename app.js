@@ -22,6 +22,19 @@ const state = {
   loading: false,
 };
 
+const ICON = {
+  pin: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  landmark: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10M2.5 10h19L12 3z"/></svg>',
+  eye: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  food: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.8-3.5 7v3H17"/></svg>',
+  chat: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.7A8 8 0 1 1 21 12z"/></svg>',
+  gear: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  speaker: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+  search: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  mic: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  send: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+};
+
 // ---------- Hjälpare ----------
 
 function esc(s) {
@@ -77,14 +90,14 @@ const OVERPASS = [
   'https://overpass.kumi.systems/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
-async function overpass(query) {
+async function overpass(query, timeoutMs = 15000) {
   let lastErr;
   for (let round = 0; round < 2; round++) {
     if (round) await new Promise((r) => setTimeout(r, 4000));
     for (const url of OVERPASS) {
       try {
         // Felsvar kommer ibland som HTML med status 200; getJSON kastar då vid tolkningen.
-        return await getJSON(url, { method: 'POST', body: 'data=' + encodeURIComponent(query), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 15000);
+        return await getJSON(url, { method: 'POST', body: 'data=' + encodeURIComponent(query), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, timeoutMs);
       } catch (e) { lastErr = e; }
     }
   }
@@ -891,11 +904,226 @@ function sightsForView() {
     .map((p) => ({ name: p.title, kind: p.description || 'Plats', dist: p.dist, lat: p.lat, lon: p.lon, wiki: p.url, desc: firstSentences(p.extract, 1) }));
 }
 
+// ---------- Mat längs vägen ----------
+// Användaren anger vart hen ska och när hen vill äta. Rutten räknas fram med OSRM (öppen ruttjänst),
+// punkten på rutten om X minuter tas fram, och restauranger nära den delen av vägen hämtas från OpenStreetMap.
+// Antagande: OpenStreetMap har inga betyg, så "bäst" bygger på närhet till vägen, att tiden passar
+// och hur välbeskrivet stället är (kök, öppettider, webbplats). Betyg kräver t.ex. Googles betalda platstjänst.
+
+const food = {
+  dest: JSON.parse(localStorage.getItem('food-dest') || 'null'), // { name, lat, lon }
+  minutes: Number(localStorage.getItem('food-minutes') || 30),
+  results: null,   // null = inte sökt, [] = inget hittat
+  loading: false,
+  error: '',
+  route: null,
+};
+
+const CUISINE_SV = {
+  pizza: 'pizza', burger: 'hamburgare', swedish: 'svensk husmanskost', regional: 'lokal mat', italian: 'italienskt',
+  asian: 'asiatiskt', chinese: 'kinesiskt', thai: 'thailändskt', sushi: 'sushi', japanese: 'japanskt', indian: 'indiskt',
+  kebab: 'kebab', coffee_shop: 'kaffe', cake: 'bakverk', sandwich: 'smörgåsar', seafood: 'fisk och skaldjur',
+  fish: 'fisk', steak_house: 'kött', mexican: 'mexikanskt', greek: 'grekiskt', lebanese: 'libanesiskt',
+  vegetarian: 'vegetariskt', vegan: 'veganskt', chicken: 'kyckling', breakfast: 'frukost', ice_cream: 'glass',
+  french: 'franskt', international: 'internationellt', vietnamese: 'vietnamesiskt', korean: 'koreanskt',
+};
+const FOOD_KIND = { restaurant: 'Restaurang', cafe: 'Kafé', fast_food: 'Snabbmat' };
+
+// Reserv om kartservrarna är överbelastade: Nominatim kan söka restauranger i en ruta runt några punkter.
+async function foodFallback(points) {
+  const picks = points.length > 3 ? [points[0], points[Math.floor(points.length / 2)], points[points.length - 1]] : points;
+  const out = [];
+  for (const p of picks) {
+    const d = 0.03;
+    const vb = `${p.lon - d},${p.lat + d},${p.lon + d},${p.lat - d}`;
+    for (const amenity of ['restaurant', 'cafe']) {
+      try {
+        const r = await nominatim(`search?format=jsonv2&amenity=${amenity}&viewbox=${vb}&bounded=1&limit=20&extratags=1`);
+        r.forEach((x) => out.push({ lat: Number(x.lat), lon: Number(x.lon), tags: { name: x.name, amenity, ...(x.extratags || {}) } }));
+      } catch { /* hoppa över */ }
+    }
+  }
+  return out.filter((x) => x.tags.name);
+}
+
+async function routeTo(from, to) {
+  const url = `https://router.project-osrm.org/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson&annotations=duration`;
+  const res = await getJSON(url, {}, 20000);
+  const r = res.routes?.[0];
+  if (!r) throw new Error('Hittade ingen bilväg dit.');
+  const coords = r.geometry.coordinates.map(([lon, lat]) => ({ lat, lon }));
+  const durs = r.legs[0].annotation.duration;
+  // Sekunder från start till varje punkt.
+  const t = [0];
+  for (let i = 0; i < durs.length; i++) t.push(t[i] + durs[i]);
+  return { coords, t, duration: r.duration, distance: r.distance };
+}
+
+// Delen av rutten mellan två tider (sekunder), glesad till punkter ungefär var 1,5 km.
+function routeSlice(route, fromSec, toSec) {
+  const pts = [];
+  let last = null;
+  route.coords.forEach((c, i) => {
+    if (route.t[i] < fromSec || route.t[i] > toSec) return;
+    if (!last || distKm(last.lat, last.lon, c.lat, c.lon) > 1.5) { pts.push({ ...c, sec: route.t[i] }); last = c; }
+  });
+  return pts;
+}
+
+function nearestOnRoute(route, lat, lon) {
+  let best = { d: Infinity, sec: 0 };
+  for (let i = 0; i < route.coords.length; i += 2) {
+    const c = route.coords[i];
+    const d = distKm(lat, lon, c.lat, c.lon);
+    if (d < best.d) best = { d, sec: route.t[i] };
+  }
+  return best;
+}
+
+async function findFood() {
+  food.loading = true; food.error = ''; food.results = null;
+  render();
+  try {
+    let here = state.lat != null ? { lat: state.lat, lon: state.lon } : null;
+    if (!state.manual) {
+      try { const p = await getPosition(10000); here = { lat: p.lat, lon: p.lon }; } catch { /* använd senast kända */ }
+    }
+    if (!here) throw new Error('Jag vet inte var du är än.');
+    const target = food.minutes * 60;
+    let points, route = null;
+    if (food.dest && food.minutes > 0) {
+      route = await routeTo(here, food.dest);
+      food.route = route;
+      const win = Math.max(8 * 60, target * 0.25); // sök ±25 % av tiden, minst ±8 min
+      points = routeSlice(route, Math.max(0, target - win), Math.min(route.duration, target + win));
+      if (!points.length) points = routeSlice(route, Math.max(0, route.duration - 15 * 60), route.duration);
+    } else {
+      points = [{ ...here, sec: 0 }];
+    }
+    const poly = points.map((p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`).join(',');
+    const radius = route ? 1500 : 3000;
+    const q = `[out:json][timeout:25];nwr(around:${radius},${poly})[amenity~"^(restaurant|cafe|fast_food)$"][name];out tags center 300;`;
+    let res;
+    try { res = await overpass(q, 45000); } catch { res = { elements: await foodFallback(points) }; }
+    const list = (res.elements || []).map((el) => {
+      const t = el.tags || {};
+      const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+      const near = route ? nearestOnRoute(route, lat, lon) : { d: distKm(here.lat, here.lon, lat, lon), sec: 0 };
+      const cuisines = (t.cuisine || '').split(';').map((c) => CUISINE_SV[c.trim()] || '').filter(Boolean);
+      // Ungefärlig tid: tid längs rutten + omväg (ca 50 km/h tur och retur i stadsmiljö).
+      const etaMin = Math.round((near.sec + (route ? near.d * 2 * 72 : near.d * 72)) / 60);
+      let score = 0;
+      if (t.amenity === 'restaurant') score += 3;
+      if (t.cuisine) score += 2;
+      if (t.opening_hours) score += 2;
+      if (t.website || t['contact:website']) score += 1;
+      if (t.wikidata || t.wikipedia) score += 2;
+      if (/mcdonald|burger king|max |subway|pizza hut|kfc|espresso house|pressbyrå|7-eleven|circle k|preem|okq8|ingo|shell/i.test(t.name) || t.brand) score -= 1;
+      score -= near.d * 2;                                   // nära vägen är bättre
+      if (route) score -= Math.abs(etaMin - food.minutes) / 10; // tiden ska passa
+      return {
+        name: t.name, kind: FOOD_KIND[t.amenity] || 'Mat', cuisines, lat, lon, off: near.d, eta: etaMin, score,
+        hours: svHours(t.opening_hours || ''), website: safeUrl(t.website || t['contact:website'] || ''),
+      };
+    }).filter((r) => r.lat != null);
+    const seen = new Set();
+    const maxOff = route ? Math.max(15, food.minutes * 0.4) : Infinity; // bara ställen som passar tiden
+    food.results = list.filter((r) => Math.abs(r.eta - food.minutes) <= maxOff || !route).filter((r) => !seen.has(r.name) && seen.add(r.name)).sort((a, b) => b.score - a.score).slice(0, 12);
+  } catch (e) {
+    food.error = e.message || 'Något gick fel.';
+    food.results = [];
+  } finally {
+    food.loading = false;
+  }
+  render();
+  if (food.results?.length && autoRead()) speak(foodNarration(), 'Mat');
+}
+
+function svHours(h) {
+  const days = { Mo: 'mån', Tu: 'tis', We: 'ons', Th: 'tor', Fr: 'fre', Sa: 'lör', Su: 'sön', PH: 'helgdag' };
+  return h.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g, (d) => days[d]).replace(/\boff\b/g, 'stängt').replace(/;\s*/g, ', ');
+}
+
+function foodNarration() {
+  const top = (food.results || []).slice(0, 3);
+  if (!top.length) return 'Jag hittade inga matställen där.';
+  const when = food.dest && food.minutes > 0 ? `om ungefär ${food.minutes} minuter` : 'nära dig';
+  const parts = top.map((r, i) => `${i === 0 ? 'Mitt bästa förslag är' : i === 1 ? 'Annars' : 'Eller'} ${r.name}, ${r.cuisines[0] || r.kind.toLowerCase()}${food.dest && food.minutes > 0 ? `, om cirka ${r.eta} minuter` : `, ${fmtDist(r.off).replace(' km', ' kilometer').replace(' m', ' meter')} bort`}.`);
+  return `Här är matställen ${when}. ${parts.join(' ')}`;
+}
+
+function foodMapsUrl(r) {
+  const mode = 'driving';
+  if (food.dest && food.minutes > 0) {
+    // Stanna och ät, kör sedan vidare till målet.
+    return `https://www.google.com/maps/dir/?api=1&destination=${food.dest.lat},${food.dest.lon}&waypoints=${r.lat},${r.lon}&travelmode=${mode}`;
+  }
+  return mapsUrl(r.lat, r.lon);
+}
+
+function foodItem(r, i) {
+  const what = [r.kind, ...r.cuisines.slice(0, 2)].join(' · ');
+  const when = food.dest && food.minutes > 0 ? `om ca ${r.eta} min · ${fmtDist(r.off)} från vägen` : `${fmtDist(r.off)} bort`;
+  return `<div class="item food ${i === 0 ? 'top' : ''}">
+    <div class="rank">${i + 1}</div>
+    <div class="item-main">
+      <h3>${esc(r.name)}</h3>
+      <div class="meta">${esc(what)}</div>
+      <div class="meta">${esc(when)}</div>
+      ${r.hours ? `<div class="meta hours">Öppet: ${esc(r.hours)}</div>` : ''}
+      ${r.website ? `<a class="meta" href="${esc(r.website)}" target="_blank" rel="noopener">Webbplats</a>` : ''}
+    </div>
+    <a class="go" href="${esc(foodMapsUrl(r))}" target="_blank" rel="noopener">${food.dest && food.minutes > 0 ? 'Stanna här' : 'Hitta hit'}</a>
+  </div>`;
+}
+
+function renderFood() {
+  const times = [0, 15, 30, 45, 60, 90, 120];
+  const label = (m) => (m === 0 ? 'Nu' : m < 60 ? `${m} min` : m === 60 ? '1 tim' : `${String(m / 60).replace('.', ',')} tim`);
+  let html = `<div class="view-head"><div><p class="eyebrow">Mat längs vägen</p><h1>Var vill du äta?</h1></div>${food.results?.length ? listenBtn(foodNarration(), 'Läs upp') : ''}</div>
+    <div class="card form">
+      <label class="field-label" for="dest-input">Vart är du på väg?</label>
+      <form id="dest-form" class="ask" autocomplete="off">
+        <input id="dest-input" type="search" enterkeyhint="search" placeholder="T.ex. Göteborg" value="${esc(food.dest?.name || '')}">
+        <button type="submit" class="send" aria-label="Sök mål">${ICON.search}</button>
+      </form>
+      ${food.dest ? `<p class="meta">Mål: ${esc(food.dest.name)} · <button class="link inline" data-food="clear">Ta bort</button></p>` : '<p class="meta">Utan mål visar jag ställen nära dig.</p>'}
+      <label class="field-label">Jag vill äta om</label>
+      <div class="segmented" role="radiogroup">${times.map((m) => `<button role="radio" aria-checked="${m === food.minutes}" data-minutes="${m}">${label(m)}</button>`).join('')}</div>
+      <button class="primary" data-food="search">${food.loading ? 'Letar…' : 'Hitta mat'}</button>
+    </div>`;
+  if (food.loading) html += skeleton('Letar efter matställen');
+  else if (food.error) html += card('', `<p>${esc(food.error)}</p>`);
+  else if (food.results?.length) {
+    const r = food.route;
+    const head = food.dest && food.minutes > 0 && r ? `<p class="meta">Resan till ${esc(food.dest.name)} tar ca ${Math.round(r.duration / 60)} min (${Math.round(r.distance / 1000)} km).</p>` : '';
+    html += card('Förslag', head + food.results.map(foodItem).join('') + '<p class="meta">Data från OpenStreetMap. Kontrollera öppettiderna innan du svänger av.</p>');
+  } else if (food.results) html += card('', '<p>Jag hittade inga matställen där. Prova en annan tid.</p>');
+  return html;
+}
+
+async function setFoodDest(q) {
+  q = q.trim();
+  if (!q) return;
+  food.error = '';
+  try {
+    const r = await nominatim(`search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`);
+    if (!r.length) { food.error = 'Hittade ingen plats med det namnet.'; render(); return; }
+    food.dest = { name: r[0].name || q, lat: Number(r[0].lat), lon: Number(r[0].lon) };
+    localStorage.setItem('food-dest', JSON.stringify(food.dest));
+    if (!food.minutes) { food.minutes = 30; localStorage.setItem('food-minutes', '30'); }
+    findFood();
+  } catch {
+    food.error = 'Sökningen misslyckades. Kontrollera nätverket.';
+    render();
+  }
+}
+
 // ---------- Rendering ----------
 
 function setStatus(t) { state.status = t; const el = $('#status'); if (el) { el.textContent = t; el.hidden = !t; } }
 
-const listenBtn = (text, label = 'Lyssna') => text ? `<button class="listen" data-speak="${esc(text)}" data-label="${esc(label)}"><span aria-hidden="true">🔊</span> ${esc(label)}</button>` : '';
+const listenBtn = (text, label = 'Lyssna') => text ? `<button class="listen" data-speak="${esc(text)}" data-label="${esc(label)}">${ICON.speaker}${esc(label)}</button>` : '';
 const card = (title, body) => `<div class="card">${title ? `<h2>${esc(title)}</h2>` : ''}${body}</div>`;
 const skeleton = (title) => card(title, '<div class="skeleton"></div><div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:60%"></div>');
 const paragraphs = (t, max = 8) => t.split(/\n+/).filter((p) => p.trim().length > 30).slice(0, max).map((p) => `<p>${esc(p)}</p>`).join('');
@@ -932,19 +1160,26 @@ function factsHtml() {
 }
 
 function renderHome() {
+  return `<section class="hero">
+      <div id="home-hero">${renderHeroInfo()}</div>
+      <div class="where-wrap">
+        <button id="btn-where" class="where" aria-label="Var är jag? Läs upp om platsen">${ICON.pin}<span class="label">Var är jag?</span></button>
+      </div>
+      <p id="status" class="status" ${state.status ? '' : 'hidden'}>${esc(state.status || '')}</p>
+    </section>
+    <div id="home-dyn">${renderHomeContent()}</div>`;
+}
+
+function renderHeroInfo() {
   const s = state.settlement;
-  let html = `<div class="hero">
-    <button id="btn-where" class="where" aria-label="Var är jag? Läs upp om platsen"><span class="pin" aria-hidden="true">📍</span><span class="label">Var är jag?</span></button>
-    <p id="status" class="status" ${state.status ? '' : 'hidden'}>${esc(state.status || '')}</p>
-  </div>`;
-  return html + `<div id="home-dyn">${renderHomeContent()}</div>`;
+  if (!state.lat) return `<p class="eyebrow">Välkommen</p><h1>Var är du?</h1><p class="belongs">Tryck på knappen så berättar jag om platsen du är på.</p>`;
+  if (!state.place && state.loading) return `<p class="eyebrow">Du är nära</p><h1>…</h1><p class="belongs">Tar reda på var du är.</p>`;
+  return `<p class="eyebrow">Du är nära</p><h1>${esc(s?.name || 'Okänd plats')}</h1><p class="belongs">${esc(state.place ? belongsSentence() : '')}</p>${factsHtml()}`;
 }
 
 function renderHomeContent() {
-  const s = state.settlement;
   let html = '';
-  if (!state.lat) return `<p class="hint">Tryck på knappen så tar jag reda på var du är och berättar om platsen.</p>`;
-  html += `<div class="card place"><h1>${esc(s?.name || 'Okänd plats')}</h1><p>${esc(state.place ? belongsSentence() : '')}</p>${factsHtml()}</div>`;
+  if (!state.lat) return '';
   const ca = state.cityArticle;
   if (ca) html += card(`Om ${ca.title}`, `<p>${esc(firstSentences(ca.intro, 4))}</p>${sourceLink(ca)}`);
   else if (state.loading) html += skeleton('Om platsen');
@@ -959,7 +1194,7 @@ function renderHomeContent() {
 
 function renderHistory() {
   if (!state.lat) return emptyState();
-  let html = `<div class="view-head"><h1>Historia</h1>${listenBtn(historyNarration(), 'Läs upp historien')}</div>`;
+  let html = `<div class="view-head"><div><p class="eyebrow">${esc(state.settlement?.name || '')}</p><h1>Historia</h1></div>${listenBtn(historyNarration(), 'Läs upp historien')}</div>`;
   const sec = findSection(['historia', 'historik', 'history', 'stadens historia']);
   if (sec) html += card(`${state.cityArticle.title}s historia`, paragraphs(sec.text, 10) + sourceLink(state.cityArticle));
   else if (state.loading) html += skeleton('Historia');
@@ -977,7 +1212,7 @@ function renderHistory() {
 function renderSights() {
   if (!state.lat) return emptyState();
   const list = sightsForView();
-  let html = `<div class="view-head"><h1>Sevärt</h1>${list.length ? listenBtn(sightsNarration(), 'Läs upp') : ''}</div>`;
+  let html = `<div class="view-head"><div><p class="eyebrow">I närheten</p><h1>Sevärt</h1></div>${list.length ? listenBtn(sightsNarration(), 'Läs upp') : ''}</div>`;
   if (list.length) {
     const note = state.sights.length ? '' : '<p class="meta">Kartdatabasen svarade inte just nu, så listan bygger på Wikipedia.</p>';
     html += card('', note + list.map(sightItem).join(''));
@@ -993,11 +1228,11 @@ function renderSights() {
 
 function renderAsk() {
   const ex = ['Hur många bor här?', 'Vilken kommun hör jag till?', 'Vad har hänt här?', 'När grundades staden?', 'Vad finns att se?'];
-  return `<div class="view-head"><h1>Fråga</h1></div>
+  return `<div class="view-head"><div><p class="eyebrow">Fråga om platsen</p><h1>Vad undrar du?</h1></div></div>
     <form id="ask-form" class="ask" autocomplete="off">
       <input id="ask-input" type="text" enterkeyhint="send" placeholder="Fråga något om platsen…" aria-label="Din fråga">
-      <button type="button" id="btn-mic" class="mic" aria-label="Fråga med rösten">🎤</button>
-      <button type="submit" class="send" aria-label="Skicka">➤</button>
+      <button type="button" id="btn-mic" class="mic" aria-label="Fråga med rösten">${ICON.mic}</button>
+      <button type="submit" class="send" aria-label="Skicka">${ICON.send}</button>
     </form>
     <div class="suggest">${ex.map((q) => `<button class="chip" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>
     <div id="answer"></div>`;
@@ -1007,13 +1242,15 @@ function emptyState() {
   return `<div class="hint"><p>Jag vet inte var du är än.</p><button class="link" data-view="har">Gå till Här och tryck på Var är jag?</button></div>`;
 }
 
-const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, fraga: renderAsk };
+const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, mat: renderFood, fraga: renderAsk };
 
 function render() {
   if (state.view === 'fraga') return; // frågevyn ritas bara om när man byter till den
   // På startsidan ritas bara innehållet om, så att knappen inte byts ut mitt i ett tryck.
   const dyn = $('#home-dyn');
-  if (state.view === 'har' && dyn) { dyn.innerHTML = renderHomeContent(); return; }
+  if (state.view === 'har' && dyn) { dyn.innerHTML = renderHomeContent(); $('#home-hero').innerHTML = renderHeroInfo(); return; }
+  // Rita inte om medan användaren skriver i ett fält.
+  if (document.activeElement && $('#view').contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   $('#view').innerHTML = VIEWS[state.view]();
 }
 
@@ -1182,13 +1419,26 @@ function init() {
     const v = e.target.closest('[data-view]');
     if (v) return setView(v.dataset.view, { read: true });
     const a = e.target.closest('[data-ask]');
-    if (a) { $('#ask-input').value = a.dataset.ask; ask(a.dataset.ask); }
+    if (a) { $('#ask-input').value = a.dataset.ask; ask(a.dataset.ask); return; }
+    const m = e.target.closest('[data-minutes]');
+    if (m) { food.minutes = Number(m.dataset.minutes); localStorage.setItem('food-minutes', String(food.minutes)); food.results = null; render(); return; }
+    const f = e.target.closest('[data-food]');
+    if (f?.dataset.food === 'search') { unlockSpeech(); const v = $('#dest-input')?.value.trim(); if (v && v !== food.dest?.name) return setFoodDest(v); return findFood(); }
+    if (f?.dataset.food === 'clear') { food.dest = null; localStorage.removeItem('food-dest'); food.results = null; render(); }
   });
   $('#view').addEventListener('submit', (e) => {
+    if (e.target.id === 'dest-form') { e.preventDefault(); $('#dest-input').blur(); return setFoodDest($('#dest-input').value); }
     if (e.target.id !== 'ask-form') return;
     e.preventDefault();
     ask($('#ask-input').value);
   });
+  $('#welcome-start').addEventListener('click', () => {
+    localStorage.setItem('welcomed', '1');
+    $('#welcome').hidden = true;
+    unlockSpeech();
+    whereAmI();
+  });
+  $('#btn-intro').addEventListener('click', () => { $('#settings').close(); $('#welcome').hidden = false; });
   $('#manual-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const q = $('#manual-input').value.trim();
@@ -1208,6 +1458,7 @@ function init() {
   $('#btn-gps').addEventListener('click', () => { state.manual = false; state.loadedAt = 0; $('#settings').close(); setView('har'); whereAmI(); });
 
   setView('har');
+  if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;
   // Testläge: ?lat=..&lon=.. hoppar över GPS (bra för att prova andra platser).
   const params = new URLSearchParams(location.search);
   if (params.has('lat') && params.has('lon')) {

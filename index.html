@@ -3,40 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#1f4e5f">
+  <meta name="theme-color" content="#0f5c6e" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a1013" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Platsguiden">
-  <meta name="description" content="Berättar om platsen där du är: historia, händelser och sevärdheter.">
+  <meta name="description" content="Tryck på en knapp och hör historien om platsen du är på, sevärdheter i närheten och var du kan äta längs vägen.">
   <title>Platsguiden</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <div class="app">
     <header class="bar">
-      <div class="brand"><img src="icons/icon.svg" alt="" width="28" height="28"><span>Platsguiden</span></div>
-      <button id="btn-settings" class="icon" aria-label="Inställningar">⚙</button>
+      <div class="brand"><img src="icons/icon.svg" alt="" width="30" height="30"><span>Platsguiden</span></div>
+      <button id="btn-settings" class="icon" aria-label="Inställningar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </header>
 
     <main id="view" class="view" aria-live="polite"></main>
 
     <div id="player" class="player" hidden>
-      <span class="wave" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span id="player-label">Läser upp</span>
       <button id="player-stop" aria-label="Sluta läsa upp">Stopp</button>
     </div>
 
     <nav id="tabs" class="tabs" role="tablist" aria-label="Ämnen">
-      <button data-view="har" role="tab" aria-selected="true"><span aria-hidden="true">📍</span>Här</button>
-      <button data-view="historia" role="tab"><span aria-hidden="true">🏛️</span>Historia</button>
-      <button data-view="sevart" role="tab"><span aria-hidden="true">👀</span>Sevärt</button>
-      <button data-view="fraga" role="tab"><span aria-hidden="true">💬</span>Fråga</button>
+      <button data-view="har" role="tab" aria-selected="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Här</button>
+      <button data-view="historia" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10M2.5 10h19L12 3z"/></svg>Historia</button>
+      <button data-view="sevart" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Sevärt</button>
+      <button data-view="mat" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.8-3.5 7v3H17"/></svg>Mat</button>
+      <button data-view="fraga" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.7A8 8 0 1 1 21 12z"/></svg>Fråga</button>
     </nav>
   </div>
+
+  <section id="welcome" class="welcome" hidden aria-labelledby="welcome-title">
+    <div class="welcome-inner">
+      <img class="logo" src="icons/icon.svg" alt="">
+      <h1 id="welcome-title">Hör historien om platsen du är på.</h1>
+      <p class="lead">Platsguiden är din reseguide i bilen och på promenaden. Ett tryck räcker, sedan berättar den.</p>
+      <ul>
+        <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><div><b>Tryck på "Var är jag?"</b><span>Du får höra var du är, vad orten är känd för och vad som har hänt här.</span></div></li>
+        <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><div><b>Sevärdheter i närheten</b><span>Slott, ruiner, museer och utsiktsplatser, med vägbeskrivning i Google Maps.</span></div></li>
+        <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.8-3.5 7v3H17"/></svg></span><div><b>Mat längs vägen</b><span>Säg vart du ska och när du vill äta, så föreslår appen ställen längs rutten.</span></div></li>
+        <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.7A8 8 0 1 1 21 12z"/></svg></span><div><b>Fråga vad du vill</b><span>Skriv eller prata. Svaren läses upp så att du kan ha ögonen på vägen.</span></div></li>
+      </ul>
+      <button id="welcome-start" class="primary">Kom igång</button>
+      <p class="fine">Appen behöver se din position. Den sparas inte och skickas bara till kart- och uppslagstjänsterna.</p>
+    </div>
+  </section>
 
   <dialog id="settings" class="sheet">
     <h2>Inställningar</h2>
@@ -93,9 +111,10 @@
     <p class="meta sources">Källor: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bidragsgivare</a>,
       <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) och
       <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>.</p>
+    <button id="btn-intro" class="link">Visa introduktionen igen</button>
     <button id="settings-close" class="primary">Klar</button>
   </dialog>
 
-  <script src="app.js?v=9" type="module"></script>
+  <script src="app.js?v=10" type="module"></script>
 </body>
 </html>
