@@ -424,6 +424,7 @@ function fillVoiceSelect() {
 
 // iPhone tillåter bara uppläsning som startas av ett tryck; ett kort tyst ljud "låser upp" rösten.
 function unlockSpeech() {
+  unlockAudio();
   if (!synth || speechUnlocked) return;
   const u = new SpeechSynthesisUtterance(' ');
   u.volume = 0;
@@ -432,6 +433,20 @@ function unlockSpeech() {
 }
 
 function speak(text, label = 'Läser upp') {
+  if (cloudEnabled()) return cloudSpeak(text, label);
+  deviceSpeak(text, label);
+}
+
+function speakMore(text) {
+  if (cloudEnabled()) return cloudSpeakMore(text);
+  deviceSpeakMore(text);
+}
+
+function cleanForSpeech(text) {
+  return String(text || '').replace(/\s*\((\d{4})\)/g, ', år $1').replace(/\s+/g, ' ').trim();
+}
+
+function deviceSpeak(text, label = 'Läser upp') {
   if (!synth) { setStatus('Uppläsning stöds inte i den här webbläsaren.'); return; }
   if (synth.speaking || synth.pending) synth.cancel();
   const clean = String(text || '').replace(/\s*\((\d{4})\)/g, ', år $1').replace(/\s+/g, ' ').trim();
@@ -461,10 +476,10 @@ function speak(text, label = 'Läser upp') {
 }
 
 let narrationId = 0; // ökar när användaren trycker Stopp, så att sena tillägg inte läses upp
-function stopSpeaking() { narrationId++; synth?.cancel(); hidePlayer(); }
+function stopSpeaking() { narrationId++; synth?.cancel(); cloudStop(); hidePlayer(); }
 
 // Lägg till text efter det som redan läses upp (utan att avbryta).
-function speakMore(text) {
+function deviceSpeakMore(text) {
   if (!synth || !text) return;
   const lang = state.lang === 'en' ? 'en-GB' : 'sv-SE';
   const voice = pickVoice(lang);
@@ -484,6 +499,111 @@ function eventsSentence(max = 2) {
 }
 function showPlayer(label) { $('#player-label').textContent = label; $('#player').hidden = false; }
 function hidePlayer() { $('#player').hidden = true; }
+
+// ---------- Naturlig röst (Microsoft Azure) ----------
+// Nyckeln skrivs in under inställningar och sparas bara i telefonen (localStorage), aldrig i koden.
+// Texten delas i bitar som hämtas samtidigt, så att uppläsningen kan börja efter första biten.
+
+const audio = new Audio();
+audio.preload = 'auto';
+let cloudQueue = [];   // [{ promise: Promise<url> }]
+let cloudPlaying = false;
+let cloudGen = 0;
+let audioUnlocked = false;
+
+const cloudCfg = () => ({
+  key: localStorage.getItem('azure-key') || '',
+  region: localStorage.getItem('azure-region') || 'swedencentral',
+  voice: localStorage.getItem('azure-voice') || 'sv-SE-SofieNeural',
+});
+function cloudEnabled() { return !!cloudCfg().key; }
+
+// Kort tyst ljud som spelas i själva trycket, så att telefonen tillåter ljud efteråt.
+function silentWav() {
+  const n = 800, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+  const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+function unlockAudio() {
+  if (audioUnlocked || !cloudEnabled()) return;
+  audioUnlocked = true;
+  audio.src = silentWav();
+  audio.play().catch(() => { audioUnlocked = false; });
+}
+
+function ssmlEscape(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+async function cloudFetch(text) {
+  const { key, region, voice } = cloudCfg();
+  const lang = voice.slice(0, 5);
+  const ssml = `<speak version="1.0" xml:lang="${lang}"><voice name="${voice}">${ssmlEscape(text)}</voice></speak>`;
+  const r = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+    method: 'POST',
+    headers: { 'Ocp-Apim-Subscription-Key': key, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3' },
+    body: ssml,
+  });
+  if (!r.ok) throw new Error(r.status === 401 ? 'Nyckeln godtogs inte' : r.status === 429 ? 'Gratiskvoten är slut för tillfället' : `Fel ${r.status}`);
+  return URL.createObjectURL(await r.blob());
+}
+
+function cloudChunks(text) {
+  const parts = cleanForSpeech(text).match(/[^.!?]+[.!?]*\s*/g) || [];
+  const chunks = [];
+  for (const p of parts) {
+    // Första biten hålls kort så att rösten kommer igång snabbt.
+    const limit = chunks.length <= 1 ? 160 : 600;
+    if (chunks.length && (chunks[chunks.length - 1] + p).length < limit) chunks[chunks.length - 1] += p;
+    else chunks.push(p);
+  }
+  return chunks.filter((c) => c.trim());
+}
+
+function cloudEnqueue(text) {
+  const gen = cloudGen;
+  for (const c of cloudChunks(text)) cloudQueue.push({ text: c, promise: cloudFetch(c), gen });
+  if (!cloudPlaying) cloudPlayNext();
+}
+
+async function cloudPlayNext() {
+  const item = cloudQueue.shift();
+  if (!item) { cloudPlaying = false; hidePlayer(); return; }
+  cloudPlaying = true;
+  try {
+    const url = await item.promise;
+    if (item.gen !== cloudGen) return;
+    audio.src = url;
+    audio.onended = () => { URL.revokeObjectURL(url); cloudPlayNext(); };
+    await audio.play();
+  } catch (e) {
+    if (item.gen !== cloudGen) return;
+    // Reserv: läs resten med telefonens röst och berätta varför.
+    setStatus(`Molnrösten fungerade inte (${e.message}). Använder telefonens röst.`);
+    const rest = [item.text, ...cloudQueue.filter((q) => q.gen === item.gen).map((q) => q.text)].join(' ');
+    cloudQueue = [];
+    cloudPlaying = false;
+    deviceSpeak(rest, $('#player-label').textContent);
+  }
+}
+
+function cloudSpeak(text, label) {
+  cloudStop();
+  if (synth?.speaking) synth.cancel();
+  showPlayer(label);
+  cloudEnqueue(text);
+}
+function cloudSpeakMore(text) {
+  $('#player').hidden = false;
+  cloudEnqueue(text);
+}
+function cloudStop() {
+  cloudGen++;
+  cloudQueue = [];
+  cloudPlaying = false;
+  audio.pause();
+}
 
 // ---------- Röst in (frågor) ----------
 
@@ -977,6 +1097,16 @@ function init() {
   $('#voice-select').addEventListener('change', (e) => {
     localStorage.setItem(`voice-${state.lang === 'en' ? 'en' : 'sv'}`, e.target.value);
   });
+  $('#azure-key').value = cloudCfg().key;
+  $('#azure-region').value = cloudCfg().region;
+  $('#azure-voice').value = cloudCfg().voice;
+  const saveCloud = () => {
+    localStorage.setItem('azure-key', $('#azure-key').value.trim());
+    localStorage.setItem('azure-region', $('#azure-region').value);
+    localStorage.setItem('azure-voice', $('#azure-voice').value);
+    audioUnlocked = false;
+  };
+  ['change', 'input'].forEach((ev) => ['#azure-key', '#azure-region', '#azure-voice'].forEach((id) => $(id).addEventListener(ev, saveCloud)));
   $('#voice-test').addEventListener('click', () => {
     unlockSpeech();
     speak(state.lang === 'en' ? 'Hi! This is how I sound when I tell you about places.' : 'Hej! Så här låter jag när jag berättar om platsen du är på.', 'Testar rösten');

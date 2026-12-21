@@ -41,9 +41,28 @@
   <dialog id="settings" class="sheet">
     <h2>Inställningar</h2>
     <label class="row"><span>Läs upp automatiskt</span><input id="autoread" type="checkbox"></label>
-    <label class="row"><span>Röst</span><select id="voice-select" aria-label="Välj röst"></select></label>
+    <label class="row"><span>Telefonens röst</span><select id="voice-select" aria-label="Välj röst"></select></label>
     <button id="voice-test" class="link">🔊 Testa rösten</button>
     <p class="meta">Tips: på iPhone kan du ladda ner en bättre svensk röst under Inställningar › Hjälpmedel › Uppläst innehåll › Röster › Svenska (välj en "Förbättrad" eller "Premium"). På Android: installera Googles talmotor och svenska röstdata.</p>
+    <h3>Naturlig röst (Microsoft)</h3>
+    <p class="meta">Klistra in din nyckel från Azure Speech så läser appen upp med en mänsklig röst. Nyckeln sparas bara i den här telefonen. Lämna tomt för telefonens egen röst.</p>
+    <label class="row"><span>Nyckel</span><input id="azure-key" type="password" autocomplete="off" placeholder="Azure-nyckel" aria-label="Azure-nyckel"></label>
+    <label class="row"><span>Region</span>
+      <select id="azure-region">
+        <option value="swedencentral">Sweden Central</option>
+        <option value="northeurope">North Europe</option>
+        <option value="westeurope">West Europe</option>
+      </select>
+    </label>
+    <label class="row"><span>Molnröst</span>
+      <select id="azure-voice">
+        <option value="sv-SE-SofieNeural">Sofie (svenska)</option>
+        <option value="sv-SE-MattiasNeural">Mattias (svenska)</option>
+        <option value="sv-SE-HilleviNeural">Hillevi (svenska)</option>
+        <option value="en-GB-SoniaNeural">Sonia (engelska)</option>
+      </select>
+    </label>
+    <h3>Övrigt</h3>
     <label class="row"><span>Innehållsspråk</span>
       <select id="lang-select">
         <option value="auto">Automatiskt</option>
@@ -64,6 +83,6 @@
     <button id="settings-close" class="primary">Klar</button>
   </dialog>
 
-  <script src="app.js?v=6" type="module"></script>
+  <script src="app.js?v=7" type="module"></script>
 </body>
 </html>
