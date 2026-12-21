@@ -90,9 +90,9 @@ const OVERPASS = [
   'https://overpass.kumi.systems/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
-async function overpass(query, timeoutMs = 15000) {
+async function overpass(query, timeoutMs = 15000, rounds = 2) {
   let lastErr;
-  for (let round = 0; round < 2; round++) {
+  for (let round = 0; round < rounds; round++) {
     if (round) await new Promise((r) => setTimeout(r, 4000));
     for (const url of OVERPASS) {
       try {
@@ -228,7 +228,7 @@ async function loadCity() {
 
 function splitSections(text) {
   const parts = text.split(/^(={2,4})\s*(.+?)\s*\1\s*$/m);
-  const intro = parts[0].trim();
+  const intro = parts[0].replace(/\s*\(\s*[,;:]?\s*\)/g, '').trim();
   const sections = {};
   let current = null;
   for (let i = 1; i < parts.length; i += 3) {
@@ -456,13 +456,13 @@ function speakMore(text) {
 }
 
 function cleanForSpeech(text) {
-  return String(text || '').replace(/\s*\((\d{4})\)/g, ', år $1').replace(/\s+/g, ' ').trim();
+  return String(text || '').replace(/\s*\(\s*[,;:]?\s*\)/g, '').replace(/\s*\((\d{4})\)/g, ', år $1').replace(/\s+/g, ' ').trim();
 }
 
 function deviceSpeak(text, label = 'Läser upp') {
   if (!synth) { setStatus('Uppläsning stöds inte i den här webbläsaren.'); return; }
   if (synth.speaking || synth.pending) synth.cancel();
-  const clean = String(text || '').replace(/\s*\((\d{4})\)/g, ', år $1').replace(/\s+/g, ' ').trim();
+  const clean = cleanForSpeech(text);
   if (!clean) return;
   const parts = clean.match(/[^.!?]+[.!?]*\s*/g) || [clean];
   const chunks = [];
@@ -636,7 +636,8 @@ async function cloudPlayNext() {
   } catch (e) {
     if (item.gen !== cloudGen) return;
     // Reserv: läs resten med telefonens röst och berätta varför.
-    setStatus(`Molnrösten fungerade inte (${e.message}). Använder telefonens röst.`);
+    console.warn('Molnröst', e);
+    setStatus(/not allowed|user didn|NotAllowed/i.test(String(e?.message || e?.name)) ? 'Tryck på knappen igen för att starta ljudet.' : `Molnrösten svarade inte (${String(e.message).slice(0, 60)}), så telefonens röst används.`);
     const rest = [item.text, ...cloudQueue.filter((q) => q.gen === item.gen).map((q) => q.text)].join(' ');
     cloudQueue = [];
     cloudPlaying = false;
@@ -1004,7 +1005,7 @@ async function findFood() {
     const radius = route ? 1500 : 3000;
     const q = `[out:json][timeout:25];nwr(around:${radius},${poly})[amenity~"^(restaurant|cafe|fast_food)$"][name];out tags center 300;`;
     let res;
-    try { res = await overpass(q, 45000); } catch { res = { elements: await foodFallback(points) }; }
+    try { res = await overpass(q, 20000, 1); } catch { res = { elements: await foodFallback(points) }; }
     const list = (res.elements || []).map((el) => {
       const t = el.tags || {};
       const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
@@ -1092,7 +1093,7 @@ function renderFood() {
       <div class="segmented" role="radiogroup">${times.map((m) => `<button role="radio" aria-checked="${m === food.minutes}" data-minutes="${m}">${label(m)}</button>`).join('')}</div>
       <button class="primary" data-food="search">${food.loading ? 'Letar…' : 'Hitta mat'}</button>
     </div>`;
-  if (food.loading) html += skeleton('Letar efter matställen');
+  if (food.loading) html += card('Letar efter matställen…', '<p class="meta">Räknar ut rutten och letar längs vägen. Det kan ta upp till en halv minut.</p><div class="skeleton"></div><div class="skeleton" style="width:70%"></div>');
   else if (food.error) html += card('', `<p>${esc(food.error)}</p>`);
   else if (food.results?.length) {
     const r = food.route;
