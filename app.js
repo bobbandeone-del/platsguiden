@@ -70,13 +70,23 @@ function nominatim(path) {
   return p;
 }
 
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+// Overpass-servrarna är ibland överbelastade; prova flera och försök igen en gång efter en kort paus.
+const OVERPASS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+];
 async function overpass(query) {
   let lastErr;
-  for (const url of OVERPASS) {
-    try {
-      return await getJSON(url, { method: 'POST', body: 'data=' + encodeURIComponent(query), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 30000);
-    } catch (e) { lastErr = e; }
+  for (let round = 0; round < 2; round++) {
+    if (round) await new Promise((r) => setTimeout(r, 4000));
+    for (const url of OVERPASS) {
+      try {
+        // Felsvar kommer ibland som HTML med status 200; getJSON kastar då vid tolkningen.
+        return await getJSON(url, { method: 'POST', body: 'data=' + encodeURIComponent(query), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 30000);
+      } catch (e) { lastErr = e; }
+    }
   }
   throw lastErr;
 }
@@ -637,7 +647,12 @@ function renderSights() {
   if (state.sights.length) html += card('Sevärdheter i närheten', state.sights.map(sightItem).join(''), state.sights.slice(0, 8).map((s) => `${s.name}, ${s.kind.toLowerCase()}, ${fmtDist(s.dist)} bort.`).join(' '));
   else if (state.loading) html += loadingCard('Sevärdheter');
   if (sec) html += card(sec.heading, paragraphs(sec.text, 6) + sourceLink(state.cityArticle), sec.text);
-  if (!html) html = card('Sevärdheter', '<p>Inga sevärdheter hittades i närheten i OpenStreetMap.</p>');
+  if (!state.sights.length && !state.loading) {
+    // Reserv när OpenStreetMap inte svarar: Wikipedia-artiklar i närheten om byggnader, museer m.m.
+    const alt = nearbyList().filter((p) => /(kyrka|museum|slott|borg|ruin|mur|torn|park|monument|staty|byggnad|teater|fyr|church|castle|museum|tower|park|monument|cathedral|palace|bridge|square|torg)/i.test(`${p.title} ${p.description} ${p.extract.slice(0, 200)}`)).slice(0, 12);
+    if (alt.length) html = card('Sevärdheter i närheten (från Wikipedia)', '<p class="muted small">Kartdatabasen OpenStreetMap svarade inte just nu, så listan bygger på Wikipedia.</p>' + alt.map(articleItem).join('')) + html;
+  }
+  if (!html) html = card('Sevärdheter', '<p>Inga sevärdheter hittades i närheten.</p>');
   return html;
 }
 
