@@ -1,10 +1,10 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v2';
+const SHELL = 'platsguiden-shell-v3';
 const DATA = 'platsguiden-data-v1';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin === location.origin) {
     // Appens egna filer: cache först, uppdatera i bakgrunden.
     e.respondWith(caches.match(req).then((hit) => {
-      const net = fetch(req).then((res) => { caches.open(SHELL).then((c) => c.put(req, res.clone())); return res; }).catch(() => hit);
+      const net = fetch(req, { cache: 'no-cache' }).then((res) => { caches.open(SHELL).then((c) => c.put(req, res.clone())); return res; }).catch(() => hit);
       return hit || net;
     }));
     return;
