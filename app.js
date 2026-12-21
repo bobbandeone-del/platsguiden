@@ -84,7 +84,7 @@ async function overpass(query) {
     for (const url of OVERPASS) {
       try {
         // Felsvar kommer ibland som HTML med status 200; getJSON kastar då vid tolkningen.
-        return await getJSON(url, { method: 'POST', body: 'data=' + encodeURIComponent(query), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 30000);
+        return await getJSON(url, { method: 'POST', body: 'data=' + encodeURIComponent(query), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 15000);
       } catch (e) { lastErr = e; }
     }
   }
