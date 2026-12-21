@@ -512,11 +512,17 @@ let cloudGen = 0;
 let audioUnlocked = false;
 
 const cloudCfg = () => ({
+  provider: localStorage.getItem('tts-provider') || (localStorage.getItem('azure-key') ? 'azure' : 'google'),
   key: localStorage.getItem('azure-key') || '',
   region: localStorage.getItem('azure-region') || 'swedencentral',
   voice: localStorage.getItem('azure-voice') || 'sv-SE-SofieNeural',
+  gkey: localStorage.getItem('google-key') || '',
+  gvoice: localStorage.getItem('google-voice') || '',
 });
-function cloudEnabled() { return !!cloudCfg().key; }
+function cloudEnabled() {
+  const c = cloudCfg();
+  return c.provider === 'google' ? !!c.gkey : c.provider === 'azure' ? !!c.key : false;
+}
 
 // Kort tyst ljud som spelas i själva trycket, så att telefonen tillåter ljud efteråt.
 function silentWav() {
@@ -536,7 +542,44 @@ function unlockAudio() {
 
 function ssmlEscape(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
+async function googleFetch(text) {
+  const { gkey, gvoice } = cloudCfg();
+  const languageCode = gvoice ? gvoice.slice(0, 5) : (state.lang === 'en' ? 'en-GB' : 'sv-SE');
+  const r = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(gkey)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ input: { text }, voice: gvoice ? { languageCode, name: gvoice } : { languageCode }, audioConfig: { audioEncoding: 'MP3' } }),
+  });
+  if (!r.ok) {
+    const msg = (await r.json().catch(() => ({})))?.error?.message || '';
+    throw new Error(r.status === 403 ? 'Nyckeln godtogs inte eller tjänsten är inte påslagen' : r.status === 429 ? 'Gratiskvoten är slut för tillfället' : `Fel ${r.status} ${msg.slice(0, 80)}`);
+  }
+  const { audioContent } = await r.json();
+  const bytes = Uint8Array.from(atob(audioContent), (c) => c.charCodeAt(0));
+  return URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+}
+
+// Hämtar Googles svenska röster till inställningarna, de mest naturliga först.
+async function loadGoogleVoices() {
+  const { gkey, gvoice } = cloudCfg();
+  const sel = $('#google-voice');
+  if (!gkey) { sel.innerHTML = '<option value="">Skriv in nyckeln först</option>'; return; }
+  try {
+    const lang = state.lang === 'en' ? 'en-GB' : 'sv-SE';
+    const res = await getJSON(`https://texttospeech.googleapis.com/v1/voices?languageCode=${lang}&key=${encodeURIComponent(gkey)}`);
+    const rank = (n) => (/Chirp3-HD/.test(n) ? 0 : /Chirp/.test(n) ? 1 : /Neural2|Studio/.test(n) ? 2 : /Wavenet/.test(n) ? 3 : 4);
+    const voices = (res.voices || []).filter((v) => v.languageCodes.includes(lang)).sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+    if (!voices.length) { sel.innerHTML = '<option value="">Inga röster hittades</option>'; return; }
+    const chosen = voices.some((v) => v.name === gvoice) ? gvoice : voices[0].name;
+    localStorage.setItem('google-voice', chosen);
+    sel.innerHTML = voices.map((v) => `<option value="${esc(v.name)}" ${v.name === chosen ? 'selected' : ''}>${esc(v.name.replace(/^[a-z]{2}-[A-Z]{2}-/, ''))} (${v.ssmlGender === 'FEMALE' ? 'kvinna' : v.ssmlGender === 'MALE' ? 'man' : '–'})</option>`).join('');
+  } catch {
+    sel.innerHTML = '<option value="">Kunde inte hämta röster – kontrollera nyckeln</option>';
+  }
+}
+
 async function cloudFetch(text) {
+  if (cloudCfg().provider === 'google') return googleFetch(text);
   const { key, region, voice } = cloudCfg();
   const lang = voice.slice(0, 5);
   const ssml = `<speak version="1.0" xml:lang="${lang}"><voice name="${voice}">${ssmlEscape(text)}</voice></speak>`;
@@ -1097,6 +1140,18 @@ function init() {
   $('#voice-select').addEventListener('change', (e) => {
     localStorage.setItem(`voice-${state.lang === 'en' ? 'en' : 'sv'}`, e.target.value);
   });
+  $('#tts-provider').value = cloudCfg().provider;
+  $('#google-key').value = cloudCfg().gkey;
+  const showProvider = () => {
+    const p = $('#tts-provider').value;
+    $('#google-settings').hidden = p !== 'google';
+    $('#azure-settings').hidden = p !== 'azure';
+    if (p === 'google') loadGoogleVoices();
+  };
+  $('#tts-provider').addEventListener('change', () => { localStorage.setItem('tts-provider', $('#tts-provider').value); audioUnlocked = false; showProvider(); });
+  $('#google-key').addEventListener('change', () => { localStorage.setItem('google-key', $('#google-key').value.trim()); audioUnlocked = false; loadGoogleVoices(); });
+  $('#google-voice').addEventListener('change', () => localStorage.setItem('google-voice', $('#google-voice').value));
+  $('#btn-settings').addEventListener('click', showProvider);
   $('#azure-key').value = cloudCfg().key;
   $('#azure-region').value = cloudCfg().region;
   $('#azure-voice').value = cloudCfg().voice;
