@@ -98,13 +98,13 @@ function wikiApi(lang, params) {
 
 // ---------- Position ----------
 
-function getPosition() {
+function getPosition(maxAge = 60000) {
   return new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) return reject(new Error('Din webbläsare stöder inte positionering.'));
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }),
       (e) => reject(new Error(e.code === 1 ? 'Du har inte gett appen tillåtelse att se din position.' : 'Kunde inte hitta din position.')),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: maxAge }
     );
   });
 }
@@ -148,8 +148,10 @@ async function loadPlace(lat, lon) {
 
   // 2. Resten parallellt. Text om orten och artiklar i närheten behövs först för uppläsningen.
   state.sightsPromise = Promise.allSettled([loadSights(), loadNearestTowns()]);
+  state.loadingCore = true;
   state.corePromise = Promise.allSettled([loadCity(), loadNearby()]);
   await state.corePromise;
+  state.loadingCore = false;
   render();
   await state.sightsPromise;
   state.loading = false;
@@ -386,9 +388,38 @@ let speechUnlocked = false;
 
 function autoRead() { return localStorage.getItem('autoread') !== 'off'; }
 
+// Rösterna skiljer sig mycket mellan telefoner. Vi väljer den som låter mest naturlig:
+// "Natural"/"Neural"/"Online" (Edge), "Premium"/"Enhanced"/"Förbättrad" (iPhone) och Googles röster (Android/Chrome).
+function voiceScore(v) {
+  let score = 0;
+  if (/natural|neural|online/i.test(v.name)) score += 50;
+  if (/premium|enhanced|förbättrad|siri/i.test(v.name)) score += 40;
+  if (/google/i.test(v.name)) score += 20;
+  if (!v.localService) score += 5;
+  if (/compact|espeak/i.test(v.name)) score -= 30;
+  return score;
+}
+
+function voicesFor(lang) {
+  const all = synth?.getVoices() || [];
+  return all.filter((v) => v.lang?.toLowerCase().replace('_', '-').startsWith(lang.slice(0, 2))).sort((a, b) => voiceScore(b) - voiceScore(a));
+}
+
 function pickVoice(lang) {
-  const voices = synth?.getVoices() || [];
-  return voices.find((v) => v.lang?.toLowerCase() === lang.toLowerCase()) || voices.find((v) => v.lang?.toLowerCase().startsWith(lang.slice(0, 2)));
+  const list = voicesFor(lang);
+  const saved = localStorage.getItem(`voice-${lang.slice(0, 2)}`);
+  return list.find((v) => v.voiceURI === saved) || list[0] || null;
+}
+
+function fillVoiceSelect() {
+  const sel = $('#voice-select');
+  if (!sel || !synth) return;
+  const lang = state.lang === 'en' ? 'en-GB' : 'sv-SE';
+  const list = voicesFor(lang);
+  const current = pickVoice(lang);
+  sel.innerHTML = list.length
+    ? list.map((v) => `<option value="${esc(v.voiceURI)}" ${v === current ? 'selected' : ''}>${esc(v.name)}</option>`).join('')
+    : '<option value="">Ingen svensk röst hittades</option>';
 }
 
 // iPhone tillåter bara uppläsning som startas av ett tryck; ett kort tyst ljud "låser upp" rösten.
@@ -402,7 +433,7 @@ function unlockSpeech() {
 
 function speak(text, label = 'Läser upp') {
   if (!synth) { setStatus('Uppläsning stöds inte i den här webbläsaren.'); return; }
-  synth.cancel();
+  if (synth.speaking || synth.pending) synth.cancel();
   const clean = String(text || '').replace(/\s*\((\d{4})\)/g, ', år $1').replace(/\s+/g, ' ').trim();
   if (!clean) return;
   const parts = clean.match(/[^.!?]+[.!?]*\s*/g) || [clean];
@@ -420,12 +451,37 @@ function speak(text, label = 'Läser upp') {
     if (voice) u.voice = voice;
     u.rate = 1;
     if (i === chunks.length - 1) u.onend = hidePlayer;
-    u.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled') hidePlayer(); };
+    u.onerror = (e) => {
+      if (e.error === 'interrupted' || e.error === 'canceled') return;
+      hidePlayer();
+      setStatus(e.error === 'not-allowed' ? 'Telefonen stoppade uppläsningen. Tryck på knappen igen.' : 'Uppläsningen fungerade inte på den här telefonen.');
+    };
     synth.speak(u);
   });
 }
 
-function stopSpeaking() { synth?.cancel(); hidePlayer(); }
+let narrationId = 0; // ökar när användaren trycker Stopp, så att sena tillägg inte läses upp
+function stopSpeaking() { narrationId++; synth?.cancel(); hidePlayer(); }
+
+// Lägg till text efter det som redan läses upp (utan att avbryta).
+function speakMore(text) {
+  if (!synth || !text) return;
+  const lang = state.lang === 'en' ? 'en-GB' : 'sv-SE';
+  const voice = pickVoice(lang);
+  const u = new SpeechSynthesisUtterance(text.replace(/\s+/g, ' ').trim());
+  u.lang = lang;
+  if (voice) u.voice = voice;
+  u.onend = hidePlayer;
+  $('#player').hidden = false;
+  synth.speak(u);
+}
+
+function eventsSentence(max = 2) {
+  const ev = (state.events || []).filter((e) => e.date).sort((a, b) => a.dist - b.dist).slice(0, max);
+  if (!ev.length) return '';
+  const parts = ev.map((e) => `År ${fmtEventDate(e.date)}: ${e.label}, ${fmtDist(e.dist).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån`);
+  return `${ev.length > 1 ? 'Historiska händelser' : 'En historisk händelse'} i närheten. ${parts.join('. ')}.`;
+}
 function showPlayer(label) { $('#player-label').textContent = label; $('#player').hidden = false; }
 function hidePlayer() { $('#player').hidden = true; }
 
@@ -629,6 +685,7 @@ function homeNarration() {
   const sights = state.sights.slice(0, 3).map((s) => s.name);
   if (sights.length) out.push(`I närheten finns ${joinList(sights)}.`);
   const ff = funFact();
+  if (state.events?.length) out.push(eventsSentence());
   if (ff) out.push(`Visste du det här om ${ff.p.title}? ${ff.s}`);
   return out.join(' ');
 }
@@ -714,10 +771,16 @@ function factsHtml() {
 function renderHome() {
   const s = state.settlement;
   let html = `<div class="hero">
-    <button id="btn-where" class="where" aria-label="Var är jag? Läs upp om platsen"><span class="pin" aria-hidden="true">📍</span><span>Var är jag?</span></button>
+    <button id="btn-where" class="where" aria-label="Var är jag? Läs upp om platsen"><span class="pin" aria-hidden="true">📍</span><span class="label">Var är jag?</span></button>
     <p id="status" class="status" ${state.status ? '' : 'hidden'}>${esc(state.status || '')}</p>
   </div>`;
-  if (!state.lat) return html + `<p class="hint">Tryck på knappen så tar jag reda på var du är och berättar om platsen.</p>`;
+  return html + `<div id="home-dyn">${renderHomeContent()}</div>`;
+}
+
+function renderHomeContent() {
+  const s = state.settlement;
+  let html = '';
+  if (!state.lat) return `<p class="hint">Tryck på knappen så tar jag reda på var du är och berättar om platsen.</p>`;
   html += `<div class="card place"><h1>${esc(s?.name || 'Okänd plats')}</h1><p>${esc(state.place ? belongsSentence() : '')}</p>${factsHtml()}</div>`;
   const ca = state.cityArticle;
   if (ca) html += card(`Om ${ca.title}`, `<p>${esc(firstSentences(ca.intro, 4))}</p>${sourceLink(ca)}`);
@@ -785,6 +848,9 @@ const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, 
 
 function render() {
   if (state.view === 'fraga') return; // frågevyn ritas bara om när man byter till den
+  // På startsidan ritas bara innehållet om, så att knappen inte byts ut mitt i ett tryck.
+  const dyn = $('#home-dyn');
+  if (state.view === 'har' && dyn) { dyn.innerHTML = renderHomeContent(); return; }
   $('#view').innerHTML = VIEWS[state.view]();
 }
 
@@ -825,26 +891,61 @@ async function locate() {
 }
 
 // "Var är jag?": hämta platsen vid behov och läs upp en sammanfattning.
+let whereBusy = false;
+// "Var är jag?": tänkt för bilen. Varje tryck tar en färsk position; har man rört sig hämtas ny fakta.
 async function whereAmI() {
+  if (whereBusy) return;
   unlockSpeech();
-  const fresh = state.lat && state.loadedAt && Date.now() - state.loadedAt < 3 * 60 * 1000;
-  if (!fresh && !state.manual) {
-    if (autoRead()) speak('Ett ögonblick, jag kollar var du är.', 'Söker');
-    const p = locate();
-    await new Promise((r) => setTimeout(r, 300));
-    await Promise.race([p, waitFor(() => state.corePromise)]);
+  const btn = $('#btn-where');
+  const setBusy = (on) => {
+    whereBusy = on;
+    btn?.classList.toggle('busy', on);
+    const label = btn?.querySelector('.label');
+    if (label) label.textContent = on ? 'Ett ögonblick…' : 'Var är jag?';
+  };
+  setBusy(true);
+  const myId = ++narrationId;
+  try {
+    let needLoad = !state.lat || !state.corePromise;
+    if (!state.manual) {
+      try {
+        const p = await getPosition(5000);
+        if (!state.lat || distKm(state.lat, state.lon, p.lat, p.lon) > 0.3) {
+          needLoad = true;
+          lastLoaded = { lat: p.lat, lon: p.lon };
+          state.fact = undefined;
+          speak('Ett ögonblick, jag kollar var du är.', 'Söker');
+          loadPlace(p.lat, p.lon);
+          await waitFor(() => state.corePromise);
+        }
+      } catch (e) {
+        setStatus(`${e.message} Du kan söka efter en plats under inställningar (⚙).`);
+        if (!state.lat) return;
+      }
+    }
+    if (needLoad && !state.corePromise) return;
+    await state.corePromise;
+    // Vänta en kort stund på sevärdheterna, men inte för länge.
+    if (state.sightsPromise) await Promise.race([state.sightsPromise, new Promise((r) => setTimeout(r, 4000))]);
+    if (myId !== narrationId) return;
+    render();
+    speak(homeNarration(), state.settlement?.name || 'Platsen');
+    // Historiska händelser kan ta en stund att hämta; läs upp dem efteråt när de kommer.
+    if (state.events === undefined) {
+      setBusy(false);
+      const hadEvents = false;
+      await waitFor(() => state.events !== undefined, 30000);
+      if (myId === narrationId && !hadEvents && state.events?.length) speakMore(eventsSentence());
+    }
+  } finally {
+    setBusy(false);
   }
-  if (!state.lat) return;
-  if (state.corePromise) await state.corePromise;
-  // Vänta en kort stund på sevärdheterna, men inte för länge.
-  if (state.sightsPromise) await Promise.race([state.sightsPromise, new Promise((r) => setTimeout(r, 6000))]);
-  render();
-  if (autoRead()) speak(homeNarration(), state.settlement?.name || 'Platsen');
 }
 
-function waitFor(fn) {
+function waitFor(fn, maxMs = 60000) {
   return new Promise((resolve) => {
-    const t = setInterval(() => { if (fn()) { clearInterval(t); resolve(); } }, 100);
+    const start = Date.now();
+    const t = setInterval(() => { if (fn() || Date.now() - start > maxMs) { clearInterval(t); resolve(); } }, 100);
   });
 }
 
@@ -871,7 +972,15 @@ function init() {
     localStorage.setItem('lang', e.target.value);
     if (state.lat) { state.fact = undefined; loadPlace(state.lat, state.lon); }
   });
-  $('#btn-settings').addEventListener('click', () => $('#settings').showModal());
+  $('#btn-settings').addEventListener('click', () => { fillVoiceSelect(); $('#settings').showModal(); });
+  if (synth) synth.addEventListener?.('voiceschanged', fillVoiceSelect);
+  $('#voice-select').addEventListener('change', (e) => {
+    localStorage.setItem(`voice-${state.lang === 'en' ? 'en' : 'sv'}`, e.target.value);
+  });
+  $('#voice-test').addEventListener('click', () => {
+    unlockSpeech();
+    speak(state.lang === 'en' ? 'Hi! This is how I sound when I tell you about places.' : 'Hej! Så här låter jag när jag berättar om platsen du är på.', 'Testar rösten');
+  });
   $('#settings-close').addEventListener('click', () => $('#settings').close());
   $('#player-stop').addEventListener('click', stopSpeaking);
   $('#tabs').addEventListener('click', (e) => {

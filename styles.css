@@ -147,3 +147,5 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 
 .skeleton { height: 14px; background: var(--accent-soft); border-radius: 6px; margin: 8px 0; animation: pulse 1.2s infinite ease-in-out; }
 @keyframes pulse { 50% { opacity: .5; } }
+.where.busy { animation: pulse 1s infinite ease-in-out; }
+.sheet select { max-width: 60%; }
