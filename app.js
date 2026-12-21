@@ -629,7 +629,7 @@ function homeNarration() {
   const sights = state.sights.slice(0, 3).map((s) => s.name);
   if (sights.length) out.push(`I närheten finns ${joinList(sights)}.`);
   const ff = funFact();
-  if (ff) out.push(`Visste du det här? ${ff.s}`);
+  if (ff) out.push(`Visste du det här om ${ff.p.title}? ${ff.s}`);
   return out.join(' ');
 }
 
