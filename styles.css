@@ -149,3 +149,4 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 @keyframes pulse { 50% { opacity: .5; } }
 .where.busy { animation: pulse 1s infinite ease-in-out; }
 .sheet select { max-width: 60%; }
+.sheet { max-height: 85dvh; overflow-y: auto; }
