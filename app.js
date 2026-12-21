@@ -114,10 +114,10 @@ function getPosition() {
 async function loadPlace(lat, lon) {
   state.lat = lat; state.lon = lon;
   state.lang = resolveLang();
-  Object.assign(state, { place: null, settlement: null, admin: [], nearestTowns: [], cityEntity: null, cityArticle: null, nearby: [], sights: [], events: null });
+  Object.assign(state, { place: null, settlement: null, admin: [], nearestTowns: [], cityEntity: null, cityArticle: null, nearby: [], sights: [], events: null, corePromise: null, sightsPromise: null, fact: undefined });
   state.loading = true;
+  state.loadedAt = Date.now();
   setStatus('Tar reda på var du är…');
-  $('#place-coords').textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
   render();
 
   // 1. Adress och ort
@@ -146,10 +146,19 @@ async function loadPlace(lat, lon) {
   setStatus('');
   render();
 
-  // 2. Resten parallellt
-  await Promise.allSettled([loadCity(), loadNearby(), loadSights(), loadNearestTowns()]);
+  // 2. Resten parallellt. Text om orten och artiklar i närheten behövs först för uppläsningen.
+  state.sightsPromise = Promise.allSettled([loadSights(), loadNearestTowns()]);
+  state.corePromise = Promise.allSettled([loadCity(), loadNearby()]);
+  await state.corePromise;
+  render();
+  await state.sightsPromise;
   state.loading = false;
   render();
+  // Historiska händelser tar längre tid; hämtas i bakgrunden.
+  if (state.events === null) {
+    state.events = undefined;
+    loadEvents().catch(() => { state.events = []; }).finally(render);
+  }
 }
 
 async function loadNearestTowns() {
@@ -270,7 +279,8 @@ async function loadNearby() {
     });
     const pages = (res.query?.pages || []).map((p) => ({
       title: p.title, lang, url: wikiUrl(lang, p.title), extract: '', description: p.description || '',
-      thumb: safeUrl(p.thumbnail?.source), dist: p.coordinates ? distKm(state.lat, state.lon, p.coordinates[0].lat, p.coordinates[0].lon) : null,
+      thumb: safeUrl(p.thumbnail?.source), lat: p.coordinates?.[0]?.lat, lon: p.coordinates?.[0]?.lon,
+      dist: p.coordinates ? distKm(state.lat, state.lon, p.coordinates[0].lat, p.coordinates[0].lon) : null,
     })).sort((a, b) => (a.dist ?? 99) - (b.dist ?? 99));
     // Wikipedia ger högst 20 sammanfattningar per anrop, så de hämtas i omgångar.
     for (let i = 0; i < pages.length; i += 20) {
@@ -368,44 +378,80 @@ function fmtEventDate(iso) {
   return m[1] ? `${y} f.Kr.` : String(y);
 }
 
-// ---------- Uppläsning och röst ----------
+// ---------- Uppläsning ----------
+// Texten delas upp i meningar, eftersom vissa webbläsare tystnar mitt i långa uppläsningar.
 
 const synth = window.speechSynthesis;
-let speakingBtn = null;
-function speak(text, btn) {
-  if (!synth) return alertInline('Uppläsning stöds inte i den här webbläsaren.');
-  if (synth.speaking) {
-    synth.cancel();
-    if (speakingBtn) speakingBtn.textContent = '🔊 Lyssna';
-    if (speakingBtn === btn) { speakingBtn = null; return; }
-  }
-  const u = new SpeechSynthesisUtterance(text.slice(0, 4000));
-  u.lang = state.cityArticle?.lang === 'en' && state.lang === 'en' ? 'en-GB' : 'sv-SE';
-  const voice = synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith(u.lang.slice(0, 2)));
-  if (voice) u.voice = voice;
-  u.onend = () => { if (btn) btn.textContent = '🔊 Lyssna'; speakingBtn = null; };
-  speakingBtn = btn;
-  if (btn) btn.textContent = '⏹ Stoppa';
-  synth.speak(u);
+let speechUnlocked = false;
+
+function autoRead() { return localStorage.getItem('autoread') !== 'off'; }
+
+function pickVoice(lang) {
+  const voices = synth?.getVoices() || [];
+  return voices.find((v) => v.lang?.toLowerCase() === lang.toLowerCase()) || voices.find((v) => v.lang?.toLowerCase().startsWith(lang.slice(0, 2)));
 }
+
+// iPhone tillåter bara uppläsning som startas av ett tryck; ett kort tyst ljud "låser upp" rösten.
+function unlockSpeech() {
+  if (!synth || speechUnlocked) return;
+  const u = new SpeechSynthesisUtterance(' ');
+  u.volume = 0;
+  synth.speak(u);
+  speechUnlocked = true;
+}
+
+function speak(text, label = 'Läser upp') {
+  if (!synth) { setStatus('Uppläsning stöds inte i den här webbläsaren.'); return; }
+  synth.cancel();
+  const clean = String(text || '').replace(/\s*\((\d{4})\)/g, ', år $1').replace(/\s+/g, ' ').trim();
+  if (!clean) return;
+  const parts = clean.match(/[^.!?]+[.!?]*\s*/g) || [clean];
+  const chunks = [];
+  for (const p of parts) {
+    if (chunks.length && (chunks[chunks.length - 1] + p).length < 220) chunks[chunks.length - 1] += p;
+    else chunks.push(p);
+  }
+  const lang = state.lang === 'en' ? 'en-GB' : 'sv-SE';
+  const voice = pickVoice(lang);
+  showPlayer(label);
+  chunks.forEach((c, i) => {
+    const u = new SpeechSynthesisUtterance(c);
+    u.lang = lang;
+    if (voice) u.voice = voice;
+    u.rate = 1;
+    if (i === chunks.length - 1) u.onend = hidePlayer;
+    u.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled') hidePlayer(); };
+    synth.speak(u);
+  });
+}
+
+function stopSpeaking() { synth?.cancel(); hidePlayer(); }
+function showPlayer(label) { $('#player-label').textContent = label; $('#player').hidden = false; }
+function hidePlayer() { $('#player').hidden = true; }
+
+// ---------- Röst in (frågor) ----------
 
 function setupMic() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const btn = $('#btn-mic');
-  if (!SR) { btn.style.display = 'none'; return; }
+  if (!SR) { btn.hidden = true; return; }
   let rec = null;
   btn.addEventListener('click', () => {
+    unlockSpeech();
     if (rec) { rec.stop(); return; }
+    stopSpeaking();
     rec = new SR();
-    rec.lang = 'sv-SE';
+    rec.lang = state.lang === 'en' ? 'en-GB' : 'sv-SE';
     rec.interimResults = false;
-    btn.classList.add('mic-on');
+    btn.classList.add('listening');
+    $('#ask-input').placeholder = 'Jag lyssnar…';
     rec.onresult = (e) => {
       $('#ask-input').value = e.results[0][0].transcript;
       ask($('#ask-input').value);
     };
-    rec.onend = () => { btn.classList.remove('mic-on'); rec = null; };
-    rec.onerror = () => { btn.classList.remove('mic-on'); rec = null; };
+    const done = () => { btn.classList.remove('listening'); $('#ask-input').placeholder = 'Fråga något om platsen…'; rec = null; };
+    rec.onend = done;
+    rec.onerror = done;
     rec.start();
   });
 }
@@ -424,9 +470,9 @@ function intent(q) {
   const s = q.toLowerCase();
   if (/(hur många|invånare|bor det|befolkning|population|inhabitants)/.test(s)) return 'befolkning';
   if (/(var är jag|vilken (stad|ort|kommun)|vart är jag|hör (det|detta|jag) till|where am i)/.test(s)) return 'var';
-  if (/(sevärd|se här|titta på|besöka|turist|attraktion|museum|sights?)/.test(s)) return 'sevardheter';
-  if (/(hänt|händelse|slag |krig|historisk händelse|happened)/.test(s)) return 'handelser';
-  if (/(grundad|hur gammal|äldsta|founded|när byggdes)/.test(s)) return 'grundad';
+  if (/(sevärd|att se|se här|titta på|besöka|turist|attraktion|museum|sights?)/.test(s)) return 'sevart';
+  if (/(hänt|händelse|slag |krig|happened)/.test(s)) return 'handelser';
+  if (/(grundad|hur gammal|founded)/.test(s)) return 'grundad';
   if (/(historia|history)/.test(s)) return 'historia';
   return null;
 }
@@ -457,7 +503,7 @@ function searchLocal(q) {
       if (score > 0) hits.push({ score, text: (sen + (sentences[i + 1] || '')).trim(), src: d.src, url: d.url });
     });
   }
-  return hits.sort((a, b) => b.score - a.score).slice(0, 3);
+  return hits.sort((a, b) => b.score - a.score).slice(0, 2);
 }
 
 async function searchWikipedia(q) {
@@ -467,7 +513,7 @@ async function searchWikipedia(q) {
   const res = await wikiApi(state.lang, { action: 'query', list: 'search', srsearch: `${kw} ${where}`.trim(), srlimit: '1' });
   const hit = res.query?.search?.[0];
   if (!hit) return null;
-  const ex = await wikiApi(state.lang, { action: 'query', prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '4', titles: hit.title });
+  const ex = await wikiApi(state.lang, { action: 'query', prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '3', titles: hit.title });
   const page = ex.query?.pages?.[0];
   return page?.extract ? { title: page.title, text: page.extract, url: wikiUrl(state.lang, page.title) } : null;
 }
@@ -475,42 +521,46 @@ async function searchWikipedia(q) {
 async function ask(question) {
   question = question.trim();
   if (!question) return;
-  setTopic('fraga', false);
-  const box = $('#content');
+  unlockSpeech();
+  setView('fraga', { read: false });
+  const box = $('#answer');
   box.innerHTML = `<div class="card"><h2>${esc(question)}</h2><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>`;
+  if (state.corePromise) await state.corePromise;
   const it = intent(question);
+  if (['sevart', 'historia', 'handelser'].includes(it)) {
+    $('#ask-input').value = '';
+    return setView(it === 'handelser' ? 'historia' : it, { read: true });
+  }
   let html = '';
   let spoken = '';
-  if (it === 'befolkning' && state.cityEntity?.population) {
-    spoken = populationSentence();
-    html += `<p class="answer">${esc(spoken)}</p>`;
-  } else if (it === 'var') {
-    spoken = belongsSentence();
-    html += `<p class="answer">${esc(spoken)}</p>`;
-  } else if (it === 'grundad' && state.cityEntity?.founded) {
+  if (it === 'befolkning' && state.cityEntity?.population) spoken = populationSentence();
+  else if (it === 'var') spoken = belongsSentence();
+  else if (it === 'grundad' && state.cityEntity?.founded) {
     const f = state.cityEntity.founded;
     spoken = `${state.cityEntity.label || state.settlement?.name} grundades ${/talet$/.test(f) ? 'på ' : ''}${f}.`;
-    html += `<p class="answer">${esc(spoken)}</p>`;
-  } else if (it === 'sevardheter' || it === 'handelser' || it === 'historia') {
-    setTopic(it);
-    return;
   }
-  const local = searchLocal(question);
-  if (!html && local.length) {
-    spoken = local.map((h) => h.text).join(' ');
-    html += local.map((h) => `<p class="answer">${esc(h.text)}<br><span class="meta">Källa: <a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.src)}</a></span></p>`).join('');
+  if (spoken) html = `<p class="answer">${esc(spoken)}</p>`;
+  if (!spoken) {
+    const local = searchLocal(question);
+    if (local.length) {
+      spoken = local.map((h) => h.text).join(' ');
+      html = local.map((h) => `<p class="answer">${esc(h.text)}</p><p class="meta">Källa: <a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.src)}</a></p>`).join('');
+    } else {
+      let wiki = null;
+      try { wiki = await searchWikipedia(question); } catch { /* ignorera */ }
+      if (wiki) {
+        spoken = wiki.text;
+        html = `<p class="answer">${esc(wiki.text)}</p><p class="meta">Källa: <a href="${esc(wiki.url)}" target="_blank" rel="noopener">${esc(wiki.title)}</a></p>`;
+      }
+    }
   }
-  let wiki = null;
-  if (!spoken) try { wiki = await searchWikipedia(question); } catch (e) { /* ignorera */ }
-  if (wiki && !local.some((h) => h.src === wiki.title)) {
-    if (!spoken) spoken = wiki.text;
-    html += `<h3>Från Wikipedia: ${esc(wiki.title)}</h3><p>${esc(wiki.text)}</p><p class="meta"><a href="${esc(wiki.url)}" target="_blank" rel="noopener">Läs mer</a></p>`;
+  if (!spoken) {
+    spoken = 'Jag hittade inget svar om den här platsen. Prova att fråga på ett annat sätt.';
+    html = `<p class="answer">${esc(spoken)}</p>`;
   }
-  if (!html) html = '<p>Jag hittade inget svar i källorna för den här platsen. Prova att formulera frågan med andra ord, eller välj ett ämne ovan.</p>';
-  box.innerHTML = `<div class="card"><div class="row"><h2>${esc(question)}</h2>${spoken ? '<button class="speak">🔊 Lyssna</button>' : ''}</div>${html}
-    <p class="muted small">Svaren hämtas ur Wikipedia, Wikidata och OpenStreetMap för platsen.</p></div>`;
-  const b = box.querySelector('.speak');
-  if (b) b.addEventListener('click', () => speak(spoken, b));
+  box.innerHTML = `<div class="card"><h2>${esc(question)}</h2>${html}${listenBtn(spoken)}</div>`;
+  $('#ask-input').value = '';
+  if (autoRead()) speak(spoken, 'Svar');
 }
 
 // ---------- Texter ----------
@@ -530,6 +580,11 @@ function belongsSentence() {
   return near ? `${base} Närmaste ${near.type === 'city' ? 'stad' : 'ort'} är ${near.name}, ${fmtDist(near.dist)} bort.` : base;
 }
 
+// Samma mening men utan parentes, för uppläsning.
+function belongsSpoken() {
+  return belongsSentence().replace(/ \(([^)]*)\)/, ', i $1');
+}
+
 function populationSentence() {
   const e = state.cityEntity;
   if (!e?.population) return '';
@@ -542,53 +597,107 @@ function firstSentences(text, n = 3) {
 }
 
 function funFact() {
+  if (state.fact !== undefined) return state.fact;
   const pool = [];
-  for (const p of state.nearby.slice(0, 15)) {
+  for (const p of nearbyList().slice(0, 15)) {
     const sens = p.extract.replace(/\n+/g, ' ').match(/[^.!?]+[.!?]+/g) || [];
     for (const s of sens.slice(1)) if (/\b(1\d{3}|20\d\d|\d+ ?(meter|m|km|år))\b/.test(s) && s.length < 260) pool.push({ s: s.trim(), p });
   }
-  if (!pool.length) return null;
-  return pool[Math.floor(Math.random() * pool.length)];
+  const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  if (pick || !state.loading) state.fact = pick; // spara valet så att samma fakta visas och läses upp
+  return pick;
+}
+
+function nearbyList() {
+  return state.nearby.filter((p) => p.title !== state.cityArticle?.title);
+}
+
+function joinList(items) {
+  if (items.length < 2) return items.join('');
+  return `${items.slice(0, -1).join(', ')} och ${items[items.length - 1]}`;
+}
+
+// Det som läses upp när man trycker på "Var är jag?".
+function homeNarration() {
+  const out = [belongsSpoken()];
+  const ca = state.cityArticle;
+  if (ca) out.push(firstSentences(ca.intro, 3));
+  const pop = populationSentence();
+  if (pop && !(ca && /invånare/.test(firstSentences(ca.intro, 3)))) out.push(pop.replace(/ \((\d{4})\)/, ', enligt siffror från $1'));
+  const here = nearbyList()[0];
+  if (here && here.dist != null && here.dist < 0.5) out.push(`Precis där du står: ${firstSentences(here.extract, 2)}`);
+  const sights = state.sights.slice(0, 3).map((s) => s.name);
+  if (sights.length) out.push(`I närheten finns ${joinList(sights)}.`);
+  const ff = funFact();
+  if (ff) out.push(`Visste du det här? ${ff.s}`);
+  return out.join(' ');
+}
+
+function historyNarration() {
+  const out = [];
+  const sec = findSection(['historia', 'historik', 'history', 'stadens historia']);
+  if (sec) {
+    const paras = sec.text.split(/\n+/).filter((p) => p.trim().length > 60);
+    let txt = '';
+    for (const p of paras) { if ((txt + p).length > 1400) break; txt += p + ' '; }
+    out.push(txt || firstSentences(sec.text, 6));
+  }
+  const ev = (state.events || []).slice(0, 6).map((e) => `${e.date ? 'År ' + fmtEventDate(e.date) + ': ' : ''}${e.label}.`);
+  if (ev.length) out.push(`Några historiska händelser i närheten. ${ev.join(' ')}`);
+  if (!out.length) {
+    const hist = historicPlaces().slice(0, 3);
+    if (hist.length) out.push(hist.map((p) => firstSentences(p.extract, 2)).join(' '));
+  }
+  return out.join(' ') || 'Jag hittade ingen historik om den här platsen.';
+}
+
+function sightsNarration() {
+  const list = sightsForView().slice(0, 6);
+  if (!list.length) return 'Jag hittade inga sevärdheter i närheten.';
+  return `Här är sevärdheter i närheten. ${list.map((s) => `${s.name}, ${fmtDist(s.dist).replace('km', 'kilometer').replace(' m', ' meter')} bort.`).join(' ')}`;
+}
+
+function historicPlaces() {
+  return nearbyList().filter((p) => /(\b1\d{3}\b|\bf\.Kr\b|medeltid|grundades|byggdes|historisk|slag|kyrka|borg|slott|fornlämning|ruin|castle|ruins|medieval|century)/i.test(p.extract));
+}
+
+// Sevärdheter från OpenStreetMap, med Wikipedia som reserv om kartdatabasen inte svarar.
+function sightsForView() {
+  if (state.sights.length) return state.sights;
+  if (state.loading) return [];
+  return nearbyList()
+    .filter((p) => p.lat != null && /(kyrka|museum|slott|borg|ruin|mur|torn|park|monument|staty|byggnad|teater|fyr|church|castle|tower|cathedral|palace|bridge|square|torg)/i.test(`${p.title} ${p.description} ${p.extract.slice(0, 200)}`))
+    .slice(0, 15)
+    .map((p) => ({ name: p.title, kind: p.description || 'Plats', dist: p.dist, lat: p.lat, lon: p.lon, wiki: p.url, desc: firstSentences(p.extract, 1) }));
 }
 
 // ---------- Rendering ----------
 
-function setStatus(t) { $('#status').textContent = t; $('#status').hidden = !t; }
-function alertInline(t) { setStatus(t); }
+function setStatus(t) { state.status = t; const el = $('#status'); if (el) { el.textContent = t; el.hidden = !t; } }
 
-function card(title, bodyHtml, speakText) {
-  return `<div class="card"><div class="row"><h2>${esc(title)}</h2>${speakText ? `<button class="speak" data-speak="${esc(speakText)}">🔊 Lyssna</button>` : ''}</div>${bodyHtml}</div>`;
-}
-const loadingCard = (title) => card(title, '<div class="skeleton"></div><div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:60%"></div>');
+const listenBtn = (text, label = 'Lyssna') => text ? `<button class="listen" data-speak="${esc(text)}" data-label="${esc(label)}"><span aria-hidden="true">🔊</span> ${esc(label)}</button>` : '';
+const card = (title, body) => `<div class="card">${title ? `<h2>${esc(title)}</h2>` : ''}${body}</div>`;
+const skeleton = (title) => card(title, '<div class="skeleton"></div><div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:60%"></div>');
 const paragraphs = (t, max = 8) => t.split(/\n+/).filter((p) => p.trim().length > 30).slice(0, max).map((p) => `<p>${esc(p)}</p>`).join('');
-const sourceLink = (ca) => ca ? `<p class="meta small"><a href="${esc(ca.url)}" target="_blank" rel="noopener">Läs hela artikeln på Wikipedia</a></p>` : '';
+const sourceLink = (ca) => ca ? `<p class="meta"><a href="${esc(ca.url)}" target="_blank" rel="noopener">Läs mer på Wikipedia</a></p>` : '';
 
-function renderHeader() {
-  const s = state.settlement;
-  $('#place-name').textContent = s?.name || (state.lat ? 'Okänd plats' : '');
-  $('#place-belongs').textContent = state.place ? belongsSentence() : '';
+function mapsUrl(lat, lon) {
+  const mode = state.lat != null && distKm(state.lat, state.lon, lat, lon) < 2 ? 'walking' : 'driving';
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=${mode}`;
 }
 
-function renderOverview() {
-  let html = '';
-  const ca = state.cityArticle;
-  if (ca) {
-    const intro = firstSentences(ca.intro, 4);
-    html += card(`Om ${ca.title}`, `<p>${esc(intro)}</p>${factsHtml()}${sourceLink(ca)}`, intro);
-  } else if (state.loading) html += loadingCard('Om platsen');
+function sightItem(s) {
+  const title = s.wiki ? `<a href="${esc(s.wiki)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name);
+  const go = s.lat != null ? `<a class="go" href="${esc(mapsUrl(s.lat, s.lon))}" target="_blank" rel="noopener" aria-label="Vägbeskrivning till ${esc(s.name)} i Google Maps">Hitta hit</a>` : '';
+  return `<div class="item"><div class="item-main"><h3>${title}</h3><div class="meta"><span class="badge">${esc(s.kind)}</span>${s.dist != null ? fmtDist(s.dist) : ''}</div>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}</div>${go}</div>`;
+}
 
-  const here = state.nearby.find((p) => p.title !== ca?.title);
-  if (here && here.dist != null && here.dist < 1.5) {
-    html += card('Precis här', `<h3><a href="${esc(here.url)}" target="_blank" rel="noopener">${esc(here.title)}</a> <span class="meta">${fmtDist(here.dist)}</span></h3><p>${esc(here.extract)}</p>`, `${here.title}. ${here.extract}`);
-  }
-  const ff = funFact();
-  if (ff) html += card('Visste du?', `<p>${esc(ff.s)}</p><p class="meta">Ur <a href="${esc(ff.p.url)}" target="_blank" rel="noopener">${esc(ff.p.title)}</a></p>`, ff.s);
-
-  if (state.sights.length) {
-    html += card('Sevärdheter i närheten', state.sights.slice(0, 4).map(sightItem).join('') + `<p><button class="chip" data-goto="sevardheter">Visa alla</button></p>`);
-  }
-  if (!html && !state.loading) html = card('Inget att visa än', '<p>Vi hittade ingen information om den här platsen. Prova att söka efter en plats ovan.</p>');
-  return html;
+function articleItem(p) {
+  const go = p.lat != null ? `<a class="go" href="${esc(mapsUrl(p.lat, p.lon))}" target="_blank" rel="noopener" aria-label="Vägbeskrivning till ${esc(p.title)} i Google Maps">Hitta hit</a>` : '';
+  return `<div class="item">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : ''}<div class="item-main">
+    <h3><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a></h3>
+    <div class="meta">${p.description ? esc(p.description) + ' · ' : ''}${p.dist != null ? fmtDist(p.dist) : ''}</div>
+    <p>${esc(firstSentences(p.extract, 2))}</p></div>${go}</div>`;
 }
 
 function factsHtml() {
@@ -597,109 +706,101 @@ function factsHtml() {
   const f = [];
   if (e.population) f.push([fmtNum(e.population.value), `invånare${e.population.year ? ' (' + e.population.year + ')' : ''}`]);
   if (e.areaKm2) f.push([`${fmtNum(Math.round(e.areaKm2 * 10) / 10)} km²`, 'yta']);
-  if (e.density) f.push([`${fmtNum(Math.round(e.density))}`, 'invånare per km²']);
   if (e.founded) f.push([e.founded, 'grundad']);
   if (e.elevation != null) f.push([`${e.elevation} m`, 'över havet']);
   return f.length ? `<div class="facts">${f.map(([b, s]) => `<div class="fact"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}</div>` : '';
 }
 
-function renderHistory() {
-  const sec = findSection(['historia', 'historik', 'history', 'stadens historia']);
-  let html = '';
-  if (sec) html += card(`${state.cityArticle.title}s historia`, paragraphs(sec.text, 10) + sourceLink(state.cityArticle), sec.text);
-  else if (state.loading) html += loadingCard('Historia');
-  const hist = nearbyList().filter((p) => /(\b1\d{3}\b|\bf\.Kr\b|medeltid|grundades|byggdes|historisk|slag|kyrka|borg|slott|fornlämning|ruin)/i.test(p.extract)).slice(0, 8);
-  if (hist.length) html += card('Historiska platser i närheten', hist.map(articleItem).join(''));
-  if (!html) html = card('Historia', '<p>Ingen historiktext hittades för den här platsen. Titta under Händelser eller I närheten.</p>');
+function renderHome() {
+  const s = state.settlement;
+  let html = `<div class="hero">
+    <button id="btn-where" class="where" aria-label="Var är jag? Läs upp om platsen"><span class="pin" aria-hidden="true">📍</span><span>Var är jag?</span></button>
+    <p id="status" class="status" ${state.status ? '' : 'hidden'}>${esc(state.status || '')}</p>
+  </div>`;
+  if (!state.lat) return html + `<p class="hint">Tryck på knappen så tar jag reda på var du är och berättar om platsen.</p>`;
+  html += `<div class="card place"><h1>${esc(s?.name || 'Okänd plats')}</h1><p>${esc(state.place ? belongsSentence() : '')}</p>${factsHtml()}</div>`;
+  const ca = state.cityArticle;
+  if (ca) html += card(`Om ${ca.title}`, `<p>${esc(firstSentences(ca.intro, 4))}</p>${sourceLink(ca)}`);
+  else if (state.loading) html += skeleton('Om platsen');
+  const here = nearbyList()[0];
+  if (here && here.dist != null && here.dist < 1) html += card('Precis här', articleItem(here));
+  const ff = funFact();
+  if (ff) html += card('Visste du?', `<p>${esc(ff.s)}</p><p class="meta">Ur <a href="${esc(ff.p.url)}" target="_blank" rel="noopener">${esc(ff.p.title)}</a></p>`);
+  const sights = sightsForView();
+  if (sights.length) html += card('Nära dig', sights.slice(0, 3).map(sightItem).join('') + `<button class="link" data-view="sevart">Visa alla sevärdheter</button>`);
   return html;
 }
 
-function renderEvents() {
-  if (state.events === null) {
-    loadEvents().then(render).catch(() => { state.events = []; render(); });
-    state.events = undefined;
-  }
-  if (!state.events) return loadingCard('Historiska händelser inom 3 mil (kan ta en halv minut)');
-  if (!state.events.length) return card('Historiska händelser', '<p>Inga registrerade historiska händelser hittades inom 3 mil från dig i Wikidata.</p>');
-  const items = state.events.map((e) => `<div class="item"><div>
+function renderHistory() {
+  if (!state.lat) return emptyState();
+  let html = `<div class="view-head"><h1>Historia</h1>${listenBtn(historyNarration(), 'Läs upp historien')}</div>`;
+  const sec = findSection(['historia', 'historik', 'history', 'stadens historia']);
+  if (sec) html += card(`${state.cityArticle.title}s historia`, paragraphs(sec.text, 10) + sourceLink(state.cityArticle));
+  else if (state.loading) html += skeleton('Historia');
+  if (state.events === undefined) html += skeleton('Historiska händelser');
+  else if (state.events?.length) {
+    html += card('Händelser i närheten', state.events.map((e) => `<div class="item"><div class="item-main">
       <h3>${e.date ? `<span class="badge">${esc(fmtEventDate(e.date))}</span>` : ''}<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.label)}</a></h3>
-      <div class="meta">${esc(e.desc)}${e.desc ? ' · ' : ''}${fmtDist(e.dist)} bort</div></div></div>`).join('');
-  const speakText = state.events.slice(0, 10).map((e) => `${e.date ? fmtEventDate(e.date) + ': ' : ''}${e.label}.`).join(' ');
-  return card('Historiska händelser inom 3 mil', items, speakText);
-}
-
-function sightItem(s) {
-  const name = s.wiki ? `<a href="${esc(s.wiki)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name);
-  const map = `https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}#map=18/${s.lat}/${s.lon}`;
-  return `<div class="item"><div><h3>${name}</h3><div class="meta"><span class="badge">${esc(s.kind)}</span>${fmtDist(s.dist)} · <a href="${esc(map)}" target="_blank" rel="noopener">karta</a></div>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}</div></div>`;
-}
-
-function articleItem(p) {
-  return `<div class="item">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : ''}<div>
-    <h3><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a></h3>
-    <div class="meta">${p.description ? esc(p.description) + ' · ' : ''}${p.dist != null ? fmtDist(p.dist) : ''}</div>
-    <p>${esc(firstSentences(p.extract, 2))}</p></div></div>`;
+      <div class="meta">${esc(e.desc)}${e.desc ? ' · ' : ''}${fmtDist(e.dist)} bort</div></div></div>`).join(''));
+  }
+  const hist = historicPlaces().slice(0, 8);
+  if (hist.length) html += card('Historiska platser', hist.map(articleItem).join(''));
+  return html;
 }
 
 function renderSights() {
-  let html = '';
-  const sec = findSection(['sevärdheter', 'turism', 'byggnader', 'kultur', 'sights', 'landmarks', 'tourism', 'attractions', 'culture']);
-  if (state.sights.length) html += card('Sevärdheter i närheten', state.sights.map(sightItem).join(''), state.sights.slice(0, 8).map((s) => `${s.name}, ${s.kind.toLowerCase()}, ${fmtDist(s.dist)} bort.`).join(' '));
-  else if (state.loading) html += loadingCard('Sevärdheter');
-  if (sec) html += card(sec.heading, paragraphs(sec.text, 6) + sourceLink(state.cityArticle), sec.text);
-  if (!state.sights.length && !state.loading) {
-    // Reserv när OpenStreetMap inte svarar: Wikipedia-artiklar i närheten om byggnader, museer m.m.
-    const alt = nearbyList().filter((p) => /(kyrka|museum|slott|borg|ruin|mur|torn|park|monument|staty|byggnad|teater|fyr|church|castle|museum|tower|park|monument|cathedral|palace|bridge|square|torg)/i.test(`${p.title} ${p.description} ${p.extract.slice(0, 200)}`)).slice(0, 12);
-    if (alt.length) html = card('Sevärdheter i närheten (från Wikipedia)', '<p class="muted small">Kartdatabasen OpenStreetMap svarade inte just nu, så listan bygger på Wikipedia.</p>' + alt.map(articleItem).join('')) + html;
-  }
-  if (!html) html = card('Sevärdheter', '<p>Inga sevärdheter hittades i närheten.</p>');
-  return html;
-}
-
-function renderPopulation() {
-  const e = state.cityEntity;
-  let html = '';
-  if (e?.population) {
-    const hist = (e.populationHistory || []).slice(-8);
-    const chart = hist.length > 2 ? `<div class="facts">${hist.map((h) => `<div class="fact"><b>${fmtNum(h.value)}</b><span>${esc(h.year)}</span></div>`).join('')}</div>` : '';
-    html += card(`Befolkning i ${e.label || state.settlement?.name}`, `<p>${esc(populationSentence())}</p>${factsHtml()}${chart}`, populationSentence());
-  }
-  const sec = findSection(['befolkning', 'demografi', 'invånare', 'demographics', 'population']);
-  if (sec) html += card(sec.heading, paragraphs(sec.text, 6) + sourceLink(state.cityArticle), sec.text);
+  if (!state.lat) return emptyState();
+  const list = sightsForView();
+  let html = `<div class="view-head"><h1>Sevärt</h1>${list.length ? listenBtn(sightsNarration(), 'Läs upp') : ''}</div>`;
+  if (list.length) {
+    const note = state.sights.length ? '' : '<p class="meta">Kartdatabasen svarade inte just nu, så listan bygger på Wikipedia.</p>';
+    html += card('', note + list.map(sightItem).join(''));
+  } else if (state.loading) html += skeleton('Sevärdheter');
+  else html += card('', '<p>Inga sevärdheter hittades i närheten.</p>');
+  const more = nearbyList().filter((p) => !list.some((s) => s.name === p.title)).slice(0, 15);
+  if (more.length) html += card('Mer i närheten', more.map(articleItem).join(''));
   if (state.nearestTowns.length) {
-    html += card('Orter i närheten', state.nearestTowns.slice(0, 6).map((t) => `<div class="item"><div><h3>${esc(t.name)}</h3><div class="meta">${t.type === 'city' ? 'Stad' : 'Ort'} · ${fmtDist(t.dist)}${t.population ? ' · ' + esc(fmtNum(t.population)) + ' invånare' : ''}</div></div></div>`).join(''));
+    html += card('Orter runt omkring', state.nearestTowns.slice(0, 5).map((t) => `<div class="item"><div class="item-main"><h3>${esc(t.name)}</h3><div class="meta">${t.type === 'city' ? 'Stad' : 'Ort'} · ${fmtDist(t.dist)}${t.population ? ' · ' + esc(fmtNum(t.population)) + ' invånare' : ''}</div></div></div>`).join(''));
   }
-  if (!html) html = state.loading ? loadingCard('Befolkning') : card('Befolkning', '<p>Inga befolkningsuppgifter hittades.</p>');
   return html;
-}
-
-function nearbyList() {
-  return state.nearby.filter((p) => p.title !== state.cityArticle?.title);
-}
-
-function renderNearby() {
-  if (!state.nearby.length) return state.loading ? loadingCard('Wikipedia-artiklar i närheten') : card('I närheten', '<p>Inga Wikipedia-artiklar hittades inom 1 mil.</p>');
-  return card('Wikipedia-artiklar i närheten', nearbyList().slice(0, 25).map(articleItem).join(''));
 }
 
 function renderAsk() {
-  const ex = ['Hur många bor här?', 'Vilken kommun hör jag till?', 'Vad finns det för sevärdheter?', 'När grundades staden?', 'Vad har hänt här?'];
-  return card('Fråga om platsen', `<p>Skriv eller säg en fråga nedan. Några exempel:</p>${ex.map((q) => `<button class="chip" data-ask="${esc(q)}">${esc(q)}</button> `).join('')}`);
+  const ex = ['Hur många bor här?', 'Vilken kommun hör jag till?', 'Vad har hänt här?', 'När grundades staden?', 'Vad finns att se?'];
+  return `<div class="view-head"><h1>Fråga</h1></div>
+    <form id="ask-form" class="ask" autocomplete="off">
+      <input id="ask-input" type="text" enterkeyhint="send" placeholder="Fråga något om platsen…" aria-label="Din fråga">
+      <button type="button" id="btn-mic" class="mic" aria-label="Fråga med rösten">🎤</button>
+      <button type="submit" class="send" aria-label="Skicka">➤</button>
+    </form>
+    <div class="suggest">${ex.map((q) => `<button class="chip" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <div id="answer"></div>`;
 }
+
+function emptyState() {
+  return `<div class="hint"><p>Jag vet inte var du är än.</p><button class="link" data-view="har">Gå till Här och tryck på Var är jag?</button></div>`;
+}
+
+const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, fraga: renderAsk };
 
 function render() {
-  renderHeader();
-  if (state.topic === 'fraga' && $('#content').dataset.answer === '1') return;
-  const views = { oversikt: renderOverview, historia: renderHistory, handelser: renderEvents, sevardheter: renderSights, befolkning: renderPopulation, narheten: renderNearby, fraga: renderAsk };
-  if (!state.lat) return;
-  $('#content').innerHTML = views[state.topic]();
+  if (state.view === 'fraga') return; // frågevyn ritas bara om när man byter till den
+  $('#view').innerHTML = VIEWS[state.view]();
 }
 
-function setTopic(t, doRender = true) {
-  state.topic = t;
-  document.querySelectorAll('.chip[data-topic]').forEach((c) => c.classList.toggle('active', c.dataset.topic === t));
-  $('#content').dataset.answer = doRender ? '' : '1';
-  if (doRender) render();
+function setView(v, { read = false } = {}) {
+  const changed = state.view !== v;
+  state.view = v;
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+  if (changed || v !== 'fraga') {
+    $('#view').innerHTML = VIEWS[v]();
+    $('#view').scrollTop = 0;
+    if (v === 'fraga') setupMic();
+  }
+  if (read && autoRead() && state.lat && !state.loading) {
+    if (v === 'historia') speak(historyNarration(), 'Historia');
+    if (v === 'sevart') speak(sightsNarration(), 'Sevärt');
+  }
 }
 
 // ---------- Språk ----------
@@ -716,10 +817,35 @@ async function locate() {
   setStatus('Hämtar din position…');
   try {
     const p = await getPosition();
+    lastLoaded = { lat: p.lat, lon: p.lon };
     await loadPlace(p.lat, p.lon);
   } catch (e) {
-    setStatus(`${e.message} Du kan söka efter en plats i stället.`);
+    setStatus(`${e.message} Du kan söka efter en plats under inställningar (⚙).`);
   }
+}
+
+// "Var är jag?": hämta platsen vid behov och läs upp en sammanfattning.
+async function whereAmI() {
+  unlockSpeech();
+  const fresh = state.lat && state.loadedAt && Date.now() - state.loadedAt < 3 * 60 * 1000;
+  if (!fresh && !state.manual) {
+    if (autoRead()) speak('Ett ögonblick, jag kollar var du är.', 'Söker');
+    const p = locate();
+    await new Promise((r) => setTimeout(r, 300));
+    await Promise.race([p, waitFor(() => state.corePromise)]);
+  }
+  if (!state.lat) return;
+  if (state.corePromise) await state.corePromise;
+  // Vänta en kort stund på sevärdheterna, men inte för länge.
+  if (state.sightsPromise) await Promise.race([state.sightsPromise, new Promise((r) => setTimeout(r, 6000))]);
+  render();
+  if (autoRead()) speak(homeNarration(), state.settlement?.name || 'Platsen');
+}
+
+function waitFor(fn) {
+  return new Promise((resolve) => {
+    const t = setInterval(() => { if (fn()) { clearInterval(t); resolve(); } }, 100);
+  });
 }
 
 let lastLoaded = null;
@@ -727,49 +853,67 @@ function watchMovement() {
   if (!('geolocation' in navigator)) return;
   navigator.geolocation.watchPosition((p) => {
     const { latitude: lat, longitude: lon } = p.coords;
-    if (!lastLoaded) { lastLoaded = { lat, lon }; return; }
-    if (state.manual) return;
-    if (distKm(lastLoaded.lat, lastLoaded.lon, lat, lon) > 1 && !state.loading) {
+    if (!lastLoaded || state.manual || state.loading) return;
+    if (distKm(lastLoaded.lat, lastLoaded.lon, lat, lon) > 1) {
       lastLoaded = { lat, lon };
+      state.fact = undefined;
       loadPlace(lat, lon);
     }
   }, () => {}, { enableHighAccuracy: false, maximumAge: 120000 });
 }
 
 function init() {
+  state.view = 'har';
   $('#lang-select').value = localStorage.getItem('lang') || 'auto';
+  $('#autoread').checked = autoRead();
+  $('#autoread').addEventListener('change', (e) => localStorage.setItem('autoread', e.target.checked ? 'on' : 'off'));
   $('#lang-select').addEventListener('change', (e) => {
     localStorage.setItem('lang', e.target.value);
-    if (state.lat) loadPlace(state.lat, state.lon);
+    if (state.lat) { state.fact = undefined; loadPlace(state.lat, state.lon); }
   });
-  $('#btn-locate').addEventListener('click', () => { state.manual = false; locate(); });
-  $('#topics').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-topic]');
-    if (b) setTopic(b.dataset.topic);
+  $('#btn-settings').addEventListener('click', () => $('#settings').showModal());
+  $('#settings-close').addEventListener('click', () => $('#settings').close());
+  $('#player-stop').addEventListener('click', stopSpeaking);
+  $('#tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-view]');
+    if (!b) return;
+    unlockSpeech();
+    stopSpeaking();
+    setView(b.dataset.view, { read: true });
   });
-  $('#content').addEventListener('click', (e) => {
+  $('#view').addEventListener('click', (e) => {
+    if (e.target.closest('#btn-where')) return whereAmI();
     const sp = e.target.closest('[data-speak]');
-    if (sp) return speak(sp.dataset.speak, sp);
-    const g = e.target.closest('[data-goto]');
-    if (g) return setTopic(g.dataset.goto);
+    if (sp) { unlockSpeech(); return speak(sp.dataset.speak, sp.dataset.label || 'Läser upp'); }
+    const v = e.target.closest('[data-view]');
+    if (v) return setView(v.dataset.view, { read: true });
     const a = e.target.closest('[data-ask]');
     if (a) { $('#ask-input').value = a.dataset.ask; ask(a.dataset.ask); }
   });
-  $('#ask-form').addEventListener('submit', (e) => { e.preventDefault(); ask($('#ask-input').value); });
+  $('#view').addEventListener('submit', (e) => {
+    if (e.target.id !== 'ask-form') return;
+    e.preventDefault();
+    ask($('#ask-input').value);
+  });
   $('#manual-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const q = $('#manual-input').value.trim();
     if (!q) return;
-    setStatus('Söker…');
+    $('#manual-status').textContent = 'Söker…';
     try {
       const r = await nominatim(`search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`);
-      if (!r.length) return setStatus('Hittade ingen plats med det namnet.');
+      if (!r.length) { $('#manual-status').textContent = 'Hittade ingen plats med det namnet.'; return; }
+      $('#manual-status').textContent = '';
+      $('#settings').close();
       state.manual = true;
+      state.fact = undefined;
+      setView('har');
       await loadPlace(Number(r[0].lat), Number(r[0].lon));
-    } catch { setStatus('Sökningen misslyckades. Kontrollera nätverket.'); }
+    } catch { $('#manual-status').textContent = 'Sökningen misslyckades. Kontrollera nätverket.'; }
   });
-  setupMic();
+  $('#btn-gps').addEventListener('click', () => { state.manual = false; state.loadedAt = 0; $('#settings').close(); setView('har'); whereAmI(); });
 
+  setView('har');
   // Testläge: ?lat=..&lon=.. hoppar över GPS (bra för att prova andra platser).
   const params = new URLSearchParams(location.search);
   if (params.has('lat') && params.has('lon')) {
