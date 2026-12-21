@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4e5f">
+  <meta name="description" content="Berättar om platsen där du är: historia, befolkning, händelser och sevärdheter.">
+  <title>Platsguiden</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="32" height="32">
+      <span>Platsguiden</span>
+    </div>
+    <button id="btn-locate" class="icon-btn" title="Uppdatera position" aria-label="Uppdatera position">⟳</button>
+  </header>
+
+  <main>
+    <section id="place-card" class="card place">
+      <p id="status" class="muted">Hämtar din position…</p>
+      <h1 id="place-name"></h1>
+      <p id="place-belongs" class="belongs"></p>
+      <p id="place-coords" class="muted small"></p>
+      <div class="manual">
+        <form id="manual-form" autocomplete="off">
+          <input id="manual-input" type="search" placeholder="Eller sök en plats, t.ex. Visby" aria-label="Sök plats">
+          <button type="submit">Sök</button>
+        </form>
+      </div>
+    </section>
+
+    <nav id="topics" class="topics" aria-label="Ämnen">
+      <button data-topic="oversikt" class="chip active">Översikt</button>
+      <button data-topic="historia" class="chip">Historia</button>
+      <button data-topic="handelser" class="chip">Händelser</button>
+      <button data-topic="sevardheter" class="chip">Sevärdheter</button>
+      <button data-topic="befolkning" class="chip">Befolkning</button>
+      <button data-topic="narheten" class="chip">I närheten</button>
+      <button data-topic="fraga" class="chip">Fråga</button>
+    </nav>
+
+    <section id="content" class="content" aria-live="polite"></section>
+  </main>
+
+  <div id="ask-bar" class="ask-bar">
+    <form id="ask-form" autocomplete="off">
+      <button type="button" id="btn-mic" class="icon-btn" title="Fråga med rösten" aria-label="Fråga med rösten">🎤</button>
+      <input id="ask-input" type="text" placeholder="Fråga något om platsen…" aria-label="Din fråga">
+      <button type="submit">Fråga</button>
+    </form>
+  </div>
+
+  <footer class="foot muted small">
+    Källor: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bidragsgivare</a>,
+    <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA),
+    <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>.
+    <label class="lang">Innehållsspråk
+      <select id="lang-select">
+        <option value="auto">Automatiskt</option>
+        <option value="sv">Svenska</option>
+        <option value="en">Engelska</option>
+      </select>
+    </label>
+  </footer>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

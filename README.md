@@ -1,0 +1,34 @@
+# Platsguiden (första version)
+
+En PWA på svenska som utgår från var du är och berättar om platsen.
+
+## Vad den gör
+- **Var är jag?** Hämtar din position (GPS) och tar reda på gata, stadsdel, ort, kommun, län och land.
+  Är du utanför en tätort säger den vilken ort som är närmast och hur långt bort den ligger.
+- **Ämnen att välja:** Översikt, Historia, Händelser, Sevärdheter, Befolkning, I närheten och Fråga.
+- **Historiska händelser** inom 3 mil (slag, olyckor, kända händelser med datum) från Wikidata.
+- **Sevärdheter** inom 2,5 km (utökas till 10 km om det är glest) från OpenStreetMap, med karta.
+- **Fråga om platsen** genom att skriva eller prata (mikrofon där webbläsaren stöder det).
+- **Lyssna:** varje kort kan läsas upp med telefonens inbyggda röst.
+- Uppdaterar automatiskt när du har förflyttat dig mer än 1 km. Du kan också söka fram en annan plats.
+- Fungerar i hela världen. Svenska källor först, engelska Wikipedia som reserv där svenska saknas.
+
+## Källor (alla gratis och öppna, inga API-nycklar)
+OpenStreetMap Nominatim och Overpass, Wikipedia, Wikidata.
+
+## Antaganden i den här versionen
+- **Frågor besvaras utan AI.** Appen letar i texterna den hämtat om platsen och söker på Wikipedia.
+  Riktiga AI-svar (t.ex. via Claude) kräver en betald API-nyckel och en liten server, och läggs till först om du vill.
+- Nominatims gratistjänst tål bara låg trafik (ungefär 1 anrop per sekund). Räcker för test, men vid
+  många användare behövs en egen eller betald geokodningstjänst.
+- Mat och aktiviteter är inte med än.
+
+## Prova lokalt
+PWA:er måste köras via https eller localhost (positionen fungerar inte från en lokal fil).
+```
+cd platsguiden
+python -m http.server 8080
+```
+Öppna http://localhost:8080. Testa en annan plats utan GPS: http://localhost:8080/?lat=48.8584&lon=2.2945
+
+För att installera på mobilen behöver appen ligga på en https-adress (t.ex. GitHub Pages eller Netlify, båda gratis).
