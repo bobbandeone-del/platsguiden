@@ -1012,7 +1012,7 @@ const moreBtn = (it) => `<button class="more" data-more="${moreKey(it)}" aria-la
 // Hur intressant en plats är; dina intressen (under ⚙) väger in.
 function interestScore(x) {
   let sc = x.wiki ? 2 : 1;
-  if (/castle|ruins|fort|archaeological|monastery|battlefield/.test(`${x.tags?.historic || ''}`)) sc += 1;
+  if (/castle|ruins|fort|archaeological|monastery|battlefield/.test(`${x.tags?.historic || ''}`) || /Slott|borg|Ruin|Fornborg|Kloster|Fästning/.test(x.kind || '')) sc += 1;
   return sc + (typeof interestBoost === 'function' ? interestBoost(x) : 0);
 }
 
@@ -1366,46 +1366,84 @@ async function tripRoute(here) {
   return trip.route;
 }
 
-// Sevärdheter längs vägen: bara sådana som har en Wikipedia- eller Wikidata-sida, så att de är värda ett stopp.
-async function sightsAlongRoute(route) {
-  const total = route.distance / 1000;
-  const step = Math.max(3, total / 70);
+// Sevärdheter längs vägen, från två källor samtidigt: OpenStreetMap (Overpass) och Wikidata.
+// Overpass är ofta överbelastad, så Wikidata gör att listan fungerar ändå. Bara platser med Wikipedia/Wikidata tas med.
+const WD_CLASSES = {
+  Q23413: 'Slott/borg', Q17715832: 'Borgruin', Q879050: 'Herrgård', Q1802963: 'Herrgård', Q16560: 'Slott', Q16970: 'Kyrka', Q2977: 'Domkyrka',
+  Q33506: 'Museum', Q207694: 'Konstmuseum', Q756102: 'Friluftsmuseum', Q109607: 'Ruin', Q839954: 'Fornlämning', Q57821: 'Fästning',
+  Q44613: 'Kloster', Q744099: 'Fornborg', Q570116: 'Sevärdhet', Q43501: 'Djurpark', Q194195: 'Nöjespark', Q39715: 'Fyr',
+  Q6017969: 'Utsiktsplats', Q46169: 'Nationalpark', Q34038: 'Vattenfall',
+};
+function routePoints(route, stepKm) {
   const pts = [];
   let last = null;
-  route.coords.forEach((c, i) => { if (!last || distKm(last.lat, last.lon, c.lat, c.lon) >= step) { pts.push({ ...c, sec: route.t[i] }); last = c; } });
+  route.coords.forEach((c, i) => { if (!last || distKm(last.lat, last.lon, c.lat, c.lon) >= stepKm) { pts.push({ ...c, sec: route.t[i] }); last = c; } });
+  return pts;
+}
+async function sightsOverpass(route) {
+  const total = route.distance / 1000;
+  const pts = routePoints(route, Math.max(3, total / 70));
   const poly = pts.map((p) => `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`).join(',');
   const r = total > 150 ? 3000 : 2000;
   const q = `[out:json][timeout:30];(
     nwr(around:${r},${poly})[tourism~"^(attraction|museum|viewpoint|zoo|theme_park)$"][name][~"^(wikipedia|wikidata)$"~"."];
     nwr(around:${r},${poly})[historic~"^(castle|ruins|archaeological_site|fort|manor|monastery|battlefield|church|monument|city_gate)$"][name][~"^(wikipedia|wikidata)$"~"."];
   );out tags center 300;`;
-  let list = [];
-  try {
-    const res = await overpass(q, 25000, 1);
-    list = (res.elements || []).map((el) => {
-      const t = el.tags || {};
-      const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
-      let wiki = null;
-      if (t.wikipedia && t.wikipedia.includes(':')) { const [l, ...rest] = t.wikipedia.split(':'); if (/^[a-z-]{2,12}$/.test(l)) wiki = wikiUrl(l, rest.join(':')); }
-      return { name: t[`name:${state.lang}`] || t.name, kind: SIGHT_TYPES[t.tourism] || SIGHT_TYPES[t.historic] || 'Sevärdhet', lat, lon, wiki, tags: t };
-    });
-  } catch {
-    // Reserv: Wikipedia-artiklar nära ett tiotal punkter längs vägen.
-    const picks = pts.filter((_, i) => i % Math.max(1, Math.floor(pts.length / 10)) === 0).slice(0, 12);
-    for (const p of picks) {
-      try {
-        const res = await wikiApi(state.lang, { action: 'query', list: 'geosearch', gscoord: `${p.lat}|${p.lon}`, gsradius: '10000', gslimit: '8' });
-        (res.query?.geosearch || []).forEach((g) => list.push({ name: g.title, kind: 'Plats', lat: g.lat, lon: g.lon, wiki: wikiUrl(state.lang, g.title) }));
-      } catch { /* hoppa över */ }
+  const res = await overpass(q, 25000, 1);
+  return (res.elements || []).map((el) => {
+    const t = el.tags || {};
+    let wiki = null;
+    if (t.wikipedia && t.wikipedia.includes(':')) { const [l, ...rest] = t.wikipedia.split(':'); if (/^[a-z-]{2,12}$/.test(l)) wiki = wikiUrl(l, rest.join(':')); }
+    return { name: t[`name:${state.lang}`] || t.name, kind: SIGHT_TYPES[t.tourism] || SIGHT_TYPES[t.historic] || 'Sevärdhet', lat: el.lat ?? el.center?.lat, lon: el.lon ?? el.center?.lon, wiki, tags: t, links: 3 };
+  });
+}
+// Wikipedia-artiklar nära punkter längs vägen, filtrerade med Wikidata på typ (slott, kyrka, museum …).
+async function sightsWikidata(route) {
+  const total = route.distance / 1000;
+  const maxOff = total > 150 ? 4 : 2.5;
+  const pts = routePoints(route, Math.max(6, total / 25)).slice(0, 30);
+  const found = new Map();
+  const geo = async (lang, p) => {
+    const res = await wikiApi(lang, { action: 'query', generator: 'geosearch', ggscoord: `${p.lat}|${p.lon}`, ggsradius: '10000', ggslimit: '50', prop: 'coordinates|pageprops', ppprop: 'wikibase_item' });
+    for (const pg of res.query?.pages || []) {
+      const c = pg.coordinates?.[0], q = pg.pageprops?.wikibase_item;
+      if (!c || !q || found.has(q)) continue;
+      if (nearestOnRoute(route, c.lat, c.lon).d > maxOff) continue;
+      found.set(q, { name: pg.title, lat: c.lat, lon: c.lon, wiki: wikiUrl(lang, pg.title) });
     }
+  };
+  for (const lang of [state.lang, 'en']) {
+    for (let i = 0; i < pts.length; i += 5) await Promise.all(pts.slice(i, i + 5).map((p) => geo(lang, p).catch(() => {})));
+    if (found.size >= 15) break;
   }
-  const seen = new Set();
+  if (!found.size) return [];
+  const ids = [...found.keys()].slice(0, 400);
+  const sparql = `SELECT ?item ?cls ?links WHERE {
+  VALUES ?item { ${ids.map((q) => 'wd:' + q).join(' ')} }
+  VALUES ?cls { ${Object.keys(WD_CLASSES).map((q) => 'wd:' + q).join(' ')} }
+  ?item wdt:P31 ?cls ; wikibase:sitelinks ?links .
+}`;
+  const res = await getJSON(`https://query.wikidata.org/sparql`, { method: 'POST', headers: { Accept: 'application/sparql-results+json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'query=' + encodeURIComponent(sparql) }, 25000);
+  return (res.results?.bindings || []).map((b) => {
+    const q = b.item.value.split('/').pop(), cls = b.cls.value.split('/').pop();
+    return { ...found.get(q), kind: WD_CLASSES[cls] || 'Sevärdhet', links: Number(b.links?.value || 0), cls };
+  }).filter((x) => x.name);
+}
+async function sightsAlongRoute(route) {
+  const total = route.distance / 1000;
+  const maxOff = total > 150 ? 4 : 2.5;
+  const [a, b] = await Promise.allSettled([sightsOverpass(route), sightsWikidata(route)]);
+  const list = [...(a.value || []), ...(b.value || [])];
+  if (a.status === 'rejected' && b.status === 'rejected') throw new Error('Kartdatabaserna svarar inte just nu. Försök igen om en stund.');
+  const seen = [];
   return list
-    .filter((x) => x.lat != null && x.name && !seen.has(x.name) && seen.add(x.name))
+    .filter((x) => x.lat != null && x.name)
+    .filter((x) => { const dup = seen.some((y) => y.name === x.name || distKm(y.lat, y.lon, x.lat, x.lon) < 0.15); if (!dup) seen.push(x); return !dup; })
     .map((x) => {
       const near = nearestOnRoute(route, x.lat, x.lon);
-      return { ...x, off: near.d, eta: Math.round((near.sec + near.d * 2 * 60) / 60), score: interestScore(x) - near.d / 2 };
+      return { ...x, off: near.d, eta: Math.round((near.sec + near.d * 2 * 60) / 60), score: interestScore(x) + Math.min(3, Math.log2((x.links || 1) + 1)) - near.d / 2 };
     })
+    .filter((x) => x.off <= maxOff)
     .sort((a, b) => b.score - a.score).slice(0, 30)
     .sort((a, b) => a.eta - b.eta);
 }
