@@ -408,6 +408,24 @@ async function loadSights() {
   state.sights = list.filter((s) => (seen.has(s.name) ? false : seen.add(s.name)))
     .sort((a, b) => (b.score + interestBoost(b)) - (a.score + interestBoost(a)) || a.dist - b.dist).slice(0, 40);
   render();
+  addThumbs(state.sights).then((n) => { if (n) render(); }).catch(() => {});
+}
+
+// Bilder: miniatyrbilden från platsens Wikipedia-artikel.
+async function addThumbs(list) {
+  const byLang = {};
+  for (const x of list) { const w = !x.thumb && parseWikiUrl(x.wiki); if (w) (byLang[w.lang] ||= []).push([w.title, x]); }
+  let n = 0;
+  for (const [lang, items] of Object.entries(byLang)) {
+    for (let i = 0; i < items.length; i += 40) {
+      const chunk = items.slice(i, i + 40);
+      const res = await wikiApi(lang, { action: 'query', titles: chunk.map(([t]) => t).join('|'), prop: 'pageimages', piprop: 'thumbnail', pithumbsize: '240', pilimit: 'max', redirects: '1' });
+      const norm = new Map([...(res.query?.normalized || []), ...(res.query?.redirects || [])].map((r) => [r.from, r.to]));
+      const thumbs = new Map((res.query?.pages || []).filter((pg) => pg.thumbnail).map((pg) => [pg.title, safeUrl(pg.thumbnail.source)]));
+      for (const [t, x] of chunk) { const th = thumbs.get(norm.get(norm.get(t) || t) || norm.get(t) || t); if (th) { x.thumb = th; n++; } }
+    }
+  }
+  return n;
 }
 
 // Typer som har datum i Wikidata men inte är historiska händelser.
@@ -1198,7 +1216,7 @@ function sightsForViewBase() {
   return nearbyList()
     .filter((p) => p.lat != null && /(kyrka|museum|slott|borg|ruin|mur|torn|park|monument|staty|byggnad|teater|fyr|church|castle|tower|cathedral|palace|bridge|square|torg)/i.test(`${p.title} ${p.description} ${p.extract.slice(0, 200)}`))
     .slice(0, 15)
-    .map((p) => ({ name: p.title, kind: p.description || 'Plats', dist: p.dist, lat: p.lat, lon: p.lon, wiki: p.url, desc: firstSentences(p.extract, 1) }));
+    .map((p) => ({ name: p.title, kind: p.description || 'Plats', dist: p.dist, lat: p.lat, lon: p.lon, wiki: p.url, desc: firstSentences(p.extract, 1), thumb: p.thumb }));
 }
 
 // ---------- Mat längs vägen ----------
@@ -1706,6 +1724,7 @@ function renderTrip() {
     const n = trip.stops.length + trip.picked.length;
     html += `<div class="card trip-sum"><div><b>${h ? `${h} tim ${m} min` : `${m} min`}</b><span>${Math.round(r.distance / 1000)} km till ${esc(trip.to.name)}${n ? ` · ${n} stopp` : ''}</span></div>
       <a class="go big" href="${esc(tripMapsUrl())}" target="_blank" rel="noopener">Öppna i Google Maps</a></div>`;
+    html += '<div class="map-slot" data-map="resa"></div>';
     if (trip.picked.length) html += card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join(''));
     html += `<div class="segmented two" role="tablist"><button role="tab" aria-selected="${trip.section === 'sevart'}" aria-checked="${trip.section === 'sevart'}" data-section="sevart">Sevärt längs vägen</button><button role="tab" aria-checked="${trip.section === 'mat'}" aria-selected="${trip.section === 'mat'}" data-section="mat">Mat längs vägen</button></div>`;
     if (trip.section === 'sevart') {
@@ -2227,7 +2246,7 @@ function sightItem(s) {
   const title = s.wiki ? `<a href="${esc(s.wiki)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name);
   const go = s.lat != null ? `<a class="go" href="${esc(mapsUrl(s.lat, s.lon))}" target="_blank" rel="noopener" aria-label="Vägbeskrivning till ${esc(s.name)} i Google Maps">Hitta hit</a>` : '';
   const more = s.wiki || (s.desc && s.desc.length > 40) ? moreBtn(s) : '';
-  return `<div class="item has-more"><div class="item-main"><h3>${title}</h3><div class="meta"><span class="badge">${esc(s.kind)}</span>${s.dist != null ? fmtDist(s.dist) : ''}${s.wiki && /^https:\/\/en\./.test(s.wiki) && state.lang === 'sv' ? ' · artikeln finns bara på engelska' : ''}</div>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}<div class="more-box" hidden></div></div><div class="item-actions">${more}${go}</div>${s.own ? '' : favBtn(s)}</div>`;
+  return `<div class="item has-more">${s.thumb ? `<img src="${esc(s.thumb)}" alt="" loading="lazy">` : ''}<div class="item-main"><h3>${title}</h3><div class="meta"><span class="badge">${esc(s.kind)}</span>${s.dist != null ? fmtDist(s.dist) : ''}${s.wiki && /^https:\/\/en\./.test(s.wiki) && state.lang === 'sv' ? ' · artikeln finns bara på engelska' : ''}</div>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}<div class="more-box" hidden></div></div><div class="item-actions">${more}${go}</div>${s.own ? '' : favBtn(s)}</div>`;
 }
 
 function articleItem(p) {
@@ -2308,6 +2327,7 @@ function renderSights() {
   if (!state.lat) return emptyState();
   const list = sightsForView();
   let html = `<div class="view-head"><div><p class="eyebrow">I närheten</p><h1>Sevärt</h1></div>${list.length ? listenBtn(sightsNarration(), 'Läs upp allt') : ''}</div>`;
+  html += '<div class="map-slot" data-map="sevart"></div>';
   if (list.length) {
     const note = state.sights.length ? '' : '<p class="meta">Kartdatabasen svarade inte just nu, så listan bygger på Wikipedia.</p>';
     html += card('', note + list.map(sightItem).join(''));
@@ -2348,6 +2368,69 @@ function render() {
   // Rita inte om medan användaren skriver i ett fält.
   if (document.activeElement && $('#view').contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   $('#view').innerHTML = VIEWS[state.view]();
+  mountMap();
+}
+
+// ---------- Karta (Leaflet + OpenStreetMap) ----------
+// Kartan skapas en gång och flyttas in på sin plats varje gång vyn ritas om, så att den inte laddas om.
+const map = { el: null, L: null, m: null, layer: null, loading: null, key: '' };
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  if (!map.loading) map.loading = new Promise((ok, fail) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/leaflet/leaflet.css'; document.head.append(css);
+    const js = document.createElement('script'); js.src = 'vendor/leaflet/leaflet.js'; js.onload = () => ok(window.L); js.onerror = () => { map.loading = null; fail(new Error('Kartan kunde inte laddas.')); }; document.head.append(js);
+  });
+  return map.loading;
+}
+function mapPoints(kind) {
+  const pts = [];
+  if (kind === 'resa' && trip.route) {
+    for (const x of trip.sights || []) pts.push({ ...x, cls: trip.picked.some((p) => p.name === x.name) ? 'picked' : 'sight' });
+    for (const st of trip.stops) pts.push({ ...st, kind: 'Stopp', cls: 'stop' });
+    if (trip.to) pts.push({ ...trip.to, kind: 'Mål', cls: 'end' });
+    return pts;
+  }
+  for (const x of sightsForView()) pts.push({ ...x, cls: x.own ? 'own' : 'sight' });
+  for (const p of nearbyList()) if (p.lat != null && !pts.some((x) => x.name === p.title)) pts.push({ name: p.title, kind: p.description || 'Artikel', lat: p.lat, lon: p.lon, wiki: p.url, extract: p.extract, title: p.title, cls: 'article' });
+  return pts.filter((x) => x.lat != null).slice(0, 80);
+}
+async function mountMap() {
+  const slot = document.querySelector('.map-slot');
+  if (!slot || state.lat == null) return;
+  if (!map.el) { map.el = document.createElement('div'); map.el.className = 'map'; map.el.setAttribute('aria-label', 'Karta'); }
+  slot.replaceWith(map.el);
+  let L;
+  try { L = await loadLeaflet(); } catch { map.el.innerHTML = '<p class="meta" style="padding:16px">Kartan kunde inte laddas just nu.</p>'; return; }
+  if (!map.el.isConnected) return;
+  if (!map.m) {
+    map.m = L.map(map.el, { zoomControl: false, attributionControl: true, tap: true });
+    L.control.zoom({ position: 'topright' }).addTo(map.m);
+    map.m.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map.m);
+    map.layer = L.layerGroup().addTo(map.m);
+  }
+  map.m.invalidateSize();
+  const kind = state.view === 'resa' ? 'resa' : 'sevart';
+  const pts = mapPoints(kind);
+  const key = `${kind}|${state.lat}|${state.lon}|${pts.map((x) => x.name + (x.thumb ? 1 : 0)).join(',')}|${trip.route?.distance || ''}`;
+  if (key === map.key) return;
+  map.key = key;
+  map.layer.clearLayers();
+  const bounds = [[state.lat, state.lon]];
+  if (kind === 'resa' && trip.route) {
+    const line = trip.route.coords.filter((_, i) => i % 3 === 0).map((c) => [c.lat, c.lon]);
+    L.polyline(line, { color: '#1f4e5f', weight: 5, opacity: 0.8 }).addTo(map.layer);
+    bounds.push(...line);
+  }
+  L.circleMarker([state.lat, state.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#2a7ae2', fillOpacity: 1 }).addTo(map.layer).bindPopup('<b>Du är här</b>');
+  for (const x of pts) {
+    const html = `<div class="map-pop">${x.thumb ? `<img src="${esc(x.thumb)}" alt="">` : ''}<b>${esc(x.name)}</b><span class="meta">${esc(x.kind || '')}${x.dist != null ? ` · ${fmtDist(x.dist)}` : ''}</span>
+      <div class="map-pop-actions">${x.wiki || x.desc || x.extract ? moreBtn(x) : ''}<a class="go" href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">Hitta hit</a></div></div>`;
+    L.circleMarker([x.lat, x.lon], { radius: x.cls === 'article' ? 6 : 8, className: `mk mk-${x.cls}`, weight: 2 }).addTo(map.layer).bindPopup(html, { maxWidth: 240 });
+    if (kind === 'sevart' && x.cls !== 'article') bounds.push([x.lat, x.lon]);
+  }
+  if (bounds.length > 1) map.m.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 });
+  else map.m.setView([state.lat, state.lon], 14);
 }
 
 function setView(v, { read = false } = {}) {
@@ -2357,6 +2440,7 @@ function setView(v, { read = false } = {}) {
   if (changed || v !== 'fraga') {
     $('#view').innerHTML = VIEWS[v]();
     $('#view').scrollTop = 0;
+    mountMap();
     if (v === 'fraga') setupMic();
   }
   if (read && autoRead() && state.lat && !state.loading) {
