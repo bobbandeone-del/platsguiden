@@ -3,7 +3,8 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=4';
+import * as cloud from './cloud.js?v=5';
+import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 
 const $ = (sel) => document.querySelector(sel);
 const UI_LANG = 'sv';
@@ -2642,7 +2643,18 @@ function renderAsk() {
 }
 
 // ---------- Bilfrågesport: frågor om trakten ni kör igenom ----------
-const quiz = { qs: null, i: 0, score: 0, answered: null, loading: false, error: '' };
+const quiz = { qs: null, i: 0, score: 0, answered: null, loading: false, error: '', level: localStorage.getItem('quiz-level') || 'vuxna', theme: localStorage.getItem('quiz-theme') || 'trakten' };
+const themeLabel = (t) => QUIZ_THEMES.find(([k]) => k === t)?.[1] || 'Trakten';
+function bankQuiz(theme, level, n = 6) {
+  const themes = theme === 'blandat' ? Object.keys(QUIZ_BANK) : [theme];
+  const rows = themes.flatMap((t) => QUIZ_BANK[t]?.[level] || []);
+  return shuffle(rows).slice(0, n).map(([q, right, w1, w2, fact]) => mcq(q, right, [w1, w2], fact)).filter(Boolean);
+}
+function offlineQuiz() {
+  if (quiz.theme === 'trakten') return localQuiz();
+  if (quiz.theme === 'blandat') return shuffle([...localQuiz().slice(0, 3), ...bankQuiz('blandat', quiz.level, 4)]).slice(0, 6);
+  return bankQuiz(quiz.theme, quiz.level);
+}
 const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const LAN = ['Stockholms län', 'Uppsala län', 'Södermanlands län', 'Östergötlands län', 'Jönköpings län', 'Kronobergs län', 'Kalmar län', 'Gotlands län', 'Blekinge län', 'Skåne län', 'Hallands län', 'Västra Götalands län', 'Värmlands län', 'Örebro län', 'Västmanlands län', 'Dalarnas län', 'Gävleborgs län', 'Västernorrlands län', 'Jämtlands län', 'Västerbottens län', 'Norrbottens län'];
@@ -2687,7 +2699,7 @@ function localQuiz() {
 }
 async function aiQuiz() {
   const body = {
-    systemInstruction: { parts: [{ text: 'Du gör en frågesport för en familj i bil. Gör 6 roliga flervalsfrågor på svenska om platsen och trakten, bara utifrån underlaget. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Hitta aldrig på fakta. Blanda svårt och lätt. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]' }] },
+    systemInstruction: { parts: [{ text: `Du gör en frågesport som läses upp i en bil. ${quiz.level === 'barn' ? 'Frågorna är för barn mellan 6 och 10 år: enkla ord, korta frågor och roliga svarsalternativ.' : 'Frågorna är för vuxna: gärna lite kluriga, blanda svårt och lätt.'} ${quiz.theme === 'trakten' ? 'Tema: platsen och trakten. Bygg bara på underlaget.' : `Tema: ${themeLabel(quiz.theme)}${quiz.theme === 'blandat' ? ' (blanda trakten, historia, natur, mat, sport och kultur)' : ''}. Koppla gärna till Sverige eller trakten i underlaget när det går. Använd bara välkända fakta som du är helt säker på.`} Gör 6 flervalsfrågor på svenska. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]` }] },
     contents: [{ role: 'user', parts: [{ text: `Underlag:\n${aiContext()}` }] }],
     generationConfig: { temperature: 0.8, maxOutputTokens: 1500, responseMimeType: 'application/json' },
   };
@@ -2706,10 +2718,12 @@ async function aiQuiz() {
 const LETTERS = ['A', 'B', 'C'];
 function quizSpeech(q) { return `${q.q} ${q.options.map((o, i) => `${LETTERS[i]}: ${o}.`).join(' ')}`; }
 function renderQuiz() {
-  if (!state.lat) return '';
   if (quiz.loading) return card('Bilfrågesport', '<p class="meta">Hittar på frågor om trakten…</p><div class="skeleton"></div>');
-  if (!quiz.qs) return `<div class="card"><div class="card-head"><h2>Bilfrågesport</h2></div><p class="meta">Frågor om trakten ni åker igenom, upplästa så att alla i bilen kan svara. ${aiKey() ? 'AI:n hittar på frågorna utifrån fakta om platsen.' : 'Frågorna bygger på fakta om platsen.'}</p>${quiz.error ? `<p class="meta err">${esc(quiz.error)}</p>` : ''}<button class="primary" data-quiz="start">Starta frågesporten</button></div>`;
-  if (quiz.i >= quiz.qs.length) return `<div class="card quiz"><h2>Klart!</h2><p class="quiz-score">${quiz.score} av ${quiz.qs.length} rätt</p><button class="primary" data-quiz="start">Nya frågor</button></div>`;
+  if (!quiz.qs) return `<div class="card"><div class="card-head"><h2>Bilfrågesport</h2></div><p class="meta">Frågor som läses upp så att alla i bilen kan svara. ${aiKey() ? 'AI:n gör nya frågor varje gång.' : 'Med en AI-nyckel blir det nya frågor varje gång.'}</p>
+    <label class="field-label">För vem?</label><div class="chips">${[['barn', 'Barn'], ['vuxna', 'Vuxna']].map(([k, l]) => `<button type="button" class="chip ${quiz.level === k ? 'on' : ''}" data-quiz="level" data-v="${k}" aria-pressed="${quiz.level === k}">${l}</button>`).join('')}</div>
+    <label class="field-label">Tema</label><div class="chips">${QUIZ_THEMES.map(([k, l]) => `<button type="button" class="chip ${quiz.theme === k ? 'on' : ''}" data-quiz="theme" data-v="${k}" aria-pressed="${quiz.theme === k}">${esc(l)}</button>`).join('')}</div>
+    ${quiz.error ? `<p class="meta err">${esc(quiz.error)}</p>` : ''}<button class="primary" data-quiz="start">Starta frågesporten</button></div>`;
+  if (quiz.i >= quiz.qs.length) return `<div class="card quiz"><h2>Klart!</h2><p class="quiz-score">${quiz.score} av ${quiz.qs.length} rätt</p><div class="trip-buttons"><button class="link inline" data-quiz="menu">Byt tema</button><button class="primary small" data-quiz="start">Nya frågor</button></div></div>`;
   const q = quiz.qs[quiz.i], a = quiz.answered;
   return `<div class="card quiz"><div class="card-head"><h2>Fråga ${quiz.i + 1} av ${quiz.qs.length}</h2><span class="meta">${quiz.score} rätt</span></div>
     <p class="quiz-q">${esc(q.q)}</p>
@@ -2722,11 +2736,11 @@ async function quizAction(btn) {
   if (a === 'start') {
     quiz.loading = true; quiz.error = ''; drawQuiz();
     let qs = aiKey() ? await aiQuiz().catch(() => null) : null;
-    if (!qs) qs = localQuiz();
+    if (!qs) qs = offlineQuiz();
     quiz.loading = false;
-    if (qs.length < 2) { quiz.qs = null; quiz.error = 'Jag vet för lite om platsen just nu. Tryck på Var är jag? först, eller försök när ni har kommit en bit.'; return drawQuiz(); }
+    if (qs.length < 2) { quiz.qs = null; quiz.error = 'Jag vet för lite om platsen just nu. Tryck på Var är jag? först, eller välj ett annat tema.'; return drawQuiz(); }
     Object.assign(quiz, { qs, i: 0, score: 0, answered: null });
-    drawQuiz(); speak(`Frågesport! Första frågan. ${quizSpeech(qs[0])}`, 'Frågesport');
+    drawQuiz(); speak(`Frågesport om ${themeLabel(quiz.theme).toLowerCase()}! Första frågan. ${quizSpeech(qs[0])}`, 'Frågesport');
   } else if (a === 'ans' && quiz.answered == null) {
     const i = Number(btn.dataset.i), q = quiz.qs[quiz.i];
     quiz.answered = i;
@@ -2738,6 +2752,8 @@ async function quizAction(btn) {
     if (quiz.i < quiz.qs.length) speak(`Fråga ${quiz.i + 1}. ${quizSpeech(quiz.qs[quiz.i])}`, 'Frågesport');
     else speak(`Slut! Ni fick ${quiz.score} av ${quiz.qs.length} rätt.${quiz.score === quiz.qs.length ? ' Alla rätt, snyggt!' : ''}`, 'Frågesport');
   } else if (a === 'repeat') speak(quizSpeech(quiz.qs[quiz.i]), 'Frågesport');
+  else if (a === 'level' || a === 'theme') { quiz[a] = btn.dataset.v; localStorage.setItem(`quiz-${a}`, btn.dataset.v); quiz.error = ''; drawQuiz(); }
+  else if (a === 'menu') { quiz.qs = null; drawQuiz(); }
 }
 
 function emptyState() {
