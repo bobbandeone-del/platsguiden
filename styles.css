@@ -152,6 +152,10 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 /* Mat */
 .food .rank { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; background: var(--surface-2); flex: 0 0 auto; align-self: flex-start; margin-top: 2px; }
 .food.top .rank { background: var(--warm); color: #2b1a00; }
+.food .stars { font-weight: 700; margin: 2px 0; }
+.food .stars > span[aria-hidden] { color: var(--warm); }
+.food .open { color: #1f8a4c; font-size: .85em; font-weight: 600; }
+.food .closed { color: #b3402a; font-size: .85em; font-weight: 600; }
 .food .hours { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Uppläsning pågår – svävar ovanför flikarna */

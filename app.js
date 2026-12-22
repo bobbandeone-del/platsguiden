@@ -981,6 +981,35 @@ function nearestOnRoute(route, lat, lon) {
   return best;
 }
 
+// Google Places (New): betyg och recensioner. Använder samma nyckel som rösten.
+const GTYPE_SV = { restaurant: 'Restaurang', cafe: 'Kafé', fast_food_restaurant: 'Snabbmat', bakery: 'Bageri', pizza_restaurant: 'Pizzeria', hamburger_restaurant: 'Hamburgare' };
+async function googlePlaces(points, radius) {
+  const gkey = cloudCfg().gkey;
+  if (!gkey || !points.length) return [];
+  // Högst tre sökpunkter: början, mitten och slutet av tidsfönstret.
+  const pick = points.length <= 3 ? points : [points[0], points[Math.floor(points.length / 2)], points[points.length - 1]];
+  const fields = 'places.id,places.displayName,places.location,places.rating,places.userRatingCount,places.primaryType,places.primaryTypeDisplayName,places.currentOpeningHours.openNow,places.googleMapsUri,places.websiteUri,places.businessStatus';
+  const one = (p) => getJSON('https://places.googleapis.com/v1/places:searchNearby', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': gkey, 'X-Goog-FieldMask': fields },
+    body: JSON.stringify({
+      includedTypes: ['restaurant', 'cafe', 'fast_food_restaurant'], maxResultCount: 20, rankPreference: 'POPULARITY',
+      languageCode: state.lang === 'en' ? 'en' : 'sv',
+      locationRestriction: { circle: { center: { latitude: p.lat, longitude: p.lon }, radius: Math.min(radius, 50000) } },
+    }),
+  }, 12000).then((r) => r.places || []).catch(() => []);
+  const all = (await Promise.all(pick.map(one))).flat();
+  const seen = new Set();
+  return all.filter((g) => g.location && g.displayName?.text && g.businessStatus !== 'CLOSED_PERMANENTLY' && !seen.has(g.id) && seen.add(g.id));
+}
+
+const normName = (n) => (n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function sameName(a, b) {
+  a = normName(a); b = normName(b);
+  if (!a || !b) return false;
+  return a === b || a.includes(b) || b.includes(a) || a.split(' ')[0] === b.split(' ')[0] && a.split(' ')[0].length > 3 && !/^(restaurang|restaurant|pizzeria|cafe|kafe|bistro|sushi|thai|grill|the)$/.test(a.split(' ')[0]);
+}
+
 async function findFood() {
   food.loading = true; food.error = ''; food.results = null;
   render();
@@ -1004,8 +1033,10 @@ async function findFood() {
     const poly = points.map((p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`).join(',');
     const radius = route ? 1500 : 3000;
     const q = `[out:json][timeout:25];nwr(around:${radius},${poly})[amenity~"^(restaurant|cafe|fast_food)$"][name];out tags center 300;`;
+    const gPromise = googlePlaces(points, route ? 2000 : 3000);
     let res;
     try { res = await overpass(q, 20000, 1); } catch { res = { elements: await foodFallback(points) }; }
+    const gPlaces = await gPromise;
     const list = (res.elements || []).map((el) => {
       const t = el.tags || {};
       const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
@@ -1013,20 +1044,42 @@ async function findFood() {
       const cuisines = (t.cuisine || '').split(';').map((c) => CUISINE_SV[c.trim()] || '').filter(Boolean);
       // Ungefärlig tid: tid längs rutten + omväg (ca 50 km/h tur och retur i stadsmiljö).
       const etaMin = Math.round((near.sec + (route ? near.d * 2 * 72 : near.d * 72)) / 60);
-      let score = 0;
+      let score = 0, detail = 0;
       if (t.amenity === 'restaurant') score += 3;
-      if (t.cuisine) score += 2;
-      if (t.opening_hours) score += 2;
-      if (t.website || t['contact:website']) score += 1;
-      if (t.wikidata || t.wikipedia) score += 2;
+      if (t.cuisine) detail += 2;
+      if (t.opening_hours) detail += 2;
+      if (t.website || t['contact:website']) detail += 1;
+      if (t.wikidata || t.wikipedia) detail += 2;
+      score += detail;
       if (/mcdonald|burger king|max |subway|pizza hut|kfc|espresso house|pressbyrå|7-eleven|circle k|preem|okq8|ingo|shell/i.test(t.name) || t.brand) score -= 1;
       score -= near.d * 2;                                   // nära vägen är bättre
       if (route) score -= Math.abs(etaMin - food.minutes) / 10; // tiden ska passa
       return {
-        name: t.name, kind: FOOD_KIND[t.amenity] || 'Mat', cuisines, lat, lon, off: near.d, eta: etaMin, score,
+        name: t.name, kind: FOOD_KIND[t.amenity] || 'Mat', cuisines, lat, lon, off: near.d, eta: etaMin, score, detail,
         hours: svHours(t.opening_hours || ''), website: safeUrl(t.website || t['contact:website'] || ''),
       };
     }).filter((r) => r.lat != null);
+    // Slå ihop med Google: samma ställe får betyg, nya ställen läggs till.
+    for (const g of gPlaces) {
+      const lat = g.location.latitude, lon = g.location.longitude, name = g.displayName.text;
+      const twin = list.find((r) => distKm(r.lat, r.lon, lat, lon) < 0.15 && sameName(r.name, name));
+      const near = route ? nearestOnRoute(route, lat, lon) : { d: distKm(here.lat, here.lon, lat, lon), sec: 0 };
+      const extra = { rating: g.rating, ratings: g.userRatingCount || 0, openNow: g.currentOpeningHours?.openNow, gmaps: safeUrl(g.googleMapsUri || '') };
+      if (twin) { Object.assign(twin, extra); if (!twin.website) twin.website = safeUrl(g.websiteUri || ''); continue; }
+      const etaMin = Math.round((near.sec + (route ? near.d * 2 * 72 : near.d * 72)) / 60);
+      let score = g.primaryType === 'restaurant' || /restaurant$/.test(g.primaryType || '') ? 3 : 1;
+      score -= near.d * 2;
+      if (route) score -= Math.abs(etaMin - food.minutes) / 10;
+      list.push({
+        name, kind: g.primaryTypeDisplayName?.text || GTYPE_SV[g.primaryType] || 'Mat', cuisines: [], lat, lon, off: near.d, eta: etaMin, score,
+        hours: '', website: safeUrl(g.websiteUri || ''), ...extra,
+      });
+    }
+    // Betyget väger tyngst när många har recenserat; då spelar OSM-detaljerna mindre roll.
+    for (const r of list) {
+      if (r.rating) r.score += (r.rating - 3.8) * 8 * Math.min(1, Math.log10(r.ratings + 1) / 2.5) + 1 - (r.detail || 0) * 0.6;
+      if (r.openNow === false && (!route || food.minutes <= 30)) r.score -= 6;
+    }
     const seen = new Set();
     const maxOff = route ? Math.max(15, food.minutes * 0.4) : Infinity; // bara ställen som passar tiden
     food.results = list.filter((r) => Math.abs(r.eta - food.minutes) <= maxOff || !route).filter((r) => !seen.has(r.name) && seen.add(r.name)).sort((a, b) => b.score - a.score).slice(0, 12);
@@ -1049,9 +1102,11 @@ function foodNarration() {
   const top = (food.results || []).slice(0, 3);
   if (!top.length) return 'Jag hittade inga matställen där.';
   const when = food.dest && food.minutes > 0 ? `om ungefär ${food.minutes} minuter` : 'nära dig';
-  const parts = top.map((r, i) => `${i === 0 ? 'Mitt bästa förslag är' : i === 1 ? 'Annars' : 'Eller'} ${r.name}, ${r.cuisines[0] || r.kind.toLowerCase()}${food.dest && food.minutes > 0 ? `, om cirka ${r.eta} minuter` : `, ${fmtDist(r.off).replace(' km', ' kilometer').replace(' m', ' meter')} bort`}.`);
+  const parts = top.map((r, i) => `${i === 0 ? 'Mitt bästa förslag är' : i === 1 ? 'Annars' : 'Eller'} ${r.name}, ${r.cuisines[0] || r.kind.toLowerCase()}${r.rating ? `, betyg ${fmtRating(r.rating)}` : ''}${food.dest && food.minutes > 0 ? `, om cirka ${r.eta} minuter` : `, ${fmtDist(r.off).replace(' km', ' kilometer').replace(' m', ' meter')} bort`}.`);
   return `Här är matställen ${when}. ${parts.join(' ')}`;
 }
+
+const fmtRating = (x) => x.toFixed(1).replace('.', ',');
 
 function foodMapsUrl(r) {
   const mode = 'driving';
@@ -1059,7 +1114,7 @@ function foodMapsUrl(r) {
     // Stanna och ät, kör sedan vidare till målet.
     return `https://www.google.com/maps/dir/?api=1&destination=${food.dest.lat},${food.dest.lon}&waypoints=${r.lat},${r.lon}&travelmode=${mode}`;
   }
-  return mapsUrl(r.lat, r.lon);
+  return r.gmaps || mapsUrl(r.lat, r.lon);
 }
 
 function foodItem(r, i) {
@@ -1069,6 +1124,7 @@ function foodItem(r, i) {
     <div class="rank">${i + 1}</div>
     <div class="item-main">
       <h3>${esc(r.name)}</h3>
+      ${r.rating ? `<div class="stars"><span aria-hidden="true">★</span> ${fmtRating(r.rating)} <span class="meta">(${r.ratings.toLocaleString('sv-SE')} omdömen)</span>${r.openNow === true ? ' <span class="open">Öppet nu</span>' : r.openNow === false ? ' <span class="closed">Stängt nu</span>' : ''}</div>` : ''}
       <div class="meta">${esc(what)}</div>
       <div class="meta">${esc(when)}</div>
       ${r.hours ? `<div class="meta hours">Öppet: ${esc(r.hours)}</div>` : ''}
@@ -1098,7 +1154,7 @@ function renderFood() {
   else if (food.results?.length) {
     const r = food.route;
     const head = food.dest && food.minutes > 0 && r ? `<p class="meta">Resan till ${esc(food.dest.name)} tar ca ${Math.round(r.duration / 60)} min (${Math.round(r.distance / 1000)} km).</p>` : '';
-    html += card('Förslag', head + food.results.map(foodItem).join('') + '<p class="meta">Data från OpenStreetMap. Kontrollera öppettiderna innan du svänger av.</p>');
+    html += card('Förslag', head + food.results.map(foodItem).join('') + `<p class="meta">Data från OpenStreetMap${food.results.some((x) => x.rating) ? ' och Google (betyg)' : ''}. Kontrollera öppettiderna innan du svänger av.</p>`);
   } else if (food.results) html += card('', '<p>Jag hittade inga matställen där. Prova en annan tid.</p>');
   return html;
 }
