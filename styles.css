@@ -306,3 +306,4 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .primary.small { width: auto; padding: 10px 18px; margin: 0; }
 .meta.err { color: #b3402a; }
 .item-actions .link.inline { font-size: 13px; text-align: center; }
+.item-actions .fav { position: static; align-self: center; }
