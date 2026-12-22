@@ -206,7 +206,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 
 /* Välkomst */
 .welcome {
-  position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end;
+  position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
   padding: calc(30px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));
   color: #fff; overflow-y: auto;
   background:
@@ -217,7 +217,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
   animation: fadein .4s ease;
 }
 .welcome[hidden] { display: none; }
-.welcome-inner { max-width: 520px; margin: 0 auto; width: 100%; }
+.welcome-inner { max-width: 520px; margin: auto auto 0; width: 100%; } /* nederkant när det får plats, annars scroll från toppen */
 .welcome .logo { width: 60px; height: 60px; border-radius: 18px; margin-bottom: 26px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
 .welcome h1 { font-size: clamp(34px, 10vw, 46px); line-height: 1.02; margin: 0 0 12px; font-weight: 800; }
 .welcome .lead { font-size: 17px; color: rgba(255,255,255,.85); margin: 0 0 24px; max-width: 36ch; }
@@ -243,3 +243,15 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .howto li { margin: 6px 0; }
 .howto code { font-size: .85em; word-break: break-all; }
 .food-hint { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+
+/* Små och låga telefonskärmar */
+@media (max-height: 760px) {
+  .welcome { padding-top: calc(18px + env(safe-area-inset-top)); }
+  .welcome .logo { width: 48px; height: 48px; border-radius: 14px; margin-bottom: 14px; }
+  .welcome h1 { font-size: clamp(28px, 8.5vw, 38px); }
+  .welcome .lead { font-size: 15.5px; margin-bottom: 16px; }
+  .welcome ul { gap: 12px; margin-bottom: 20px; }
+  .welcome li .ic { width: 36px; height: 36px; border-radius: 12px; }
+}
+/* "Kom igång" syns alltid, även när texten inte får plats */
+.welcome #welcome-start { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 -12px 28px 8px rgba(7,30,38,.55); }
