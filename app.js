@@ -3,7 +3,7 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=3';
+import * as cloud from './cloud.js?v=4';
 
 const $ = (sel) => document.querySelector(sel);
 const UI_LANG = 'sv';
@@ -2025,9 +2025,110 @@ function renderMine() {
   html += renderGroups();
   const favs = getFavs();
   if (favs.length) html += card('Favoriter', favs.slice(0, 20).map((f) => `<div class="item"><div class="item-main"><h3>${f.wiki ? `<a href="${esc(safeUrl(f.wiki))}" target="_blank" rel="noopener">${esc(f.name)}</a>` : esc(f.name)}</h3><div class="meta">${esc(f.kind || '')}${state.lat != null ? ` · ${fmtDist(distKm(state.lat, state.lon, f.lat, f.lon))}` : ''}</div></div><div class="item-actions">${favBtn(f)}<a class="go" href="${esc(mapsUrl(f.lat, f.lon))}" target="_blank" rel="noopener">Hitta hit</a></div></div>`).join(''));
-  const visits = getVisits();
-  if (visits.length) html += card('Där du har varit', visits.slice(0, 12).map((v) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(v.name)} <span class="meta">${esc(v.area || '')}</span></span><span class="meta">${esc(fmtDay(v.at))}</span></div>`).join(''));
+  html += renderDiary();
   return html;
+}
+
+// ---------- Resedagbok: platser du har varit på, med egna anteckningar och bilder ----------
+// Anteckningar sparas i telefonen (och i kontot om du är inloggad). Bilder sparas bara i telefonen.
+const getDiary = () => { try { return JSON.parse(localStorage.getItem('diary') || '[]'); } catch { return []; } };
+const saveDiary = (d) => localStorage.setItem('diary', JSON.stringify(d.slice(0, 500)));
+let diaryForm = false, diaryAll = false;
+const photoDB = () => new Promise((ok, fail) => {
+  const r = indexedDB.open('platsguiden', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('photos');
+  r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+});
+async function photoPut(id, blob) { const db = await photoDB(); return new Promise((ok, fail) => { const t = db.transaction('photos', 'readwrite'); t.objectStore('photos').put(blob, id); t.oncomplete = ok; t.onerror = () => fail(t.error); }); }
+async function photoGet(id) { const db = await photoDB(); return new Promise((ok) => { const q = db.transaction('photos').objectStore('photos').get(id); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }
+async function photoDel(id) { const db = await photoDB(); return new Promise((ok) => { const t = db.transaction('photos', 'readwrite'); t.objectStore('photos').delete(id); t.oncomplete = ok; t.onerror = ok; }); }
+// Bilden förminskas så att många får plats i telefonen.
+async function shrinkPhoto(file, max = 1280) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.8));
+}
+function diaryDays() {
+  const items = [...getVisits().map((v) => ({ ...v, type: 'visit' })), ...getDiary().map((d) => ({ ...d, type: 'note' }))].sort((a, b) => b.at - a.at);
+  const days = [];
+  for (const it of items) {
+    const day = new Date(it.at).toDateString();
+    let d = days[days.length - 1];
+    if (!d || d.day !== day) days.push(d = { day, at: it.at, items: [] });
+    d.items.push(it);
+  }
+  return days;
+}
+function renderDiary() {
+  const days = diaryDays();
+  const here = state.settlement?.name;
+  const form = diaryForm ? `<form id="diary-form" class="own-form" autocomplete="off">
+      <p class="meta">${here ? `Sparas vid ${esc(here)}.` : 'Sparas där du är nu.'}</p>
+      <textarea id="diary-note" rows="3" placeholder="Vad hände? Vad såg ni?"></textarea>
+      <label class="photo-pick"><input id="diary-photos" type="file" accept="image/*" multiple hidden><span>📷 Lägg till bilder</span><span class="meta" id="diary-photo-count"></span></label>
+      <div class="trip-buttons"><button type="button" class="link inline" data-diary="cancel">Avbryt</button><button type="submit" class="primary small">Spara i dagboken</button></div>
+    </form>` : '';
+  const shown = diaryAll ? days : days.slice(0, 4);
+  const list = shown.map((d) => `<div class="diary-day"><h3>${esc(new Date(d.at).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' }))}</h3>${d.items.map((it) => it.type === 'visit'
+    ? `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(it.name)} <span class="meta">${esc(it.area || '')}</span></span><span class="meta">${esc(new Date(it.at).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }))}</span></div>`
+    : `<div class="diary-note"><div class="meta"><span>${esc([it.place, new Date(it.at).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · '))}</span><button class="link inline" data-diary="del" data-id="${esc(it.id)}">Ta bort</button></div>${it.note ? `<p>${esc(it.note)}</p>` : ''}${(it.photos || []).length ? `<div class="diary-photos">${it.photos.map((p) => `<img data-photo="${esc(p)}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>`).join('')}</div>`).join('');
+  return `<div class="card"><div class="card-head"><h2>Resedagbok</h2><button class="link inline" data-diary="new">+ Anteckning</button></div>${form}
+    ${days.length ? list : (diaryForm ? '' : '<p class="meta">Platserna du besöker hamnar här av sig själva. Lägg till egna anteckningar och bilder, och dela dagboken när resan är slut.</p>')}
+    ${days.length > 4 ? `<button class="link inline" data-diary="all">${diaryAll ? 'Visa färre dagar' : `Visa alla ${days.length} dagar`}</button>` : ''}
+    ${days.length ? '<div class="trip-buttons"><span></span><button class="link inline" data-diary="share">Dela dagboken</button></div>' : ''}</div>`;
+}
+// Bilderna hämtas ur telefonens lagring efter att listan har ritats.
+const photoUrls = new Map();
+async function hydratePhotos(root = document) {
+  for (const img of root.querySelectorAll('img[data-photo]:not([src])')) {
+    const id = img.dataset.photo;
+    if (!photoUrls.has(id)) { const b = await photoGet(id).catch(() => null); if (b) photoUrls.set(id, URL.createObjectURL(b)); }
+    if (photoUrls.has(id)) img.src = photoUrls.get(id); else img.remove();
+  }
+}
+async function saveDiaryForm() {
+  const note = $('#diary-note').value.trim();
+  const files = [...($('#diary-photos').files || [])].slice(0, 12);
+  if (!note && !files.length) return;
+  const btn = $('#diary-form button[type=submit]'); if (btn) { btn.disabled = true; btn.textContent = 'Sparar…'; }
+  const photos = [];
+  for (const f of files) {
+    try { const id = `ph${Date.now().toString(36)}${photos.length}`; await photoPut(id, await shrinkPhoto(f)); photos.push(id); } catch { /* hoppa över bilden */ }
+  }
+  const d = getDiary();
+  d.push({ id: `d${Date.now().toString(36)}`, at: Date.now(), place: state.settlement?.name || '', lat: state.lat, lon: state.lon, note, photos });
+  saveDiary(d);
+  diaryForm = false; render();
+  speak(`Sparat i dagboken${photos.length ? ` med ${photos.length} ${photos.length === 1 ? 'bild' : 'bilder'}` : ''}.`, 'Dagbok');
+}
+async function deleteDiary(id) {
+  const d = getDiary(), it = d.find((x) => x.id === id);
+  if (!it) return;
+  for (const p of it.photos || []) await photoDel(p).catch(() => {});
+  saveDiary(d.filter((x) => x.id !== id)); render();
+}
+// Dela: en fristående webbsida med texter och bilder, som går att öppna på vilken telefon eller dator som helst.
+async function shareDiary() {
+  const days = diaryDays().reverse();
+  const toData = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+  let body = '';
+  for (const d of days) {
+    body += `<h2>${esc(new Date(d.at).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</h2>`;
+    for (const it of d.items.slice().reverse()) {
+      const t = new Date(it.at).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+      if (it.type === 'visit') { body += `<p class="v">${t} · ${esc(it.name)}${it.area ? `, ${esc(it.area)}` : ''}</p>`; continue; }
+      body += `<div class="n"><p class="v">${t}${it.place ? ` · ${esc(it.place)}` : ''}</p>${it.note ? `<p>${esc(it.note)}</p>` : ''}`;
+      for (const p of it.photos || []) { const b = await photoGet(p).catch(() => null); if (b) body += `<img src="${await toData(b)}" alt="">`; }
+      body += '</div>';
+    }
+  }
+  const html = `<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resedagbok</title><style>body{font-family:system-ui,sans-serif;max-width:680px;margin:0 auto;padding:20px;color:#1d2b30;line-height:1.5}h1{color:#1f4e5f}h2{margin-top:28px;border-bottom:1px solid #ddd;padding-bottom:4px;text-transform:capitalize}.v{color:#667;font-size:.9em;margin:4px 0}.n{background:#f4f1ea;border-radius:14px;padding:10px 14px;margin:10px 0}img{width:100%;border-radius:12px;margin:6px 0}</style></head><body><h1>Resedagbok</h1>${body}<p class="v">Skapad med Platsguiden.</p></body></html>`;
+  const file = new File([html], `resedagbok-${new Date().toISOString().slice(0, 10)}.html`, { type: 'text/html' });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Resedagbok' }); return; } catch { /* avbrutet */ } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
 // ---------- Egna platser (bara i telefonen) ----------
@@ -2649,7 +2750,7 @@ function render() {
   if (state.view === 'fraga') return; // frågevyn ritas bara om när man byter till den
   // På startsidan ritas bara innehållet om, så att knappen inte byts ut mitt i ett tryck.
   const dyn = $('#home-dyn');
-  if (state.view === 'har' && dyn) { if (document.activeElement && dyn.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; dyn.innerHTML = renderHomeContent(); $('#home-hero').innerHTML = renderHeroInfo(); $('#guide-wrap').innerHTML = guideToggle(); return; }
+  if (state.view === 'har' && dyn) { if (diaryForm && dyn.querySelector('#diary-form')) return; if (document.activeElement && dyn.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; dyn.innerHTML = renderHomeContent(); $('#home-hero').innerHTML = renderHeroInfo(); $('#guide-wrap').innerHTML = guideToggle(); hydratePhotos(dyn); return; }
   // Rita inte om medan användaren skriver i ett fält.
   if (document.activeElement && $('#view').contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   $('#view').innerHTML = VIEWS[state.view]();
@@ -2726,6 +2827,7 @@ function setView(v, { read = false } = {}) {
     $('#view').innerHTML = VIEWS[v]();
     $('#view').scrollTop = 0;
     mountMap();
+    hydratePhotos($('#view'));
     if (v === 'fraga') setupMic();
   }
   if (read && autoRead() && state.lat && !state.loading) {
@@ -2953,6 +3055,15 @@ function init() {
       return;
     }
     if (e.target.closest('[data-acct="open"]')) { $('#btn-settings').click(); $('#account')?.scrollIntoView({ block: 'start' }); return; }
+    const dy = e.target.closest('[data-diary]');
+    if (dy) {
+      const a = dy.dataset.diary;
+      if (a === 'new') { diaryForm = true; render(); $('#diary-note')?.focus(); return; }
+      if (a === 'cancel') { diaryForm = false; return render(); }
+      if (a === 'all') { diaryAll = !diaryAll; return render(); }
+      if (a === 'share') return shareDiary();
+      if (a === 'del') { if (confirmDelete(dy)) deleteDiary(dy.dataset.id); return; }
+    }
     const pz = e.target.closest('[data-pause]');
     if (pz) {
       if (pz.dataset.pause === 'search') { unlockSpeech(); return findPauses(); }
@@ -2989,9 +3100,13 @@ function init() {
     if (f?.dataset.food === 'search') { unlockSpeech(); const v = $('#dest-input')?.value.trim(); if (v && v !== food.dest?.name) return setFoodDest(v); return findFood(); }
     if (f?.dataset.food === 'clear') { food.dest = null; localStorage.removeItem('food-dest'); food.results = null; render(); }
   });
+  $('#view').addEventListener('change', (e) => {
+    if (e.target.id === 'diary-photos') { const n = e.target.files?.length || 0; $('#diary-photo-count').textContent = n ? `${n} ${n === 1 ? 'bild vald' : 'bilder valda'}` : ''; }
+  });
   $('#view').addEventListener('submit', (e) => {
     if (e.target.id === 'dest-form') { e.preventDefault(); $('#dest-input').blur(); return setFoodDest($('#dest-input').value); }
     if (e.target.id === 'own-form') { e.preventDefault(); return saveOwnForm(); }
+    if (e.target.id === 'diary-form') { e.preventDefault(); return saveDiaryForm(); }
     if (e.target.id === 'group-form') {
       e.preventDefault();
       const n = $('#group-name').value.trim();

@@ -350,3 +350,10 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .quiz-opt:disabled { opacity: 1; }
 .quiz-score { font-size: 2em; font-weight: 800; margin: 4px 0 14px; }
 .quiz .link.inline .i { width: 18px; height: 18px; vertical-align: -3px; }
+.diary-day h3 { text-transform: capitalize; font-size: .95em; margin: 14px 0 4px; color: var(--accent); }
+.diary-note { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; margin: 8px 0; }
+.diary-note .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.diary-note p { margin: 6px 0 0; }
+.diary-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.diary-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--accent-soft); }
+.photo-pick { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; cursor: pointer; font-weight: 650; color: var(--accent); }
