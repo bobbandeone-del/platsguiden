@@ -1842,14 +1842,14 @@ function offlineNext(lat, lon, cfg, wanted) {
   const p = getOffline();
   if (!p) return null;
   const s = p.sights.map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => c.d <= Math.max(cfg.km, 3) && !guide.told.has('r' + c.x.name)).sort((a, b) => a.d - b.d)[0];
-  if (s) { guide.told.add('r' + s.x.name); return { title: s.x.name, text: `På din rutt: ${s.x.name}, ${spokenDist(s.d)}. ${s.x.text}` }; }
+  if (s) { guide.told.add('r' + s.x.name); return { title: s.x.name, at: s.x, text: `På din rutt: ${s.x.name}, ${spokenDist(s.d)}. ${s.x.text}` }; }
   if (!cfg.only) {
     const t = p.towns.map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => c.d < 4 && c.x.name !== guide.town && !guide.told.has('t' + c.x.name)).sort((a, b) => a.d - b.d)[0];
     if (t) { guide.town = t.x.name; guide.told.add('t' + t.x.name); return { title: t.x.name, text: `Nu kommer du till ${t.x.name}${t.x.muni && t.x.muni !== t.x.name ? ` i ${t.x.muni}` : ''}. ${t.x.text}` }; }
   }
   const pl = p.places.filter((x) => !guide.told.has(x.name) && GUIDE_WORTHY.test(`${x.name} ${x.description} ${x.text.slice(0, 200)}`) && wanted({ name: x.name, description: `${x.description} ${x.text.slice(0, 200)}` }))
     .map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => c.d <= cfg.km).sort((a, b) => a.d - b.d)[0];
-  if (pl) { guide.told.add(pl.x.name); return { title: pl.x.name, text: `${pl.x.name}, ${spokenDist(pl.d)}. ${pl.x.text}` }; }
+  if (pl) { guide.told.add(pl.x.name); return { title: pl.x.name, at: pl.x, text: `${pl.x.name}, ${spokenDist(pl.d)}. ${pl.x.text}` }; }
   return null;
 }
 
@@ -2407,17 +2407,50 @@ const guideCfg = () => ({
   only: localStorage.getItem('guide-only') === '1',
   km: Number(localStorage.getItem('guide-km')) || 2.5,
 });
-async function guideSay(text, title) {
+async function guideSay(text, title, at) {
   const { mode } = guideCfg();
+  const offer = at?.lat != null && at?.lon != null ? { name: at.name || title, lat: Number(at.lat), lon: Number(at.lon), kind: at.kind || '', eta: at.eta ?? null } : null;
+  if (offer) { showOffer(offer); text = `${text.trim()} ${trip.to ? 'Vill du lägga till det som stopp? Tryck på Åk dit.' : 'Vill du åka dit? Tryck på Åk dit.'}`; }
   if (mode !== 'notify') speak(text, 'Reseguide');
   if (mode !== 'speak' && 'Notification' in window && Notification.permission === 'granted') {
     try {
       const reg = await navigator.serviceWorker?.ready;
-      const opts = { body: (firstSentences(text.replace(/^[^.]*\.\s*/, ''), 2) || text).replace(/\s+/g, ' '), tag: 'platsguiden-guide', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { text } };
+      const opts = { body: (firstSentences(text.replace(/^[^.]*\.\s*/, ''), 2) || text).replace(/\s+/g, ' '), tag: 'platsguiden-guide', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { text, offer, go: offer ? offerUrl(offer) : '' }, actions: offer ? [{ action: 'go', title: 'Åk dit' }, { action: 'listen', title: 'Lyssna' }] : [] };
       if (reg?.showNotification) await reg.showNotification(title, opts);
       else new Notification(title, opts);
     } catch { if (mode === 'notify') speak(text, 'Reseguide'); }
   }
+}
+// "Vill du åka dit?": stor knapp efter att reseguiden berättat. Med en planerad resa blir platsen ett stopp
+// (målet ligger kvar), annars navigerar Google Maps direkt dit.
+let offerTimer = null;
+const offerUrl = (o) => (trip.to ? tripMapsUrl([o]) : `https://www.google.com/maps/dir/?api=1&destination=${o.lat.toFixed(5)},${o.lon.toFixed(5)}&travelmode=driving`);
+function addOfferStop(o) {
+  if (!trip.to || isPicked(o)) return;
+  if (trip.stops.length + trip.picked.length >= 9) return;
+  trip.picked.push({ name: o.name, lat: o.lat, lon: o.lon, eta: o.eta ?? null, kind: o.kind || '' });
+  saveTrip();
+}
+function showOffer(o) {
+  guide.offer = o;
+  const el = $('#offer');
+  if (!el) return;
+  $('#offer-name').textContent = o.name;
+  $('#offer .offer-q').textContent = trip.to ? 'Lägg till som stopp?' : 'Vill du åka dit?';
+  el.hidden = false;
+  clearTimeout(offerTimer);
+  offerTimer = setTimeout(hideOffer, 120000);
+}
+function hideOffer() { const el = $('#offer'); if (el) el.hidden = true; guide.offer = null; clearTimeout(offerTimer); }
+function goOffer() {
+  const o = guide.offer;
+  if (!o) return;
+  const url = offerUrl(o);
+  addOfferStop(o);
+  hideOffer();
+  stopSpeaking();
+  window.open(url, '_blank', 'noopener');
+  render();
 }
 async function askNotify() {
   if (!('Notification' in window)) return 'unsupported';
@@ -2461,7 +2494,7 @@ async function onGuidePos(lat, lon) {
   try {
     const r = await guideNext(lat, lon);
     const text = typeof r === 'string' ? r : r?.text;
-    if (text && guide.on) { guide.lastSpoke = Date.now(); guideSay(text, r?.title || 'Platsguiden'); }
+    if (text && guide.on) { guide.lastSpoke = Date.now(); guideSay(text, r?.title || 'Platsguiden', r?.at); }
   } catch { /* försök igen vid nästa position */ } finally { guide.busy = false; }
 }
 const spokenDist = (d) => (d < 0.4 ? 'alldeles i närheten' : `${fmtDist(d).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån`);
@@ -2474,7 +2507,7 @@ async function guideNext(lat, lon) {
 async function guideOnline(lat, lon, cfg, wanted) {
   // 1. Egna och delade platser
   const own = ownNear(lat, lon, Math.min(cfg.km, 2)).find((o) => !guide.told.has('o' + o.id));
-  if (own) { guide.told.add('o' + own.id); return { title: own.name, text: `Här i närheten: ${own.name}. ${own.desc || ''}` }; }
+  if (own) { guide.told.add('o' + own.id); return { title: own.name, at: own, text: `Här i närheten: ${own.name}. ${own.desc || ''}` }; }
   // 2. Sevärt längs den planerade rutten (sådant du valt först)
   if (trip.sights?.length) {
     const near = trip.sights
@@ -2486,7 +2519,7 @@ async function guideOnline(lat, lon, cfg, wanted) {
       guide.told.add('r' + near.x.name);
       let about = near.x.desc || '';
       if (!about && near.x.wiki) { try { const w = parseWikiUrl(near.x.wiki); if (w) about = firstSentences(await wikiSummary(w.lang, w.title), 2); } catch { /* utan text */ } }
-      return { title: `Snart: ${near.x.name}`, text: `På din rutt: ${near.x.name}, ${spokenDist(near.d)}. ${about}` };
+      return { title: `Snart: ${near.x.name}`, at: near.x, text: `På din rutt: ${near.x.name}, ${spokenDist(near.d)}. ${about}` };
     }
   }
   // 3. Ny ort (inte när du bara vill höra om dina intressen)
@@ -2517,7 +2550,7 @@ async function guideOnline(lat, lon, cfg, wanted) {
   const best = cand[0];
   if (!best) return '';
   guide.told.add(best.pg.title);
-  return { title: best.pg.title, text: `${best.pg.title}, ${spokenDist(best.d)}. ${cleanIntro(best.pg.extract || '')}` };
+  return { title: best.pg.title, at: { name: best.pg.title, lat: best.pg.coordinates[0].lat, lon: best.pg.coordinates[0].lon }, text: `${best.pg.title}, ${spokenDist(best.d)}. ${cleanIntro(best.pg.extract || '')}` };
 }
 
 // ---------- Rendering ----------
@@ -2986,7 +3019,14 @@ function init() {
     if (e.target.value === '1' && !getInterests().length) $('#guide-note').textContent = 'Välj först vad du är intresserad av ovan. Annars säger reseguiden till om allt intressant.';
   });
   $('#guide-km').addEventListener('change', (e) => localStorage.setItem('guide-km', e.target.value));
-  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.type === 'speak' && e.data.text) { unlockSpeech(); speak(e.data.text, 'Reseguide'); } });
+  navigator.serviceWorker?.addEventListener('message', (e) => {
+    const o = e.data?.offer;
+    if (e.data?.type === 'went' && o) { addOfferStop(o); hideOffer(); render(); return; }
+    if (o) showOffer(o);
+    if (e.data?.type === 'speak' && e.data.text) { unlockSpeech(); speak(e.data.text, 'Reseguide'); }
+  });
+  $('#offer-go')?.addEventListener('click', goOffer);
+  $('#offer-no')?.addEventListener('click', hideOffer);
   const storySel = () => { $('#story-style').value = storyCfg().style; $('#story-len').value = storyCfg().len; };
   storySel();
   $('#btn-settings').addEventListener('click', storySel);

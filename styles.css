@@ -175,6 +175,21 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .wave i:nth-child(4) { animation-delay: .45s; }
 @keyframes wave { 0%, 100% { height: 5px; } 50% { height: 18px; } }
 
+/* Reseguiden frågar "Vill du åka dit?" – stora knappar som går att träffa i bilen */
+.offer {
+  position: absolute; left: 16px; right: 16px; bottom: calc(var(--nav-h) + 20px + env(safe-area-inset-bottom)); z-index: 6;
+  display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 18px; border-radius: 22px;
+  background: var(--surface); color: var(--ink); border: 2px solid var(--accent, #1aa3a3); box-shadow: 0 14px 30px rgba(0,0,0,.28);
+}
+.offer[hidden] { display: none; }
+.player:not([hidden]) ~ .offer { bottom: calc(var(--nav-h) + 86px + env(safe-area-inset-bottom)); }
+.offer-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.offer-q { font-size: 13px; color: var(--muted); font-weight: 600; }
+#offer-name { font-weight: 800; font-size: 17px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.offer-no, .offer-go { min-height: 56px; border-radius: 16px; font-weight: 800; font-size: 16px; }
+.offer-no { padding: 0 14px; background: var(--surface-2, transparent); color: var(--ink); }
+.offer-go { padding: 0 20px; background: var(--accent); color: var(--accent-ink, #fff); }
+
 /* Flikar: svävande glas-list */
 .tabs {
   position: absolute; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 4;

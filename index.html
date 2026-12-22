@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=26">
+  <link rel="stylesheet" href="styles.css?v=27">
 </head>
 <body>
   <div class="app">
@@ -29,6 +29,12 @@
       <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span id="player-label">Läser upp</span>
       <button id="player-stop" aria-label="Sluta läsa upp">Stopp</button>
+    </div>
+
+    <div id="offer" class="offer" hidden role="dialog" aria-label="Vill du åka dit?">
+      <div class="offer-text"><span class="offer-q">Vill du åka dit?</span><span id="offer-name"></span></div>
+      <button id="offer-no" class="offer-no" aria-label="Nej tack">Nej</button>
+      <button id="offer-go" class="offer-go">Åk dit</button>
     </div>
 
     <nav id="tabs" class="tabs" role="tablist" aria-label="Ämnen">
@@ -199,6 +205,6 @@
     <button id="settings-close" class="primary">Klar</button>
   </dialog>
 
-  <script src="app.js?v=32" type="module"></script>
+  <script src="app.js?v=33" type="module"></script>
 </body>
 </html>

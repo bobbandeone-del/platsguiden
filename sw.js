@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v36';
+const SHELL = 'platsguiden-shell-v37';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'styles.css?v=26', 'app.js?v=32', 'cloud.js?v=5', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+const FILES = ['./', 'index.html', 'styles.css?v=27', 'app.js?v=33', 'cloud.js?v=5', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -37,13 +37,18 @@ self.addEventListener('fetch', (e) => {
   }).catch(() => caches.match(req)));
 });
 
-// Tryck på en notis från reseguiden: öppna appen och läs upp det den handlar om.
+// Tryck på en notis från reseguiden. "Åk dit" öppnar Google Maps direkt (platsen läggs till i resan),
+// annars öppnas appen, som läser upp texten och visar frågan "Vill du åka dit?".
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const text = e.notification.data?.text;
+  const { text, offer, go } = e.notification.data || {};
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     const c = list[0];
-    if (c) { c.postMessage({ type: 'speak', text }); return c.focus(); }
+    if (e.action === 'go' && go) {
+      if (c) c.postMessage({ type: 'went', offer });
+      return self.clients.openWindow(go);
+    }
+    if (c) { c.postMessage({ type: 'speak', text, offer }); return c.focus(); }
     return self.clients.openWindow('./');
   }));
 });
