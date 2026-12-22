@@ -60,7 +60,7 @@
   <dialog id="settings" class="sheet">
     <h2>Inställningar</h2>
     <h3>Naturlig röst</h3>
-    <p class="meta">Med en egen Google-nyckel läser appen upp med en mänsklig röst och visar betyg på matställen. Nyckeln sparas bara i den här telefonen och skickas bara till Google. Utan nyckel fungerar allt annat som vanligt, med telefonens egen röst.</p>
+    <p class="meta">Med en egen Google-nyckel läser appen upp med en mänsklig röst, visar betyg på matställen och översätter engelska texter. Nyckeln sparas bara i den här telefonen och skickas bara till Google. Utan nyckel fungerar allt annat som vanligt, med telefonens egen röst.</p>
     <label class="row"><span>Tjänst</span>
       <select id="tts-provider">
         <option value="google">Google</option>
@@ -77,9 +77,9 @@
         <summary>Så skaffar du en egen nyckel (ca 5 min)</summary>
         <ol>
           <li>Gå till <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a>, logga in och skapa ett projekt. Google kräver ett betalkort, men det finns en gratiskvot varje månad som räcker långt för en person.</li>
-          <li>Slå på <a href="https://console.cloud.google.com/apis/library/texttospeech.googleapis.com" target="_blank" rel="noopener">Text-to-Speech API</a> (rösten) och <a href="https://console.cloud.google.com/apis/library/places.googleapis.com" target="_blank" rel="noopener">Places API (New)</a> (betyg på matställen).</li>
+          <li>Slå på <a href="https://console.cloud.google.com/apis/library/texttospeech.googleapis.com" target="_blank" rel="noopener">Text-to-Speech API</a> (rösten) , <a href="https://console.cloud.google.com/apis/library/places.googleapis.com" target="_blank" rel="noopener">Places API (New)</a> (betyg på matställen) och <a href="https://console.cloud.google.com/apis/library/translate.googleapis.com" target="_blank" rel="noopener">Cloud Translation API</a> (översätter engelska texter).</li>
           <li>Öppna <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> och välj <i>Create credentials → API key</i>.</li>
-          <li>Lås nyckeln: under <i>Application restrictions</i> välj <i>Websites</i> och lägg till <code>https://bobbandeone-del.github.io/*</code>. Under <i>API restrictions</i> välj de två API:erna ovan. Då kan ingen annan använda den.</li>
+          <li>Lås nyckeln: under <i>Application restrictions</i> välj <i>Websites</i> och lägg till <code>https://bobbandeone-del.github.io/*</code>. Under <i>API restrictions</i> välj de tre API:erna ovan. Då kan ingen annan använda den.</li>
           <li>Kopiera nyckeln och klistra in den i rutan ovan.</li>
         </ol>
       </details>
@@ -128,6 +128,6 @@
     <button id="settings-close" class="primary">Klar</button>
   </dialog>
 
-  <script src="app.js?v=15" type="module"></script>
+  <script src="app.js?v=16" type="module"></script>
 </body>
 </html>

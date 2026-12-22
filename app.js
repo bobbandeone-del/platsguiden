@@ -361,7 +361,7 @@ async function loadEvents() {
   const sparql = `
 SELECT ?item ?itemLabel ?itemDescription (MIN(?d) AS ?date) (SAMPLE(?dist0) AS ?dist)
        (GROUP_CONCAT(DISTINCT ?typeLabel; separator="|") AS ?types)
-       (SAMPLE(?sv0) AS ?svTitle) (SAMPLE(?en0) AS ?enTitle) WHERE {
+       (SAMPLE(?sv0) AS ?svTitle) (SAMPLE(?en0) AS ?enTitle) (SAMPLE(?svl0) AS ?svLabel) WHERE {
   SERVICE wikibase:around {
     ?item wdt:P625 ?loc .
     bd:serviceParam wikibase:center "Point(${state.lon} ${state.lat})"^^geo:wktLiteral ;
@@ -369,6 +369,7 @@ SELECT ?item ?itemLabel ?itemDescription (MIN(?d) AS ?date) (SAMPLE(?dist0) AS ?
   }
   { ?item wdt:P585 ?d . } UNION { ?item wdt:P580 ?d . }
   OPTIONAL { ?item wdt:P31 ?t . ?t rdfs:label ?typeLabel . FILTER(LANG(?typeLabel) = "en") }
+  OPTIONAL { ?item rdfs:label ?svl0 . FILTER(LANG(?svl0) = "sv") }
   OPTIONAL { ?sv schema:about ?item ; schema:isPartOf <https://sv.wikipedia.org/> ; schema:name ?sv0 . }
   OPTIONAL { ?en schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?en0 . }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "sv,en". }
@@ -382,8 +383,44 @@ SELECT ?item ?itemLabel ?itemDescription (MIN(?d) AS ?date) (SAMPLE(?dist0) AS ?
       date: b.date?.value || null, dist: Number(b.dist?.value),
       url: b.svTitle ? wikiUrl('sv', b.svTitle.value) : b.enTitle ? wikiUrl('en', b.enTitle.value) : safeUrl(b.item?.value),
       wp: b.svTitle ? { lang: 'sv', title: b.svTitle.value } : b.enTitle ? { lang: 'en', title: b.enTitle.value } : null,
+      foreign: !b.svLabel,
     }))
     .filter((e) => e.label && !/^Q\d+$/.test(e.label) && !seen.has(e.label) && seen.add(e.label));
+  // Titlar som bara finns på engelska översätts till svenska om det finns en Google-nyckel.
+  const foreign = state.events.filter((e) => e.foreign);
+  if (foreign.length && state.lang === 'sv' && cloudCfg().gkey) {
+    try {
+      const tr = await translate(foreign.flatMap((e) => [e.label, e.desc || '-']));
+      foreign.forEach((e, i) => {
+        e.origLabel = e.label;
+        e.label = capFirst(tr[i * 2] || e.label);
+        if (e.desc) e.desc = tr[i * 2 + 1] || e.desc;
+        e.translated = true;
+      });
+    } catch { /* visa originalet */ }
+  }
+}
+
+const capFirst = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
+
+// Google Cloud Translation (samma nyckel som rösten). Svar sparas så att samma text inte översätts två gånger.
+const trCache = JSON.parse(localStorage.getItem('tr-cache') || '{}');
+async function translate(texts, target = 'sv') {
+  const gkey = cloudCfg().gkey;
+  if (!gkey) throw new Error('Ingen nyckel');
+  const todo = [...new Set(texts.filter((t) => t && !trCache[target + '|' + t]))];
+  for (let i = 0; i < todo.length; i += 100) {
+    const part = todo.slice(i, i + 100);
+    const res = await getJSON(`https://translation.googleapis.com/language/translate/v2?key=${encodeURIComponent(gkey)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: part, target, format: 'text' }),
+    }, 15000);
+    (res.data?.translations || []).forEach((t, j) => { trCache[target + '|' + part[j]] = t.translatedText; });
+  }
+  const keys = Object.keys(trCache);
+  if (keys.length > 400) keys.slice(0, keys.length - 400).forEach((k) => delete trCache[k]);
+  try { localStorage.setItem('tr-cache', JSON.stringify(trCache)); } catch { /* fullt */ }
+  return texts.map((t) => (t ? trCache[target + '|' + t] || t : t));
 }
 
 function fmtEventDate(iso) {
@@ -928,15 +965,23 @@ function parseWikiUrl(u) {
 }
 async function moreText(it) {
   if (moreCache.has(it)) return moreCache.get(it);
-  let text = '', note = '';
+  let text = '', note = '', out_translated = false;
   const wp = it.wp || parseWikiUrl(it.wiki || it.url);
   if (it.extract && it.extract.length > 200) text = it.extract;
   else if (wp) {
     try { text = await wikiSummary(wp.lang, wp.title); } catch { /* visa det vi har */ }
-    if (text && wp.lang !== 'sv' && state.lang === 'sv') note = 'Det finns bara en engelsk artikel om det här.';
+    if (text && wp.lang !== 'sv' && state.lang === 'sv') {
+      try {
+        if (!cloudCfg().gkey) throw new Error('ingen nyckel');
+        const paras = text.split(/\n+/);
+        text = (await translate(paras)).join('\n');
+        note = 'Översatt från engelska Wikipedia.';
+        out_translated = true;
+      } catch { note = 'Det finns bara en engelsk artikel om det här.'; }
+    }
   }
   text = cleanIntro(text || it.extract || '');
-  const out = { text, note };
+  const out = { text, note, translated: out_translated };
   moreCache.set(it, out);
   return out;
 }
@@ -949,7 +994,7 @@ async function playMore(btn) {
   const title = it.label || it.name || it.title;
   const when = it.date ? `År ${fmtEventDate(it.date)}. ` : '';
   showPlayer(title);
-  const { text, note } = await moreText(it);
+  const { text, note, translated } = await moreText(it);
   btn.classList.remove('busy');
   if (box) {
     box.hidden = false;
@@ -958,7 +1003,7 @@ async function playMore(btn) {
   const where = it.dist != null ? ` Det ligger ${fmtDist(it.dist).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån.` : '';
   const desc = !text && (it.desc || it.description) ? ` ${it.desc || it.description}.` : '';
   // Engelsk text läses inte upp med svensk röst; då säger vi bara det viktigaste.
-  const body = note ? `${it.desc ? it.desc + '. ' : ''}${note} Texten visas på skärmen.` : text;
+  const body = note && !translated ? `${it.desc ? it.desc + '. ' : ''}${note} Texten visas på skärmen.` : text;
   speak(`${when}${title}.${desc} ${body}${where}`, title);
 }
 const moreBtn = (it) => `<button class="more" data-more="${moreKey(it)}" aria-label="Hör mer om ${esc(it.label || it.name || it.title)}">${ICON.speaker}<span>Hör mer</span></button>`;
@@ -1337,7 +1382,7 @@ function renderHistory() {
   else if (state.events?.length) {
     html += card('Händelser i närheten', '<p class="meta">Tryck på Hör mer för en sammanfattning.</p>' + state.events.map((e) => `<div class="item has-more"><div class="item-main">
       <h3>${e.date ? `<span class="badge">${esc(fmtEventDate(e.date))}</span>` : ''}<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.label)}</a></h3>
-      <div class="meta">${esc(e.desc)}${e.desc ? ' · ' : ''}${fmtDist(e.dist)} bort</div><div class="more-box" hidden></div></div>${moreBtn(e)}</div>`).join(''));
+      <div class="meta">${esc(e.desc)}${e.desc ? ' · ' : ''}${fmtDist(e.dist)} bort${e.translated ? ' · översatt' : ''}</div><div class="more-box" hidden></div></div>${moreBtn(e)}</div>`).join(''));
   }
   const hist = historicPlaces().slice(0, 8);
   if (hist.length) html += card('Historiska platser', hist.map(articleItem).join(''));
