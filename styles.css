@@ -180,9 +180,14 @@ h1, h2, h3 { letter-spacing: -0.02em; }
   position: absolute; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 4;
   height: var(--nav-h); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
   padding: 6px; border-radius: 24px;
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
-  backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  background: var(--surface);
   border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0,0,0,.12);
+}
+/* Täcker hela ytan under och bredvid menyn, så att ingen text syns där. */
+.tabs::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: -12px; right: -12px; top: -18px; bottom: calc(-10px - env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, var(--bg2, var(--bg)) 18px);
 }
 .tabs button {
   height: 100%; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
