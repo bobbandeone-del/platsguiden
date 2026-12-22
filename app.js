@@ -805,6 +805,18 @@ async function ask(question) {
   box.innerHTML = `<div class="card"><h2>${esc(question)}</h2><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>`;
   if (state.corePromise) await state.corePromise;
   const it = intent(question);
+  // Med en AI-nyckel svarar Gemini utifrån allt appen vet om platsen.
+  if (aiKey()) {
+    try {
+      const a = await askAI(question);
+      if (a) {
+        box.innerHTML = `<div class="card"><h2>${esc(question)}</h2><p class="answer">${esc(a)}</p><p class="meta">Svar från Google Gemini, byggt på Wikipedia och kartdata om platsen. Kan innehålla fel.</p>${listenBtn(a)}</div>`;
+        $('#ask-input').value = '';
+        if (autoRead()) speak(a, 'Svar');
+        return;
+      }
+    } catch (e) { console.warn('AI', e); }
+  }
   if (['sevart', 'historia', 'handelser'].includes(it)) {
     $('#ask-input').value = '';
     return setView(it === 'handelser' ? 'historia' : it, { read: true });
@@ -839,6 +851,64 @@ async function ask(question) {
   box.innerHTML = `<div class="card"><h2>${esc(question)}</h2>${html}${listenBtn(spoken)}</div>`;
   $('#ask-input').value = '';
   if (autoRead()) speak(spoken, 'Svar');
+}
+
+// ---------- AI-svar (Google Gemini) ----------
+// Nyckeln sparas bara i telefonen. Frågan skickas tillsammans med det appen redan hämtat om platsen.
+const AI_MODELS = ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'];
+const aiKey = () => localStorage.getItem('ai-key') || '';
+function aiContext() {
+  const out = [];
+  out.push(`Plats: ${state.settlement?.name || 'okänd'} (${belongsSentence()})`);
+  if (state.lat != null) out.push(`Koordinater: ${state.lat.toFixed(4)}, ${state.lon.toFixed(4)}`);
+  const ca = state.cityArticle;
+  if (ca?.intro) out.push(`Om ${ca.title}: ${ca.intro.slice(0, 1500)}`);
+  const sec = findSection(['historia', 'historik', 'history', 'stadens historia']);
+  if (sec) out.push(`Historia: ${sec.text.slice(0, 2500)}`);
+  const e = state.cityEntity;
+  if (e?.population) out.push(`Befolkning: ${e.population.value}${e.population.year ? ' (' + e.population.year + ')' : ''}`);
+  const near = nearbyList().slice(0, 12).map((p) => `- ${p.title} (${fmtDist(p.dist)}): ${firstSentences(p.extract, 2)}`);
+  if (near.length) out.push(`Artiklar i närheten:\n${near.join('\n')}`);
+  const sights = sightsForView().slice(0, 15).map((x) => `- ${x.name} (${x.kind}, ${fmtDist(x.dist)})${x.desc ? ': ' + x.desc : ''}`);
+  if (sights.length) out.push(`Sevärdheter:\n${sights.join('\n')}`);
+  const ev = (state.events || []).slice(0, 20).map((x) => `- ${x.date ? fmtEventDate(x.date) + ': ' : ''}${x.label}${x.desc ? ' – ' + x.desc : ''} (${fmtDist(x.dist)})`);
+  if (ev.length) out.push(`Historiska händelser i närheten:\n${ev.join('\n')}`);
+  if (trip.to) out.push(`Användarens resa: till ${trip.to.name}${trip.stops.length ? ' via ' + trip.stops.map((x) => x.name).join(', ') : ''}.`);
+  const ints = getInterests().map((id) => INTERESTS.find((i) => i.id === id)?.label).filter(Boolean);
+  if (ints.length) out.push(`Användaren är intresserad av: ${ints.join(', ')}.`);
+  return out.join('\n\n').slice(0, 14000);
+}
+async function askAI(question) {
+  const key = aiKey();
+  const body = {
+    systemInstruction: { parts: [{ text: 'Du är Platsguiden, en reseguide som läses upp i bilen. Svara på svenska i 2–5 meningar, i talspråk utan listor, rubriker eller markdown. Bygg svaret på underlaget om platsen. Om underlaget inte räcker får du använda allmän kunskap men säg då att du är osäker. Hitta aldrig på årtal eller namn.' }] },
+    contents: [{ role: 'user', parts: [{ text: `Underlag om platsen där användaren är:\n${aiContext()}\n\nFråga: ${question}` }] }],
+    generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
+  };
+  let lastErr;
+  for (const model of AI_MODELS) {
+    try {
+      const res = await getJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body),
+      }, 20000);
+      const text = (res.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').replace(/[*#_`]/g, '').trim();
+      if (text) return text;
+    } catch (e) { lastErr = e; if (!/HTTP 404/.test(e.message)) break; }
+  }
+  if (lastErr) throw lastErr;
+  return '';
+}
+async function checkAIKey() {
+  const st = $('#ai-key-status');
+  if (!st) return;
+  if (!aiKey()) { st.textContent = 'Ingen AI-nyckel. Frågor besvaras med sökning i Wikipedia.'; st.className = 'meta key-status'; return; }
+  st.textContent = 'Kontrollerar nyckeln…'; st.className = 'meta key-status';
+  try {
+    await getJSON(`https://generativelanguage.googleapis.com/v1beta/models/${AI_MODELS[0]}`, { headers: { 'x-goog-api-key': aiKey() } }, 10000);
+    st.textContent = '✓ AI-nyckeln fungerar.'; st.className = 'meta key-status ok';
+  } catch {
+    st.textContent = 'AI-nyckeln fungerar inte. Kontrollera att Gemini API är påslaget och att nyckeln får användas på den här sidan.'; st.className = 'meta key-status bad';
+  }
 }
 
 // ---------- Texter ----------
@@ -2067,6 +2137,9 @@ function watchMovement() {
 function init() {
   state.view = 'har';
   $('#lang-select').value = localStorage.getItem('lang') || 'auto';
+  $('#ai-key').value = aiKey();
+  $('#ai-key').addEventListener('change', () => { localStorage.setItem('ai-key', $('#ai-key').value.trim()); checkAIKey(); });
+  $('#btn-settings').addEventListener('click', checkAIKey);
   renderInterests();
   $('#interests').addEventListener('click', (e) => { const b = e.target.closest('[data-interest]'); if (b) toggleInterest(b.dataset.interest); });
   $('#own-name-set').value = localStorage.getItem('own-name') || '';

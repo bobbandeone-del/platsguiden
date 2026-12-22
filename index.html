@@ -102,6 +102,15 @@
       </select>
     </label>
     </div>
+    <h3>AI-svar på frågor</h3>
+    <p class="meta">Med en Gemini-nyckel svarar en AI på det du frågar, skrivet eller med rösten, utifrån allt appen vet om platsen. Kostar ungefär 1–2 öre per fråga. Nyckeln sparas bara i den här telefonen.</p>
+    <label class="row"><span>AI-nyckel</span><input id="ai-key" type="password" autocomplete="off" placeholder="Gemini API-nyckel" aria-label="Gemini API-nyckel"></label>
+    <p id="ai-key-status" class="meta key-status" aria-live="polite"></p>
+    <details class="howto"><summary>Så skaffar du en AI-nyckel</summary><ol>
+      <li>Gå till <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> och logga in med ditt Google-konto.</li>
+      <li>Tryck <i>Create API key</i> och välj ditt projekt (t.ex. Platsguiden).</li>
+      <li>Kopiera nyckeln och klistra in den i rutan ovan.</li>
+    </ol></details>
     <h3>Dina intressen</h3>
     <p class="meta">Det du väljer lyfts fram först, både här, längs vägen och i reseguiden.</p>
     <div id="interests" class="chips"></div>
@@ -133,6 +142,6 @@
     <button id="settings-close" class="primary">Klar</button>
   </dialog>
 
-  <script src="app.js?v=20" type="module"></script>
+  <script src="app.js?v=21" type="module"></script>
 </body>
 </html>
