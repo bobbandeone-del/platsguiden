@@ -410,3 +410,57 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .item.open:not(.nofold):has(> .item-actions):has(> img) > .item-main { grid-column: 1 / -1; grid-row: 2; margin-top: 12px; }
 .item.open:not(.nofold):has(> .item-actions):has(> img) > .item-actions { grid-row: 3; }
 .item.open:not(.nofold):has(> .item-actions):has(> img)::after, .item.open:not(.nofold):has(> .item-actions):has(> img) > .fav { align-self: start; margin-top: 6px; }
+
+/* Nyckelkod */
+.vault { margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+.vault.ok { border-color: var(--accent); }
+.vault .meta { margin: 0 0 8px; }
+.vault-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.vault-form input { flex: 1; min-width: 150px; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.vault-form .primary.small { margin: 0; }
+
+/* Körläge */
+.hero #guide-wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.hero #guide-wrap .guide-toggle { margin: 0; }
+.drive-open { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 999px; background: rgba(255,255,255,.92); color: #0f3c47; font-weight: 800; font-size: 14px; border: 0; }
+.drive { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; gap: 14px; background: #0b1518; color: #eef3f4;
+  padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
+.drive[hidden] { display: none; }
+.drive-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.drive-eyebrow { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8fb3bb; }
+.drive-head h1 { margin: 2px 0 0; font-size: 30px; line-height: 1.1; }
+.drive-x { width: 56px; height: 56px; border-radius: 18px; background: #1b2a2f; color: #eef3f4; font-size: 22px; border: 0; flex: 0 0 auto; }
+.drive-said { margin: 0; font-size: 17px; line-height: 1.45; color: #c7d7db; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; min-height: 3em; }
+.drive-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; min-height: 0; }
+.drive-btn { border: 0; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; text-align: center;
+  background: #1b2a2f; color: #eef3f4; }
+.drive-btn b { font-size: 26px; line-height: 1.1; }
+.drive-btn small { font-size: 14px; color: #9fb9bf; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.drive-btn.tell { background: #f0a53a; color: #2b1a00; }
+.drive-btn.tell small { color: #5a3a00; }
+.drive-btn.on { background: #1f8a4c; color: #fff; }
+.drive-btn.on small { color: #d5f5e1; }
+.drive-btn.dgo:not(:disabled) { background: #5cc8d8; color: #062027; }
+.drive-btn.dgo:not(:disabled) small { color: #0b3a44; font-weight: 700; }
+.drive-btn.quiet:not(:disabled) { background: #c0492f; color: #fff; }
+.drive-btn.quiet:not(:disabled) small { color: #ffe0d8; }
+.drive-btn:disabled { opacity: .45; }
+@media (orientation: landscape) { .drive-grid { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; } }
+
+/* Hjälp, rapporter, välkomst */
+.bar-btns { display: flex; gap: 8px; }
+#btn-help b { font-size: 19px; font-weight: 800; }
+.help dl { margin: 0; }
+.help dt { font-weight: 800; margin-top: 10px; }
+.help dd { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+#report textarea { width: 100%; font: inherit; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); resize: vertical; box-sizing: border-box; }
+#report input[type="text"] { width: 100%; max-width: none; margin-top: 8px; box-sizing: border-box; }
+#report input[hidden] { display: none; }
+.report-link { color: var(--muted) !important; font-size: 13px; }
+.hero-report { display: block; margin: 10px 0 0; background: none; border: 0; padding: 0; color: rgba(255,255,255,.75); font-size: 13px; text-decoration: underline; }
+.welcome-h2 { font-size: 20px; margin: 18px 0 2px; }
+.welcome .chips .chip { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.3); }
+.welcome .chips .chip.on { background: #f0a53a; color: #2b1a00; border-color: #f0a53a; }
+#welcome-skip { display: block; margin: 10px auto 0; color: rgba(255,255,255,.85); }
+.card.hint { border: 1.5px solid var(--accent); }
+.welcome .pick-hint { text-align: left; margin: 0 0 8px; }

@@ -14,13 +14,14 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
   <div class="app">
     <header class="bar">
       <div class="brand"><img src="icons/icon.svg" alt="" width="30" height="30"><span>Platsguiden</span></div>
-      <button id="btn-settings" class="icon" aria-label="Inställningar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <div class="bar-btns"><button id="btn-help" class="icon" aria-label="Så fungerar appen"><b aria-hidden="true">?</b></button>
+      <button id="btn-settings" class="icon" aria-label="Inställningar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     </header>
 
     <main id="view" class="view" aria-live="polite"></main>
@@ -30,6 +31,17 @@
       <span id="player-label">Läser upp</span>
       <button id="player-stop" aria-label="Sluta läsa upp">Stopp</button>
     </div>
+
+    <section id="drive" class="drive" hidden aria-label="Körläge">
+      <header class="drive-head"><div><p class="drive-eyebrow">Körläge · du är nära</p><h1 id="drive-place">…</h1></div><button class="drive-x" data-drive="close" aria-label="Stäng körläget">✕</button></header>
+      <p id="drive-said" class="drive-said"></p>
+      <div class="drive-grid">
+        <button class="drive-btn tell" data-drive="tell"><b>Berätta</b><small>Om platsen du är på</small></button>
+        <button id="drive-guide" class="drive-btn" data-drive="guide"><b>Reseguiden av</b><small>Säger till om sevärt</small></button>
+        <button id="drive-go" class="drive-btn dgo" data-drive="go" disabled><b>Åk dit</b><small>När guiden föreslår en plats</small></button>
+        <button id="drive-quiet" class="drive-btn quiet" data-drive="quiet" disabled><b>Tyst</b><small>Sluta läsa upp</small></button>
+      </div>
+    </section>
 
     <div id="offer" class="offer" hidden role="dialog" aria-label="Vill du åka dit?">
       <div class="offer-text"><span class="offer-q">Vill du åka dit?</span><span id="offer-name"></span></div>
@@ -53,12 +65,14 @@
       <p class="lead">Platsguiden är din reseguide i bilen och på promenaden. Ett tryck räcker, sedan berättar den.</p>
       <ul>
         <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><div><b>Tryck på "Var är jag?"</b><span>Du får höra var du är, vad orten är känd för och vad som har hänt här.</span></div></li>
-        <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><div><b>Sevärdheter i närheten</b><span>Slott, ruiner, museer och utsiktsplatser, med vägbeskrivning i Google Maps.</span></div></li>
-        <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.8-3.5 7v3H17"/></svg></span><div><b>Planera resan</b><span>Skriv vart du ska, så visar appen sevärdheter och mat längs vägen. Välj stopp och öppna allt i Google Maps.</span></div></li>
-        <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.7A8 8 0 1 1 21 12z"/></svg></span><div><b>Reseguide och egna platser</b><span>Slå på reseguiden så berättar appen själv under resan. Spara egna platser och favoriter.</span></div></li>
+        <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg></span><div><b>Reseguide och körläge</b><span>Under resan berättar appen själv om sevärt på vägen. Ett tryck på "Åk dit" så navigerar Google Maps dit.</span></div></li>
       </ul>
-      <button id="welcome-start" class="primary">Kom igång</button>
-      <p class="fine">Allt fungerar gratis. Vill du ha en mer mänsklig röst och betyg på matställen kan du lägga in en egen Google-nyckel under ⚙.</p>
+      <h2 class="welcome-h2">Vad gillar du?</h2>
+      <p class="fine pick-hint">Välj gärna några, så berättar appen hellre om sådant. Du kan ändra det sen.</p>
+      <div id="welcome-interests" class="chips"></div>
+      <button id="welcome-start" class="primary">Prova nu: var är jag?</button>
+      <button id="welcome-skip" class="link">Börja utan att läsa upp</button>
+      <p class="fine">Inga nycklar eller konton behövs för att börja. Appen säger till om något blir bättre med en egen nyckel, till exempel en mer mänsklig röst.</p>
       <p class="fine">Appen behöver se din position. Den sparas inte och skickas bara till kart- och uppslagstjänsterna.</p>
     </div>
   </section>
@@ -79,7 +93,7 @@
       <p>Logga in ovan först, så sparas nycklarna i ditt konto. Då räcker det att klistra in dem en gång, till exempel på datorn, och sedan logga in i telefonen.</p>
     </details>
     <h3>Naturlig röst</h3>
-    <p class="meta">Med en egen Google-nyckel läser appen upp med en mänsklig röst, visar betyg på matställen och översätter engelska texter. Nyckeln sparas bara i den här telefonen och skickas bara till Google. Utan nyckel fungerar allt annat som vanligt, med telefonens egen röst.</p>
+    <p class="meta">Med en egen Google-nyckel läser appen upp med en mänsklig röst, visar betyg på matställen och översätter engelska texter. Nyckeln sparas i telefonen och skickas bara till Google. Är du inloggad kan den även sparas krypterad i ditt konto. Utan nyckel fungerar allt annat som vanligt, med telefonens egen röst.</p>
     <label class="row"><span>Tjänst</span>
       <select id="tts-provider">
         <option value="google">Google</option>
@@ -127,7 +141,7 @@
     </label>
     </div>
     <h3>AI-svar på frågor</h3>
-    <p class="meta">Med en Gemini-nyckel svarar en AI på det du frågar, skrivet eller med rösten, utifrån allt appen vet om platsen. Kostar ungefär 1–2 öre per fråga. Nyckeln sparas bara i den här telefonen.</p>
+    <p class="meta">Med en Gemini-nyckel svarar en AI på det du frågar, skrivet eller med rösten, utifrån allt appen vet om platsen. Kostar ungefär 1–2 öre per fråga. Nyckeln sparas i telefonen, och krypterad i kontot om du har valt en nyckelkod.</p>
     <label class="row"><span>AI-nyckel</span><input id="ai-key" type="password" autocomplete="off" placeholder="Gemini API-nyckel" aria-label="Gemini API-nyckel"></label>
     <p id="ai-key-status" class="meta key-status" aria-live="polite"></p>
     <label class="row"><span>Berättarstil</span>
@@ -202,9 +216,53 @@
       <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) och
       <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>. Kartan visas med <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>.</p>
     <button id="btn-intro" class="link">Visa introduktionen igen</button>
+    <a class="link" href="voices.html">🔊 Jämför röster (test för betatestare)</a>
     <button id="settings-close" class="primary">Klar</button>
   </dialog>
 
-  <script src="app.js?v=34" type="module"></script>
+  <dialog id="help" class="sheet help">
+    <h2>Så fungerar appen</h2>
+    <p class="meta">Platsguiden berättar om platsen där du är, med hjälp av din position, Wikipedia, Wikidata och OpenStreetMap.</p>
+    <h3>Flikarna längst ner</h3>
+    <dl>
+      <dt>Här</dt><dd>Startsidan. Den stora knappen <b>Var är jag?</b> läser upp var du är, ortens fakta och något som hänt i trakten. Längre ner finns egna platser, grupper och din resedagbok.</dd>
+      <dt>Historia</dt><dd>Händelser och historiska platser i närheten. Tryck på ett kort för att läsa mer, eller på <b>Hör mer</b> för att få det uppläst.</dd>
+      <dt>Sevärt</dt><dd>Karta och lista över sevärdheter runt dig. <b>Hitta hit</b> öppnar vägbeskrivningen i Google Maps.</dd>
+      <dt>Resa</dt><dd>Skriv vart du ska. Appen visar sevärt, mat och pauser (laddning, toaletter, rastplatser) längs vägen. <b>+ Stopp</b> lägger till ett stopp, och hela rutten öppnas i Google Maps. Du kan också ladda ner resan så att den fungerar utan nät.</dd>
+      <dt>Fråga</dt><dd>Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.</dd>
+    </dl>
+    <h3>Knappar och lägen</h3>
+    <dl>
+      <dt>Reseguiden</dt><dd>Slå på den när du kör. Appen säger då själv till när du närmar dig något intressant och frågar om du vill åka dit. Skärmen behöver vara tänd.</dd>
+      <dt>🚗 Körläge</dt><dd>En enkel skärm med fyra stora knappar: <b>Berätta</b>, <b>Reseguiden</b>, <b>Åk dit</b> och <b>Tyst</b>. Gjord för att vara lätt att använda i bilen.</dd>
+      <dt>☆ Stjärnan</dt><dd>Sparar platsen bland dina favoriter.</dd>
+      <dt>Rapportera fel</dt><dd>Finns i varje öppnat kort och här nedanför. Skicka en kort kommentar om något är fel, så rättar vi det.</dd>
+    </dl>
+    <h3>Inställningar (⚙)</h3>
+    <dl>
+      <dt>Konto</dt><dd>Logga in för att spara inställningar och dela platser med vänner. API-nycklarna sparas krypterade med en nyckelkod som bara du känner till.</dd>
+      <dt>Röst</dt><dd>Telefonens röst fungerar gratis. Med en egen Google-nyckel blir rösten mer mänsklig.</dd>
+      <dt>AI-svar</dt><dd>Med en Gemini-nyckel svarar en AI på dina frågor och kan berätta i olika stilar, till exempel för barn.</dd>
+      <dt>Intressen</dt><dd>Det du väljer här berättar appen hellre om, och reseguiden kan säga till bara om det.</dd>
+      <dt>Reseguiden</dt><dd>Välj om den ska läsa upp, skicka en notis eller båda, och hur nära platserna ska vara.</dd>
+    </dl>
+    <button type="button" class="primary" data-report="general">Skicka synpunkt eller rapportera fel</button>
+    <button type="button" class="link" id="help-close">Stäng</button>
+  </dialog>
+
+  <dialog id="report" class="sheet">
+    <h2>Rapportera fel</h2>
+    <p class="meta" id="report-what"></p>
+    <form id="report-form">
+      <textarea id="report-text" rows="5" maxlength="2000" required placeholder="Vad är fel? Till exempel fel fakta, fel plats, en konstig översättning eller något som inte fungerar."></textarea>
+      <input id="report-name" type="text" maxlength="60" placeholder="Ditt namn (valfritt)" aria-label="Ditt namn">
+      <p class="meta">Med rapporten skickas platsens namn och ungefärliga position, så att vi kan hitta felet.</p>
+      <p class="meta" id="report-status" role="status"></p>
+      <button type="submit" class="primary">Skicka</button>
+      <button type="button" class="link" id="report-close">Avbryt</button>
+    </form>
+  </dialog>
+
+  <script src="app.js?v=35" type="module"></script>
 </body>
 </html>

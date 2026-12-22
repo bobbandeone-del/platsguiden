@@ -3,7 +3,7 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=5';
+import * as cloud from './cloud.js?v=6';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 
 const $ = (sel) => document.querySelector(sel);
@@ -565,6 +565,7 @@ function unlockSpeech() {
 }
 
 function speak(text, label = 'Läser upp') {
+  if (text && text.length > 40) { drive.said = text; updateDrive(); }
   if (cloudEnabled() && navigator.onLine !== false) return cloudSpeak(text, label);
   deviceSpeak(text, label);
 }
@@ -629,8 +630,8 @@ function eventsSentence(max = 2) {
   const parts = ev.map((e) => `År ${fmtEventDate(e.date)}: ${e.label}, ${fmtDist(e.dist).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån`);
   return `${ev.length > 1 ? 'Historiska händelser' : 'En historisk händelse'} i närheten. ${parts.join('. ')}.`;
 }
-function showPlayer(label) { $('#player-label').textContent = label; $('#player').hidden = false; }
-function hidePlayer() { $('#player').hidden = true; }
+function showPlayer(label) { $('#player-label').textContent = label; $('#player').hidden = false; updateDrive(); }
+function hidePlayer() { $('#player').hidden = true; updateDrive(); }
 
 // ---------- Naturlig röst (Microsoft Azure) ----------
 // Nyckeln skrivs in under inställningar och sparas bara i telefonen (localStorage), aldrig i koden.
@@ -1951,10 +1952,11 @@ async function submitTrip() {
 }
 
 // Ta bort kräver två tryck, så att man inte råkar radera något.
-function confirmDelete(btn) {
+function confirmDelete(btn, ask = 'Tryck igen för att ta bort') {
   if (btn.dataset.armed) return true;
-  btn.dataset.armed = '1'; btn.textContent = 'Tryck igen för att ta bort';
-  setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = 'Ta bort'; } }, 4000);
+  const before = btn.textContent;
+  btn.dataset.armed = '1'; btn.textContent = ask;
+  setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = before; } }, 4000);
   return false;
 }
 
@@ -1980,8 +1982,8 @@ function interestBoost(x) {
 }
 function renderInterests() {
   const chosen = getInterests();
-  const el = $('#interests');
-  if (el) el.innerHTML = INTERESTS.map((i) => `<button type="button" class="chip ${chosen.includes(i.id) ? 'on' : ''}" data-interest="${i.id}" aria-pressed="${chosen.includes(i.id)}">${esc(i.label)}</button>`).join('');
+  const html = INTERESTS.map((i) => `<button type="button" class="chip ${chosen.includes(i.id) ? 'on' : ''}" data-interest="${i.id}" aria-pressed="${chosen.includes(i.id)}">${esc(i.label)}</button>`).join('');
+  for (const el of [$('#interests'), $('#welcome-interests')]) if (el) el.innerHTML = html;
 }
 function toggleInterest(id) {
   const c = getInterests();
@@ -2221,6 +2223,7 @@ function renderGroups() {
       ${reviews.loading ? '<p class="meta">Hämtar…</p>' : ''}${reviews.error ? `<p class="meta err">${esc(reviews.error)}</p>` : ''}
       ${r ? (r.length ? r.map((x) => `<div class="item nofold"><div class="item-main"><h3>${esc(x.name)}</h3><div class="meta">från ${esc(x.byName || 'okänd')} · <a href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">visa på kartan</a></div>${x.desc ? `<p>${esc(x.desc)}</p>` : ''}</div>
         <div class="item-actions"><button class="primary small" data-rev="ok" data-id="${esc(x.id)}">Godkänn</button><button class="link inline" data-rev="no" data-id="${esc(x.id)}">Avslå</button></div></div>`).join('') : '<p class="meta">Inga förslag väntar.</p>') : '<p class="meta">Platser som andra föreslår hamnar här. Godkända platser blir synliga för alla.</p>'}</div>`;
+    html += reportsCard();
   }
   return html;
 }
@@ -2320,7 +2323,7 @@ function renderAccount() {
   const err = a.error ? `<p class="meta err">${esc(a.error)}</p>` : '';
   if (!a.ready) { el.innerHTML = '<p class="meta">Ansluter till ditt konto…</p>'; return; }
   if (a.user) {
-    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Dina nycklar, inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon. Bara du kan läsa dem.${a.admin ? ' Du är granskare.' : ''}</p>${err}
+    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.admin ? ' Du är granskare.' : ''}</p>${vaultHtml(a)}${err}
       <button type="button" class="link inline" id="acct-out">Logga ut</button>`;
     return;
   }
@@ -2336,6 +2339,14 @@ function renderAccount() {
       </form>
     </details>`;
 }
+// Nyckelkoden: API-nycklarna krypteras i telefonen innan de sparas i kontot.
+function vaultHtml(a) {
+  const form = (btn, ph) => `<form id="vault-form" class="vault-form"><input id="vault-code" type="password" autocomplete="off" minlength="6" placeholder="${ph}" aria-label="Nyckelkod" required><button type="submit" class="primary small">${btn}</button></form>`;
+  if (a.vault === 'open') return `<div class="vault ok"><p class="meta"><b>🔒 Nycklarna är krypterade.</b> De sparas i kontot låsta med din nyckelkod. Ingen annan kan läsa dem, inte heller den som driver appen. På en ny telefon loggar du in och skriver koden en gång.</p><button type="button" class="link inline" id="vault-reset">Byt eller glömt koden</button></div>`;
+  if (a.vault === 'locked') return `<div class="vault"><p class="meta"><b>🔒 Dina nycklar finns krypterade i kontot.</b> Skriv din nyckelkod för att hämta dem till den här telefonen.</p>${form('Hämta nycklar', 'Din nyckelkod')}<button type="button" class="link inline" id="vault-reset">Glömt koden?</button></div>`;
+  return `<div class="vault"><p class="meta"><b>Spara nycklarna krypterat.</b> Välj en nyckelkod (minst 6 tecken) som du kommer ihåg. API-nycklarna låses med koden i telefonen innan de sparas, så ingen annan kan läsa dem, inte heller den som driver appen. Utan kod sparas nycklarna bara i den här telefonen.</p>${form('Spara med kod', 'Välj en nyckelkod')}</div>`;
+}
+
 function initAccount() {
   const box = $('#account');
   box.addEventListener('click', async (e) => {
@@ -2343,6 +2354,10 @@ function initAccount() {
     if (!t) return;
     if (t.id === 'acct-google') { t.disabled = true; t.textContent = 'Öppnar Google…'; await cloud.signInGoogle(); renderAccount(); }
     if (t.id === 'acct-out') { await cloud.signOutCloud(); renderAccount(); render(); }
+    if (t.id === 'vault-reset') {
+      if (!confirmDelete(t, 'Tryck igen: nycklarna i kontot tas bort (de i telefonen finns kvar)')) return;
+      await cloud.resetVault(); renderAccount();
+    }
     if (t.id === 'acct-create') {
       const f = $('#acct-form');
       if (f.reportValidity()) await cloud.signInEmail($('#acct-email').value.trim(), $('#acct-pass').value, true);
@@ -2355,6 +2370,11 @@ function initAccount() {
   });
   box.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (e.target.id === 'vault-form') {
+      const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Krypterar…';
+      if (await cloud.setVaultCode($('#vault-code').value)) refreshSettingsFields();
+      renderAccount(); return;
+    }
     await cloud.signInEmail($('#acct-email').value.trim(), $('#acct-pass').value, false);
   });
   // Allt som ska följa med kontot skickas upp en stund efter att det ändrats.
@@ -2440,10 +2460,11 @@ function showOffer(o) {
   $('#offer-name').textContent = o.name;
   $('#offer .offer-q').textContent = trip.to ? 'Lägg till som stopp?' : 'Vill du åka dit?';
   el.hidden = false;
+  updateDrive();
   clearTimeout(offerTimer);
   offerTimer = setTimeout(hideOffer, 120000);
 }
-function hideOffer() { const el = $('#offer'); if (el) el.hidden = true; guide.offer = null; clearTimeout(offerTimer); }
+function hideOffer() { const el = $('#offer'); if (el) el.hidden = true; guide.offer = null; clearTimeout(offerTimer); updateDrive(); }
 function goOffer() {
   const o = guide.offer;
   if (!o) return;
@@ -2555,6 +2576,99 @@ async function guideOnline(lat, lon, cfg, wanted) {
   return { title: best.pg.title, at: { name: best.pg.title, lat: best.pg.coordinates[0].lat, lon: best.pg.coordinates[0].lon }, text: `${best.pg.title}, ${spokenDist(best.d)}. ${cleanIntro(best.pg.extract || '')}` };
 }
 
+// ---------- Rapportera fel ----------
+let reportCtx = null;
+function openReport(kind, el) {
+  const item = kind === 'item' ? el.closest('.item') : null;
+  const what = item ? itemKey(item) : kind === 'place' ? (state.settlement?.name || '') : '';
+  reportCtx = { what, place: state.settlement?.name || '', view: state.view, lat: state.lat ? Math.round(state.lat * 1000) / 1000 : 0, lon: state.lon ? Math.round(state.lon * 1000) / 1000 : 0 };
+  $('#report-what').textContent = what ? `Gäller: ${what}${reportCtx.place && reportCtx.place !== what ? ` (nära ${reportCtx.place})` : ''}` : 'Skriv vad som är fel eller vad du tycker, så tittar vi på det.';
+  $('#report-text').value = '';
+  $('#report-status').textContent = '';
+  $('#report-name').hidden = !!cloud.account.user;
+  $('#report-name').value = localStorage.getItem('own-name') || '';
+  $('#help').open && $('#help').close();
+  $('#report').showModal();
+  setTimeout(() => $('#report-text').focus(), 50);
+}
+function initReports() {
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-report]');
+    if (b) { e.stopPropagation(); openReport(b.dataset.report, b); }
+  }, true);
+  $('#report-close').addEventListener('click', () => $('#report').close());
+  $('#report-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('[type=submit]');
+    btn.disabled = true; $('#report-status').textContent = 'Skickar…';
+    try {
+      await cloud.sendReport({ ...reportCtx, text: $('#report-text').value.trim(), name: $('#report-name').value.trim(), app: document.querySelector('script[src^="app.js"]')?.getAttribute('src')?.split('v=')[1] || '' });
+      $('#report-status').textContent = 'Tack! Rapporten är skickad.';
+      setTimeout(() => $('#report').close(), 1200);
+    } catch { $('#report-status').textContent = 'Det gick inte att skicka. Kontrollera nätet och försök igen.'; }
+    finally { btn.disabled = false; }
+  });
+}
+const reports = { list: null, loading: false, error: '' };
+async function loadReports() {
+  reports.loading = true; reports.error = ''; render();
+  try { reports.list = await cloud.openReports(); } catch { reports.error = 'Kunde inte hämta rapporterna.'; }
+  reports.loading = false; render();
+}
+function reportsCard() {
+  const r = reports.list;
+  const d = (t) => new Date(t).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return `<div class="card"><div class="card-head"><h2>Felrapporter</h2><button class="link inline" data-rep="load">${r ? 'Uppdatera' : 'Visa'}</button></div>
+    ${reports.loading ? '<p class="meta">Hämtar…</p>' : ''}${reports.error ? `<p class="meta err">${esc(reports.error)}</p>` : ''}
+    ${r ? (r.length ? r.map((x) => `<div class="item nofold"><div class="item-main"><h3>${esc(x.what || x.place || 'Allmänt')}</h3><div class="meta">${esc(x.byName || 'anonym')} · ${d(x.at)} · ${esc(x.view)}${x.lat ? ` · <a href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">plats</a>` : ''}</div><p>${esc(x.text)}</p></div>
+      <div class="item-actions"><button class="link inline" data-rep="done" data-id="${esc(x.id)}">Klar</button></div></div>`).join('') : '<p class="meta">Inga nya rapporter.</p>') : '<p class="meta">Det testarna rapporterar hamnar här.</p>'}</div>`;
+}
+
+// ---------- Körläge: en avskalad skärm med några få stora knappar ----------
+const drive = { on: false, said: '', lock: null };
+async function openDrive() {
+  drive.on = true;
+  localStorage.setItem('drive', '1');
+  unlockSpeech();
+  $('#drive').hidden = false;
+  try { drive.lock = await navigator.wakeLock?.request('screen'); } catch { /* inte alla telefoner */ }
+  updateDrive();
+}
+function closeDrive() {
+  drive.on = false;
+  localStorage.removeItem('drive');
+  $('#drive').hidden = true;
+  if (!guide.on) { drive.lock?.release?.().catch(() => {}); }
+  drive.lock = null;
+  render();
+}
+function updateDrive() {
+  if (!drive.on) return;
+  const el = $('#drive');
+  if (!el) return;
+  $('#drive-place').textContent = state.settlement?.name || (state.lat ? 'Okänd plats' : 'Tryck på Berätta');
+  $('#drive-said').textContent = drive.said ? firstSentences(drive.said, 2) : 'Tryck på Berätta så läser jag upp om platsen. Starta reseguiden så säger jag till om sevärt på vägen.';
+  const g = $('#drive-guide');
+  g.classList.toggle('on', guide.on);
+  g.querySelector('b').textContent = guide.on ? 'Reseguiden på' : 'Reseguiden av';
+  g.querySelector('small').textContent = guide.on ? 'Tryck för att stänga av' : 'Säger till om sevärt';
+  const go = $('#drive-go');
+  go.disabled = !guide.offer;
+  go.querySelector('small').textContent = guide.offer ? guide.offer.name : 'När guiden föreslår en plats';
+  $('#drive-quiet').disabled = $('#player').hidden;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-drive]');
+  if (!b) return;
+  const a = b.dataset.drive;
+  if (a === 'open') openDrive();
+  else if (a === 'close') closeDrive();
+  else if (a === 'tell') { stopSpeaking(); whereAmI(); }
+  else if (a === 'guide') toggleGuide().then(updateDrive);
+  else if (a === 'go') goOffer();
+  else if (a === 'quiet') { stopSpeaking(); updateDrive(); }
+});
+
 // ---------- Rendering ----------
 
 function setStatus(t) { state.status = t; const el = $('#status'); if (el) { el.textContent = t; el.hidden = !t; } }
@@ -2609,19 +2723,24 @@ function renderHome() {
 }
 
 function guideToggle() {
-  return `<button class="guide-toggle ${guide.on ? 'on' : ''}" data-guide="1" aria-pressed="${guide.on}"><span class="led"></span>${guide.on ? 'Reseguiden är på · tryck för att stänga av' : 'Starta reseguiden – säger till om sevärt på vägen'}</button>`;
+  return `<button class="drive-open" data-drive="open" aria-label="Öppna körläget">🚗 Körläge</button><button class="guide-toggle ${guide.on ? 'on' : ''}" data-guide="1" aria-pressed="${guide.on}"><span class="led"></span>${guide.on ? 'Reseguiden är på · tryck för att stänga av' : 'Starta reseguiden – säger till om sevärt på vägen'}</button>`;
 }
 
 function renderHeroInfo() {
   const s = state.settlement;
   if (!state.lat) return `<p class="eyebrow">Välkommen</p><h1>Var är du?</h1><p class="belongs">Tryck på knappen så berättar jag om platsen du är på.</p>`;
   if (!state.place && state.loading) return `<p class="eyebrow">Du är nära</p><h1>…</h1><p class="belongs">Tar reda på var du är.</p>`;
-  return `<p class="eyebrow">Du är nära</p><h1>${esc(s?.name || 'Okänd plats')}</h1><p class="belongs">${esc(state.place ? belongsSentence() : '')}</p>${factsHtml()}`;
+  return `<p class="eyebrow">Du är nära</p><h1>${esc(s?.name || 'Okänd plats')}</h1><p class="belongs">${esc(state.place ? belongsSentence() : '')}</p>${factsHtml()}${state.place ? '<button type="button" class="hero-report" data-report="place">Något fel här? Rapportera</button>' : ''}`;
 }
 
 function renderHomeContent() {
   let html = '';
   if (!state.lat) return renderMine();
+  // Nycklar när de behövs: tips om mänsklig röst först när man har använt uppläsningen några gånger.
+  if (!cloudEnabled() && Number(localStorage.getItem('reads') || 0) >= 2 && !localStorage.getItem('hint-voice-off')) {
+    html += `<div class="card hint"><h2>Vill du ha en mer mänsklig röst?</h2><p>Telefonens röst kan låta robotaktig. Med en egen gratis Google-nyckel läser appen upp med en naturlig röst. Det tar ungefär 10 minuter att ordna, enklast på en dator.</p>
+      <div class="trip-buttons"><button type="button" class="primary small" data-hint="voice">Visa hur</button><button type="button" class="link inline" data-hint="off">Inte nu</button></div></div>`;
+  }
   const ca = state.cityArticle;
   if (ca) html += card(`Om ${ca.title}`, `<p>${esc(firstSentences(ca.intro, 4))}</p>${sourceLink(ca)}`);
   else if (state.loading) html += skeleton('Om platsen');
@@ -2804,6 +2923,7 @@ function emptyState() {
 const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, resa: renderTrip, mat: renderTrip, fraga: renderAsk };
 
 function render() {
+  updateDrive();
   if (state.view === 'fraga') return; // frågevyn ritas bara om när man byter till den
   // På startsidan ritas bara innehållet om, så att knappen inte byts ut mitt i ett tryck.
   const dyn = $('#home-dyn');
@@ -2820,11 +2940,16 @@ const openItems = new Set();
 const itemKey = (el) => el.querySelector('h3')?.textContent.trim() || '';
 const foldable = (el) => el?.classList.contains('item') && !el.classList.contains('nofold') && el.querySelector(':scope > .item-actions');
 function restoreOpen(root) {
-  root?.querySelectorAll('.item').forEach((el) => { if (foldable(el) && openItems.has(itemKey(el))) el.classList.add('open'); });
+  root?.querySelectorAll('.item').forEach((el) => { if (foldable(el) && openItems.has(itemKey(el))) { el.classList.add('open'); addReportBtn(el); } });
+}
+function addReportBtn(el) {
+  const a = el.querySelector(':scope > .item-actions');
+  if (a && !a.querySelector('[data-report]')) a.insertAdjacentHTML('beforeend', '<button type="button" class="link inline report-link" data-report="item">Rapportera fel</button>');
 }
 function toggleItem(el) {
   const k = itemKey(el);
   const on = el.classList.toggle('open');
+  if (on) addReportBtn(el);
   if (on) openItems.add(k); else openItems.delete(k);
   el.querySelector('.fold-btn')?.setAttribute('aria-expanded', String(on));
 }
@@ -2935,6 +3060,7 @@ let whereBusy = false;
 // "Var är jag?": tänkt för bilen. Varje tryck tar en färsk position; har man rört sig hämtas ny fakta.
 async function whereAmI() {
   if (whereBusy) return;
+  localStorage.setItem('reads', String(Number(localStorage.getItem('reads') || 0) + 1));
   unlockSpeech();
   const btn = $('#btn-where');
   const setBusy = (on) => {
@@ -3044,6 +3170,7 @@ function init() {
     if (e.data?.type === 'speak' && e.data.text) { unlockSpeech(); speak(e.data.text, 'Reseguide'); }
   });
   $('#offer-go')?.addEventListener('click', goOffer);
+  if (localStorage.getItem('drive') === '1') openDrive();
   $('#offer-no')?.addEventListener('click', hideOffer);
   const storySel = () => { $('#story-style').value = storyCfg().style; $('#story-len').value = storyCfg().len; };
   storySel();
@@ -3109,6 +3236,12 @@ function init() {
     const fv = e.target.closest('[data-fav]');
     if (fv) return toggleFav(fv.dataset.fav);
     if (e.target.closest('[data-guide]')) return toggleGuide();
+    const hi = e.target.closest('[data-hint]');
+    if (hi) {
+      localStorage.setItem('hint-voice-off', '1');
+      if (hi.dataset.hint === 'voice') { refreshSettingsFields(); $('#settings').showModal(); setTimeout(() => $('#tts-provider')?.scrollIntoView({ block: 'center' }), 100); }
+      return render();
+    }
     const ow = e.target.closest('[data-own]');
     if (ow) {
       const a = ow.dataset.own;
@@ -3128,6 +3261,12 @@ function init() {
       if (a === 'new') { groupForm = true; render(); $('#group-name')?.focus(); return; }
       if (a === 'cancel') { groupForm = false; return render(); }
       return groupAction(a, gr.dataset.g);
+    }
+    const rp = e.target.closest('[data-rep]');
+    if (rp) {
+      if (rp.dataset.rep === 'load') return loadReports();
+      rp.disabled = true;
+      return cloud.closeReport(rp.dataset.id).then(() => { reports.list = reports.list.filter((x) => x.id !== rp.dataset.id); render(); }).catch(() => { rp.disabled = false; });
     }
     const rv = e.target.closest('[data-rev]');
     if (rv) {
@@ -3208,7 +3347,13 @@ function init() {
     unlockSpeech();
     whereAmI();
   });
-  $('#btn-intro').addEventListener('click', () => { $('#settings').close(); $('#welcome').hidden = false; });
+  $('#welcome-skip').addEventListener('click', () => { localStorage.setItem('welcomed', '1'); $('#welcome').hidden = true; render(); });
+  $('#welcome-interests').addEventListener('click', (e) => { const b = e.target.closest('[data-interest]'); if (b) toggleInterest(b.dataset.interest); });
+  renderInterests();
+  $('#btn-intro').addEventListener('click', () => { $('#settings').close(); renderInterests(); $('#welcome').hidden = false; });
+  $('#btn-help').addEventListener('click', () => $('#help').showModal());
+  $('#help-close').addEventListener('click', () => $('#help').close());
+  initReports();
   $('#manual-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const q = $('#manual-input').value.trim();

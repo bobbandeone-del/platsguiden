@@ -22,10 +22,15 @@ const CONFIG = {
 export const SYNC_KEYS = ['google-key', 'google-voice', 'ai-key', 'tts-provider', 'azure-key', 'azure-region', 'azure-voice',
   'interests', 'own-name', 'autoread', 'lang', 'favs', 'own-pois', 'guide-mode', 'guide-only', 'guide-km', 'story-style', 'story-len', 'diary', 'visits', 'quiz-level', 'quiz-theme'];
 
+// API-nycklarna sparas aldrig i klartext i kontot. De krypteras i telefonen med en nyckelkod som bara
+// användaren känner till (PBKDF2 + AES-GCM), så inte ens den som driver databasen kan läsa dem.
+export const SECRET_KEYS = ['google-key', 'ai-key', 'azure-key'];
+const VAULT_KEY = 'vault-key'; // den härledda krypteringsnyckeln, bara i den här telefonen
+
 let fb = null;       // { app, auth, db, a: auth-funktioner, f: firestore-funktioner }
 let applying = false; // sant medan kontots data skrivs in i telefonen (då ska inget skickas tillbaka)
 let loading = null;
-export const account = { user: null, admin: false, ready: false, groups: [], error: '' };
+export const account = { user: null, admin: false, ready: false, groups: [], error: '', vault: 'none' }; // vault: none | locked | open
 let onChange = () => {};
 
 async function load() {
@@ -71,7 +76,7 @@ async function watch() {
       handlePendingJoin();
     } else {
       localStorage.removeItem('cloud-uid');
-      account.admin = false; account.groups = [];
+      account.admin = false; account.groups = []; account.vault = 'none'; cloudVault = null;
     }
     onChange();
   });
@@ -119,7 +124,60 @@ export async function signOutCloud() {
 
 // ---------- Synk av nycklar, inställningar och egna platser ----------
 
-const snapshot = () => Object.fromEntries(SYNC_KEYS.map((k) => [k, localStorage.getItem(k)]).filter(([, v]) => v != null && v !== ''));
+const snapshot = () => Object.fromEntries(SYNC_KEYS.filter((k) => !SECRET_KEYS.includes(k)).map((k) => [k, localStorage.getItem(k)]).filter(([, v]) => v != null && v !== ''));
+const secrets = () => Object.fromEntries(SECRET_KEYS.map((k) => [k, localStorage.getItem(k)]).filter(([, v]) => v));
+
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function deriveKey(code, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, base, 256));
+}
+const aesKey = (raw) => crypto.subtle.importKey('raw', unb64(raw), 'AES-GCM', false, ['encrypt', 'decrypt']);
+async function seal(obj, raw, salt) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(raw), new TextEncoder().encode(JSON.stringify(obj)));
+  return { v: 1, salt, iv: b64(iv), ct: b64(ct) };
+}
+async function unseal(vault, raw) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(vault.iv) }, await aesKey(raw), unb64(vault.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+let cloudVault = null; // senast kända krypterade nycklar i kontot
+
+// Användaren väljer (eller skriver in) sin nyckelkod. Finns redan krypterade nycklar måste koden stämma.
+export async function setVaultCode(code) {
+  if (!account.user || !fb) return false;
+  account.error = '';
+  if (!code || code.length < 6) { account.error = 'Koden måste ha minst 6 tecken.'; onChange(); return false; }
+  const salt = cloudVault?.salt || b64(crypto.getRandomValues(new Uint8Array(16)));
+  const raw = await deriveKey(code, unb64(salt));
+  if (cloudVault) {
+    let data;
+    try { data = await unseal(cloudVault, raw); } catch { account.error = 'Fel nyckelkod.'; onChange(); return false; }
+    applying = true;
+    for (const [k, v] of Object.entries(data || {})) if (SECRET_KEYS.includes(k) && typeof v === 'string' && v) localStorage.setItem(k, v);
+    applying = false;
+  }
+  localStorage.setItem(VAULT_KEY, JSON.stringify({ uid: account.user.uid, salt, raw }));
+  account.vault = 'open';
+  await push();
+  onChange();
+  return true;
+}
+// Glömd kod: de krypterade nycklarna i kontot tas bort. Nycklarna i den här telefonen finns kvar.
+export async function resetVault() {
+  if (!account.user || !fb) return;
+  cloudVault = null;
+  localStorage.removeItem(VAULT_KEY);
+  account.vault = 'none';
+  const { db, f } = fb;
+  await f.setDoc(f.doc(db, 'users', account.user.uid), { vault: f.deleteField() }, { merge: true });
+  onChange();
+}
+function vaultKey() {
+  try { const v = JSON.parse(localStorage.getItem(VAULT_KEY) || 'null'); return v && v.uid === account.user?.uid ? v : null; } catch { return null; }
+}
 
 // Första gången på en telefon slås telefonens och kontots data ihop. Sedan vinner det som ändrades senast.
 async function pull(first) {
@@ -135,6 +193,7 @@ async function pull(first) {
     applying = true;
     for (const [k, v] of Object.entries(cloud.data)) {
       if (!SYNC_KEYS.includes(k) || typeof v !== 'string') continue;
+      // Äldre konton hade nycklarna i klartext: de tas in i telefonen och sparas sedan bara krypterat.
       if (k === 'own-pois' || k === 'favs') {
         const merged = known ? v : mergeLists(local[k], v);
         localStorage.setItem(k, merged);
@@ -142,10 +201,23 @@ async function pull(first) {
     }
     applying = false;
   }
+  cloudVault = cloud?.vault?.ct ? cloud.vault : null;
+  const vk = vaultKey();
+  if (cloudVault && vk && vk.salt === cloudVault.salt) {
+    try {
+      const data = await unseal(cloudVault, vk.raw);
+      applying = true;
+      for (const [k, v] of Object.entries(data || {})) if (SECRET_KEYS.includes(k) && typeof v === 'string' && v && (known || !localStorage.getItem(k))) localStorage.setItem(k, v);
+      applying = false;
+      account.vault = 'open';
+    } catch { localStorage.removeItem(VAULT_KEY); account.vault = 'locked'; }
+  } else if (cloudVault) { if (vk) localStorage.removeItem(VAULT_KEY); account.vault = 'locked'; }
+  else account.vault = vk ? 'open' : 'none';
+  const legacy = cloud?.data && SECRET_KEYS.some((k) => cloud.data[k]);
   localStorage.setItem('sync-uid', uid);
   const adm = await f.getDoc(f.doc(db, 'admins', uid)).catch(() => null);
   account.admin = !!adm?.exists();
-  if (!cloud || !known || at > (cloud.at || 0)) await push();
+  if (!cloud || !known || legacy || at > (cloud.at || 0)) await push();
   else localStorage.setItem('sync-at', String(cloud.at || Date.now()));
 }
 function mergeLists(a, b) {
@@ -168,7 +240,12 @@ async function push() {
   if (!account.user || !fb) return;
   const { db, f } = fb;
   const at = Number(localStorage.getItem('sync-at') || 0) || Date.now();
-  await f.setDoc(f.doc(db, 'users', account.user.uid), { data: snapshot(), at });
+  const doc = { data: snapshot(), at };
+  const fields = ['data', 'at'];
+  // Nycklarna skickas bara krypterade, och bara när telefonen har nyckelkoden. Annars lämnas kontots krypterade nycklar orörda.
+  const vk = account.vault === 'open' ? vaultKey() : null;
+  if (vk) { doc.vault = await seal(secrets(), vk.raw, vk.salt); fields.push('vault'); cloudVault = doc.vault; }
+  await f.setDoc(f.doc(db, 'users', account.user.uid), doc, { mergeFields: fields });
   localStorage.setItem('sync-at', String(at));
 }
 
@@ -256,6 +333,27 @@ export async function pendingReviews() {
   const s = await f.getDocs(f.query(f.collection(db, 'submissions'), f.where('status', '==', 'pending'), f.limit(100)));
   return s.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
+// Felrapporter från testare. Vem som helst kan skicka (även utan konto); bara granskare kan läsa.
+export async function sendReport(r) {
+  const { db, f } = await load();
+  const doc = {
+    text: String(r.text || '').slice(0, 2000), what: String(r.what || '').slice(0, 200), place: String(r.place || '').slice(0, 200),
+    view: String(r.view || '').slice(0, 30), lat: Number(r.lat) || 0, lon: Number(r.lon) || 0,
+    by: account.user?.uid || '', byName: account.user ? shareName() : String(r.name || '').slice(0, 60), at: Date.now(), status: 'new',
+    app: String(r.app || '').slice(0, 20),
+  };
+  await f.addDoc(f.collection(db, 'reports'), doc);
+}
+export async function openReports() {
+  const { db, f } = await load();
+  const s = await f.getDocs(f.query(f.collection(db, 'reports'), f.where('status', '==', 'new'), f.limit(100)));
+  return s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at);
+}
+export async function closeReport(id) {
+  const { db, f } = await load();
+  await f.updateDoc(f.doc(db, 'reports', id), { status: 'done' });
+}
+
 export async function review(sub, ok, note = '') {
   const { db, f } = await load();
   if (ok) await f.setDoc(f.doc(db, 'public', sub.id), { ...clean(sub), byName: sub.byName || '', at: Date.now() });

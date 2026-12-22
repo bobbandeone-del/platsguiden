@@ -51,6 +51,17 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Felrapporter: alla kan skicka (även utan konto), bara granskare läser och stänger
+    match /reports/{r} {
+      allow create: if request.resource.data.keys().hasOnly(['text', 'what', 'place', 'view', 'lat', 'lon', 'by', 'byName', 'at', 'status', 'app'])
+                    && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+                    && request.resource.data.status == 'new'
+                    && (request.resource.data.by == '' || (signedIn() && request.resource.data.by == request.auth.uid));
+      allow read: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin();
+    }
+
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow write: if false;

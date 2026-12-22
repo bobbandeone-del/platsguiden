@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jämför röster – Platsguiden</title>
+  <meta name="theme-color" content="#0f5c6e">
+  <link rel="icon" href="icons/icon.svg">
+  <style>
+    :root { color-scheme: light dark; --bg: #f4f2ec; --surface: #fff; --ink: #1b2428; --muted: #5d6a70; --line: #e4e1d8; --accent: #0f5c6e; --accent-ink: #fff; --soft: #e3eef0; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0e191d; --surface: #16242a; --ink: #eef3f4; --muted: #9db0b6; --line: #24363d; --accent: #5cc8d8; --accent-ink: #062027; --soft: #1d3138; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+    main { max-width: 680px; margin: 0 auto; padding: 18px 16px 60px; }
+    a { color: var(--accent); }
+    h1 { font-size: 28px; margin: 6px 0 4px; }
+    .meta { color: var(--muted); font-size: 14.5px; }
+    textarea { width: 100%; min-height: 110px; font: inherit; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px; margin: 14px 0; }
+    .card h2 { margin: 0 0 2px; font-size: 19px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+    button { font: inherit; font-weight: 700; border: 0; border-radius: 14px; padding: 12px 18px; background: var(--accent); color: var(--accent-ink); cursor: pointer; min-height: 48px; }
+    button.ghost { background: var(--soft); color: var(--accent); }
+    button:disabled { opacity: .55; }
+    select { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+    .status { font-size: 14px; color: var(--muted); min-height: 1.4em; margin-top: 8px; }
+    .status.err { color: #c0492f; }
+    .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--soft); color: var(--accent); margin-left: 6px; vertical-align: middle; }
+    .vote { margin-top: 10px; display: flex; gap: 6px; }
+    .vote button { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+    .vote button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
+    #result { font-weight: 600; }
+  </style>
+</head>
+<body>
+<main>
+  <p><a href="./">‹ Tillbaka till Platsguiden</a></p>
+  <h1>Jämför röster</h1>
+  <p class="meta">Lyssna på samma text med fyra röster. Två av dem är gratis och körs helt i telefonen, så att testarna inte skulle behöva någon röstnyckel. Betygsätt dem, så vet vi om en gratisröst duger.</p>
+  <textarea id="text">Du är nu i Mariefred. Gripsholms slott byggdes av Gustav Vasa på 1530-talet och här finns Statens porträttsamling med över femtusen porträtt. Längs vägen ligger också Läggesta, där ångtåget till Mariefred börjar.</textarea>
+
+  <div class="card" data-engine="google">
+    <h2>Google <span class="badge">Kostar, kräver nyckel</span></h2>
+    <p class="meta">Molnrösten appen använder i dag. Kräver din Google-nyckel under ⚙ i appen. Ungefär 4 kr per miljon tecken efter gratiskvoten.</p>
+    <div class="row"><button data-play="google">▶ Spela</button></div>
+    <div class="status" id="st-google"></div>
+  </div>
+
+  <div class="card" data-engine="device">
+    <h2>Telefonens röst <span class="badge">Gratis</span></h2>
+    <p class="meta">Den inbyggda rösten i telefonen. Fungerar direkt och utan nät, men låter ofta robotaktig.</p>
+    <div class="row"><select id="device-voice" aria-label="Telefonens röst"></select><button data-play="device">▶ Spela</button></div>
+    <div class="status" id="st-device"></div>
+  </div>
+
+  <div class="card" data-engine="piper">
+    <h2>Piper <span class="badge">Gratis, i telefonen</span></h2>
+    <p class="meta">Öppen svensk röst (NST) som körs i telefonen. Laddas ner en gång, cirka 65 MB, och fungerar sedan utan nät. Första gången tar det en stund.</p>
+    <div class="row"><button data-play="piper">▶ Ladda ner och spela</button></div>
+    <div class="status" id="st-piper"></div>
+  </div>
+
+  <div class="card" data-engine="supertonic">
+    <h2>Supertonic 3 <span class="badge">Gratis, i telefonen</span></h2>
+    <p class="meta">Ny öppen röstmodell som kan svenska. Den är stor: cirka 400 MB att ladda ner, så använd wifi. Den passar bättre på en dator eller en kraftfull telefon.</p>
+    <div class="row"><select id="st-voice" aria-label="Supertonic-röst">
+      <option value="F1">Kvinna 1</option><option value="F2">Kvinna 2</option><option value="F3">Kvinna 3</option>
+      <option value="M1">Man 1</option><option value="M2">Man 2</option><option value="M3">Man 3</option>
+    </select><button data-play="supertonic">▶ Ladda ner och spela</button></div>
+    <div class="status" id="st-supertonic"></div>
+  </div>
+
+  <div class="card">
+    <h2>Ditt omdöme</h2>
+    <p class="meta">Tryck på ett betyg under varje röst ovan. Sammanställningen visas här och sparas i telefonen.</p>
+    <p id="result" class="meta">Inga betyg ännu.</p>
+  </div>
+  <p class="meta">Röster: <a href="https://github.com/rhasspy/piper" target="_blank" rel="noopener">Piper</a> (MIT) via piper-tts-web, <a href="https://github.com/supertone-inc/supertonic" target="_blank" rel="noopener">Supertonic</a> (kod MIT, modell OpenRAIL-M), Google Cloud Text-to-Speech.</p>
+</main>
+<script type="module" src="voices.js?v=1"></script>
+</body>
+</html>
