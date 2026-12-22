@@ -1009,6 +1009,13 @@ async function playMore(btn) {
 }
 const moreBtn = (it) => `<button class="more" data-more="${moreKey(it)}" aria-label="Hör mer om ${esc(it.label || it.name || it.title)}">${ICON.speaker}<span>Hör mer</span></button>`;
 
+// Hur intressant en plats är; dina intressen (under ⚙) väger in.
+function interestScore(x) {
+  let sc = x.wiki ? 2 : 1;
+  if (/castle|ruins|fort|archaeological|monastery|battlefield/.test(`${x.tags?.historic || ''}`)) sc += 1;
+  return sc + (typeof interestBoost === 'function' ? interestBoost(x) : 0);
+}
+
 function historicPlaces() {
   return nearbyList().filter((p) => /(\b1\d{3}\b|\bf\.Kr\b|medeltid|grundades|byggdes|historisk|slag|kyrka|borg|slott|fornlämning|ruin|castle|ruins|medieval|century)/i.test(p.extract));
 }
@@ -1065,13 +1072,22 @@ async function foodFallback(points) {
   return out.filter((x) => x.tags.name);
 }
 
-async function routeTo(from, to) {
-  const url = `https://router.project-osrm.org/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson&annotations=duration`;
-  const res = await getJSON(url, {}, 20000);
+async function routeTo(from, to) { return routeVia([from, to]); }
+
+// Bilväg genom flera punkter (start, stopp, mål) via OSRM.
+async function routeVia(points) {
+  const path = points.map((p) => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`).join(';');
+  const url = `https://router.project-osrm.org/route/v1/driving/${path}?overview=full&geometries=geojson&annotations=duration`;
+  const res = await getJSON(url, {}, 25000);
   const r = res.routes?.[0];
   if (!r) throw new Error('Hittade ingen bilväg dit.');
   const coords = r.geometry.coordinates.map(([lon, lat]) => ({ lat, lon }));
-  const durs = r.legs[0].annotation.duration;
+  let durs = r.legs.flatMap((l) => l.annotation?.duration || []);
+  // Anpassa om antalet tider inte stämmer med antalet punkter (kan hända vid flera delsträckor).
+  if (durs.length !== coords.length - 1) {
+    const per = r.duration / Math.max(1, coords.length - 1);
+    durs = Array(coords.length - 1).fill(per);
+  }
   // Sekunder från start till varje punkt.
   const t = [0];
   for (let i = 0; i < durs.length; i++) t.push(t[i] + durs[i]);
@@ -1140,7 +1156,7 @@ async function findFood() {
     const target = food.minutes * 60;
     let points, route = null;
     if (food.dest && food.minutes > 0) {
-      route = await routeTo(here, food.dest);
+      route = await tripRoute(here);
       food.route = route;
       const win = Math.max(8 * 60, target * 0.25); // sök ±25 % av tiden, minst ±8 min
       points = routeSlice(route, Math.max(0, target - win), Math.min(route.duration, target + win));
@@ -1231,7 +1247,7 @@ function foodMapsUrl(r) {
   const mode = 'driving';
   if (food.dest && food.minutes > 0) {
     // Stanna och ät, kör sedan vidare till målet.
-    return `https://www.google.com/maps/dir/?api=1&destination=${food.dest.lat},${food.dest.lon}&waypoints=${r.lat},${r.lon}&travelmode=${mode}`;
+    return tripMapsUrl([{ lat: r.lat, lon: r.lon, eta: r.eta }]) || `https://www.google.com/maps/dir/?api=1&destination=${food.dest.lat},${food.dest.lon}&waypoints=${r.lat},${r.lon}&travelmode=${mode}`;
   }
   return r.gmaps || mapsUrl(r.lat, r.lon);
 }
@@ -1249,35 +1265,28 @@ function foodItem(r, i) {
       ${r.hours ? `<div class="meta hours">Öppet: ${esc(r.hours)}</div>` : ''}
       ${r.website ? `<a class="meta" href="${esc(r.website)}" target="_blank" rel="noopener">Webbplats</a>` : ''}
     </div>
-    <a class="go" href="${esc(foodMapsUrl(r))}" target="_blank" rel="noopener">${food.dest && food.minutes > 0 ? 'Stanna här' : 'Hitta hit'}</a>
+    <div class="item-actions">${trip.to ? pickBtn({ name: r.name, lat: r.lat, lon: r.lon, eta: r.eta, kind: 'Mat' }) : ''}<a class="go" href="${esc(foodMapsUrl(r))}" target="_blank" rel="noopener">${food.dest && food.minutes > 0 ? 'Kör hit' : 'Hitta hit'}</a></div>
   </div>`;
 }
 
 function renderFood() {
   const times = [0, 15, 30, 45, 60, 90, 120];
   const label = (m) => (m === 0 ? 'Nu' : m < 60 ? `${m} min` : m === 60 ? '1 tim' : `${String(m / 60).replace('.', ',')} tim`);
-  let html = `<div class="view-head"><div><p class="eyebrow">Mat längs vägen</p><h1>Var vill du äta?</h1></div>${food.results?.length ? listenBtn(foodNarration(), 'Läs upp') : ''}</div>
-    <div class="card form">
-      <label class="field-label" for="dest-input">Vart är du på väg?</label>
-      <form id="dest-form" class="ask" autocomplete="off">
-        <input id="dest-input" type="search" enterkeyhint="search" placeholder="T.ex. Göteborg" value="${esc(food.dest?.name || '')}">
-        <button type="submit" class="send" aria-label="Sök mål">${ICON.search}</button>
-      </form>
-      ${food.dest ? `<p class="meta">Mål: ${esc(food.dest.name)} · <button class="link inline" data-food="clear">Ta bort</button></p>` : '<p class="meta">Utan mål visar jag ställen nära dig.</p>'}
+  let html = `<div class="card form">
+      <h2>Mat ${trip.to ? 'längs vägen' : 'nära dig'}</h2>
+      ${trip.to ? '' : '<p class="meta">Lägg in ett mål ovan så letar jag längs vägen i stället.</p>'}
       <label class="field-label">Jag vill äta om</label>
       <div class="segmented" role="radiogroup">${times.map((m) => `<button role="radio" aria-checked="${m === food.minutes}" data-minutes="${m}">${label(m)}</button>`).join('')}</div>
       <button class="primary" data-food="search">${food.loading ? 'Letar…' : 'Hitta mat'}</button>
     </div>`;
-  if (food.loading) html += card('Letar efter matställen…', '<p class="meta">Räknar ut rutten och letar längs vägen. Det kan ta upp till en halv minut.</p><div class="skeleton"></div><div class="skeleton" style="width:70%"></div>');
+  if (food.loading) html += card('Letar efter matställen…', '<p class="meta">Letar längs vägen. Det kan ta upp till en halv minut.</p><div class="skeleton"></div><div class="skeleton" style="width:70%"></div>');
   else if (food.error) html += card('', `<p>${esc(food.error)}</p>`);
   else if (food.results?.length) {
-    const r = food.route;
-    const head = food.dest && food.minutes > 0 && r ? `<p class="meta">Resan till ${esc(food.dest.name)} tar ca ${Math.round(r.duration / 60)} min (${Math.round(r.distance / 1000)} km).</p>` : '';
     const hasRatings = food.results.some((x) => x.rating);
     const hint = !cloudCfg().gkey
       ? '<p class="meta food-hint"><span>Vill du se betyg från Google? Lägg in en egen nyckel.</span><button class="link inline" data-food="key">Inställningar</button></p>'
       : !hasRatings && food.gError === 'denied' ? '<p class="meta food-hint"><span>Inga betyg: din nyckel har inte Places API (New) påslaget.</span><button class="link inline" data-food="key">Så fixar du</button></p>' : '';
-    html += card('Förslag', head + hint + food.results.map(foodItem).join('') + `<p class="meta">Data från OpenStreetMap${food.results.some((x) => x.rating) ? ' och Google (betyg)' : ''}. Kontrollera öppettiderna innan du svänger av.</p>`);
+    html += `<div class="card"><div class="card-head"><h2>Matförslag</h2>${listenBtn(foodNarration(), 'Läs upp')}</div>` + hint + food.results.map(foodItem).join('') + `<p class="meta">Data från OpenStreetMap${hasRatings ? ' och Google (betyg)' : ''}. Kontrollera öppettiderna innan du svänger av.</p></div>`;
   } else if (food.results) html += card('', '<p>Jag hittade inga matställen där. Prova en annan tid.</p>');
   return html;
 }
@@ -1297,6 +1306,222 @@ async function setFoodDest(q) {
     food.error = 'Sökningen misslyckades. Kontrollera nätverket.';
     render();
   }
+}
+
+const fmtMin = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} tim${m % 60 ? ` ${m % 60} min` : ''}`);
+
+// ---------- Planera resan ----------
+// Start (din position eller en adress), egna stopp och mål. Längs rutten visas sevärdheter och mat,
+// och allt du väljer öppnas som en rutt i Google Maps.
+
+const savedTrip = JSON.parse(localStorage.getItem('trip') || 'null') || {};
+const trip = {
+  from: savedTrip.from || null,           // null = min position
+  to: savedTrip.to || JSON.parse(localStorage.getItem('food-dest') || 'null'),
+  stops: savedTrip.stops || [],           // egna stopp på vägen
+  picked: savedTrip.picked || [],         // valda sevärdheter och matställen
+  route: null, routeFrom: null, sights: null, loading: false, error: '', section: 'sevart',
+};
+food.dest = trip.to;
+function saveTrip() {
+  food.dest = trip.to;
+  localStorage.setItem('trip', JSON.stringify({ from: trip.from, to: trip.to, stops: trip.stops, picked: trip.picked }));
+}
+const pickKey = (x) => `${x.lat.toFixed(4)},${x.lon.toFixed(4)}`;
+const isPicked = (x) => trip.picked.some((p) => pickKey(p) === pickKey(x));
+const pickData = new Map();
+function pickBtn(x) {
+  const k = pickKey(x);
+  pickData.set(k, x);
+  const on = isPicked(x);
+  return `<button class="pick ${on ? 'on' : ''}" data-pick="${esc(k)}" aria-pressed="${on}">${on ? '✓ Stopp' : '+ Stopp'}</button>`;
+}
+function togglePick(k) {
+  const x = pickData.get(k);
+  if (!x) return;
+  if (trip.picked.some((p) => pickKey(p) === k)) trip.picked = trip.picked.filter((p) => pickKey(p) !== k);
+  else {
+    if (trip.stops.length + trip.picked.length >= 9) { setStatus('Google Maps tar högst 9 stopp.'); return; }
+    trip.picked.push({ name: x.name, lat: x.lat, lon: x.lon, eta: x.eta ?? null, kind: x.kind || '' });
+  }
+  saveTrip();
+  render();
+}
+
+async function geocode(q) {
+  const r = await nominatim(`search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`);
+  if (!r.length) throw new Error(`Hittade ingen plats som heter ${q}.`);
+  return { name: r[0].name || q.split(',')[0], lat: Number(r[0].lat), lon: Number(r[0].lon) };
+}
+
+// Rutten från start via egna stopp till mål. Sparas så att den inte räknas om i onödan.
+async function tripRoute(here) {
+  const start = trip.from || here;
+  if (!start || !trip.to) throw new Error('Lägg in ett mål först.');
+  const key = JSON.stringify([start.lat.toFixed(3), start.lon.toFixed(3), trip.stops, trip.to]);
+  if (trip.route && trip.routeFrom === key) return trip.route;
+  trip.route = await routeVia([start, ...trip.stops, trip.to]);
+  trip.routeFrom = key;
+  food.route = trip.route;
+  return trip.route;
+}
+
+// Sevärdheter längs vägen: bara sådana som har en Wikipedia- eller Wikidata-sida, så att de är värda ett stopp.
+async function sightsAlongRoute(route) {
+  const total = route.distance / 1000;
+  const step = Math.max(3, total / 70);
+  const pts = [];
+  let last = null;
+  route.coords.forEach((c, i) => { if (!last || distKm(last.lat, last.lon, c.lat, c.lon) >= step) { pts.push({ ...c, sec: route.t[i] }); last = c; } });
+  const poly = pts.map((p) => `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`).join(',');
+  const r = total > 150 ? 3000 : 2000;
+  const q = `[out:json][timeout:30];(
+    nwr(around:${r},${poly})[tourism~"^(attraction|museum|viewpoint|zoo|theme_park)$"][name][~"^(wikipedia|wikidata)$"~"."];
+    nwr(around:${r},${poly})[historic~"^(castle|ruins|archaeological_site|fort|manor|monastery|battlefield|church|monument|city_gate)$"][name][~"^(wikipedia|wikidata)$"~"."];
+  );out tags center 300;`;
+  let list = [];
+  try {
+    const res = await overpass(q, 25000, 1);
+    list = (res.elements || []).map((el) => {
+      const t = el.tags || {};
+      const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+      let wiki = null;
+      if (t.wikipedia && t.wikipedia.includes(':')) { const [l, ...rest] = t.wikipedia.split(':'); if (/^[a-z-]{2,12}$/.test(l)) wiki = wikiUrl(l, rest.join(':')); }
+      return { name: t[`name:${state.lang}`] || t.name, kind: SIGHT_TYPES[t.tourism] || SIGHT_TYPES[t.historic] || 'Sevärdhet', lat, lon, wiki, tags: t };
+    });
+  } catch {
+    // Reserv: Wikipedia-artiklar nära ett tiotal punkter längs vägen.
+    const picks = pts.filter((_, i) => i % Math.max(1, Math.floor(pts.length / 10)) === 0).slice(0, 12);
+    for (const p of picks) {
+      try {
+        const res = await wikiApi(state.lang, { action: 'query', list: 'geosearch', gscoord: `${p.lat}|${p.lon}`, gsradius: '10000', gslimit: '8' });
+        (res.query?.geosearch || []).forEach((g) => list.push({ name: g.title, kind: 'Plats', lat: g.lat, lon: g.lon, wiki: wikiUrl(state.lang, g.title) }));
+      } catch { /* hoppa över */ }
+    }
+  }
+  const seen = new Set();
+  return list
+    .filter((x) => x.lat != null && x.name && !seen.has(x.name) && seen.add(x.name))
+    .map((x) => {
+      const near = nearestOnRoute(route, x.lat, x.lon);
+      return { ...x, off: near.d, eta: Math.round((near.sec + near.d * 2 * 60) / 60), score: interestScore(x) - near.d / 2 };
+    })
+    .sort((a, b) => b.score - a.score).slice(0, 30)
+    .sort((a, b) => a.eta - b.eta);
+}
+
+async function planTrip() {
+  trip.loading = true; trip.error = ''; trip.sights = null; food.results = null;
+  render();
+  try {
+    let here = null;
+    if (!trip.from) {
+      if (state.manual || state.lat == null) here = state.lat != null ? { lat: state.lat, lon: state.lon } : null;
+      else { try { const p = await getPosition(10000); here = { lat: p.lat, lon: p.lon }; } catch { here = { lat: state.lat, lon: state.lon }; } }
+      if (!here) throw new Error('Jag vet inte var du är. Skriv in en startpunkt.');
+    }
+    const route = await tripRoute(here);
+    trip.loading = false;
+    render();
+    trip.sights = await sightsAlongRoute(route);
+  } catch (e) {
+    trip.error = e.message || 'Något gick fel.';
+  } finally {
+    trip.loading = false;
+  }
+  render();
+  if (trip.sights && autoRead()) speak(tripNarration(), 'Resan');
+}
+
+function tripNarration() {
+  const r = trip.route;
+  if (!r) return '';
+  const h = Math.floor(r.duration / 3600), m = Math.round((r.duration % 3600) / 60);
+  const dur = h ? `${h} timm${h === 1 ? 'e' : 'ar'}${m ? ` och ${m} minuter` : ''}` : `${m} minuter`;
+  const top = (trip.sights || []).slice().sort((a, b) => b.score - a.score).slice(0, 3).sort((a, b) => a.eta - b.eta);
+  const along = top.length ? ` Längs vägen finns bland annat ${joinList(top.map((x) => `${x.name}${x.eta < 3 ? ' direkt i början' : `, efter cirka ${fmtMin(x.eta).replace('tim', 'timmar').replace('min', 'minuter')}`}`))}.` : '';
+  return `Resan till ${trip.to.name} är ${Math.round(r.distance / 1000)} kilometer och tar ungefär ${dur}.${along} Tryck på plus Stopp för att lägga till ett stopp.`;
+}
+
+// Hela resan som en Google Maps-rutt. Egna stopp och valda ställen sorteras i den ordning man passerar dem.
+function tripMapsUrl(extra = []) {
+  if (!trip.to) return '';
+  const route = trip.route;
+  const order = (x) => (x.eta != null ? x.eta * 60 : route ? nearestOnRoute(route, x.lat, x.lon).sec : 0);
+  const wps = [...trip.stops, ...trip.picked, ...extra]
+    .filter((x, i, a) => a.findIndex((y) => pickKey(y) === pickKey(x)) === i)
+    .map((x) => ({ ...x, o: order(x) })).sort((a, b) => a.o - b.o).slice(0, 9);
+  const u = new URLSearchParams({ api: '1', destination: `${trip.to.lat},${trip.to.lon}`, travelmode: 'driving' });
+  const ll = (x) => `${x.lat.toFixed(5)},${x.lon.toFixed(5)}`;
+  u.set('destination', ll(trip.to));
+  if (trip.from) u.set('origin', ll(trip.from));
+  if (wps.length) u.set('waypoints', wps.map(ll).join('|'));
+  return `https://www.google.com/maps/dir/?${u.toString().replace(/%2C/g, ',').replace(/%7C/g, '|')}`;
+}
+
+function tripSightItem(x) {
+  const title = x.wiki ? `<a href="${esc(x.wiki)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name);
+  return `<div class="item has-more"><div class="item-main"><h3>${title}</h3>
+    <div class="meta"><span class="badge">${esc(x.kind)}</span>om ca ${fmtMin(x.eta)} · ${fmtDist(x.off)} från vägen</div><div class="more-box" hidden></div></div>
+    <div class="item-actions">${pickBtn(x)}${x.wiki ? moreBtn(x) : ''}</div></div>`;
+}
+
+function renderTrip() {
+  const r = trip.route;
+  const stopRows = trip.stops.map((st, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(st.name)}</span><button class="link inline" data-trip="rmstop" data-i="${i}">Ta bort</button></div>`).join('');
+  let html = `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Resan</h1></div>${r && trip.sights ? listenBtn(tripNarration(), 'Läs upp') : ''}</div>
+    <div class="card form trip">
+      <form id="trip-form" autocomplete="off">
+        <label class="trip-row"><span class="dot"></span><input id="trip-from" type="search" placeholder="Min position" value="${esc(trip.from?.name || '')}" aria-label="Start"></label>
+        ${stopRows}
+        <label class="trip-row" ${trip.addingStop ? '' : 'hidden'} id="trip-stop-row"><span class="dot stop"></span><input id="trip-stop" type="search" placeholder="Stopp på vägen, t.ex. Gränna" aria-label="Stopp"></label>
+        <label class="trip-row"><span class="dot end"></span><input id="trip-to" type="search" enterkeyhint="go" placeholder="Vart ska du? T.ex. Göteborg" value="${esc(trip.to?.name || '')}" aria-label="Mål"></label>
+        <div class="trip-buttons">
+          <button type="button" class="link inline" data-trip="addstop">+ Lägg till stopp</button>
+          ${trip.to ? '<button type="button" class="link inline" data-trip="clear">Rensa resan</button>' : ''}
+        </div>
+        <button type="submit" class="primary">${trip.loading ? 'Räknar ut rutten…' : 'Planera resan'}</button>
+      </form>
+    </div>`;
+  if (trip.error) html += card('', `<p>${esc(trip.error)}</p>`);
+  if (r && trip.to) {
+    const h = Math.floor(r.duration / 3600), m = Math.round((r.duration % 3600) / 60);
+    const n = trip.stops.length + trip.picked.length;
+    html += `<div class="card trip-sum"><div><b>${h ? `${h} tim ${m} min` : `${m} min`}</b><span>${Math.round(r.distance / 1000)} km till ${esc(trip.to.name)}${n ? ` · ${n} stopp` : ''}</span></div>
+      <a class="go big" href="${esc(tripMapsUrl())}" target="_blank" rel="noopener">Öppna i Google Maps</a></div>`;
+    if (trip.picked.length) html += card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join(''));
+    html += `<div class="segmented two" role="tablist"><button role="tab" aria-selected="${trip.section === 'sevart'}" aria-checked="${trip.section === 'sevart'}" data-section="sevart">Sevärt längs vägen</button><button role="tab" aria-checked="${trip.section === 'mat'}" aria-selected="${trip.section === 'mat'}" data-section="mat">Mat längs vägen</button></div>`;
+    if (trip.section === 'sevart') {
+      if (!trip.sights) html += skeleton('Letar sevärdheter längs vägen…');
+      else if (!trip.sights.length) html += card('', '<p>Jag hittade inga kända sevärdheter nära vägen.</p>');
+      else html += card('', '<p class="meta">Tryck på + Stopp för att lägga till ett stopp i rutten.</p>' + trip.sights.map(tripSightItem).join(''));
+    } else html += renderFood();
+  } else if (!trip.loading) {
+    html += card('', '<p class="meta">Skriv in vart du ska, och gärna stopp på vägen. Då visar jag sevärdheter och matställen längs rutten, och du kan öppna hela resan i Google Maps.</p>');
+    html += renderFood();
+  }
+  return html;
+}
+
+async function submitTrip() {
+  const fromV = $('#trip-from')?.value.trim() || '';
+  const toV = $('#trip-to')?.value.trim() || '';
+  const stopV = $('#trip-stop')?.value.trim() || '';
+  trip.error = '';
+  if (!toV) { trip.error = 'Skriv in vart du ska.'; render(); return; }
+  trip.loading = true; render();
+  try {
+    if (!fromV || /^min position$/i.test(fromV)) trip.from = null;
+    else if (fromV !== trip.from?.name) trip.from = await geocode(fromV);
+    if (stopV) { trip.stops.push(await geocode(stopV)); trip.addingStop = false; }
+    if (toV !== trip.to?.name) { trip.to = await geocode(toV); trip.picked = []; }
+    trip.route = null;
+    saveTrip();
+  } catch (e) {
+    trip.loading = false; trip.error = e.message; render(); return;
+  }
+  if (!food.minutes) food.minutes = 30;
+  planTrip();
 }
 
 // ---------- Rendering ----------
@@ -1423,7 +1648,7 @@ function emptyState() {
   return `<div class="hint"><p>Jag vet inte var du är än.</p><button class="link" data-view="har">Gå till Här och tryck på Var är jag?</button></div>`;
 }
 
-const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, mat: renderFood, fraga: renderAsk };
+const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, resa: renderTrip, mat: renderTrip, fraga: renderAsk };
 
 function render() {
   if (state.view === 'fraga') return; // frågevyn ritas bara om när man byter till den
@@ -1599,6 +1824,18 @@ function init() {
   });
   $('#view').addEventListener('click', (e) => {
     if (e.target.closest('#btn-where')) return whereAmI();
+    const pk = e.target.closest('[data-pick]');
+    if (pk) return togglePick(pk.dataset.pick);
+    const sec = e.target.closest('[data-section]');
+    if (sec) { trip.section = sec.dataset.section; return render(); }
+    const tb = e.target.closest('[data-trip]');
+    if (tb) {
+      const a = tb.dataset.trip, i = Number(tb.dataset.i);
+      if (a === 'addstop') { trip.addingStop = true; $('#trip-stop-row').hidden = false; $('#trip-stop').focus(); return; }
+      if (a === 'rmstop') { trip.stops.splice(i, 1); trip.route = null; saveTrip(); return trip.to ? planTrip() : render(); }
+      if (a === 'unpick') { trip.picked.splice(i, 1); saveTrip(); return render(); }
+      if (a === 'clear') { Object.assign(trip, { from: null, to: null, stops: [], picked: [], route: null, sights: null, error: '' }); food.results = null; saveTrip(); return render(); }
+    }
     const mb = e.target.closest('[data-more]');
     if (mb) { unlockSpeech(); return playMore(mb); }
     const sp = e.target.closest('[data-speak]');
@@ -1616,6 +1853,7 @@ function init() {
   });
   $('#view').addEventListener('submit', (e) => {
     if (e.target.id === 'dest-form') { e.preventDefault(); $('#dest-input').blur(); return setFoodDest($('#dest-input').value); }
+    if (e.target.id === 'trip-form') { e.preventDefault(); document.activeElement?.blur(); unlockSpeech(); return submitTrip(); }
     if (e.target.id !== 'ask-form') return;
     e.preventDefault();
     ask($('#ask-input').value);
