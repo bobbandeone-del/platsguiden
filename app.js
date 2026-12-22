@@ -576,18 +576,23 @@ async function googleFetch(text) {
 async function loadGoogleVoices() {
   const { gkey, gvoice } = cloudCfg();
   const sel = $('#google-voice');
-  if (!gkey) { sel.innerHTML = '<option value="">Skriv in nyckeln först</option>'; return; }
+  const st = $('#google-key-status');
+  const status = (t, cls) => { if (st) { st.textContent = t; st.className = `meta key-status ${cls || ''}`; } };
+  if (!gkey) { sel.innerHTML = '<option value="">Skriv in nyckeln först</option>'; status('Ingen nyckel inlagd.'); return; }
+  status('Kontrollerar nyckeln…');
   try {
     const lang = state.lang === 'en' ? 'en-GB' : 'sv-SE';
     const res = await getJSON(`https://texttospeech.googleapis.com/v1/voices?languageCode=${lang}&key=${encodeURIComponent(gkey)}`);
     const rank = (n) => (/Chirp3-HD/.test(n) ? 0 : /Chirp/.test(n) ? 1 : /Neural2|Studio/.test(n) ? 2 : /Wavenet/.test(n) ? 3 : 4);
     const voices = (res.voices || []).filter((v) => v.languageCodes.includes(lang)).sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
-    if (!voices.length) { sel.innerHTML = '<option value="">Inga röster hittades</option>'; return; }
+    if (!voices.length) { sel.innerHTML = '<option value="">Inga röster hittades</option>'; status('Nyckeln fungerar, men inga röster hittades.', 'bad'); return; }
+    status('✓ Nyckeln fungerar.', 'ok');
     const chosen = voices.some((v) => v.name === gvoice) ? gvoice : voices[0].name;
     localStorage.setItem('google-voice', chosen);
     sel.innerHTML = voices.map((v) => `<option value="${esc(v.name)}" ${v.name === chosen ? 'selected' : ''}>${esc(v.name.replace(/^[a-z]{2}-[A-Z]{2}-/, ''))} (${v.ssmlGender === 'FEMALE' ? 'kvinna' : v.ssmlGender === 'MALE' ? 'man' : '–'})</option>`).join('');
   } catch {
     sel.innerHTML = '<option value="">Kunde inte hämta röster – kontrollera nyckeln</option>';
+    status('Nyckeln fungerar inte. Kontrollera att Text-to-Speech API är påslaget och att nyckeln får användas på den här sidan.', 'bad');
   }
 }
 
@@ -997,7 +1002,7 @@ async function googlePlaces(points, radius) {
       languageCode: state.lang === 'en' ? 'en' : 'sv',
       locationRestriction: { circle: { center: { latitude: p.lat, longitude: p.lon }, radius: Math.min(radius, 50000) } },
     }),
-  }, 12000).then((r) => r.places || []).catch(() => []);
+  }, 12000).then((r) => r.places || []).catch((e) => { food.gError = /HTTP 40[03]/.test(e.message) ? 'denied' : 'failed'; return []; });
   const all = (await Promise.all(pick.map(one))).flat();
   const seen = new Set();
   return all.filter((g) => g.location && g.displayName?.text && g.businessStatus !== 'CLOSED_PERMANENTLY' && !seen.has(g.id) && seen.add(g.id));
@@ -1033,6 +1038,7 @@ async function findFood() {
     const poly = points.map((p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`).join(',');
     const radius = route ? 1500 : 3000;
     const q = `[out:json][timeout:25];nwr(around:${radius},${poly})[amenity~"^(restaurant|cafe|fast_food)$"][name];out tags center 300;`;
+    food.gError = '';
     const gPromise = googlePlaces(points, route ? 2000 : 3000);
     let res;
     try { res = await overpass(q, 20000, 1); } catch { res = { elements: await foodFallback(points) }; }
@@ -1154,7 +1160,11 @@ function renderFood() {
   else if (food.results?.length) {
     const r = food.route;
     const head = food.dest && food.minutes > 0 && r ? `<p class="meta">Resan till ${esc(food.dest.name)} tar ca ${Math.round(r.duration / 60)} min (${Math.round(r.distance / 1000)} km).</p>` : '';
-    html += card('Förslag', head + food.results.map(foodItem).join('') + `<p class="meta">Data från OpenStreetMap${food.results.some((x) => x.rating) ? ' och Google (betyg)' : ''}. Kontrollera öppettiderna innan du svänger av.</p>`);
+    const hasRatings = food.results.some((x) => x.rating);
+    const hint = !cloudCfg().gkey
+      ? '<p class="meta food-hint"><span>Vill du se betyg från Google? Lägg in en egen nyckel.</span><button class="link inline" data-food="key">Inställningar</button></p>'
+      : !hasRatings && food.gError === 'denied' ? '<p class="meta food-hint"><span>Inga betyg: din nyckel har inte Places API (New) påslaget.</span><button class="link inline" data-food="key">Så fixar du</button></p>' : '';
+    html += card('Förslag', head + hint + food.results.map(foodItem).join('') + `<p class="meta">Data från OpenStreetMap${food.results.some((x) => x.rating) ? ' och Google (betyg)' : ''}. Kontrollera öppettiderna innan du svänger av.</p>`);
   } else if (food.results) html += card('', '<p>Jag hittade inga matställen där. Prova en annan tid.</p>');
   return html;
 }
@@ -1443,6 +1453,10 @@ function init() {
     if (p === 'google') loadGoogleVoices();
   };
   $('#tts-provider').addEventListener('change', () => { localStorage.setItem('tts-provider', $('#tts-provider').value); audioUnlocked = false; showProvider(); });
+  $('#google-key-clear').addEventListener('click', () => {
+    localStorage.removeItem('google-key'); localStorage.removeItem('google-voice');
+    $('#google-key').value = ''; audioUnlocked = false; loadGoogleVoices();
+  });
   $('#google-key').addEventListener('change', () => { localStorage.setItem('google-key', $('#google-key').value.trim()); audioUnlocked = false; loadGoogleVoices(); });
   $('#google-voice').addEventListener('change', () => localStorage.setItem('google-voice', $('#google-voice').value));
   $('#btn-settings').addEventListener('click', showProvider);
@@ -1480,6 +1494,7 @@ function init() {
     const m = e.target.closest('[data-minutes]');
     if (m) { food.minutes = Number(m.dataset.minutes); localStorage.setItem('food-minutes', String(food.minutes)); food.results = null; render(); return; }
     const f = e.target.closest('[data-food]');
+    if (f?.dataset.food === 'key') { $('#btn-settings').click(); const d = $('.howto'); if (d && f.textContent.includes('fixar')) d.open = true; $('#google-key')?.scrollIntoView({ block: 'center' }); return; }
     if (f?.dataset.food === 'search') { unlockSpeech(); const v = $('#dest-input')?.value.trim(); if (v && v !== food.dest?.name) return setFoodDest(v); return findFood(); }
     if (f?.dataset.food === 'clear') { food.dest = null; localStorage.removeItem('food-dest'); food.results = null; render(); }
   });

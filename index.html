@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
   <div class="app">
@@ -52,6 +52,7 @@
         <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.7A8 8 0 1 1 21 12z"/></svg></span><div><b>Fråga vad du vill</b><span>Skriv eller prata. Svaren läses upp så att du kan ha ögonen på vägen.</span></div></li>
       </ul>
       <button id="welcome-start" class="primary">Kom igång</button>
+      <p class="fine">Allt fungerar gratis. Vill du ha en mer mänsklig röst och betyg på matställen kan du lägga in en egen Google-nyckel under ⚙.</p>
       <p class="fine">Appen behöver se din position. Den sparas inte och skickas bara till kart- och uppslagstjänsterna.</p>
     </div>
   </section>
@@ -59,7 +60,7 @@
   <dialog id="settings" class="sheet">
     <h2>Inställningar</h2>
     <h3>Naturlig röst</h3>
-    <p class="meta">Klistra in en nyckel så läser appen upp med en mänsklig röst. Nyckeln sparas bara i den här telefonen. Utan nyckel används telefonens egen röst.</p>
+    <p class="meta">Med en egen Google-nyckel läser appen upp med en mänsklig röst och visar betyg på matställen. Nyckeln sparas bara i den här telefonen och skickas bara till Google. Utan nyckel fungerar allt annat som vanligt, med telefonens egen röst.</p>
     <label class="row"><span>Tjänst</span>
       <select id="tts-provider">
         <option value="google">Google</option>
@@ -69,7 +70,19 @@
     </label>
     <div id="google-settings">
       <label class="row"><span>Nyckel</span><input id="google-key" type="password" autocomplete="off" placeholder="Google API-nyckel" aria-label="Google API-nyckel"></label>
+      <p id="google-key-status" class="meta key-status" aria-live="polite"></p>
       <label class="row"><span>Röst</span><select id="google-voice"></select></label>
+      <button type="button" id="google-key-clear" class="link inline">Ta bort nyckeln från telefonen</button>
+      <details class="howto">
+        <summary>Så skaffar du en egen nyckel (ca 5 min)</summary>
+        <ol>
+          <li>Gå till <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a>, logga in och skapa ett projekt. Google kräver ett betalkort, men det finns en gratiskvot varje månad som räcker långt för en person.</li>
+          <li>Slå på <a href="https://console.cloud.google.com/apis/library/texttospeech.googleapis.com" target="_blank" rel="noopener">Text-to-Speech API</a> (rösten) och <a href="https://console.cloud.google.com/apis/library/places.googleapis.com" target="_blank" rel="noopener">Places API (New)</a> (betyg på matställen).</li>
+          <li>Öppna <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> och välj <i>Create credentials → API key</i>.</li>
+          <li>Lås nyckeln: under <i>Application restrictions</i> välj <i>Websites</i> och lägg till <code>https://bobbandeone-del.github.io/*</code>. Under <i>API restrictions</i> välj de två API:erna ovan. Då kan ingen annan använda den.</li>
+          <li>Kopiera nyckeln och klistra in den i rutan ovan.</li>
+        </ol>
+      </details>
     </div>
     <div id="azure-settings" hidden>
     <label class="row"><span>Nyckel</span><input id="azure-key" type="password" autocomplete="off" placeholder="Azure-nyckel" aria-label="Azure-nyckel"></label>
@@ -115,6 +128,6 @@
     <button id="settings-close" class="primary">Klar</button>
   </dialog>
 
-  <script src="app.js?v=12" type="module"></script>
+  <script src="app.js?v=13" type="module"></script>
 </body>
 </html>
