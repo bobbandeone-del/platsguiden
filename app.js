@@ -354,7 +354,7 @@ async function loadSights() {
 }
 
 // Typer som har datum i Wikidata men inte är historiska händelser.
-const NOT_EVENT = /(sport|olympic|season|championship|tournament|competition|match|race|exhibition|fair|collection|building|structure|mansion|monument|palace|square|reserve|protected|tower|park|festival|edition|organization|street|bridge|station|museum|concert|award|school|church|house|road|lake|island)/i;
+const NOT_EVENT = /(eclipse|sport|olympic|season|championship|tournament|competition|match|race|exhibition|fair|collection|building|structure|mansion|monument|palace|square|reserve|protected|tower|park|festival|edition|organization|street|bridge|station|museum|concert|award|school|church|house|road|lake|island)/i;
 
 async function loadEvents() {
   // Allt i Wikidata inom 3 mil som har ett datum (P585 tidpunkt / P580 starttid).
