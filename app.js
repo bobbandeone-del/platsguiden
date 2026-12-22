@@ -404,22 +404,23 @@ SELECT ?item ?itemLabel ?itemDescription (MIN(?d) AS ?date) (SAMPLE(?dist0) AS ?
 const capFirst = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
 
 // Google Cloud Translation (samma nyckel som rösten). Svar sparas så att samma text inte översätts två gånger.
-const trCache = JSON.parse(localStorage.getItem('tr-cache') || '{}');
-async function translate(texts, target = 'sv') {
+const trCache = JSON.parse(localStorage.getItem('tr-cache2') || '{}');
+async function translate(texts, source = 'en', target = 'sv') {
   const gkey = cloudCfg().gkey;
   if (!gkey) throw new Error('Ingen nyckel');
   const todo = [...new Set(texts.filter((t) => t && !trCache[target + '|' + t]))];
+  // Ange källspråket; korta titlar gissas annars ofta fel (t.ex. som norska) och lämnas oöversatta.
   for (let i = 0; i < todo.length; i += 100) {
     const part = todo.slice(i, i + 100);
     const res = await getJSON(`https://translation.googleapis.com/language/translate/v2?key=${encodeURIComponent(gkey)}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: part, target, format: 'text' }),
+      body: JSON.stringify({ q: part, source, target, format: 'text' }),
     }, 15000);
     (res.data?.translations || []).forEach((t, j) => { trCache[target + '|' + part[j]] = t.translatedText; });
   }
   const keys = Object.keys(trCache);
   if (keys.length > 400) keys.slice(0, keys.length - 400).forEach((k) => delete trCache[k]);
-  try { localStorage.setItem('tr-cache', JSON.stringify(trCache)); } catch { /* fullt */ }
+  try { localStorage.setItem('tr-cache2', JSON.stringify(trCache)); localStorage.removeItem('tr-cache'); } catch { /* fullt */ }
   return texts.map((t) => (t ? trCache[target + '|' + t] || t : t));
 }
 
@@ -974,7 +975,7 @@ async function moreText(it) {
       try {
         if (!cloudCfg().gkey) throw new Error('ingen nyckel');
         const paras = text.split(/\n+/);
-        text = (await translate(paras)).join('\n');
+        text = (await translate(paras, wp.lang)).join('\n');
         note = 'Översatt från engelska Wikipedia.';
         out_translated = true;
       } catch { note = 'Det finns bara en engelsk artikel om det här.'; }
