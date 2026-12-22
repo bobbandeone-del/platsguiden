@@ -2536,7 +2536,107 @@ function renderAsk() {
       <button type="submit" class="send" aria-label="Skicka">${ICON.send}</button>
     </form>
     <div class="suggest">${ex.map((q) => `<button class="chip" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>
-    <div id="answer"></div>`;
+    <div id="answer"></div>
+    <div id="quiz">${renderQuiz()}</div>`;
+}
+
+// ---------- Bilfrågesport: frågor om trakten ni kör igenom ----------
+const quiz = { qs: null, i: 0, score: 0, answered: null, loading: false, error: '' };
+const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const LAN = ['Stockholms län', 'Uppsala län', 'Södermanlands län', 'Östergötlands län', 'Jönköpings län', 'Kronobergs län', 'Kalmar län', 'Gotlands län', 'Blekinge län', 'Skåne län', 'Hallands län', 'Västra Götalands län', 'Värmlands län', 'Örebro län', 'Västmanlands län', 'Dalarnas län', 'Gävleborgs län', 'Västernorrlands län', 'Jämtlands län', 'Västerbottens län', 'Norrbottens län'];
+function mcq(q, right, wrongs, fact = '') {
+  const opts = shuffle([right, ...[...new Set(wrongs.map(String))].filter((w) => w !== String(right)).slice(0, 2)].map(String));
+  return opts.length === 3 ? { q, options: opts, answer: opts.indexOf(String(right)), fact } : null;
+}
+function yearWrongs(y) { const s = y > 1800 ? [rnd(8, 30), rnd(31, 70)] : [rnd(40, 120), rnd(121, 300)]; return [y - s[0], y + s[1]].map((x) => Math.min(x, new Date().getFullYear())); }
+// Utan AI: frågor byggda direkt av det appen vet om platsen.
+function localQuiz() {
+  const qs = [];
+  const town = state.settlement?.name;
+  const e = state.cityEntity;
+  if (e?.population?.value > 50 && town) {
+    const n = e.population.value, r = (x) => fmtNum(x >= 10000 ? Math.round(x / 1000) * 1000 : x >= 1000 ? Math.round(x / 100) * 100 : Math.round(x / 10) * 10);
+    qs.push(mcq(`Ungefär hur många bor i ${town}?`, r(n), [r(n * (rnd(25, 45) / 100)), r(n * (rnd(200, 350) / 100))], `${town} hade ${fmtNum(n)} invånare${e.population.year ? ' år ' + e.population.year : ''}.`));
+  }
+  const yr = parseInt(String(e?.founded || '').match(/\d{3,4}/)?.[0], 10);
+  if (yr && town && /talet/.test(String(e.founded))) {
+    const c = Math.floor(yr / 100) * 100, cs = (x) => `${x}-talet`;
+    qs.push(mcq(`Under vilket århundrade grundades ${town}?`, cs(c), [cs(c - rnd(2, 4) * 100), cs(c + rnd(2, 4) * 100)].filter((x) => !x.startsWith('-')), `${town} grundades på ${cs(c)}.`));
+  } else if (yr && town) qs.push(mcq(`Ungefär när grundades ${town}?`, yr, yearWrongs(yr), `${town} grundades ${e.founded}.`));
+  const lan = state.admin.find((a) => / län$/.test(a));
+  if (lan) qs.push(mcq('Vilket län är ni i just nu?', lan, shuffle(LAN.filter((l) => l !== lan)), `Ni är i ${lan}.`));
+  for (const ev of shuffle((state.events || []).filter((x) => x.date && /^\d{4}/.test(x.date) && !x.foreign)).slice(0, 2)) {
+    const y = parseInt(ev.date.slice(0, 4), 10);
+    qs.push(mcq(`Vilket år hände det här: ${ev.label}?`, y, yearWrongs(y), `${ev.label} var år ${y}${ev.desc ? ', ' + ev.desc : ''}. Det var ${spokenDist(ev.dist).replace('härifrån', 'härifrån')}.`));
+  }
+  const sights = sightsForView().filter((x) => !x.own && x.kind && x.kind !== 'Plats');
+  const kinds = [...new Set(sights.map((x) => x.kind))];
+  for (const x of shuffle(sights).slice(0, 2)) {
+    const others = shuffle(kinds.filter((k) => k !== x.kind));
+    const fill = shuffle(['Slott', 'Kyrka', 'Fornlämning', 'Museum', 'Utsiktsplats', 'Ruin', 'Minnessten', 'Kvarn'].filter((k) => k !== x.kind));
+    qs.push(mcq(`Vad är ${x.name}?`, x.kind, [...others, ...fill], `${x.name}: ${x.kind.toLowerCase()}, ${spokenDist(x.dist)}.${x.desc ? ' ' + x.desc : ''}`));
+  }
+  const t = state.nearestTowns.filter((x) => x.name !== town)[0];
+  if (t) {
+    const km = Math.max(1, Math.round(t.dist));
+    qs.push(mcq(`Hur långt är det fågelvägen till ${t.name}?`, `${km} km`, [`${Math.max(1, Math.round(km / 3))} km`, `${km * 3} km`], `Det är ungefär ${km} kilometer fågelvägen till ${t.name}.`));
+  }
+  return shuffle(qs.filter(Boolean)).slice(0, 6);
+}
+async function aiQuiz() {
+  const body = {
+    systemInstruction: { parts: [{ text: 'Du gör en frågesport för en familj i bil. Gör 6 roliga flervalsfrågor på svenska om platsen och trakten, bara utifrån underlaget. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Hitta aldrig på fakta. Blanda svårt och lätt. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]' }] },
+    contents: [{ role: 'user', parts: [{ text: `Underlag:\n${aiContext()}` }] }],
+    generationConfig: { temperature: 0.8, maxOutputTokens: 1500, responseMimeType: 'application/json' },
+  };
+  for (const model of AI_MODELS) {
+    try {
+      const res = await getJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() }, body: JSON.stringify(body) }, 20000);
+      const txt = (res.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+      const arr = JSON.parse(txt.slice(txt.indexOf('['), txt.lastIndexOf(']') + 1));
+      const qs = arr.filter((x) => x && typeof x.q === 'string' && Array.isArray(x.options) && x.options.length === 3 && Number.isInteger(x.answer) && x.answer >= 0 && x.answer < 3)
+        .map((x) => ({ q: String(x.q), options: x.options.map(String), answer: x.answer, fact: String(x.fact || '') }));
+      if (qs.length >= 3) return qs.slice(0, 6);
+    } catch (e) { if (!/HTTP 404/.test(e?.message || '')) break; }
+  }
+  return null;
+}
+const LETTERS = ['A', 'B', 'C'];
+function quizSpeech(q) { return `${q.q} ${q.options.map((o, i) => `${LETTERS[i]}: ${o}.`).join(' ')}`; }
+function renderQuiz() {
+  if (!state.lat) return '';
+  if (quiz.loading) return card('Bilfrågesport', '<p class="meta">Hittar på frågor om trakten…</p><div class="skeleton"></div>');
+  if (!quiz.qs) return `<div class="card"><div class="card-head"><h2>Bilfrågesport</h2></div><p class="meta">Frågor om trakten ni åker igenom, upplästa så att alla i bilen kan svara. ${aiKey() ? 'AI:n hittar på frågorna utifrån fakta om platsen.' : 'Frågorna bygger på fakta om platsen.'}</p>${quiz.error ? `<p class="meta err">${esc(quiz.error)}</p>` : ''}<button class="primary" data-quiz="start">Starta frågesporten</button></div>`;
+  if (quiz.i >= quiz.qs.length) return `<div class="card quiz"><h2>Klart!</h2><p class="quiz-score">${quiz.score} av ${quiz.qs.length} rätt</p><button class="primary" data-quiz="start">Nya frågor</button></div>`;
+  const q = quiz.qs[quiz.i], a = quiz.answered;
+  return `<div class="card quiz"><div class="card-head"><h2>Fråga ${quiz.i + 1} av ${quiz.qs.length}</h2><span class="meta">${quiz.score} rätt</span></div>
+    <p class="quiz-q">${esc(q.q)}</p>
+    <div class="quiz-opts">${q.options.map((o, i) => `<button class="quiz-opt ${a != null ? (i === q.answer ? 'right' : i === a ? 'wrong' : '') : ''}" data-quiz="ans" data-i="${i}" ${a != null ? 'disabled' : ''}><b>${LETTERS[i]}</b>${esc(o)}</button>`).join('')}</div>
+    ${a != null ? `<p class="meta">${esc(q.fact || '')}</p><button class="primary" data-quiz="next">${quiz.i + 1 < quiz.qs.length ? 'Nästa fråga' : 'Se resultatet'}</button>` : `<button class="link inline" data-quiz="repeat">${ICON.speaker} Läs frågan igen</button>`}</div>`;
+}
+function drawQuiz() { const el = $('#quiz'); if (el) el.innerHTML = renderQuiz(); }
+async function quizAction(btn) {
+  const a = btn.dataset.quiz;
+  if (a === 'start') {
+    quiz.loading = true; quiz.error = ''; drawQuiz();
+    let qs = aiKey() ? await aiQuiz().catch(() => null) : null;
+    if (!qs) qs = localQuiz();
+    quiz.loading = false;
+    if (qs.length < 2) { quiz.qs = null; quiz.error = 'Jag vet för lite om platsen just nu. Tryck på Var är jag? först, eller försök när ni har kommit en bit.'; return drawQuiz(); }
+    Object.assign(quiz, { qs, i: 0, score: 0, answered: null });
+    drawQuiz(); speak(`Frågesport! Första frågan. ${quizSpeech(qs[0])}`, 'Frågesport');
+  } else if (a === 'ans' && quiz.answered == null) {
+    const i = Number(btn.dataset.i), q = quiz.qs[quiz.i];
+    quiz.answered = i;
+    if (i === q.answer) quiz.score++;
+    drawQuiz();
+    speak(`${i === q.answer ? 'Rätt!' : `Tyvärr, rätt svar är ${LETTERS[q.answer]}, ${q.options[q.answer]}.`} ${q.fact || ''}`, 'Frågesport');
+  } else if (a === 'next') {
+    quiz.i++; quiz.answered = null; drawQuiz();
+    if (quiz.i < quiz.qs.length) speak(`Fråga ${quiz.i + 1}. ${quizSpeech(quiz.qs[quiz.i])}`, 'Frågesport');
+    else speak(`Slut! Ni fick ${quiz.score} av ${quiz.qs.length} rätt.${quiz.score === quiz.qs.length ? ' Alla rätt, snyggt!' : ''}`, 'Frågesport');
+  } else if (a === 'repeat') speak(quizSpeech(quiz.qs[quiz.i]), 'Frågesport');
 }
 
 function emptyState() {
@@ -2878,6 +2978,8 @@ function init() {
     if (sp) { unlockSpeech(); return speak(sp.dataset.speak, sp.dataset.label || 'Läser upp'); }
     const v = e.target.closest('[data-view]');
     if (v) return setView(v.dataset.view, { read: true });
+    const qz = e.target.closest('[data-quiz]');
+    if (qz) { unlockSpeech(); return quizAction(qz); }
     const a = e.target.closest('[data-ask]');
     if (a) { $('#ask-input').value = a.dataset.ask; ask(a.dataset.ask); return; }
     const m = e.target.closest('[data-minutes]');

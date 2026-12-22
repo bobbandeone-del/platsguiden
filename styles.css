@@ -339,3 +339,14 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .segmented.three { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 0 0 14px; }
 .segmented.three button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .card.form .chips { margin: 4px 0 12px; }
+.quiz-q { font-size: 1.15em; font-weight: 650; line-height: 1.35; margin: 6px 0 12px; }
+.quiz-opts { display: grid; gap: 8px; margin-bottom: 12px; }
+.quiz-opt { display: flex; align-items: center; gap: 12px; text-align: left; padding: 14px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 600; }
+.quiz-opt b { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; flex: 0 0 auto; }
+.quiz-opt.right { background: #dff3e6; border-color: #1f8a4c; }
+.quiz-opt.right b { background: #1f8a4c; }
+.quiz-opt.wrong { background: #fbe3e0; border-color: #c0392b; }
+.quiz-opt.wrong b { background: #c0392b; }
+.quiz-opt:disabled { opacity: 1; }
+.quiz-score { font-size: 2em; font-weight: 800; margin: 4px 0 14px; }
+.quiz .link.inline .i { width: 18px; height: 18px; vertical-align: -3px; }
