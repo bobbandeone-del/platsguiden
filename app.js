@@ -560,12 +560,12 @@ function unlockSpeech() {
 }
 
 function speak(text, label = 'Läser upp') {
-  if (cloudEnabled()) return cloudSpeak(text, label);
+  if (cloudEnabled() && navigator.onLine !== false) return cloudSpeak(text, label);
   deviceSpeak(text, label);
 }
 
 function speakMore(text) {
-  if (cloudEnabled()) return cloudSpeakMore(text);
+  if (cloudEnabled() && navigator.onLine !== false) return cloudSpeakMore(text);
   deviceSpeakMore(text);
 }
 
@@ -1668,6 +1668,82 @@ async function planTrip() {
   if (trip.sights && autoRead()) speak(tripNarration(), 'Resan');
 }
 
+// ---------- Resa utan täckning ----------
+// Laddar ner det reseguiden behöver längs rutten (orter, sevärdheter och texter), så att den kan berätta även där nätet är dåligt.
+const offline = { busy: false, progress: '', error: '' };
+const getOffline = () => { try { return JSON.parse(localStorage.getItem('offline-trip') || 'null'); } catch { return null; } };
+async function downloadTrip() {
+  const r = trip.route;
+  if (!r || offline.busy) return;
+  offline.busy = true; offline.error = ''; offline.progress = 'Förbereder…'; render();
+  const pts = [];
+  let last = null;
+  for (const c of r.coords) if (!last || distKm(last.lat, last.lon, c.lat, c.lon) >= 12) { pts.push(c); last = c; }
+  pts.push(r.coords[r.coords.length - 1]);
+  const pack = { at: Date.now(), to: trip.to?.name || '', towns: [], places: [], sights: [] };
+  const seen = new Set();
+  try {
+    for (let i = 0; i < pts.length; i++) {
+      const c = pts[i];
+      offline.progress = `Laddar ner ${i + 1} av ${pts.length}…`; renderOfflineProgress();
+      try {
+        const res = await wikiApi(state.lang, { action: 'query', generator: 'geosearch', ggscoord: `${c.lat}|${c.lon}`, ggsradius: '10000', ggslimit: '20', prop: 'coordinates|description|extracts', exintro: '1', explaintext: '1', exsentences: '3', exlimit: '20' });
+        for (const pg of res.query?.pages || []) {
+          if (seen.has(pg.title) || !pg.coordinates?.[0]) continue;
+          seen.add(pg.title);
+          pack.places.push({ name: pg.title, description: pg.description || '', lat: pg.coordinates[0].lat, lon: pg.coordinates[0].lon, text: cleanIntro(pg.extract || '') });
+        }
+      } catch { /* hoppa över punkten */ }
+      try {
+        const a = (await nominatim(`reverse?format=jsonv2&lat=${c.lat}&lon=${c.lon}&zoom=12&addressdetails=1`)).address || {};
+        const town = a.city || a.town || a.village;
+        if (town && !pack.towns.some((t) => t.name === town)) {
+          let about = '';
+          try { about = firstSentences(await wikiSummary(state.lang, town), 2); if (!new RegExp(town.split(' ')[0], 'i').test(about)) about = ''; } catch { /* utan text */ }
+          pack.towns.push({ name: town, muni: a.municipality || '', lat: c.lat, lon: c.lon, text: about });
+        }
+      } catch { /* ok */ }
+    }
+    offline.progress = 'Sparar texter om sevärdheterna…'; renderOfflineProgress();
+    for (const x of (trip.sights || []).slice(0, 30)) {
+      let text = x.desc || '';
+      const w = parseWikiUrl(x.wiki);
+      if (w) { try { text = firstSentences(await wikiSummary(w.lang, w.title), 4) || text; } catch { /* ok */ } }
+      pack.sights.push({ name: x.name, kind: x.kind || '', lat: x.lat, lon: x.lon, text });
+    }
+    localStorage.setItem('offline-trip', JSON.stringify(pack));
+    offline.progress = '';
+    speak(`Klart. Resan till ${pack.to} är nedladdad, med ${pack.towns.length} orter och ${pack.places.length + pack.sights.length} platser. Reseguiden kan berätta även där täckningen är dålig.`, 'Nedladdat');
+  } catch (e) {
+    offline.error = e?.name === 'QuotaExceededError' ? 'Telefonen har inte plats för mer. Ta bort en gammal nedladdning först.' : 'Nedladdningen avbröts. Försök igen när du har bra täckning.';
+  } finally { offline.busy = false; render(); }
+}
+function renderOfflineProgress() { const el = $('#offline-status'); if (el) el.textContent = offline.progress; }
+function offlineCard() {
+  const p = getOffline();
+  const same = p && p.to === trip.to?.name;
+  const body = offline.busy
+    ? `<p class="meta" id="offline-status">${esc(offline.progress)}</p><p class="meta">Låt appen vara öppen tills det är klart. Det tar ungefär en halv minut per tio mil.</p>`
+    : `${offline.error ? `<p class="meta err">${esc(offline.error)}</p>` : ''}${same ? `<p class="meta">✓ Nedladdad ${esc(fmtDay(p.at))}: ${p.towns.length} orter och ${p.places.length + p.sights.length} platser. Reseguiden använder den när nätet är dåligt. Kartan och Google-rösten behöver fortfarande nät; då används telefonens röst.</p>` : '<p class="meta">Ska du köra där täckningen är dålig? Ladda ner resan medan du har nät, så kan reseguiden berätta om orter och sevärdheter längs vägen ändå.</p>'}
+      <div class="trip-buttons">${p ? '<button class="link inline" data-offline="del">Ta bort nedladdning</button>' : '<span></span>'}<button class="primary small" data-offline="get">${same ? 'Ladda ner igen' : 'Ladda ner resan'}</button></div>`;
+  return card('Utan täckning', body);
+}
+// Reseguiden när nätet inte svarar: ta det som finns i nedladdningen.
+function offlineNext(lat, lon, cfg, wanted) {
+  const p = getOffline();
+  if (!p) return null;
+  const s = p.sights.map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => c.d <= Math.max(cfg.km, 3) && !guide.told.has('r' + c.x.name)).sort((a, b) => a.d - b.d)[0];
+  if (s) { guide.told.add('r' + s.x.name); return { title: s.x.name, text: `På din rutt: ${s.x.name}, ${spokenDist(s.d)}. ${s.x.text}` }; }
+  if (!cfg.only) {
+    const t = p.towns.map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => c.d < 4 && c.x.name !== guide.town && !guide.told.has('t' + c.x.name)).sort((a, b) => a.d - b.d)[0];
+    if (t) { guide.town = t.x.name; guide.told.add('t' + t.x.name); return { title: t.x.name, text: `Nu kommer du till ${t.x.name}${t.x.muni && t.x.muni !== t.x.name ? ` i ${t.x.muni}` : ''}. ${t.x.text}` }; }
+  }
+  const pl = p.places.filter((x) => !guide.told.has(x.name) && GUIDE_WORTHY.test(`${x.name} ${x.description} ${x.text.slice(0, 200)}`) && wanted({ name: x.name, description: `${x.description} ${x.text.slice(0, 200)}` }))
+    .map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => c.d <= cfg.km).sort((a, b) => a.d - b.d)[0];
+  if (pl) { guide.told.add(pl.x.name); return { title: pl.x.name, text: `${pl.x.name}, ${spokenDist(pl.d)}. ${pl.x.text}` }; }
+  return null;
+}
+
 function tripNarration() {
   const r = trip.route;
   if (!r) return '';
@@ -1725,6 +1801,7 @@ function renderTrip() {
     html += `<div class="card trip-sum"><div><b>${h ? `${h} tim ${m} min` : `${m} min`}</b><span>${Math.round(r.distance / 1000)} km till ${esc(trip.to.name)}${n ? ` · ${n} stopp` : ''}</span></div>
       <a class="go big" href="${esc(tripMapsUrl())}" target="_blank" rel="noopener">Öppna i Google Maps</a></div>`;
     html += '<div class="map-slot" data-map="resa"></div>';
+    html += offlineCard();
     if (trip.picked.length) html += card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join(''));
     html += `<div class="segmented two" role="tablist"><button role="tab" aria-selected="${trip.section === 'sevart'}" aria-checked="${trip.section === 'sevart'}" data-section="sevart">Sevärt längs vägen</button><button role="tab" aria-checked="${trip.section === 'mat'}" aria-selected="${trip.section === 'mat'}" data-section="mat">Mat längs vägen</button></div>`;
     if (trip.section === 'sevart') {
@@ -2179,6 +2256,10 @@ const spokenDist = (d) => (d < 0.4 ? 'alldeles i närheten' : `${fmtDist(d).repl
 async function guideNext(lat, lon) {
   const cfg = guideCfg();
   const wanted = (x) => !cfg.only || !getInterests().length || interestBoost(x) > 0;
+  if (!navigator.onLine) return offlineNext(lat, lon, cfg, wanted);
+  try { return await guideOnline(lat, lon, cfg, wanted); } catch (e) { const o = offlineNext(lat, lon, cfg, wanted); if (o) return o; throw e; }
+}
+async function guideOnline(lat, lon, cfg, wanted) {
   // 1. Egna och delade platser
   const own = ownNear(lat, lon, Math.min(cfg.km, 2)).find((o) => !guide.told.has('o' + o.id));
   if (own) { guide.told.add('o' + own.id); return { title: own.name, text: `Här i närheten: ${own.name}. ${own.desc || ''}` }; }
@@ -2668,6 +2749,8 @@ function init() {
       return;
     }
     if (e.target.closest('[data-acct="open"]')) { $('#btn-settings').click(); $('#account')?.scrollIntoView({ block: 'start' }); return; }
+    const ofl = e.target.closest('[data-offline]');
+    if (ofl) { if (ofl.dataset.offline === 'get') { unlockSpeech(); downloadTrip(); } else if (confirmDelete(ofl)) { localStorage.removeItem('offline-trip'); render(); } return; }
     const pk = e.target.closest('[data-pick]');
     if (pk) return togglePick(pk.dataset.pick);
     const sec = e.target.closest('[data-section]');
