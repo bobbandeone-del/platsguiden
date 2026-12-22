@@ -296,7 +296,7 @@ async function loadNearby() {
   const get = async (lang) => {
     const res = await wikiApi(lang, {
       action: 'query', generator: 'geosearch', ggscoord: `${state.lat}|${state.lon}`, ggsradius: '10000', ggslimit: '40',
-      prop: 'pageimages|coordinates|description', piprop: 'thumbnail', pithumbsize: '200', pilimit: 'max', colimit: 'max',
+      prop: 'pageimages|coordinates|description', piprop: 'thumbnail', pithumbsize: '480', pilimit: 'max', colimit: 'max',
     });
     const pages = (res.query?.pages || []).map((p) => ({
       title: p.title, lang, url: wikiUrl(lang, p.title), extract: '', description: p.description || '',
@@ -339,12 +339,14 @@ async function preferSwedish(items, nameKey = 'title') {
     } catch { /* behåll engelska */ }
   }
   const toSv = en.filter((x) => map.has(titleOf(x)));
-  const svExtracts = new Map();
+  // Räknas ut innan titlarna byts, annars hamnar redan svenska artiklar också bland de engelska.
+  const rest = en.filter((x) => !map.has(titleOf(x)));
+  const svExtracts = new Map(), svDesc = new Map();
   for (let i = 0; i < toSv.length; i += 20) {
     try {
       const titles = toSv.slice(i, i + 20).map((x) => map.get(titleOf(x)));
-      const ex = await wikiApi('sv', { action: 'query', prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '3', exlimit: '20', titles: titles.join('|') });
-      for (const pg of ex.query?.pages || []) svExtracts.set(pg.title, pg.extract || '');
+      const ex = await wikiApi('sv', { action: 'query', prop: 'extracts|description', exintro: '1', explaintext: '1', exsentences: '3', exlimit: '20', titles: titles.join('|') });
+      for (const pg of ex.query?.pages || []) { svExtracts.set(pg.title, pg.extract || ''); svDesc.set(pg.title, pg.description || ''); }
     } catch { /* ok */ }
   }
   for (const x of toSv) {
@@ -353,18 +355,18 @@ async function preferSwedish(items, nameKey = 'title') {
     if ('url' in x) x.url = wikiUrl('sv', sv);
     if ('wiki' in x) x.wiki = wikiUrl('sv', sv);
     if ('extract' in x && svExtracts.get(sv)) x.extract = svExtracts.get(sv);
+    if ('description' in x) x.description = svDesc.get(sv) || '';
     x.foreign = false;
   }
-  const rest = en.filter((x) => !map.has(titleOf(x)));
   rest.forEach((x) => { x.foreign = true; });
   if (rest.length && cloudCfg().gkey) {
     try {
-      const tr = await translate(rest.flatMap((x) => [x[nameKey], x.extract || x.description || '-']), 'en');
+      const tr = await translate(rest.flatMap((x) => [x[nameKey], x.extract || '-', x.description || '-']), 'en');
       rest.forEach((x, i) => {
         x.origName = x[nameKey];
-        x[nameKey] = capFirst(tr[i * 2]);
-        if (x.extract) x.extract = tr[i * 2 + 1];
-        else if (x.description) x.description = tr[i * 2 + 1];
+        x[nameKey] = capFirst(tr[i * 3]);
+        if (x.extract) x.extract = tr[i * 3 + 1];
+        if (x.description) x.description = capFirst(tr[i * 3 + 2]);
         x.translated = true;
       });
     } catch { /* visa på engelska */ }
@@ -422,7 +424,7 @@ async function addThumbs(list) {
   for (const [lang, items] of Object.entries(byLang)) {
     for (let i = 0; i < items.length; i += 40) {
       const chunk = items.slice(i, i + 40);
-      const res = await wikiApi(lang, { action: 'query', titles: chunk.map(([t]) => t).join('|'), prop: 'pageimages', piprop: 'thumbnail', pithumbsize: '240', pilimit: 'max', redirects: '1' });
+      const res = await wikiApi(lang, { action: 'query', titles: chunk.map(([t]) => t).join('|'), prop: 'pageimages', piprop: 'thumbnail', pithumbsize: '480', pilimit: 'max', redirects: '1' });
       const norm = new Map([...(res.query?.normalized || []), ...(res.query?.redirects || [])].map((r) => [r.from, r.to]));
       const thumbs = new Map((res.query?.pages || []).filter((pg) => pg.thumbnail).map((pg) => [pg.title, safeUrl(pg.thumbnail.source)]));
       for (const [t, x] of chunk) { const th = thumbs.get(norm.get(norm.get(t) || t) || norm.get(t) || t); if (th) { x.thumb = th; n++; } }
@@ -2203,7 +2205,7 @@ function renderGroups() {
   if (!acc.user) return card('Dela med vänner', `<p class="meta">Logga in under ⚙ för att skapa en grupp, bjuda in vänner och se varandras platser, eller föreslå en plats som alla ska få se.</p><div class="trip-buttons"><span></span><button class="link inline" data-acct="open">Logga in</button></div>`);
   const gl = acc.groups.map((g) => {
     const n = getShared().filter((x) => x.gid === g.id).length;
-    return `<div class="item"><div class="item-main"><h3>${esc(g.name)}</h3><div class="meta">${g.members.length} ${g.members.length === 1 ? 'medlem' : 'medlemmar'} · ${n} ${n === 1 ? 'plats' : 'platser'}</div></div>
+    return `<div class="item nofold"><div class="item-main"><h3>${esc(g.name)}</h3><div class="meta">${g.members.length} ${g.members.length === 1 ? 'medlem' : 'medlemmar'} · ${n} ${n === 1 ? 'plats' : 'platser'}</div></div>
       <div class="item-actions"><button class="link inline" data-grp="invite" data-g="${esc(g.id)}">Bjud in</button><button class="link inline" data-grp="leave" data-g="${esc(g.id)}">Lämna</button></div></div>`;
   }).join('');
   const form = groupForm ? `<form id="group-form" class="own-form" autocomplete="off"><input id="group-name" type="text" placeholder="Gruppens namn, t.ex. Familjen" aria-label="Gruppens namn" required maxlength="60"><div class="trip-buttons"><button type="button" class="link inline" data-grp="cancel">Avbryt</button><button type="submit" class="primary small">Skapa grupp</button></div></form>` : '';
@@ -2217,7 +2219,7 @@ function renderGroups() {
     const r = reviews.list;
     html += `<div class="card"><div class="card-head"><h2>Granska förslag</h2><button class="link inline" data-rev="load">${r ? 'Uppdatera' : 'Visa'}</button></div>
       ${reviews.loading ? '<p class="meta">Hämtar…</p>' : ''}${reviews.error ? `<p class="meta err">${esc(reviews.error)}</p>` : ''}
-      ${r ? (r.length ? r.map((x) => `<div class="item"><div class="item-main"><h3>${esc(x.name)}</h3><div class="meta">från ${esc(x.byName || 'okänd')} · <a href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">visa på kartan</a></div>${x.desc ? `<p>${esc(x.desc)}</p>` : ''}</div>
+      ${r ? (r.length ? r.map((x) => `<div class="item nofold"><div class="item-main"><h3>${esc(x.name)}</h3><div class="meta">från ${esc(x.byName || 'okänd')} · <a href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">visa på kartan</a></div>${x.desc ? `<p>${esc(x.desc)}</p>` : ''}</div>
         <div class="item-actions"><button class="primary small" data-rev="ok" data-id="${esc(x.id)}">Godkänn</button><button class="link inline" data-rev="no" data-id="${esc(x.id)}">Avslå</button></div></div>`).join('') : '<p class="meta">Inga förslag väntar.</p>') : '<p class="meta">Platser som andra föreslår hamnar här. Godkända platser blir synliga för alla.</p>'}</div>`;
   }
   return html;
@@ -2805,11 +2807,26 @@ function render() {
   if (state.view === 'fraga') return; // frågevyn ritas bara om när man byter till den
   // På startsidan ritas bara innehållet om, så att knappen inte byts ut mitt i ett tryck.
   const dyn = $('#home-dyn');
-  if (state.view === 'har' && dyn) { if (diaryForm && dyn.querySelector('#diary-form')) return; if (document.activeElement && dyn.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; dyn.innerHTML = renderHomeContent(); $('#home-hero').innerHTML = renderHeroInfo(); $('#guide-wrap').innerHTML = guideToggle(); hydratePhotos(dyn); return; }
+  if (state.view === 'har' && dyn) { if (diaryForm && dyn.querySelector('#diary-form')) return; if (document.activeElement && dyn.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; dyn.innerHTML = renderHomeContent(); $('#home-hero').innerHTML = renderHeroInfo(); $('#guide-wrap').innerHTML = guideToggle(); hydratePhotos(dyn); restoreOpen(dyn); return; }
   // Rita inte om medan användaren skriver i ett fält.
   if (document.activeElement && $('#view').contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   $('#view').innerHTML = VIEWS[state.view]();
   mountMap();
+  restoreOpen($('#view'));
+}
+
+// Listorna är hopfällda: titel, bild och avstånd syns, texten och knapparna kommer fram när man trycker.
+const openItems = new Set();
+const itemKey = (el) => el.querySelector('h3')?.textContent.trim() || '';
+const foldable = (el) => el?.classList.contains('item') && !el.classList.contains('nofold') && el.querySelector(':scope > .item-actions');
+function restoreOpen(root) {
+  root?.querySelectorAll('.item').forEach((el) => { if (foldable(el) && openItems.has(itemKey(el))) el.classList.add('open'); });
+}
+function toggleItem(el) {
+  const k = itemKey(el);
+  const on = el.classList.toggle('open');
+  if (on) openItems.add(k); else openItems.delete(k);
+  el.querySelector('.fold-btn')?.setAttribute('aria-expanded', String(on));
 }
 
 // ---------- Karta (Leaflet + OpenStreetMap) ----------
@@ -2883,6 +2900,7 @@ function setView(v, { read = false } = {}) {
     $('#view').scrollTop = 0;
     mountMap();
     hydratePhotos($('#view'));
+    restoreOpen($('#view'));
     if (v === 'fraga') setupMic();
   }
   if (read && autoRead() && state.lat && !state.loading) {
@@ -3086,6 +3104,8 @@ function init() {
   });
   $('#view').addEventListener('click', (e) => {
     if (e.target.closest('#btn-where')) return whereAmI();
+    const it = e.target.closest('.item');
+    if (foldable(it) && !e.target.closest('a, button, input, select, textarea, label, .item-actions, .more-box')) return toggleItem(it);
     const fv = e.target.closest('[data-fav]');
     if (fv) return toggleFav(fv.dataset.fav);
     if (e.target.closest('[data-guide]')) return toggleGuide();

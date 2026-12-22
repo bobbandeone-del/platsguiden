@@ -377,3 +377,36 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .diary-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
 .diary-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--accent-soft); }
 .photo-pick { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; cursor: pointer; font-weight: 650; color: var(--accent); }
+
+/* Hopfällda listor: bild, titel och avstånd. Tryck för att visa text och knappar. */
+.item:not(.nofold):has(> .item-actions) {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 12px; align-items: center;
+  cursor: pointer; padding-right: 0; -webkit-tap-highlight-color: transparent;
+}
+.item:not(.nofold):has(> .item-actions) > img { grid-column: 1; grid-row: 1; width: 56px; height: 56px; border-radius: 14px; }
+.item:not(.nofold):has(> .item-actions) > .rank { grid-column: 1; grid-row: 1; }
+.item:not(.nofold):has(> .item-actions) > .item-main { grid-column: 2; grid-row: 1; }
+.item:not(.nofold):has(> .item-actions):not(:has(> img, > .rank)) > .item-main { grid-column: 1 / 3; }
+.item:not(.nofold):has(> .item-actions) > .fav { position: static; grid-column: 3; grid-row: 1; align-self: center; }
+.item:not(.nofold):has(> .item-actions)::after {
+  content: ""; grid-column: 4; grid-row: 1; width: 9px; height: 9px; margin: 0 6px 5px 2px;
+  border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted); transform: rotate(45deg); transition: transform .2s;
+}
+.item.open::after { transform: rotate(-135deg) !important; margin-bottom: -3px !important; }
+.item:not(.nofold):has(> .item-actions) > .item-actions {
+  grid-column: 1 / -1; grid-row: 2; display: none; flex-direction: row; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-self: start;
+}
+.item.open > .item-actions { display: flex !important; }
+.item:not(.nofold):has(> .item-actions) > .item-actions > * { align-self: center; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; }
+.item:not(.nofold):has(> .item-actions) h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.item:not(.nofold):not(.open):has(> .item-actions) .item-main > .meta { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.item:not(.nofold):not(.open):has(> .item-actions) .item-main > p,
+.item:not(.nofold):not(.open):has(> .item-actions) .item-main > .hours,
+.item:not(.nofold):not(.open):has(> .item-actions) .item-main > a.meta { display: none; }
+.item:not(.nofold):not(.open):has(> .item-actions) h3 a { pointer-events: none; }
+.item.open h3 { -webkit-line-clamp: unset; }
+/* Öppnat kort med bild: stor bild överst, texten i full bredd under. */
+.item.open:not(.nofold):has(> .item-actions):has(> img) > img { grid-column: 1 / 3; width: 100%; height: 170px; border-radius: 16px; }
+.item.open:not(.nofold):has(> .item-actions):has(> img) > .item-main { grid-column: 1 / -1; grid-row: 2; margin-top: 12px; }
+.item.open:not(.nofold):has(> .item-actions):has(> img) > .item-actions { grid-row: 3; }
+.item.open:not(.nofold):has(> .item-actions):has(> img)::after, .item.open:not(.nofold):has(> .item-actions):has(> img) > .fav { align-self: start; margin-top: 6px; }
