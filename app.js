@@ -307,12 +307,66 @@ async function loadNearby() {
     }
     return pages;
   };
-  let list = await get(state.lang).catch(() => []);
-  if (list.length < 5 && state.lang !== 'en') list = list.concat(await get('en').catch(() => []));
+  // Svenska först (med ett omförsök om Wikipedia inte svarar). Engelska bara som komplement när svenska saknas.
+  let list = await get(state.lang).catch(() => null);
+  if (!list) list = await get(state.lang).catch(() => []);
+  if (list.length < 5 && state.lang !== 'en') {
+    const en = await get('en').catch(() => []);
+    list = list.concat(await preferSwedish(en, 'title'));
+  }
   const seen = new Set();
   state.nearby = list.filter((p) => p.extract && !seen.has(p.title) && seen.add(p.title)).sort((a, b) => (a.dist ?? 99) - (b.dist ?? 99));
   render();
 }
+
+// Engelska träffar byts mot den svenska artikeln om en sådan finns. Annars märks de som engelska
+// och översätts om det finns en Google-nyckel.
+async function preferSwedish(items, nameKey = 'title') {
+  if (state.lang !== 'sv') return items;
+  const en = items.filter((x) => x.lang === 'en' || /^https:\/\/en\.wikipedia/.test(x.url || x.wiki || ''));
+  if (!en.length) return items;
+  const titleOf = (x) => x.enTitle || parseWikiUrl(x.url || x.wiki)?.title || x[nameKey];
+  const map = new Map();
+  for (let i = 0; i < en.length; i += 50) {
+    try {
+      const res = await wikiApi('en', { action: 'query', prop: 'langlinks', lllang: 'sv', lllimit: 'max', redirects: '1', titles: en.slice(i, i + 50).map(titleOf).join('|') });
+      for (const pg of res.query?.pages || []) { const sv = pg.langlinks?.[0]?.title; if (sv) map.set(pg.title, sv); }
+    } catch { /* behåll engelska */ }
+  }
+  const toSv = en.filter((x) => map.has(titleOf(x)));
+  const svExtracts = new Map();
+  for (let i = 0; i < toSv.length; i += 20) {
+    try {
+      const titles = toSv.slice(i, i + 20).map((x) => map.get(titleOf(x)));
+      const ex = await wikiApi('sv', { action: 'query', prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '3', exlimit: '20', titles: titles.join('|') });
+      for (const pg of ex.query?.pages || []) svExtracts.set(pg.title, pg.extract || '');
+    } catch { /* ok */ }
+  }
+  for (const x of toSv) {
+    const sv = map.get(titleOf(x));
+    x[nameKey] = sv; x.lang = 'sv';
+    if ('url' in x) x.url = wikiUrl('sv', sv);
+    if ('wiki' in x) x.wiki = wikiUrl('sv', sv);
+    if ('extract' in x && svExtracts.get(sv)) x.extract = svExtracts.get(sv);
+    x.foreign = false;
+  }
+  const rest = en.filter((x) => !map.has(titleOf(x)));
+  rest.forEach((x) => { x.foreign = true; });
+  if (rest.length && cloudCfg().gkey) {
+    try {
+      const tr = await translate(rest.flatMap((x) => [x[nameKey], x.extract || x.description || '-']), 'en');
+      rest.forEach((x, i) => {
+        x.origName = x[nameKey];
+        x[nameKey] = capFirst(tr[i * 2]);
+        if (x.extract) x.extract = tr[i * 2 + 1];
+        else if (x.description) x.description = tr[i * 2 + 1];
+        x.translated = true;
+      });
+    } catch { /* visa på engelska */ }
+  }
+  return items;
+}
+const foreignNote = (x) => (x.foreign ? (x.translated ? ' · översatt från engelska' : ' · finns bara på engelska') : '');
 
 const SIGHT_TYPES = {
   attraction: 'Sevärdhet', museum: 'Museum', viewpoint: 'Utsiktsplats', gallery: 'Galleri', artwork: 'Konstverk',
@@ -1508,10 +1562,11 @@ async function sightsWikidata(route) {
   ?item wdt:P31 ?cls ; wikibase:sitelinks ?links .
 }`;
   const res = await getJSON(`https://query.wikidata.org/sparql`, { method: 'POST', headers: { Accept: 'application/sparql-results+json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'query=' + encodeURIComponent(sparql) }, 25000);
-  return (res.results?.bindings || []).map((b) => {
+  const out = (res.results?.bindings || []).map((b) => {
     const q = b.item.value.split('/').pop(), cls = b.cls.value.split('/').pop();
     return { ...found.get(q), kind: WD_CLASSES[cls] || 'Sevärdhet', links: Number(b.links?.value || 0), cls };
   }).filter((x) => x.name);
+  return preferSwedish(out, 'name');
 }
 async function sightsAlongRoute(route) {
   const total = route.distance / 1000;
@@ -1585,7 +1640,7 @@ function tripMapsUrl(extra = []) {
 function tripSightItem(x) {
   const title = x.wiki ? `<a href="${esc(x.wiki)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name);
   return `<div class="item has-more"><div class="item-main"><h3>${title}</h3>
-    <div class="meta"><span class="badge">${esc(x.kind)}</span>om ca ${fmtMin(x.eta)} · ${fmtDist(x.off)} från vägen</div><div class="more-box" hidden></div></div>
+    <div class="meta"><span class="badge">${esc(x.kind)}</span>om ca ${fmtMin(x.eta)} · ${fmtDist(x.off)} från vägen${foreignNote(x)}</div><div class="more-box" hidden></div></div>
     <div class="item-actions">${pickBtn(x)}${x.wiki ? moreBtn(x) : ''}</div>${favBtn(x)}</div>`;
 }
 
@@ -1903,14 +1958,14 @@ function sightItem(s) {
   const title = s.wiki ? `<a href="${esc(s.wiki)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name);
   const go = s.lat != null ? `<a class="go" href="${esc(mapsUrl(s.lat, s.lon))}" target="_blank" rel="noopener" aria-label="Vägbeskrivning till ${esc(s.name)} i Google Maps">Hitta hit</a>` : '';
   const more = s.wiki || (s.desc && s.desc.length > 40) ? moreBtn(s) : '';
-  return `<div class="item has-more"><div class="item-main"><h3>${title}</h3><div class="meta"><span class="badge">${esc(s.kind)}</span>${s.dist != null ? fmtDist(s.dist) : ''}</div>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}<div class="more-box" hidden></div></div><div class="item-actions">${more}${go}</div>${s.own ? '' : favBtn(s)}</div>`;
+  return `<div class="item has-more"><div class="item-main"><h3>${title}</h3><div class="meta"><span class="badge">${esc(s.kind)}</span>${s.dist != null ? fmtDist(s.dist) : ''}${s.wiki && /^https:\/\/en\./.test(s.wiki) && state.lang === 'sv' ? ' · artikeln finns bara på engelska' : ''}</div>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}<div class="more-box" hidden></div></div><div class="item-actions">${more}${go}</div>${s.own ? '' : favBtn(s)}</div>`;
 }
 
 function articleItem(p) {
   const go = p.lat != null ? `<a class="go" href="${esc(mapsUrl(p.lat, p.lon))}" target="_blank" rel="noopener" aria-label="Vägbeskrivning till ${esc(p.title)} i Google Maps">Hitta hit</a>` : '';
   return `<div class="item has-more">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : ''}<div class="item-main">
     <h3><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a></h3>
-    <div class="meta">${p.description ? esc(p.description) + ' · ' : ''}${p.dist != null ? fmtDist(p.dist) : ''}</div>
+    <div class="meta">${p.description ? esc(p.description) + ' · ' : ''}${p.dist != null ? fmtDist(p.dist) : ''}${foreignNote(p)}</div>
     <p>${esc(firstSentences(p.extract, 2))}</p><div class="more-box" hidden></div></div><div class="item-actions">${moreBtn(p)}${go}</div>${favBtn({ ...p, name: p.title })}</div>`;
 }
 
@@ -1990,7 +2045,8 @@ function renderSights() {
   } else if (state.loading) html += skeleton('Sevärdheter');
   else html += card('', '<p>Inga sevärdheter hittades i närheten.</p>');
   const more = nearbyList().filter((p) => !list.some((s) => s.name === p.title)).slice(0, 15);
-  if (more.length) html += card('Mer i närheten', more.map(articleItem).join(''));
+  const enNote = more.some((p) => p.foreign) ? '<p class="meta">Jag hittade inte allt på svenska. Det som bara finns på engelska Wikipedia är märkt' + (cloudCfg().gkey ? ' och översatt.' : '.') + '</p>' : '';
+  if (more.length) html += card('Mer i närheten', enNote + more.map(articleItem).join(''));
   if (state.nearestTowns.length) {
     html += card('Orter runt omkring', state.nearestTowns.slice(0, 5).map((t) => `<div class="item"><div class="item-main"><h3>${esc(t.name)}</h3><div class="meta">${t.type === 'city' ? 'Stad' : 'Ort'} · ${fmtDist(t.dist)}${t.population ? ' · ' + esc(fmtNum(t.population)) + ' invånare' : ''}</div></div></div>`).join(''));
   }
