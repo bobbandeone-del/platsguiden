@@ -199,7 +199,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .sheet h2 { margin: 0 0 6px; font-size: 24px; }
 .sheet h3 { margin: 22px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
 .sheet .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.sheet select, .sheet input[type="password"] { font: inherit; max-width: 60%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.sheet select, .sheet input[type="password"], .sheet input[type="text"] { font: inherit; max-width: 60%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
 .sheet input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
 .sheet .primary { margin-top: 16px; }
 .sources { margin-top: 14px; }
@@ -289,3 +289,20 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .pick.on { background: var(--accent); color: var(--accent-ink); }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .card-head h2 { margin: 0; }
+
+/* Intressen, favoriter, reseguide, egna platser */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.chip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.item { position: relative; }
+.item:has(> .fav) { padding-right: 30px; }
+.fav { position: absolute; top: 12px; right: -6px; font-size: 20px; line-height: 1; color: var(--muted); padding: 4px 6px; background: none; }
+.fav.on { color: var(--warm); }
+.guide-toggle { display: flex; align-items: center; gap: 10px; margin: 16px auto 0; padding: 10px 16px; border-radius: 999px; background: rgba(255,255,255,.12); color: #fff; font-weight: 650; font-size: 14px; border: 1px solid rgba(255,255,255,.2); }
+.guide-toggle .led { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.4); flex: 0 0 auto; }
+.guide-toggle.on { background: #f0a53a; color: #2b1a00; border-color: #f0a53a; }
+.guide-toggle.on .led { background: #1f8a4c; box-shadow: 0 0 0 4px rgba(31,138,76,.25); animation: breathe 1.4s infinite; }
+.own-form { display: grid; gap: 8px; margin: 6px 0 10px; }
+.own-form input, .own-form textarea { font: inherit; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); resize: vertical; }
+.primary.small { width: auto; padding: 10px 18px; margin: 0; }
+.meta.err { color: #b3402a; }
+.item-actions .link.inline { font-size: 13px; text-align: center; }
