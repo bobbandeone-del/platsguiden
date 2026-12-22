@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function isMember(g) { return signedIn() && request.auth.uid in get(/databases/$(database)/documents/groups/$(g)).data.members; }
+
+    // Egna inställningar och nycklar: bara ägaren
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+      match /{sub=**} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Grupper: ägaren skapar; medlemmar läser; gå med via inbjudningskod
+    match /groups/{g} {
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid
+                    && request.resource.data.members == [request.auth.uid];
+      // Gruppens id är inbjudningskoden: den som har koden kan läsa gruppen
+      allow get: if signedIn();
+      allow list: if signedIn() && request.auth.uid in resource.data.members;
+      allow update: if signedIn() && (
+          resource.data.owner == request.auth.uid ||
+          // gå med: lägg bara till sig själv
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+           && request.resource.data.members.removeAll(resource.data.members) == [request.auth.uid])
+          // lämna: ta bara bort sig själv
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+           && resource.data.members.removeAll(request.resource.data.members) == [request.auth.uid])
+        );
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+      match /places/{p} {
+        allow read: if isMember(g);
+        allow create: if isMember(g) && request.resource.data.by == request.auth.uid;
+        allow update, delete: if isMember(g) && resource.data.by == request.auth.uid;
+      }
+    }
+
+    // Inskick för granskning
+    match /submissions/{s} {
+      allow create: if signedIn() && request.resource.data.by == request.auth.uid
+                    && request.resource.data.status == 'pending';
+      allow read: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // Godkända platser: alla läser, bara granskare skriver
+    match /public/{p} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}

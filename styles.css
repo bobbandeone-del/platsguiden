@@ -307,3 +307,13 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .meta.err { color: #b3402a; }
 .item-actions .link.inline { font-size: 13px; text-align: center; }
 .item-actions .fav { position: static; align-self: center; }
+
+/* Konto och delning */
+#account { margin-bottom: 6px; }
+#account .primary.small { margin: 6px 0 2px; }
+#acct-form { display: grid; gap: 8px; margin-top: 10px; }
+#acct-form input { font: inherit; width: 100%; max-width: none; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.howto p, .howto ul { font-size: .92em; line-height: 1.45; margin: 8px 0 0; }
+.howto ul { padding-left: 20px; }
+.howto.beta { border: 1px solid var(--accent); }
+.share-menu { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; padding: 8px 10px; background: var(--surface-2); border-radius: 10px; }

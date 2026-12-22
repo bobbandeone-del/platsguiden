@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
   <div class="app">
@@ -59,6 +59,18 @@
 
   <dialog id="settings" class="sheet">
     <h2>Inställningar</h2>
+    <h3>Ditt konto</h3>
+    <div id="account"></div>
+    <details class="howto beta">
+      <summary>Ny betatestare? Börja här</summary>
+      <p>Platsguiden fungerar direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:</p>
+      <ul>
+        <li><b>Google-nyckel</b>: naturlig röst, betyg på matställen och översättning av engelska texter. Gratiskvoten räcker för de flesta, så det kostar oftast 0 kr.</li>
+        <li><b>AI-nyckel</b>: svar på frågor du ställer med rösten. Ungefär 1–2 öre per fråga.</li>
+      </ul>
+      <p>Nycklarna är dina egna och kopplade till ditt Google-konto, så ingen annan kan använda dem och du ser själv vad de kostar. Det tar ungefär 10 minuter och görs enklast på en dator. Följ guiderna under <i>Naturlig röst</i> och <i>AI-svar</i> nedan.</p>
+      <p>Logga in ovan först, så sparas nycklarna i ditt konto. Då räcker det att klistra in dem en gång, till exempel på datorn, och sedan logga in i telefonen.</p>
+    </details>
     <h3>Naturlig röst</h3>
     <p class="meta">Med en egen Google-nyckel läser appen upp med en mänsklig röst, visar betyg på matställen och översätter engelska texter. Nyckeln sparas bara i den här telefonen och skickas bara till Google. Utan nyckel fungerar allt annat som vanligt, med telefonens egen röst.</p>
     <label class="row"><span>Tjänst</span>
@@ -74,14 +86,19 @@
       <label class="row"><span>Röst</span><select id="google-voice"></select></label>
       <button type="button" id="google-key-clear" class="link inline">Ta bort nyckeln från telefonen</button>
       <details class="howto">
-        <summary>Så skaffar du en egen nyckel (ca 5 min)</summary>
+        <summary>Så skaffar du en Google-nyckel (ca 5 min)</summary>
         <ol>
-          <li>Gå till <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a>, logga in och skapa ett projekt. Google kräver ett betalkort, men det finns en gratiskvot varje månad som räcker långt för en person.</li>
-          <li>Slå på <a href="https://console.cloud.google.com/apis/library/texttospeech.googleapis.com" target="_blank" rel="noopener">Text-to-Speech API</a> (rösten) , <a href="https://console.cloud.google.com/apis/library/places.googleapis.com" target="_blank" rel="noopener">Places API (New)</a> (betyg på matställen) och <a href="https://console.cloud.google.com/apis/library/translate.googleapis.com" target="_blank" rel="noopener">Cloud Translation API</a> (översätter engelska texter).</li>
-          <li>Öppna <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> och välj <i>Create credentials → API key</i>.</li>
-          <li>Lås nyckeln: under <i>Application restrictions</i> välj <i>Websites</i> och lägg till <code>https://bobbandeone-del.github.io/*</code>. Under <i>API restrictions</i> välj de tre API:erna ovan. Då kan ingen annan använda den.</li>
-          <li>Kopiera nyckeln och klistra in den i rutan ovan.</li>
+          <li><b>Skapa ett projekt.</b> Gå till <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> och logga in med ditt Google-konto. Ge projektet ett namn, till exempel <i>Platsguiden</i>, och tryck <i>Create</i>.</li>
+          <li><b>Lägg in ett betalkort.</b> Google kräver det, men varje månad ingår en gratiskvot som räcker långt för en person (ungefär en miljon tecken uppläsning). Du får en fråga om det i nästa steg om det behövs.</li>
+          <li><b>Slå på tre tjänster.</b> Tryck på varje länk, se till att ditt projekt är valt högst upp och tryck <i>Enable</i>:
+            <a href="https://console.cloud.google.com/apis/library/texttospeech.googleapis.com" target="_blank" rel="noopener">Text-to-Speech</a> (rösten),
+            <a href="https://console.cloud.google.com/apis/library/places.googleapis.com" target="_blank" rel="noopener">Places API (New)</a> (betyg på matställen) och
+            <a href="https://console.cloud.google.com/apis/library/translate.googleapis.com" target="_blank" rel="noopener">Cloud Translation</a> (översättning).</li>
+          <li><b>Skapa nyckeln.</b> Öppna <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> och välj <i>Create credentials → API key</i>.</li>
+          <li><b>Lås nyckeln</b> så att ingen annan kan använda den. Tryck på nyckelns namn. Under <i>Application restrictions</i> välj <i>Websites</i> och lägg till <code>https://bobbandeone-del.github.io/*</code>. Under <i>API restrictions</i> välj <i>Restrict key</i> och bocka i de tre tjänsterna ovan. Tryck <i>Save</i>.</li>
+          <li><b>Klistra in.</b> Tryck <i>Show key</i>, kopiera nyckeln och klistra in den i rutan ovan. Under rutan ser du direkt om den fungerar.</li>
         </ol>
+        <p class="meta">Vill du ha koll på kostnaden kan du sätta en budget med varning under <a href="https://console.cloud.google.com/billing/budgets" target="_blank" rel="noopener">Budgets &amp; alerts</a>.</p>
       </details>
     </div>
     <div id="azure-settings" hidden>
@@ -106,11 +123,13 @@
     <p class="meta">Med en Gemini-nyckel svarar en AI på det du frågar, skrivet eller med rösten, utifrån allt appen vet om platsen. Kostar ungefär 1–2 öre per fråga. Nyckeln sparas bara i den här telefonen.</p>
     <label class="row"><span>AI-nyckel</span><input id="ai-key" type="password" autocomplete="off" placeholder="Gemini API-nyckel" aria-label="Gemini API-nyckel"></label>
     <p id="ai-key-status" class="meta key-status" aria-live="polite"></p>
-    <details class="howto"><summary>Så skaffar du en AI-nyckel</summary><ol>
-      <li>Gå till <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> och logga in med ditt Google-konto.</li>
-      <li>Tryck <i>Create API key</i> och välj ditt projekt (t.ex. Platsguiden).</li>
-      <li>Kopiera nyckeln och klistra in den i rutan ovan.</li>
-    </ol></details>
+    <details class="howto"><summary>Så skaffar du en AI-nyckel (ca 3 min)</summary><ol>
+      <li>Gå till <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> och logga in med samma Google-konto som ovan.</li>
+      <li>Tryck <i>Create API key</i> och välj ditt projekt (till exempel <i>Platsguiden</i>).</li>
+      <li>AI-svaren kostar lite, så projektet behöver betalning påslagen. Står det att du behöver det, tryck <i>Set up billing</i> och följ stegen. Ett vanligt Gemini-abonnemang räknas inte här.</li>
+      <li>Kopiera nyckeln och klistra in den i rutan ovan. Under rutan ser du direkt om den fungerar.</li>
+    </ol>
+    <p class="meta">AI-nyckeln kan inte låsas till appens webbadress, så dela den inte med någon. Inloggad sparas den i ditt konto, där bara du kan läsa den.</p></details>
     <h3>Dina intressen</h3>
     <p class="meta">Det du väljer lyfts fram först, både här, längs vägen och i reseguiden.</p>
     <div id="interests" class="chips"></div>
@@ -142,6 +161,6 @@
     <button id="settings-close" class="primary">Klar</button>
   </dialog>
 
-  <script src="app.js?v=22" type="module"></script>
+  <script src="app.js?v=23" type="module"></script>
 </body>
 </html>

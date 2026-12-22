@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v25';
+const SHELL = 'platsguiden-shell-v26';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'styles.css?v=18', 'app.js?v=22', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+const FILES = ['./', 'index.html', 'styles.css?v=19', 'app.js?v=23', 'cloud.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -15,6 +15,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Konto och delning (Firebase) ska alltid gå direkt mot nätet.
+  if (/(^|\.)(firestore|identitytoolkit|securetoken)\.googleapis\.com$|firebaseapp\.com$|apis\.google\.com$/.test(url.hostname)) return;
   if (req.mode === 'navigate') {
     // Själva sidan: alltid nätet först, så att nya versioner syns direkt. Sparad kopia om du är offline.
     e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => { const c = res.clone(); caches.open(SHELL).then((ca) => ca.put('./', c)); return res; }).catch(() => caches.match('./')));

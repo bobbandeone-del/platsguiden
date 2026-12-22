@@ -3,6 +3,8 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
+import * as cloud from './cloud.js?v=1';
+
 const $ = (sel) => document.querySelector(sel);
 const UI_LANG = 'sv';
 
@@ -1572,7 +1574,7 @@ async function sightsAlongRoute(route) {
   const total = route.distance / 1000;
   const maxOff = total > 150 ? 4 : 2.5;
   const [a, b] = await Promise.allSettled([sightsOverpass(route), sightsWikidata(route)]);
-  const own = getOwn().map((o) => ({ ...o, kind: o.shared ? 'Delad plats' : 'Egen plats', own: true, links: 5 }));
+  const own = allOwn().map((o) => ({ ...o, own: true, links: 5 }));
   const list = [...own, ...(a.value || []), ...(b.value || [])];
   if (a.status === 'rejected' && b.status === 'rejected') throw new Error('Kartdatabaserna svarar inte just nu. Försök igen om en stund.');
   const seen = [];
@@ -1780,9 +1782,10 @@ function renderMine() {
   const own = getOwn();
   html += `<div class="card"><div class="card-head"><h2>Egna platser</h2><button class="link inline" data-own="new">+ Lägg till</button></div>
     ${ownForm ? renderOwnForm() : ''}
-    ${own.length ? own.map(ownItem).join('') : (ownForm ? '' : '<p class="meta">Spara sådant som inte finns i kartor och uppslagsverk, till exempel en gammal kvarngrund eller en historia du har hört. Platserna sparas bara i din telefon.</p>')}
+    ${own.length ? own.map(ownItem).join('') : (ownForm ? '' : `<p class="meta">Spara sådant som inte finns i kartor och uppslagsverk, till exempel en gammal kvarngrund eller en historia du har hört. ${cloud.account.user ? 'Platserna sparas i telefonen och i ditt konto, och bara du ser dem tills du delar dem.' : 'Platserna sparas bara i din telefon.'}</p>`)}
     ${own.length ? '<div class="trip-buttons"><button class="link inline" data-own="export">Dela mina platser</button><button class="link inline" data-own="import">Hämta delade platser</button></div>' : '<div class="trip-buttons"><span></span><button class="link inline" data-own="import">Hämta delade platser</button></div>'}
   </div>`;
+  html += renderGroups();
   const favs = getFavs();
   if (favs.length) html += card('Favoriter', favs.slice(0, 20).map((f) => `<div class="item"><div class="item-main"><h3>${f.wiki ? `<a href="${esc(safeUrl(f.wiki))}" target="_blank" rel="noopener">${esc(f.name)}</a>` : esc(f.name)}</h3><div class="meta">${esc(f.kind || '')}${state.lat != null ? ` · ${fmtDist(distKm(state.lat, state.lon, f.lat, f.lon))}` : ''}</div></div><div class="item-actions">${favBtn(f)}<a class="go" href="${esc(mapsUrl(f.lat, f.lon))}" target="_blank" rel="noopener">Hitta hit</a></div></div>`).join(''));
   const visits = getVisits();
@@ -1795,9 +1798,19 @@ function renderMine() {
 let ownForm = false;
 const getOwn = () => JSON.parse(localStorage.getItem('own-pois') || '[]');
 const saveOwn = (list) => localStorage.setItem('own-pois', JSON.stringify(list));
+// Platser från grupper du är med i och granskade platser från andra (hämtas när du är inloggad).
+const getShared = () => { try { return JSON.parse(localStorage.getItem('shared-pois') || '[]'); } catch { return []; } };
+const sharedKind = (o) => (o.src === 'group' ? `Från ${o.group}` : 'Tips från användare');
+function allOwn() {
+  const own = getOwn();
+  const mine = new Set(own.map((o) => o.submitted && `p_${o.submitted}`).filter(Boolean));
+  const shared = getShared().filter((x) => !mine.has(x.id) && !(x.src === 'group' && x.by === cloud.account.user?.uid))
+    .map((x) => ({ ...x, kind: sharedKind(x) }));
+  return [...own.map((o) => ({ ...o, kind: o.shared ? 'Delad plats' : 'Egen plats' })), ...shared];
+}
 function ownNear(lat, lon, km) {
   if (lat == null) return [];
-  return getOwn().map((o) => ({ ...o, kind: o.shared ? 'Delad plats' : 'Egen plats', dist: distKm(lat, lon, o.lat, o.lon), own: true }))
+  return allOwn().map((o) => ({ ...o, dist: distKm(lat, lon, o.lat, o.lon), own: true }))
     .filter((o) => o.dist <= km).sort((a, b) => a.dist - b.dist);
 }
 function renderOwnForm() {
@@ -1808,11 +1821,78 @@ function renderOwnForm() {
     <div class="trip-buttons"><button type="button" class="link inline" data-own="cancel">Avbryt</button><button type="submit" class="primary small">Spara platsen</button></div>
   </form>`;
 }
+let ownShareOpen = '';
+function reviewState(o) {
+  if (!o.submitted) return '';
+  return getShared().some((x) => x.id === `p_${o.submitted}`) ? ' · godkänd, alla ser den' : ' · skickad för granskning';
+}
 function ownItem(o) {
   const d = state.lat != null ? fmtDist(distKm(state.lat, state.lon, o.lat, o.lon)) : '';
   const x = { ...o, kind: o.shared ? 'Delad plats' : 'Egen plats' };
-  return `<div class="item has-more"><div class="item-main"><h3>${esc(o.name)}</h3><div class="meta"><span class="badge">${o.shared ? 'Delad' : 'Egen'}</span>${d}${o.shared ? ` · från ${esc(o.shared)}` : ''}</div>${o.desc ? `<p>${esc(firstSentences(o.desc, 2))}</p>` : ''}<div class="more-box" hidden></div></div>
-    <div class="item-actions">${o.desc ? moreBtn(x) : ''}<a class="go" href="${esc(mapsUrl(o.lat, o.lon))}" target="_blank" rel="noopener">Hitta hit</a><button class="link inline" data-own="del" data-id="${esc(o.id)}">Ta bort</button></div></div>`;
+  const acc = cloud.account;
+  let share = '';
+  if (acc.user && !o.shared) {
+    if (ownShareOpen === o.id) {
+      share = `<div class="share-menu">${acc.groups.map((g) => `<button class="link inline" data-own="togroup" data-id="${esc(o.id)}" data-g="${esc(g.id)}">Dela med ${esc(g.name)}</button>`).join('')}
+        ${o.submitted ? '' : `<button class="link inline" data-own="submit" data-id="${esc(o.id)}">Föreslå för alla (granskas först)</button>`}
+        <button class="link inline" data-own="shareclose">Stäng</button></div>`;
+    } else if (acc.groups.length || !o.submitted) share = `<button class="link inline" data-own="share" data-id="${esc(o.id)}">Dela…</button>`;
+  }
+  return `<div class="item has-more"><div class="item-main"><h3>${esc(o.name)}</h3><div class="meta"><span class="badge">${o.shared ? 'Delad' : 'Egen'}</span>${d}${o.shared ? ` · från ${esc(o.shared)}` : ''}${reviewState(o)}</div>${o.desc ? `<p>${esc(firstSentences(o.desc, 2))}</p>` : ''}<div class="more-box" hidden></div>${share.startsWith('<div') ? share : ''}</div>
+    <div class="item-actions">${o.desc ? moreBtn(x) : ''}<a class="go" href="${esc(mapsUrl(o.lat, o.lon))}" target="_blank" rel="noopener">Hitta hit</a>${share.startsWith('<button') ? share : ''}<button class="link inline" data-own="del" data-id="${esc(o.id)}">Ta bort</button></div></div>`;
+}
+function sharedItem(o) {
+  const d = state.lat != null ? fmtDist(distKm(state.lat, state.lon, o.lat, o.lon)) : '';
+  const x = { ...o, kind: sharedKind(o) };
+  const mine = o.src === 'group' && o.by === cloud.account.user?.uid;
+  return `<div class="item has-more"><div class="item-main"><h3>${esc(o.name)}</h3><div class="meta"><span class="badge">${o.src === 'group' ? esc(o.group) : 'Granskad'}</span>${d}${o.byName ? ` · från ${esc(o.byName)}` : ''}</div>${o.desc ? `<p>${esc(firstSentences(o.desc, 2))}</p>` : ''}<div class="more-box" hidden></div></div>
+    <div class="item-actions">${o.desc ? moreBtn(x) : ''}<a class="go" href="${esc(mapsUrl(o.lat, o.lon))}" target="_blank" rel="noopener">Hitta hit</a>${mine ? `<button class="link inline" data-own="ungroup" data-g="${esc(o.gid)}" data-id="${esc(o.pid)}">Ta bort från gruppen</button>` : ''}</div></div>`;
+}
+
+// ---------- Grupper och granskning (kräver inloggning) ----------
+
+let groupForm = false;
+const reviews = { list: null, loading: false, error: '' };
+function renderGroups() {
+  const acc = cloud.account;
+  if (!acc.user) return card('Dela med vänner', `<p class="meta">Logga in under ⚙ för att skapa en grupp, bjuda in vänner och se varandras platser, eller föreslå en plats som alla ska få se.</p><div class="trip-buttons"><span></span><button class="link inline" data-acct="open">Logga in</button></div>`);
+  const gl = acc.groups.map((g) => {
+    const n = getShared().filter((x) => x.gid === g.id).length;
+    return `<div class="item"><div class="item-main"><h3>${esc(g.name)}</h3><div class="meta">${g.members.length} ${g.members.length === 1 ? 'medlem' : 'medlemmar'} · ${n} ${n === 1 ? 'plats' : 'platser'}</div></div>
+      <div class="item-actions"><button class="link inline" data-grp="invite" data-g="${esc(g.id)}">Bjud in</button><button class="link inline" data-grp="leave" data-g="${esc(g.id)}">Lämna</button></div></div>`;
+  }).join('');
+  const form = groupForm ? `<form id="group-form" class="own-form" autocomplete="off"><input id="group-name" type="text" placeholder="Gruppens namn, t.ex. Familjen" aria-label="Gruppens namn" required maxlength="60"><div class="trip-buttons"><button type="button" class="link inline" data-grp="cancel">Avbryt</button><button type="submit" class="primary small">Skapa grupp</button></div></form>` : '';
+  const shared = getShared();
+  const near = state.lat != null ? shared.map((x) => ({ ...x, dist: distKm(state.lat, state.lon, x.lat, x.lon) })).sort((a, b) => a.dist - b.dist).slice(0, 12) : shared.slice(0, 12);
+  let html = `<div class="card"><div class="card-head"><h2>Grupper</h2><button class="link inline" data-grp="new">+ Ny grupp</button></div>${form}
+    ${gl || (groupForm ? '' : '<p class="meta">Skapa en grupp och bjud in familj eller vänner. Platser ni delar med gruppen syns och läses upp för alla i den.</p>')}
+    ${acc.joined ? `<p class="meta">Du är nu med i ${esc(acc.joined)}.</p>` : ''}</div>`;
+  if (near.length) html += card('Delade platser', near.map(sharedItem).join(''));
+  if (acc.admin) {
+    const r = reviews.list;
+    html += `<div class="card"><div class="card-head"><h2>Granska förslag</h2><button class="link inline" data-rev="load">${r ? 'Uppdatera' : 'Visa'}</button></div>
+      ${reviews.loading ? '<p class="meta">Hämtar…</p>' : ''}${reviews.error ? `<p class="meta err">${esc(reviews.error)}</p>` : ''}
+      ${r ? (r.length ? r.map((x) => `<div class="item"><div class="item-main"><h3>${esc(x.name)}</h3><div class="meta">från ${esc(x.byName || 'okänd')} · <a href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">visa på kartan</a></div>${x.desc ? `<p>${esc(x.desc)}</p>` : ''}</div>
+        <div class="item-actions"><button class="primary small" data-rev="ok" data-id="${esc(x.id)}">Godkänn</button><button class="link inline" data-rev="no" data-id="${esc(x.id)}">Avslå</button></div></div>`).join('') : '<p class="meta">Inga förslag väntar.</p>') : '<p class="meta">Platser som andra föreslår hamnar här. Godkända platser blir synliga för alla.</p>'}</div>`;
+  }
+  return html;
+}
+async function loadReviews() {
+  reviews.loading = true; reviews.error = ''; render();
+  try { reviews.list = await cloud.pendingReviews(); } catch (e) { reviews.error = 'Kunde inte hämta förslagen.'; }
+  reviews.loading = false; render();
+}
+async function groupAction(a, gid) {
+  const g = cloud.account.groups.find((x) => x.id === gid);
+  try {
+    if (a === 'invite' && g) {
+      const url = cloud.inviteUrl(gid);
+      const text = `Gå med i ${g.name} i Platsguiden: ${url}`;
+      if (navigator.share) { try { await navigator.share({ title: 'Platsguiden', text: `Gå med i ${g.name} i Platsguiden`, url }); return; } catch { /* avbrutet */ } }
+      try { await navigator.clipboard.writeText(text); speak('Länken är kopierad. Skicka den till dem du vill bjuda in.', 'Inbjudan'); } catch { window.prompt('Kopiera länken och skicka den:', url); }
+    }
+    if (a === 'leave' && g) { await cloud.leaveGroup(gid); render(); }
+  } catch { speak('Det gick inte just nu. Försök igen.', 'Fel'); }
 }
 async function saveOwnForm() {
   const name = $('#own-name').value.trim(), desc = $('#own-desc').value.trim(), where = $('#own-where').value.trim();
@@ -1864,6 +1944,111 @@ function importOwn() {
     } catch { speak('Filen gick inte att läsa. Den ska komma från Platsguiden.', 'Fel'); }
   });
   inp.click();
+}
+
+async function shareOwn(a, id, gid) {
+  const list = getOwn(), o = list.find((x) => x.id === id);
+  if (!o) return;
+  try {
+    if (a === 'togroup') {
+      const g = cloud.account.groups.find((x) => x.id === gid);
+      await cloud.shareToGroup(gid, o);
+      speak(`${o.name} är delad med ${g?.name || 'gruppen'}.`, 'Delat');
+    } else {
+      o.submitted = await cloud.submitForReview(o);
+      saveOwn(list);
+      speak(`Tack! ${o.name} skickas för granskning. När den är godkänd ser alla den.`, 'Skickat');
+    }
+  } catch { speak('Det gick inte att dela just nu. Försök igen.', 'Fel'); }
+  ownShareOpen = '';
+  render();
+}
+
+// ---------- Konto (Firebase): sparar nycklar och inställningar, delning ----------
+
+function renderAccount() {
+  const el = $('#account');
+  if (!el) return;
+  const a = cloud.account;
+  const err = a.error ? `<p class="meta err">${esc(a.error)}</p>` : '';
+  if (!a.ready) { el.innerHTML = '<p class="meta">Ansluter till ditt konto…</p>'; return; }
+  if (a.user) {
+    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Dina nycklar, inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon. Bara du kan läsa dem.${a.admin ? ' Du är granskare.' : ''}</p>${err}
+      <button type="button" class="link inline" id="acct-out">Logga ut</button>`;
+    return;
+  }
+  const invite = sessionStorage.getItem('join-group') ? '<p class="meta err">Du har fått en inbjudan till en grupp. Logga in för att gå med.</p>' : '';
+  el.innerHTML = `${invite}<p class="meta">Logga in så sparas dina nycklar och inställningar, och du kan dela platser med vänner. Utan konto fungerar allt annat som vanligt.</p>${err}
+    <button type="button" class="primary small" id="acct-google">Logga in med Google</button>
+    <details class="howto" id="acct-mail"><summary>Logga in med e-post i stället</summary>
+      <form id="acct-form" autocomplete="on">
+        <input id="acct-email" type="email" autocomplete="username" placeholder="E-post" aria-label="E-post" required>
+        <input id="acct-pass" type="password" autocomplete="current-password" placeholder="Lösenord (minst 6 tecken)" aria-label="Lösenord" required minlength="6">
+        <div class="trip-buttons"><button type="submit" class="primary small">Logga in</button><button type="button" class="link inline" id="acct-create">Skapa konto</button></div>
+        <button type="button" class="link inline" id="acct-reset">Glömt lösenordet?</button>
+      </form>
+    </details>`;
+}
+function initAccount() {
+  const box = $('#account');
+  box.addEventListener('click', async (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.id === 'acct-google') { t.disabled = true; t.textContent = 'Öppnar Google…'; await cloud.signInGoogle(); renderAccount(); }
+    if (t.id === 'acct-out') { await cloud.signOutCloud(); renderAccount(); render(); }
+    if (t.id === 'acct-create') {
+      const f = $('#acct-form');
+      if (f.reportValidity()) await cloud.signInEmail($('#acct-email').value.trim(), $('#acct-pass').value, true);
+    }
+    if (t.id === 'acct-reset') {
+      const m = $('#acct-email').value.trim();
+      if (!m) { $('#acct-email').focus(); return; }
+      if (await cloud.resetPassword(m)) { cloud.account.error = `Vi har skickat ett mejl till ${m} så att du kan välja ett nytt lösenord.`; renderAccount(); $('#acct-mail').open = true; }
+    }
+  });
+  box.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await cloud.signInEmail($('#acct-email').value.trim(), $('#acct-pass').value, false);
+  });
+  // Allt som ska följa med kontot skickas upp en stund efter att det ändrats.
+  const set = localStorage.setItem.bind(localStorage), del = localStorage.removeItem.bind(localStorage);
+  const watched = new Set(cloud.SYNC_KEYS);
+  try {
+    localStorage.setItem = (k, v) => { set(k, v); if (watched.has(k)) cloud.scheduleSync(); };
+    localStorage.removeItem = (k) => { del(k); if (watched.has(k)) cloud.scheduleSync(); };
+  } catch { /* vissa webbläsare tillåter inte detta; då synkas det vid nästa ändring */ }
+  let wasUser = null;
+  cloud.initCloud(() => {
+    const uid = cloud.account.user?.uid || null;
+    if (uid !== wasUser) {
+      wasUser = uid;
+      // Nycklar och inställningar kan ha kommit från kontot: visa dem.
+      if (uid) refreshSettingsFields();
+    }
+    renderAccount();
+    render();
+  });
+  renderAccount();
+  const g = new URLSearchParams(location.search).get('grupp');
+  if (g) {
+    history.replaceState(null, '', location.pathname);
+    cloud.requestJoin(g);
+    if (!localStorage.getItem('cloud-uid')) {
+      renderAccount();
+      localStorage.setItem('welcomed', '1');
+      setTimeout(() => { $('#settings').showModal(); $('#account').scrollIntoView({ block: 'start' }); }, 300);
+    }
+  }
+}
+function refreshSettingsFields() {
+  $('#google-key').value = localStorage.getItem('google-key') || '';
+  $('#ai-key').value = aiKey();
+  $('#own-name-set').value = localStorage.getItem('own-name') || '';
+  $('#autoread').checked = autoRead();
+  $('#lang-select').value = localStorage.getItem('lang') || 'auto';
+  $('#tts-provider').value = cloudCfg().provider;
+  renderInterests();
+  audioUnlocked = false;
 }
 
 // ---------- Reseguide: berättar själv medan du kör ----------
@@ -2262,8 +2447,27 @@ function init() {
       if (a === 'cancel') { ownForm = false; return render(); }
       if (a === 'del') { const o = getOwn().find((x) => x.id === ow.dataset.id); if (o && confirmDelete(ow)) { saveOwn(getOwn().filter((x) => x.id !== o.id)); render(); } return; }
       if (a === 'export') return exportOwn();
+      if (a === 'share') { ownShareOpen = ow.dataset.id; return render(); }
+      if (a === 'shareclose') { ownShareOpen = ''; return render(); }
+      if (a === 'togroup' || a === 'submit') return shareOwn(a, ow.dataset.id, ow.dataset.g);
+      if (a === 'ungroup') { if (confirmDelete(ow)) cloud.removeGroupPlace(ow.dataset.g, ow.dataset.id).then(render).catch(() => speak('Det gick inte just nu.', 'Fel')); return; }
       if (a === 'import') return importOwn();
     }
+    const gr = e.target.closest('[data-grp]');
+    if (gr) {
+      const a = gr.dataset.grp;
+      if (a === 'new') { groupForm = true; render(); $('#group-name')?.focus(); return; }
+      if (a === 'cancel') { groupForm = false; return render(); }
+      return groupAction(a, gr.dataset.g);
+    }
+    const rv = e.target.closest('[data-rev]');
+    if (rv) {
+      if (rv.dataset.rev === 'load') return loadReviews();
+      const sub = reviews.list?.find((x) => x.id === rv.dataset.id);
+      if (sub) { rv.disabled = true; cloud.review(sub, rv.dataset.rev === 'ok').then(() => { reviews.list = reviews.list.filter((x) => x !== sub); render(); }).catch(() => { rv.disabled = false; reviews.error = 'Det gick inte att spara beslutet.'; render(); }); }
+      return;
+    }
+    if (e.target.closest('[data-acct="open"]')) { $('#btn-settings').click(); $('#account')?.scrollIntoView({ block: 'start' }); return; }
     const pk = e.target.closest('[data-pick]');
     if (pk) return togglePick(pk.dataset.pick);
     const sec = e.target.closest('[data-section]');
@@ -2294,6 +2498,14 @@ function init() {
   $('#view').addEventListener('submit', (e) => {
     if (e.target.id === 'dest-form') { e.preventDefault(); $('#dest-input').blur(); return setFoodDest($('#dest-input').value); }
     if (e.target.id === 'own-form') { e.preventDefault(); return saveOwnForm(); }
+    if (e.target.id === 'group-form') {
+      e.preventDefault();
+      const n = $('#group-name').value.trim();
+      if (!n) return;
+      document.activeElement?.blur();
+      cloud.createGroup(n).then((id) => { groupForm = false; render(); groupAction('invite', id); }).catch(() => speak('Gruppen kunde inte skapas just nu.', 'Fel'));
+      return;
+    }
     if (e.target.id === 'trip-form') { e.preventDefault(); document.activeElement?.blur(); unlockSpeech(); return submitTrip(); }
     if (e.target.id !== 'ask-form') return;
     e.preventDefault();
@@ -2324,6 +2536,7 @@ function init() {
   });
   $('#btn-gps').addEventListener('click', () => { state.manual = false; state.loadedAt = 0; $('#settings').close(); setView('har'); whereAmI(); });
 
+  initAccount();
   setView('har');
   if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;
   // Testläge: ?lat=..&lon=.. hoppar över GPS (bra för att prova andra platser).
