@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
   <div class="app">
@@ -61,6 +61,7 @@
     <h2>Inställningar</h2>
     <h3>Ditt konto</h3>
     <div id="account"></div>
+    <label class="row"><span>Namn när du delar</span><input id="own-name-set" type="text" autocomplete="off" placeholder="Valfritt" aria-label="Ditt namn när du delar platser"></label>
     <details class="howto beta">
       <summary>Ny betatestare? Börja här</summary>
       <p>Platsguiden fungerar direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:</p>
@@ -133,7 +134,29 @@
     <h3>Dina intressen</h3>
     <p class="meta">Det du väljer lyfts fram först, både här, längs vägen och i reseguiden.</p>
     <div id="interests" class="chips"></div>
-    <label class="row"><span>Namn när du delar</span><input id="own-name-set" type="text" autocomplete="off" placeholder="Valfritt" aria-label="Ditt namn när du delar platser"></label>
+    <h3>Reseguiden</h3>
+    <p class="meta">Starta reseguiden på startsidan. Den säger till när du närmar dig något, både runt omkring dig och längs resan du har planerat.</p>
+    <label class="row"><span>Säg till med</span>
+      <select id="guide-mode">
+        <option value="speak">Uppläsning</option>
+        <option value="notify">Notis</option>
+        <option value="both">Notis och uppläsning</option>
+      </select>
+    </label>
+    <label class="row"><span>Säg till om</span>
+      <select id="guide-only">
+        <option value="0">Allt intressant</option>
+        <option value="1">Bara mina intressen</option>
+      </select>
+    </label>
+    <label class="row"><span>Hur nära</span>
+      <select id="guide-km">
+        <option value="1">1 km</option>
+        <option value="2.5">2,5 km</option>
+        <option value="5">5 km</option>
+      </select>
+    </label>
+    <p id="guide-note" class="meta">Appen måste vara öppen för att reseguiden ska fungera. Den håller skärmen tänd. Om du byter till en annan app, till exempel Google Maps, pausar telefonen den tills du kommer tillbaka.</p>
     <h3>Uppläsning</h3>
     <label class="row"><span>Läs upp automatiskt</span><input id="autoread" type="checkbox"></label>
     <label class="row"><span>Telefonens röst</span><select id="voice-select" aria-label="Välj röst"></select></label>
@@ -161,6 +184,6 @@
     <button id="settings-close" class="primary">Klar</button>
   </dialog>
 
-  <script src="app.js?v=23" type="module"></script>
+  <script src="app.js?v=24" type="module"></script>
 </body>
 </html>

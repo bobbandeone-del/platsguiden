@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v26';
+const SHELL = 'platsguiden-shell-v27';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'styles.css?v=19', 'app.js?v=23', 'cloud.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+const FILES = ['./', 'index.html', 'styles.css?v=20', 'app.js?v=24', 'cloud.js?v=2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -35,4 +35,15 @@ self.addEventListener('fetch', (e) => {
     if (res.ok) { const copy = res.clone(); caches.open(DATA).then((c) => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req)));
+});
+
+// Tryck på en notis från reseguiden: öppna appen och läs upp det den handlar om.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const text = e.notification.data?.text;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const c = list[0];
+    if (c) { c.postMessage({ type: 'speak', text }); return c.focus(); }
+    return self.clients.openWindow('./');
+  }));
 });

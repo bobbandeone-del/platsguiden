@@ -3,7 +3,7 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=1';
+import * as cloud from './cloud.js?v=2';
 
 const $ = (sel) => document.querySelector(sel);
 const UI_LANG = 'sv';
@@ -2048,12 +2048,36 @@ function refreshSettingsFields() {
   $('#lang-select').value = localStorage.getItem('lang') || 'auto';
   $('#tts-provider').value = cloudCfg().provider;
   renderInterests();
+  $('#guide-mode').value = guideCfg().mode; $('#guide-only').value = guideCfg().only ? '1' : '0'; $('#guide-km').value = String(guideCfg().km);
   audioUnlocked = false;
 }
 
 // ---------- Reseguide: berättar själv medan du kör ----------
 
 const guide = { on: false, watch: null, lock: null, last: null, lastTownCheck: null, town: null, told: new Set(), lastSpoke: 0, busy: false };
+// Hur reseguiden säger till: uppläsning, notis eller båda; allt intressant eller bara dina intressen; och hur nära.
+const guideCfg = () => ({
+  mode: localStorage.getItem('guide-mode') || 'speak',
+  only: localStorage.getItem('guide-only') === '1',
+  km: Number(localStorage.getItem('guide-km')) || 2.5,
+});
+async function guideSay(text, title) {
+  const { mode } = guideCfg();
+  if (mode !== 'notify') speak(text, 'Reseguide');
+  if (mode !== 'speak' && 'Notification' in window && Notification.permission === 'granted') {
+    try {
+      const reg = await navigator.serviceWorker?.ready;
+      const opts = { body: (firstSentences(text.replace(/^[^.]*\.\s*/, ''), 2) || text).replace(/\s+/g, ' '), tag: 'platsguiden-guide', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { text } };
+      if (reg?.showNotification) await reg.showNotification(title, opts);
+      else new Notification(title, opts);
+    } catch { if (mode === 'notify') speak(text, 'Reseguide'); }
+  }
+}
+async function askNotify() {
+  if (!('Notification' in window)) return 'unsupported';
+  if (Notification.permission === 'default') { try { await Notification.requestPermission(); } catch { /* ok */ } }
+  return Notification.permission;
+}
 const GUIDE_WORTHY = /(slott|borg|herrgård|kyrka|kloster|ruin|fornl|runsten|fornborg|gravfält|slag|museum|fästning|kvarn|bruk|gruva|fyr|utsikt|nationalpark|vattenfall|naturreservat|minnessten|monument|hällrist|domarring|castle|manor|church|ruins|battle|museum|fortress|mill|lighthouse|waterfall|national park)/i;
 async function toggleGuide() {
   if (guide.on) return stopGuide();
@@ -2062,7 +2086,11 @@ async function toggleGuide() {
   unlockSpeech();
   try { guide.lock = await navigator.wakeLock?.request('screen'); } catch { /* inte alla telefoner */ }
   guide.watch = navigator.geolocation.watchPosition((p) => onGuidePos(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
-  speak('Reseguiden är på. Jag berättar när du närmar dig något intressant. Låt appen vara öppen med skärmen tänd.', 'Reseguide');
+  const cfg = guideCfg();
+  if (cfg.mode !== 'speak' && (await askNotify()) !== 'granted') localStorage.setItem('guide-mode', 'speak');
+  const how = guideCfg().mode === 'notify' ? 'skickar en notis' : guideCfg().mode === 'both' ? 'säger till och skickar en notis' : 'berättar';
+  const what = cfg.only && getInterests().length ? 'något du är intresserad av' : 'något intressant';
+  speak(`Reseguiden är på. Jag ${how} när du närmar dig ${what}${trip.sights?.length ? ', även längs din rutt' : ''}. Låt appen vara öppen med skärmen tänd.`, 'Reseguide');
   render();
 }
 function stopGuide() {
@@ -2085,16 +2113,34 @@ async function onGuidePos(lat, lon) {
   if (isSpeaking() || Date.now() - guide.lastSpoke < 45000) return;
   guide.busy = true;
   try {
-    const text = await guideNext(lat, lon);
-    if (text && guide.on) { guide.lastSpoke = Date.now(); speak(text, 'Reseguide'); }
+    const r = await guideNext(lat, lon);
+    const text = typeof r === 'string' ? r : r?.text;
+    if (text && guide.on) { guide.lastSpoke = Date.now(); guideSay(text, r?.title || 'Platsguiden'); }
   } catch { /* försök igen vid nästa position */ } finally { guide.busy = false; }
 }
+const spokenDist = (d) => (d < 0.4 ? 'alldeles i närheten' : `${fmtDist(d).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån`);
 async function guideNext(lat, lon) {
+  const cfg = guideCfg();
+  const wanted = (x) => !cfg.only || !getInterests().length || interestBoost(x) > 0;
   // 1. Egna och delade platser
-  const own = ownNear(lat, lon, 1.5).find((o) => !guide.told.has('o' + o.id));
-  if (own) { guide.told.add('o' + own.id); return `Här i närheten: ${own.name}. ${own.desc || ''}`; }
-  // 2. Ny ort
-  if (!guide.lastTownCheck || distKm(guide.lastTownCheck.lat, guide.lastTownCheck.lon, lat, lon) > 2.5) {
+  const own = ownNear(lat, lon, Math.min(cfg.km, 2)).find((o) => !guide.told.has('o' + o.id));
+  if (own) { guide.told.add('o' + own.id); return { title: own.name, text: `Här i närheten: ${own.name}. ${own.desc || ''}` }; }
+  // 2. Sevärt längs den planerade rutten (sådant du valt först)
+  if (trip.sights?.length) {
+    const near = trip.sights
+      .filter((x) => x.lat != null && !guide.told.has('r' + x.name) && (trip.picked.some((p) => p.name === x.name) || wanted(x)))
+      .map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon), picked: trip.picked.some((p) => p.name === x.name) }))
+      .filter((c) => c.d <= Math.max(cfg.km, 3))
+      .sort((a, b) => (b.picked - a.picked) || a.d - b.d)[0];
+    if (near) {
+      guide.told.add('r' + near.x.name);
+      let about = near.x.desc || '';
+      if (!about && near.x.wiki) { try { const w = parseWikiUrl(near.x.wiki); if (w) about = firstSentences(await wikiSummary(w.lang, w.title), 2); } catch { /* utan text */ } }
+      return { title: `Snart: ${near.x.name}`, text: `På din rutt: ${near.x.name}, ${spokenDist(near.d)}. ${about}` };
+    }
+  }
+  // 3. Ny ort (inte när du bara vill höra om dina intressen)
+  if (!cfg.only && (!guide.lastTownCheck || distKm(guide.lastTownCheck.lat, guide.lastTownCheck.lon, lat, lon) > 2.5)) {
     guide.lastTownCheck = { lat, lon };
     const r = await nominatim(`reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=12&addressdetails=1`);
     const a = r.address || {};
@@ -2111,17 +2157,17 @@ async function guideNext(lat, lon) {
       }
     }
   }
-  // 3. Något intressant inom ett par kilometer
-  const res = await wikiApi(state.lang, { action: 'query', generator: 'geosearch', ggscoord: `${lat}|${lon}`, ggsradius: '2500', ggslimit: '20', prop: 'coordinates|description|extracts', exintro: '1', explaintext: '1', exsentences: '3', exlimit: '20' });
+  // 4. Något intressant i närheten
+  const res = await wikiApi(state.lang, { action: 'query', generator: 'geosearch', ggscoord: `${lat}|${lon}`, ggsradius: String(Math.round(Math.min(cfg.km, 10) * 1000)), ggslimit: '30', prop: 'coordinates|description|extracts', exintro: '1', explaintext: '1', exsentences: '3', exlimit: '20' });
   const cand = (res.query?.pages || [])
-    .filter((pg) => !guide.told.has(pg.title) && pg.coordinates?.[0] && GUIDE_WORTHY.test(`${pg.title} ${pg.description || ''} ${(pg.extract || '').slice(0, 200)}`))
+    .filter((pg) => !guide.told.has(pg.title) && pg.coordinates?.[0] && GUIDE_WORTHY.test(`${pg.title} ${pg.description || ''} ${(pg.extract || '').slice(0, 200)}`)
+      && wanted({ name: pg.title, description: `${pg.description || ''} ${(pg.extract || '').slice(0, 200)}` }))
     .map((pg) => ({ pg, d: distKm(lat, lon, pg.coordinates[0].lat, pg.coordinates[0].lon), sc: interestBoost({ name: pg.title, description: pg.description, kind: '' }) }))
     .sort((a, b) => (b.sc - b.d) - (a.sc - a.d));
   const best = cand[0];
   if (!best) return '';
   guide.told.add(best.pg.title);
-  const dist = best.d < 0.4 ? 'alldeles i närheten' : `${fmtDist(best.d).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån`;
-  return `${best.pg.title}, ${dist}. ${cleanIntro(best.pg.extract || '')}`;
+  return { title: best.pg.title, text: `${best.pg.title}, ${spokenDist(best.d)}. ${cleanIntro(best.pg.extract || '')}` };
 }
 
 // ---------- Rendering ----------
@@ -2178,7 +2224,7 @@ function renderHome() {
 }
 
 function guideToggle() {
-  return `<button class="guide-toggle ${guide.on ? 'on' : ''}" data-guide="1" aria-pressed="${guide.on}"><span class="led"></span>${guide.on ? 'Reseguiden är på · tryck för att stänga av' : 'Starta reseguiden – berättar medan du kör'}</button>`;
+  return `<button class="guide-toggle ${guide.on ? 'on' : ''}" data-guide="1" aria-pressed="${guide.on}"><span class="led"></span>${guide.on ? 'Reseguiden är på · tryck för att stänga av' : 'Starta reseguiden – säger till om sevärt på vägen'}</button>`;
 }
 
 function renderHeroInfo() {
@@ -2383,6 +2429,26 @@ function init() {
   $('#btn-settings').addEventListener('click', checkAIKey);
   renderInterests();
   $('#interests').addEventListener('click', (e) => { const b = e.target.closest('[data-interest]'); if (b) toggleInterest(b.dataset.interest); });
+  const guideSel = () => { $('#guide-mode').value = guideCfg().mode; $('#guide-only').value = guideCfg().only ? '1' : '0'; $('#guide-km').value = String(guideCfg().km); };
+  guideSel();
+  $('#btn-settings').addEventListener('click', guideSel);
+  $('#guide-mode').addEventListener('change', async (e) => {
+    const v = e.target.value;
+    if (v !== 'speak') {
+      const perm = await askNotify();
+      if (perm !== 'granted') {
+        $('#guide-note').textContent = perm === 'unsupported' ? 'Den här webbläsaren kan inte visa notiser. Reseguiden läser upp i stället.' : 'Notiser är avstängda för appen. Slå på dem under telefonens inställningar för Chrome eller appen, och välj sedan Notis igen.';
+        e.target.value = 'speak'; localStorage.setItem('guide-mode', 'speak'); return;
+      }
+    }
+    localStorage.setItem('guide-mode', v);
+  });
+  $('#guide-only').addEventListener('change', (e) => {
+    localStorage.setItem('guide-only', e.target.value);
+    if (e.target.value === '1' && !getInterests().length) $('#guide-note').textContent = 'Välj först vad du är intresserad av ovan. Annars säger reseguiden till om allt intressant.';
+  });
+  $('#guide-km').addEventListener('change', (e) => localStorage.setItem('guide-km', e.target.value));
+  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.type === 'speak' && e.data.text) { unlockSpeech(); speak(e.data.text, 'Reseguide'); } });
   $('#own-name-set').value = localStorage.getItem('own-name') || '';
   $('#own-name-set').addEventListener('change', (e) => localStorage.setItem('own-name', e.target.value.trim()));
   $('#autoread').checked = autoRead();
