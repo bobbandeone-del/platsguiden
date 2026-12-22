@@ -186,7 +186,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 /* Täcker hela ytan under och bredvid menyn, så att ingen text syns där. */
 .tabs::before {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
-  left: -12px; right: -12px; top: -18px; bottom: calc(-10px - env(safe-area-inset-bottom));
+  left: -12px; right: -12px; top: -18px; bottom: calc(-16px - env(safe-area-inset-bottom));
   background: linear-gradient(180deg, transparent, var(--bg2, var(--bg)) 18px);
 }
 .tabs button {

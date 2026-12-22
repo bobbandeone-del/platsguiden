@@ -141,12 +141,14 @@ async function loadPlace(lat, lon) {
     const place = await nominatim(`reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&namedetails=1&extratags=1`);
     state.place = place;
     const a = place.address || {};
-    const sName = a.city || a.town || a.village || a.hamlet || a.municipality;
-    const sType = a.city ? 'stad' : a.town ? 'ort' : a.village ? 'by' : a.hamlet ? 'liten by' : a.municipality ? 'kommun' : null;
+    // I storstäder saknar adressen ibland "city" i ytterområden; då är stadsdelen den bästa ortsangivelsen.
+    const district = !(a.city || a.town || a.village || a.hamlet) && (a.suburb || a.quarter || a.city_district);
+    const sName = a.city || a.town || a.village || a.hamlet || district || a.municipality;
+    const sType = a.city ? 'stad' : a.town ? 'ort' : a.village ? 'by' : a.hamlet ? 'liten by' : district ? 'stadsdel' : a.municipality ? 'kommun' : null;
     if (sName) state.settlement = { name: sName, type: sType };
     state.admin = [a.municipality && a.municipality !== sName ? a.municipality : null, a.county, a.state, a.country].filter(Boolean);
     // Ortens eget OSM-objekt (för Wikidata-id)
-    const cityLevel = await nominatim(`reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=${a.city ? 10 : a.town || a.village ? 12 : 10}&extratags=1&namedetails=1`);
+    const cityLevel = await nominatim(`reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=${a.city ? 10 : a.town || a.village ? 12 : district ? 14 : 10}&extratags=1&namedetails=1`);
     const tags = cityLevel.extratags || {};
     const sameName = !sName || (cityLevel.name || '').toLowerCase() === sName.toLowerCase() || Object.values(cityLevel.namedetails || {}).some((n) => n.toLowerCase() === sName.toLowerCase());
     if (!sameName) { delete tags.wikidata; delete tags.wikipedia; }
@@ -285,7 +287,7 @@ function wdTime(v) {
   const neg = v.time.startsWith('-');
   const year = parseInt(v.time.slice(1, v.time.indexOf('-', 1)), 10);
   if (v.precision >= 11) return v.time.slice(1, 11);
-  if (v.precision === 7) return `${Math.ceil(year / 100)}00-talet`;
+  if (v.precision === 7) return `${Math.floor((year - 1) / 100) * 100}-talet`;
   if (v.precision === 8) return `${Math.floor(year / 10) * 10}-talet`;
   return neg ? `${year} f.Kr.` : String(year);
 }
@@ -902,7 +904,10 @@ async function ask(question) {
   else if (it === 'var') spoken = belongsSentence();
   else if (it === 'grundad' && state.cityEntity?.founded) {
     const f = state.cityEntity.founded;
-    spoken = `${state.cityEntity.label || state.settlement?.name} grundades ${/talet$/.test(f) ? 'på ' : ''}${f}.`;
+    const yr = /^\d{4}-\d\d-\d\d$/.test(f) ? f.slice(0, 4) : f;
+    spoken = state.settlement?.type === 'kommun'
+      ? `${state.cityEntity.label || state.settlement.name} blev kommun i nuvarande form ${/talet$/.test(yr) ? 'på ' : ''}${yr}.`
+      : `${state.cityEntity.label || state.settlement?.name} grundades ${/talet$/.test(yr) ? 'på ' : ''}${yr}.`;
   }
   if (spoken) html = `<p class="answer">${esc(spoken)}</p>`;
   if (!spoken) {
@@ -1033,6 +1038,7 @@ function belongsSentence() {
     const where = [a.suburb || a.city_district, s.name].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(' i ');
     return `Du är ${spot ? 'vid ' + spot + ', ' : ''}i ${where}. Platsen hör till ${s.name}${admin ? ' (' + admin + ')' : ''}.`;
   }
+  if (s?.type === 'stadsdel') return `Du är ${spot ? 'vid ' + spot + ', ' : ''}i ${s.name}${admin ? ', ' + admin : ''}.`;
   const near = state.nearestTowns[0];
   const area = [s?.type === 'kommun' ? s.name : null, ...state.admin].filter(Boolean).join(', ');
   const base = `Du är inte inne i någon tätort${area ? ', men i ' + area : ''}.`;
@@ -2550,7 +2556,7 @@ function factsHtml() {
   const f = [];
   if (e.population) f.push([fmtNum(e.population.value), `invånare${e.population.year ? ' (' + e.population.year + ')' : ''}`]);
   if (e.areaKm2) f.push([`${fmtNum(Math.round(e.areaKm2 * 10) / 10)} km²`, 'yta']);
-  if (e.founded) f.push([e.founded, 'grundad']);
+  if (e.founded) f.push([/^\d{4}-\d\d-\d\d$/.test(e.founded) ? e.founded.slice(0, 4) : e.founded, state.settlement?.type === 'kommun' ? 'blev kommun' : 'grundad']);
   if (e.elevation != null) f.push([`${e.elevation} m`, 'över havet']);
   return f.length ? `<div class="facts">${f.map(([b, s]) => `<div class="fact"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}</div>` : '';
 }
