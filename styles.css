@@ -336,3 +336,6 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .map-pop-actions .more { padding: 6px 10px; }
 .map-pop-actions .go { color: #fff; }
 .leaflet-popup-content { margin: 10px 12px; }
+.segmented.three { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 0 0 14px; }
+.segmented.three button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.card.form .chips { margin: 4px 0 12px; }

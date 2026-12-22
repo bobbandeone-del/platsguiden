@@ -1419,6 +1419,7 @@ async function findFood() {
 
 function svHours(h) {
   const days = { Mo: 'mån', Tu: 'tis', We: 'ons', Th: 'tor', Fr: 'fre', Sa: 'lör', Su: 'sön', PH: 'helgdag' };
+  if (/^\s*24\/7\s*$/.test(h)) return 'öppet dygnet runt';
   return h.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g, (d) => days[d]).replace(/\boff\b/g, 'stängt').replace(/;\s*/g, ', ');
 }
 
@@ -1477,6 +1478,107 @@ function renderFood() {
       : !hasRatings && food.gError === 'denied' ? '<p class="meta food-hint"><span>Inga betyg: din nyckel har inte Places API (New) påslaget.</span><button class="link inline" data-food="key">Så fixar du</button></p>' : '';
     html += `<div class="card"><div class="card-head"><h2>Matförslag</h2>${listenBtn(foodNarration(), 'Läs upp')}</div>` + hint + food.results.map(foodItem).join('') + `<p class="meta">Data från OpenStreetMap${hasRatings ? ' och Google (betyg)' : ''}. Kontrollera öppettiderna innan du svänger av.</p></div>`;
   } else if (food.results) html += card('', '<p>Jag hittade inga matställen där. Prova en annan tid.</p>');
+  return html;
+}
+
+// ---------- Pauser: laddstolpar, toaletter, rastplatser, lekplatser och bad ----------
+
+const STOP_TYPES = {
+  ladd: { label: 'Laddstolpe', plural: 'laddstolpar', q: ['nwr[amenity=charging_station]'] },
+  wc: { label: 'Toalett', plural: 'toaletter', q: ['nwr[amenity=toilets]'] },
+  rast: { label: 'Rastplats', plural: 'rastplatser', q: ['nwr[highway=rest_area]', 'nwr[highway=services]'] },
+  lek: { label: 'Lekplats', plural: 'lekplatser', q: ['nwr[leisure=playground]'] },
+  bad: { label: 'Badplats', plural: 'badplatser', q: ['nwr[leisure=bathing_place]', 'nwr[leisure=swimming_area]', 'nwr[natural=beach][name]'] },
+};
+const pause = { type: localStorage.getItem('pause-type') || 'ladd', loading: false, error: '', results: null, forType: '' };
+const SOCKETS = { type2: 'Typ 2', type2_combo: 'CCS', ccs: 'CCS', chademo: 'CHAdeMO', tesla_supercharger: 'Tesla', type2_cable: 'Typ 2 (kabel)', schuko: 'Schuko' };
+function pauseDetails(t, type) {
+  const d = [];
+  if (type === 'ladd') {
+    const so = Object.keys(t).filter((k) => /^socket:[a-z0-9_]+$/.test(k) && t[k] !== 'no' && t[k] !== '0').map((k) => SOCKETS[k.slice(7)]).filter(Boolean);
+    if (so.length) d.push([...new Set(so)].join(', '));
+    const kw = Math.max(0, ...Object.keys(t).filter((k) => /^socket:.+:output$/.test(k)).map((k) => parseFloat(t[k]) || 0));
+    if (kw) d.push(`upp till ${Math.round(kw)} kW`);
+    if (t.capacity) d.push(`${t.capacity} platser`);
+    if (t.name && (t.operator || t.network)) d.push(t.operator || t.network);
+  }
+  if (type === 'wc' || type === 'rast') {
+    if (t.toilets === 'yes' && type === 'rast') d.push('toalett');
+    if (t.fee === 'yes') d.push('kostar'); else if (t.fee === 'no') d.push('gratis');
+    if (t.wheelchair === 'yes') d.push('tillgänglig med rullstol');
+    if (t.changing_table === 'yes') d.push('skötbord');
+  }
+  if (t.opening_hours) d.push(svHours(t.opening_hours));
+  return d.join(' · ');
+}
+async function findPauses() {
+  const type = pause.type, def = STOP_TYPES[type];
+  pause.loading = true; pause.error = ''; pause.results = null; pause.forType = type;
+  render();
+  try {
+    let here = state.lat != null ? { lat: state.lat, lon: state.lon } : null;
+    if (!state.manual) { try { const p = await getPosition(10000); here = { lat: p.lat, lon: p.lon }; } catch { /* senast kända */ } }
+    if (!here) throw new Error('Jag vet inte var du är än.');
+    const target = food.minutes * 60;
+    let points, route = null;
+    if (trip.to && food.minutes > 0) {
+      route = await tripRoute(here);
+      const win = Math.max(10 * 60, target * 0.3);
+      points = routeSlice(route, Math.max(0, target - win), Math.min(route.duration, target + win));
+      if (!points.length) points = routeSlice(route, Math.max(0, route.duration - 15 * 60), route.duration);
+    } else points = [{ ...here, sec: 0 }];
+    const poly = points.map((p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`).join(',');
+    const radius = route ? (type === 'rast' ? 400 : 1500) : 5000;
+    const q = `[out:json][timeout:25];(${def.q.map((x) => `${x}(around:${radius},${poly});`).join('')});out tags center 200;`;
+    const res = await overpass(q, 22000, 2);
+    const list = (res.elements || []).map((el) => {
+      const t = el.tags || {};
+      const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+      if (lat == null) return null;
+      const near = route ? nearestOnRoute(route, lat, lon) : { d: distKm(here.lat, here.lon, lat, lon), sec: 0 };
+      const eta = Math.round((near.sec + near.d * (route ? 2 : 1) * 72) / 60);
+      let score = -near.d * 3 - (route ? Math.abs(eta - food.minutes) / 8 : 0);
+      if (t.name) score += 1;
+      if (type === 'ladd') score += Math.min(3, (parseInt(t.capacity, 10) || 1) / 3) + (Object.keys(t).some((k) => /ccs|type2_combo|chademo|tesla/.test(k)) ? 2 : 0);
+      if (t.access === 'private' || t.access === 'customers' && type === 'wc') score -= 5;
+      return { name: t.name || t.operator || def.label, kind: def.label, lat, lon, off: near.d, eta, score, details: pauseDetails(t, type), private: t.access === 'private' };
+    }).filter((x) => x && !x.private);
+    const seen = new Set();
+    pause.results = list.filter((x) => { const k = `${x.name}|${x.lat.toFixed(3)}|${x.lon.toFixed(3)}`; return !seen.has(k) && seen.add(k); })
+      .sort((a, b) => b.score - a.score).slice(0, 10)
+      .sort((a, b) => (route ? a.eta - b.eta : a.off - b.off));
+    pause.route = !!route;
+  } catch (e) {
+    pause.error = /HTTP|timeout|Failed|överbelast/i.test(e.message || '') ? 'Kartdatabasen svarar inte just nu. Försök igen om en liten stund.' : (e.message || 'Något gick fel.');
+    pause.results = [];
+  } finally { pause.loading = false; }
+  render();
+  if (pause.results?.length && autoRead()) speak(pauseNarration(), STOP_TYPES[type].label);
+}
+function pauseNarration() {
+  const def = STOP_TYPES[pause.forType], r = pause.results || [];
+  if (!r.length) return '';
+  const first = r[0];
+  const off = first.off < 0.4 ? 'precis vid vägen' : spokenDist(first.off).replace('härifrån', 'från vägen');
+  const where = pause.route ? `om ungefär ${spokenMin(first.eta)}, ${off}` : spokenDist(first.off);
+  return `Jag hittade ${r.length} ${r.length === 1 ? def.label.toLowerCase() : def.plural}. ${pause.route ? 'Först' : 'Närmast'}: ${first.name}, ${where}.${first.details ? ` ${first.details.replace(/ · /g, ', ')}.` : ''}`;
+}
+function pauseItem(x) {
+  return `<div class="item"><div class="item-main"><h3>${esc(x.name)}</h3>
+    <div class="meta"><span class="badge">${esc(x.kind)}</span>${pause.route ? `om ca ${fmtMin(x.eta)} · ${fmtDist(x.off)} från vägen` : fmtDist(x.off)}</div>${x.details ? `<p class="meta">${esc(x.details)}</p>` : ''}</div>
+    <div class="item-actions">${pause.route ? pickBtn(x) : ''}<a class="go" href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">Kör hit</a></div></div>`;
+}
+function renderPauses() {
+  const times = [0, 15, 30, 45, 60, 90, 120];
+  const label = (m) => (m === 0 ? 'Nu' : m < 60 ? `${m} min` : m === 60 ? '1 tim' : `${String(m / 60).replace('.', ',')} tim`);
+  let html = `<div class="card form"><h2>Pauser ${trip.to ? 'längs vägen' : 'nära dig'}</h2>
+    <div class="chips">${Object.entries(STOP_TYPES).map(([k, d]) => `<button type="button" class="chip ${pause.type === k ? 'on' : ''}" data-pause="${k}" aria-pressed="${pause.type === k}">${esc(d.label)}</button>`).join('')}</div>
+    ${trip.to ? `<label class="field-label">Jag vill stanna om</label><div class="segmented" role="radiogroup">${times.map((m) => `<button role="radio" aria-checked="${m === food.minutes}" data-minutes="${m}">${label(m)}</button>`).join('')}</div>` : ''}
+    <button class="primary" data-pause="search">${pause.loading ? 'Letar…' : `Hitta ${STOP_TYPES[pause.type].plural}`}</button></div>`;
+  if (pause.loading) html += skeleton(`Letar efter ${STOP_TYPES[pause.type].plural}…`);
+  else if (pause.error) html += card('', `<p>${esc(pause.error)}</p>`);
+  else if (pause.results?.length && pause.forType === pause.type) html += `<div class="card"><div class="card-head"><h2>${esc(STOP_TYPES[pause.forType].plural[0].toUpperCase() + STOP_TYPES[pause.forType].plural.slice(1))}</h2>${listenBtn(pauseNarration(), 'Läs upp')}</div>${pause.results.map(pauseItem).join('')}<p class="meta">Data från OpenStreetMap. Uppgifterna kan vara ofullständiga.</p></div>`;
+  else if (pause.results && pause.forType === pause.type) html += card('', `<p>Jag hittade inga ${STOP_TYPES[pause.type].plural} där. Prova en annan tid.</p>`);
   return html;
 }
 
@@ -1803,15 +1905,17 @@ function renderTrip() {
     html += '<div class="map-slot" data-map="resa"></div>';
     html += offlineCard();
     if (trip.picked.length) html += card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join(''));
-    html += `<div class="segmented two" role="tablist"><button role="tab" aria-selected="${trip.section === 'sevart'}" aria-checked="${trip.section === 'sevart'}" data-section="sevart">Sevärt längs vägen</button><button role="tab" aria-checked="${trip.section === 'mat'}" aria-selected="${trip.section === 'mat'}" data-section="mat">Mat längs vägen</button></div>`;
+    html += `<div class="segmented three" role="tablist">${[['sevart', 'Sevärt'], ['mat', 'Mat'], ['paus', 'Pauser']].map(([k, l]) => `<button role="tab" aria-selected="${trip.section === k}" aria-checked="${trip.section === k}" data-section="${k}">${l}</button>`).join('')}</div>`;
     if (trip.section === 'sevart') {
       if (!trip.sights) html += skeleton('Letar sevärdheter längs vägen…');
       else if (!trip.sights.length) html += card('', '<p>Jag hittade inga kända sevärdheter nära vägen.</p>');
       else html += card('', '<p class="meta">Tryck på + Stopp för att lägga till ett stopp i rutten.</p>' + trip.sights.map(tripSightItem).join(''));
-    } else html += renderFood();
+    } else if (trip.section === 'paus') html += renderPauses();
+    else html += renderFood();
   } else if (!trip.loading) {
     html += card('', '<p class="meta">Skriv in vart du ska, och gärna stopp på vägen. Då visar jag sevärdheter och matställen längs rutten, och du kan öppna hela resan i Google Maps.</p>');
     html += renderFood();
+    html += renderPauses();
   }
   return html;
 }
@@ -2749,6 +2853,11 @@ function init() {
       return;
     }
     if (e.target.closest('[data-acct="open"]')) { $('#btn-settings').click(); $('#account')?.scrollIntoView({ block: 'start' }); return; }
+    const pz = e.target.closest('[data-pause]');
+    if (pz) {
+      if (pz.dataset.pause === 'search') { unlockSpeech(); return findPauses(); }
+      pause.type = pz.dataset.pause; localStorage.setItem('pause-type', pause.type); return render();
+    }
     const ofl = e.target.closest('[data-offline]');
     if (ofl) { if (ofl.dataset.offline === 'get') { unlockSpeech(); downloadTrip(); } else if (confirmDelete(ofl)) { localStorage.removeItem('offline-trip'); render(); } return; }
     const pk = e.target.closest('[data-pick]');
