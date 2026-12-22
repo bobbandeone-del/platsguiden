@@ -3,7 +3,7 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=2';
+import * as cloud from './cloud.js?v=3';
 
 const $ = (sel) => document.querySelector(sel);
 const UI_LANG = 'sv';
@@ -954,6 +954,42 @@ async function askAI(question) {
   if (lastErr) throw lastErr;
   return '';
 }
+// Berättarstil: AI:n gör om appens fakta till en berättelse, i den stil och längd du valt under ⚙.
+const STORY_STYLES = {
+  berattelse: 'Gör om underlaget till en levande berättelse, som en engagerad guide som berättar i bilen. Börja med det mest spännande. Måla upp hur det kan ha sett ut eller känts.',
+  barn: 'Berätta för barn mellan 6 och 10 år. Använd enkla ord och korta meningar, lyft fram det som är spännande, konstigt eller roligt, och avsluta gärna med en fråga till barnen i bilen.',
+  nord: 'Berätta för någon som älskar historia. Ta med årtal, personer, orsaker och sammanhang som finns i underlaget, och förklara varför det var viktigt.',
+};
+const storyCfg = () => ({ style: localStorage.getItem('story-style') || 'fakta', len: localStorage.getItem('story-len') || 'kort' });
+const storyOn = () => !!aiKey() && storyCfg().style in STORY_STYLES;
+const storyCache = new Map();
+async function aiStory(facts) {
+  const { style, len } = storyCfg();
+  const k = `${style}|${len}|${facts}`;
+  if (storyCache.has(k)) return storyCache.get(k);
+  const words = len === 'lang' ? 'ungefär 200 ord' : 'ungefär 70 ord';
+  const body = {
+    systemInstruction: { parts: [{ text: `Du är Platsguiden, en reseguide vars text läses upp i bilen. ${STORY_STYLES[style]} Skriv på svenska, ${words}, i talspråk utan listor, rubriker eller markdown. Använd bara fakta som finns i underlaget. Hitta aldrig på årtal, namn eller händelser. Avstånd och riktningar får du ta med om de står i underlaget.` }] },
+    contents: [{ role: 'user', parts: [{ text: `Underlag:\n${facts.slice(0, 8000)}` }] }],
+    generationConfig: { temperature: 0.7, maxOutputTokens: len === 'lang' ? 700 : 300 },
+  };
+  for (const model of AI_MODELS) {
+    try {
+      const res = await getJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() }, body: JSON.stringify(body),
+      }, 15000);
+      const text = (res.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').replace(/[*#_`]/g, '').trim();
+      if (text) { storyCache.set(k, text); return text; }
+    } catch (e) { if (!/HTTP 404/.test(e.message)) break; }
+  }
+  return '';
+}
+// Ger berättelsen om AI:n hinner, annars den vanliga texten.
+async function maybeStory(facts, maxMs = 9000) {
+  if (!storyOn() || !facts) return facts;
+  const t = await Promise.race([aiStory(facts).catch(() => ''), new Promise((r) => setTimeout(() => r(''), maxMs))]);
+  return t || facts;
+}
 async function checkAIKey() {
   const st = $('#ai-key-status');
   if (!st) return;
@@ -1133,7 +1169,8 @@ async function playMore(btn) {
   const desc = !text && (it.desc || it.description) ? ` ${it.desc || it.description}.` : '';
   // Engelsk text läses inte upp med svensk röst; då säger vi bara det viktigaste.
   const body = note && !translated ? `${it.desc ? it.desc + '. ' : ''}${note} Texten visas på skärmen.` : text;
-  speak(`${when}${title}.${desc} ${body}${where}`, title);
+  const plain = `${when}${title}.${desc} ${body}${where}`;
+  speak(text && storyOn() ? await maybeStory(plain) : plain, title);
 }
 const moreBtn = (it) => `<button class="more" data-more="${moreKey(it)}" aria-label="Hör mer om ${esc(it.label || it.name || it.title)}">${ICON.speaker}<span>Hör mer</span></button>`;
 
@@ -2048,6 +2085,7 @@ function refreshSettingsFields() {
   $('#lang-select').value = localStorage.getItem('lang') || 'auto';
   $('#tts-provider').value = cloudCfg().provider;
   renderInterests();
+  $('#story-style').value = storyCfg().style; $('#story-len').value = storyCfg().len;
   $('#guide-mode').value = guideCfg().mode; $('#guide-only').value = guideCfg().only ? '1' : '0'; $('#guide-km').value = String(guideCfg().km);
   audioUnlocked = false;
 }
@@ -2387,7 +2425,14 @@ async function whereAmI() {
     if (state.sightsPromise) await Promise.race([state.sightsPromise, new Promise((r) => setTimeout(r, 4000))]);
     if (myId !== narrationId) return;
     render();
-    speak(homeNarration(), state.settlement?.name || 'Platsen');
+    let narration = homeNarration();
+    if (storyOn()) {
+      const extra = [state.cityArticle?.intro, ...Object.values(state.cityArticle?.sections || {})].filter(Boolean).join('\n').slice(0, 3000);
+      narration = await maybeStory(`${narration}\n\nMer om orten:\n${extra}`);
+      if (narration.includes('Mer om orten:')) narration = homeNarration();
+      if (myId !== narrationId) return;
+    }
+    speak(narration, state.settlement?.name || 'Platsen');
     // Historiska händelser kan ta en stund att hämta; läs upp dem efteråt när de kommer.
     if (state.events === undefined) {
       setBusy(false);
@@ -2449,6 +2494,11 @@ function init() {
   });
   $('#guide-km').addEventListener('change', (e) => localStorage.setItem('guide-km', e.target.value));
   navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.type === 'speak' && e.data.text) { unlockSpeech(); speak(e.data.text, 'Reseguide'); } });
+  const storySel = () => { $('#story-style').value = storyCfg().style; $('#story-len').value = storyCfg().len; };
+  storySel();
+  $('#btn-settings').addEventListener('click', storySel);
+  $('#story-style').addEventListener('change', (e) => { localStorage.setItem('story-style', e.target.value); storyCache.clear(); });
+  $('#story-len').addEventListener('change', (e) => { localStorage.setItem('story-len', e.target.value); });
   $('#own-name-set').value = localStorage.getItem('own-name') || '';
   $('#own-name-set').addEventListener('change', (e) => localStorage.setItem('own-name', e.target.value.trim()));
   $('#autoread').checked = autoRead();
