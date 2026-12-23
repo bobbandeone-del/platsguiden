@@ -5,7 +5,7 @@
 
 import * as cloud from './cloud.js?v=7';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as i18n from './i18n.js?v=1';
+import * as i18n from './i18n.js?v=2';
 // Talspråk för röst och taligenkänning.
 const aiLang = () => ({ en: 'engelska', de: 'tyska' })[state.lang] || 'svenska';
 const speechLang = () => ({ en: 'en-GB', de: 'de-DE' })[state.lang] || 'sv-SE';
@@ -118,15 +118,20 @@ function wikiApi(lang, params) {
 
 // ---------- Position ----------
 
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function getPosition(maxAge = 60000) {
-  return new Promise((resolve, reject) => {
-    if (!('geolocation' in navigator)) return reject(new Error('Din webbläsare stöder inte positionering.'));
-    navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }),
-      (e) => reject(new Error(e.code === 1 ? 'Du har inte gett appen tillåtelse att se din position.' : 'Kunde inte hitta din position.')),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: maxAge }
-    );
-  });
+  const once = (opts) => new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(
+    (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }), reject, opts));
+  if (!('geolocation' in navigator)) return Promise.reject(new Error('Din webbläsare stöder inte positionering.'));
+  // Exakt position först; går det inte (t.ex. inomhus på iPhone) räcker en ungefärlig.
+  return once({ enableHighAccuracy: true, timeout: 12000, maximumAge: maxAge })
+    .catch((e) => (e.code === 1 ? Promise.reject(e) : once({ enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 })))
+    .catch((e) => {
+      if (e.code !== 1) throw new Error('Kunde inte hitta din position.');
+      throw new Error(IOS
+        ? 'Appen får inte se din position. På iPhone: öppna Inställningar › Integritet och säkerhet › Platstjänster, slå på Platstjänster och välj Safari-webbplatser › Medan appen används. Ladda sedan om sidan och tryck Tillåt.'
+        : 'Du har inte gett appen tillåtelse att se din position.');
+    });
 }
 
 // ---------- Datainhämtning ----------
@@ -647,12 +652,13 @@ function unlockSpeech() {
 let spoken = Promise.resolve();
 function speak(text, label = 'Läser upp') {
   if (text && text.length > 40) { drive.said = text; updateDrive(); }
-  if (state.lang !== 'sv') {
+  // Utan Google-nyckel översätts allt direkt, så att uppläsningen startar i själva trycket (krävs på iPhone).
+  if (state.lang !== 'sv' && cloudCfg().gkey) {
     const id = narrationId;
     spoken = i18n.tSpoken(text).then((tx) => { if (id === narrationId) speakNow(tx, label); });
     return;
   }
-  speakNow(text, label);
+  speakNow(state.lang !== 'sv' ? i18n.applySpoken(text) : text, label);
 }
 function speakNow(text, label) {
   if (cloudEnabled() && navigator.onLine !== false) return cloudSpeak(text, label);
@@ -678,7 +684,8 @@ function cleanForSpeech(text) {
 
 function deviceSpeak(text, label = 'Läser upp') {
   if (!synth) { setStatus('Uppläsning stöds inte i den här webbläsaren.'); return; }
-  if (synth.speaking || synth.pending) synth.cancel();
+  const wasBusy = synth.speaking || synth.pending;
+  if (wasBusy) synth.cancel();
   const clean = cleanForSpeech(text);
   if (!clean) return;
   const parts = clean.match(/[^.!?]+[.!?]*\s*/g) || [clean];
@@ -690,7 +697,7 @@ function deviceSpeak(text, label = 'Läser upp') {
   const lang = speechLang();
   const voice = pickVoice(lang);
   showPlayer(label);
-  chunks.forEach((c, i) => {
+  const queue = () => chunks.forEach((c, i) => {
     const u = new SpeechSynthesisUtterance(c);
     u.lang = lang;
     if (voice) u.voice = voice;
@@ -701,9 +708,15 @@ function deviceSpeak(text, label = 'Läser upp') {
       hidePlayer();
       setStatus(e.error === 'not-allowed' ? 'Telefonen stoppade uppläsningen. Tryck på knappen igen.' : 'Uppläsningen fungerade inte på den här telefonen.');
     };
+    keepUtterance(u);
     synth.speak(u);
   });
+  // iPhone tappar ibland det som läggs i kö direkt efter cancel().
+  if (wasBusy && IOS) setTimeout(queue, 150); else queue();
 }
+// Safari kan slänga uppläsningar som inget pekar på, och då kommer aldrig onend.
+const liveUtterances = [];
+function keepUtterance(u) { liveUtterances.push(u); if (liveUtterances.length > 30) liveUtterances.shift(); }
 
 let narrationId = 0; // ökar när användaren trycker Stopp, så att sena tillägg inte läses upp
 function stopSpeaking() { narrationId++; voice.pending = null; synth?.cancel(); cloudStop(); hidePlayer(); }
@@ -718,6 +731,7 @@ function deviceSpeakMore(text) {
   if (voice) u.voice = voice;
   u.onend = hidePlayer;
   $('#player').hidden = false;
+  keepUtterance(u);
   synth.speak(u);
 }
 
@@ -3471,6 +3485,11 @@ async function whereAmI() {
   };
   setBusy(true);
   const myId = ++narrationId;
+  if (!state.corePromise) {
+    // Platsen är inte klar än: säg något direkt, medan trycket pågår. Det låser upp rösten på iPhone och visar att något händer.
+    if (!state.lat) setStatus('Hämtar din position…');
+    speak('Ett ögonblick, jag kollar var du är.', 'Söker');
+  }
   try {
     let needLoad = !state.lat || !state.corePromise;
     if (!state.manual) {
@@ -3480,7 +3499,7 @@ async function whereAmI() {
           needLoad = true;
           lastLoaded = { lat: p.lat, lon: p.lon };
           state.fact = undefined;
-          speak('Ett ögonblick, jag kollar var du är.', 'Söker');
+          if (state.lat) speak('Ett ögonblick, jag kollar var du är.', 'Söker');
           loadPlace(p.lat, p.lon);
           await waitFor(() => state.corePromise);
         }
@@ -3489,6 +3508,8 @@ async function whereAmI() {
         if (!state.lat) return;
       }
     }
+    // Startsidan kan fortfarande hålla på att hämta adressen (långsamt nät); vänta in den i stället för att ge upp.
+    if (!state.corePromise && state.lat) await waitFor(() => state.corePromise, 30000);
     if (needLoad && !state.corePromise) return;
     await state.corePromise;
     // Vänta en kort stund på sevärdheterna, men inte för länge.

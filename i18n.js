@@ -499,7 +499,7 @@ export function watchDom() {
   observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 }
 
-function applySpoken(text) {
+export function applySpoken(text) {
   let out = text;
   for (const [re, en, de] of SPOKEN) {
     const rep = current === 'en' ? en : de;
