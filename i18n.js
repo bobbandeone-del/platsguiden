@@ -106,6 +106,28 @@ const ROWS = [
   ['Tryck var som helst', 'Tap anywhere', 'Irgendwo tippen'],
   ['Jag hörde inget svar. Tryck på Åk dit, eller på 🎤 och säg ja.', 'I heard no answer. Tap Go there, or tap 🎤 and say yes.', 'Ich habe keine Antwort gehört. Tippe auf Hinfahren oder auf 🎤 und sag ja.'],
   ['Appen får inte använda mikrofonen. Tryck på 🎤 och välj Tillåt.', 'The app may not use the microphone. Tap 🎤 and choose Allow.', 'Die App darf das Mikrofon nicht nutzen. Tippe auf 🎤 und wähle Zulassen.'],
+  ['Vad är det där?', 'What is that?', 'Was ist das?'],
+  ['Fota en byggnad eller utsikt, så berättar appen vad det är. Eller peka med telefonen.', 'Take a photo of a building or view and the app tells you what it is. Or point with your phone.', 'Fotografiere ein Gebäude oder eine Aussicht, dann sagt dir die App, was es ist. Oder zeig mit dem Telefon darauf.'],
+  ['Peka telefonen mot det du ser, så gissar appen vad det är utifrån riktningen. Med en AI-nyckel kan du också fota.', 'Point your phone at what you see and the app guesses what it is from the direction. With an AI key you can also take a photo.', 'Richte das Telefon auf das, was du siehst, dann errät die App es anhand der Richtung. Mit einem KI-Schlüssel kannst du auch fotografieren.'],
+  ['🧭 Peka', '🧭 Point', '🧭 Zeigen'], ['📷 Fota', '📷 Photo', '📷 Foto'],
+  ['Håll telefonen stilla och peka mot det du ser…', 'Hold the phone still and point at what you see…', 'Halte das Telefon still und zeig auf das, was du siehst…'],
+  ['Tittar på bilden…', 'Looking at the photo…', 'Sehe mir das Foto an…'],
+  ['Tryck på Var är jag? först, så vet jag var du står.', 'Tap Where am I? first so I know where you are.', 'Tippe zuerst auf Wo bin ich?, damit ich weiß, wo du bist.'],
+  ['Telefonen ger ingen kompassriktning här. Prova att fota i stället, eller titta under Sevärt.', 'The phone gives no compass direction here. Try a photo instead, or look under Sights.', 'Das Telefon liefert hier keine Kompassrichtung. Versuch es mit einem Foto oder schau unter Sehenswert.'],
+  ['Då och nu', 'Then and now', 'Damals und heute'],
+  ['Gamla fotografier från trakten. Tryck på en bild för att se hur platsen ser ut i dag.', 'Old photographs from the area. Tap a picture to see what the place looks like today.', 'Alte Fotos aus der Gegend. Tippe auf ein Bild, um zu sehen, wie der Ort heute aussieht.'],
+  ['Se platsen i dag', 'See the place today', 'Den Ort heute sehen'],
+  ['Tema', 'Theme', 'Thema'], ['Allt', 'Everything', 'Alles'],
+  ['🏰 Slott', '🏰 Castles', '🏰 Schlösser'], ['🪓 Vikingar och forntid', '🪓 Vikings and prehistory', '🪓 Wikinger und Vorzeit'], ['⛪ Kyrkor', '⛪ Churches', '⛪ Kirchen'], ['🌲 Natur', '🌲 Nature', '🌲 Natur'], ['🖼 Museer', '🖼 Museums', '🖼 Museen'], ['🎬 Filmplatser', '🎬 Film locations', '🎬 Drehorte'],
+  ['Filmplats', 'Film location', 'Drehort'], ['Natur', 'Nature', 'Natur'],
+  ['🎧 Starta ljudguiden', '🎧 Start the audio guide', '🎧 Audioguide starten'],
+  ['Ljudguiden berättar om varje stopp när du kommer fram och säger sedan vart du ska gå. Låt appen vara öppen.', 'The audio guide tells you about each stop when you arrive and then says where to walk next. Keep the app open.', 'Der Audioguide erzählt bei jedem Stopp, sobald du ankommst, und sagt dann, wohin es weitergeht. Lass die App offen.'],
+  ['🎧 Ljudguide', '🎧 Audio guide', '🎧 Audioguide'], ['Visa vägen', 'Show the way', 'Weg zeigen'], ['Jag är här', 'I am here', 'Ich bin da'], ['Hoppa över', 'Skip', 'Überspringen'], ['Avsluta ljudguiden', 'End the audio guide', 'Audioguide beenden'],
+  ['Samla platser', 'Collect places', 'Orte sammeln'], ['sevärdheter', 'sights', 'Sehenswürdigkeiten'], ['orter', 'towns', 'Orte'], ['län', 'counties', 'Provinzen'], ['land', 'country', 'Land'], ['länder', 'countries', 'Länder'], ['Klart!', 'Done!', 'Geschafft!'],
+  ['Var nära en sevärdhet så hamnar den här som en stämpel. Samla märken för slott, runstenar, kyrkor, län och mer.', 'Get close to a sight and it lands here as a stamp. Collect badges for castles, rune stones, churches, counties and more.', 'Sei in der Nähe einer Sehenswürdigkeit, dann landet sie hier als Stempel. Sammle Abzeichen für Schlösser, Runensteine, Kirchen, Provinzen und mehr.'],
+  ['Första stämpeln', 'First stamp', 'Erster Stempel'], ['Upptäckare', 'Explorer', 'Entdecker'], ['Äventyrare', 'Adventurer', 'Abenteurer'], ['Slottsjägare', 'Castle hunter', 'Schlossjäger'], ['Runjägare', 'Rune hunter', 'Runenjäger'], ['Kyrkvandrare', 'Church walker', 'Kirchenwanderer'], ['Naturälskare', 'Nature lover', 'Naturfreund'], ['Museiråtta', 'Museum buff', 'Museumsfan'], ['Ortsamlare', 'Town collector', 'Ortesammler'], ['Långfärd', 'Long journey', 'Weite Reise'], ['Hela Sverige', 'All of Sweden', 'Ganz Schweden'], ['Världsresenär', 'Globetrotter', 'Weltenbummler'],
+  ['Felrapporter', 'Problem reports', 'Fehlermeldungen'], ['🔔 Få en notis vid nya rapporter', '🔔 Get notified of new reports', '🔔 Bei neuen Meldungen benachrichtigen'],
+  ['🔔 Du får en notis när en ny rapport kommer, så länge appen är öppen eller ligger i bakgrunden.', '🔔 You get a notification when a new report arrives, as long as the app is open or in the background.', '🔔 Du bekommst eine Benachrichtigung bei neuen Meldungen, solange die App offen ist oder im Hintergrund läuft.'],
   ['Ingen svensk röst hittades', 'No Swedish voice found', 'Keine schwedische Stimme gefunden'],
   ['Innehållsspråk', 'Language', 'Sprache'],
   ['Inställningar', 'Settings', 'Einstellungen'],
@@ -349,6 +371,14 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^(\d+) av (\d+) märken$/, '$1 of $2 badges', '$1 von $2 Abzeichen'],
+  [/^(\d+) av (\d+)$/, '$1 of $2', '$1 von $2'],
+  [/^Stopp (\d+) av (\d+)$/, 'Stop $1 of $2', 'Stopp $1 von $2'],
+  [/^Visa mina stämplar \((\d+)\)$/, 'Show my stamps ($1)', 'Meine Stempel zeigen ($1)'],
+  [/^Dölj stämplarna$/, 'Hide the stamps', 'Stempel ausblenden'],
+  [/^🐞 (\d+) nya? felrapporte?r?$/, '🐞 $1 new report(s)', '🐞 $1 neue Meldung(en)'],
+  [/^Nästa:$/, 'Next:', 'Nächster:'],
+  [/^åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)$/, (m, d) => `to the ${({ norr: 'north', nordost: 'northeast', öster: 'east', sydost: 'southeast', söder: 'south', sydväst: 'southwest', väster: 'west', nordväst: 'northwest' })[d]}`, (m, d) => `Richtung ${({ norr: 'Norden', nordost: 'Nordosten', öster: 'Osten', sydost: 'Südosten', söder: 'Süden', sydväst: 'Südwesten', väster: 'Westen', nordväst: 'Nordwesten' })[d]}`],
   [/^Jag hörde: (.*)$/, 'I heard: $1', 'Ich habe gehört: $1'],
   [/^om ca (.+)$/, 'in about $1', 'in ca. $1'],
   [/^(\d+) min bilväg$/, '$1 min drive', '$1 Min. Fahrt'],
@@ -366,7 +396,18 @@ const PATTERNS = [
 ];
 
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
+const DIRS = { norr: ['north', 'Norden'], nordost: ['northeast', 'Nordosten'], öster: ['east', 'Osten'], sydost: ['southeast', 'Südosten'], söder: ['south', 'Süden'], sydväst: ['southwest', 'Südwesten'], väster: ['west', 'Westen'], nordväst: ['northwest', 'Nordwesten'] };
 const SPOKEN = [
+  [/([\d,]+) (meter|kilometer) åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)/g, (m, n, u, d, lang) => (lang === 'de' ? `${n} ${u === 'meter' ? 'Meter' : 'Kilometer'} Richtung ${DIRS[d][1]}` : `${n.replace(',', '.')} ${u === 'meter' ? 'metres' : 'kilometres'} to the ${DIRS[d][0]}`)],
+  [/Åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst), /g, (m, d, lang) => (lang === 'de' ? `Richtung ${DIRS[d][1]}, ` : `To the ${DIRS[d][0]}, `)],
+  [/ligger troligen ([^.]+)\./g, 'is probably $1.', 'liegt wahrscheinlich $1.'],
+  [/, ([\d,]+ (?:meter|kilometer|metres|kilometres|Meter|Kilometer)) bort, /g, ', $1 away, ', ', $1 entfernt, '],
+  [/Grattis! Du har fått märket ([^.]+)\./g, 'Congratulations! You earned the badge $1.', 'Glückwunsch! Du hast das Abzeichen $1 bekommen.'],
+  [/Ljudguiden är igång\. Vi har (\d+) stopp\. Första stoppet är (.+?)\. Jag berättar när du är framme\./g, 'The audio guide is on. We have $1 stops. The first stop is $2. I will tell you when you get there.', 'Der Audioguide läuft. Wir haben $1 Stopps. Der erste Stopp ist $2. Ich erzähle, wenn du da bist.'],
+  [/Nu är du framme vid (.+?)\. /g, 'You have arrived at $1. ', 'Du bist jetzt bei $1. '],
+  [/När du är klar: nästa stopp är (.+?)\./g, 'When you are ready: the next stop is $1.', 'Wenn du so weit bist: der nächste Stopp ist $1.'],
+  [/Det var sista stoppet\. Tack för promenaden!/g, 'That was the last stop. Thanks for the walk!', 'Das war der letzte Stopp. Danke für den Spaziergang!'],
+  [/Här är en temaresa om /g, 'Here is a themed tour about ', 'Hier ist eine Thementour über '],
   [/Klart, (.+?) är tillagt som stopp\. Tryck på den stora knappen så startar Google Maps\./g, 'Done, $1 is added as a stop. Tap the big button to start Google Maps.', 'Erledigt, $1 ist als Stopp hinzugefügt. Tippe auf die große Taste, dann startet Google Maps.'],
   [/Okej\. Tryck på den stora knappen så startar Google Maps mot (.+?)\./g, 'Okay. Tap the big button to start Google Maps to $1.', 'Okay. Tippe auf die große Taste, dann startet Google Maps nach $1.'],
   [/Ett ögonblick, jag kollar var du är\./g, 'One moment, I am checking where you are.', 'Einen Moment, ich prüfe, wo du bist.'],
@@ -412,6 +453,8 @@ const SPOKEN = [
   [/, (\S+) meter bort\./g, ', $1 metres away.', ', $1 Meter entfernt.'],
   [/Jag hittade inga sevärdheter i närheten\./g, 'I found no sights nearby.', 'Ich habe keine Sehenswürdigkeiten in der Nähe gefunden.'],
   [/På gång i närheten: /g, 'Happening nearby: ', 'In der Nähe los: '],
+  [/(\d) meter\b/g, '$1 metres', '$1 Meter'],
+  [/(\d) kilometer\b/g, '$1 kilometres', '$1 Kilometer'],
   [/Jag hittade inga evenemang i närheten just nu\./g, 'I found no events nearby right now.', 'Ich habe gerade keine Veranstaltungen in der Nähe gefunden.'],
 ];
 
@@ -437,7 +480,9 @@ export function t(s) {
   if (trimmed.includes(' · ')) return s.replace(trimmed, trimmed.split(' · ').map((p) => t(p)).join(' · '));
   for (const row of PATTERNS) {
     const re = row[0];
-    if (re.test(trimmed)) return s.replace(trimmed, trimmed.replace(re, (...m) => (current === 'en' ? row[1] : row[2]).replace(/\$(\d)/g, (_, i) => t(m[Number(i)]))));
+    if (!re.test(trimmed)) continue;
+    const rep = current === 'en' ? row[1] : row[2];
+    return s.replace(trimmed, trimmed.replace(re, (...m) => (typeof rep === 'function' ? rep(...m) : rep.replace(/\$(\d)/g, (_, i) => t(m[Number(i)])))));
   }
   const c = cache.get(`${current}:${trimmed}`);
   if (c) return s.replace(trimmed, c);
@@ -509,7 +554,7 @@ export function watchDom() {
 export function applySpoken(text) {
   let out = text;
   for (const [re, en, de] of SPOKEN) {
-    const rep = current === 'en' ? en : de;
+    const rep = current === 'en' ? en : (de ?? en);
     out = out.replace(re, typeof rep === 'function' ? (...m) => rep(...m.slice(0, -2), current) : rep);
   }
   return out;

@@ -349,6 +349,12 @@ export async function openReports() {
   const s = await f.getDocs(f.query(f.collection(db, 'reports'), f.where('status', '==', 'new'), f.limit(100)));
   return s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at);
 }
+// Granskare får nya rapporter direkt medan appen är öppen (även i bakgrunden).
+export async function watchReports(cb) {
+  const { db, f } = await load();
+  return f.onSnapshot(f.query(f.collection(db, 'reports'), f.where('status', '==', 'new'), f.limit(100)),
+    (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((x, y) => y.at - x.at)), () => {});
+}
 export async function closeReport(id) {
   const { db, f } = await load();
   await f.updateDoc(f.doc(db, 'reports', id), { status: 'done' });

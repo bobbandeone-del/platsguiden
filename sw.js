@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v43';
+const SHELL = 'platsguiden-shell-v44';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'styles.css?v=31', 'app.js?v=39', 'i18n.js?v=3', 'cloud.js?v=7', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+const FILES = ['./', 'index.html', 'styles.css?v=32', 'app.js?v=40', 'i18n.js?v=4', 'cloud.js?v=8', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -41,7 +41,8 @@ self.addEventListener('fetch', (e) => {
 // annars öppnas appen, som läser upp texten och visar frågan "Vill du åka dit?".
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const { text, offer, go } = e.notification.data || {};
+  const { text, offer, go, report } = e.notification.data || {};
+  if (report) { e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => (list[0] ? list[0].focus() : self.clients.openWindow('./')))); return; }
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     const c = list[0];
     if (e.action === 'go' && go) {
