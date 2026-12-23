@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=29">
+  <link rel="stylesheet" href="styles.css?v=30">
 </head>
 <body>
   <div class="app">
@@ -33,7 +33,7 @@
     </div>
 
     <section id="drive" class="drive" hidden aria-label="Körläge">
-      <header class="drive-head"><div><p class="drive-eyebrow">Körläge · du är nära</p><h1 id="drive-place">…</h1></div><button class="drive-x" data-drive="close" aria-label="Stäng körläget">✕</button></header>
+      <header class="drive-head"><div><p class="drive-eyebrow">Körläge · du är nära</p><h1 id="drive-place">…</h1></div><div class="drive-top"><button id="drive-mic" class="drive-x mic" data-drive="mic" aria-label="Prata med appen" aria-pressed="false">🎤</button><button class="drive-x" data-drive="close" aria-label="Stäng körläget">✕</button></div></header>
       <p id="drive-said" class="drive-said"></p>
       <div class="drive-grid">
         <button class="drive-btn tell" data-drive="tell"><b>Berätta</b><small>Om platsen du är på</small></button>
@@ -44,7 +44,7 @@
     </section>
 
     <div id="offer" class="offer" hidden role="dialog" aria-label="Vill du åka dit?">
-      <div class="offer-text"><span class="offer-q">Vill du åka dit?</span><span id="offer-name"></span></div>
+      <div class="offer-text"><span class="offer-q">Vill du åka dit?</span><span id="offer-name"></span><span id="offer-listen" class="offer-listen" hidden>🎤 Lyssnar: säg ja, nej eller berätta mer</span></div>
       <button id="offer-no" class="offer-no" aria-label="Nej tack">Nej</button>
       <button id="offer-go" class="offer-go">Åk dit</button>
     </div>
@@ -191,6 +191,7 @@
         <option value="5">5 km</option>
       </select>
     </label>
+    <label class="row"><span>Svara med rösten</span><select id="voice-reply"><option value="on">På: säg "ja", "nej" eller "berätta mer"</option><option value="off">Av: bara knappar</option></select></label>
     <p id="guide-note" class="meta">Appen måste vara öppen för att reseguiden ska fungera. Den håller skärmen tänd. Om du byter till en annan app, till exempel Google Maps, pausar telefonen den tills du kommer tillbaka.</p>
     <h3>Uppläsning</h3>
     <label class="row"><span>Läs upp automatiskt</span><input id="autoread" type="checkbox"></label>
@@ -263,6 +264,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=35" type="module"></script>
+  <script src="app.js?v=36" type="module"></script>
 </body>
 </html>

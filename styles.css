@@ -464,3 +464,22 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 #welcome-skip { display: block; margin: 10px auto 0; color: rgba(255,255,255,.85); }
 .card.hint { border: 1.5px solid var(--accent); }
 .welcome .pick-hint { text-align: left; margin: 0 0 8px; }
+
+/* Röstsvar */
+.drive-top { display: flex; gap: 8px; }
+.drive-x.mic.on { background: #c0492f; animation: breathe 1.2s infinite ease-in-out; }
+.offer-listen { font-size: 12.5px; font-weight: 700; color: var(--accent); margin-top: 2px; }
+.offer-listen[hidden] { display: none; }
+
+/* Utflykt */
+.outing .chips { margin: 8px 0; }
+.outing .ask { margin: 8px 0 4px; }
+.timeline { list-style: none; margin: 6px 0 14px; padding: 0 0 0 18px; border-left: 3px solid var(--accent-soft, var(--line)); }
+.timeline li { position: relative; padding: 6px 0 10px 12px; display: flex; flex-direction: column; }
+.timeline li::before { content: ""; position: absolute; left: -27px; top: 10px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); }
+.timeline li.tl-food::before { border-color: var(--warm); }
+.timeline li.tl-start::before, .timeline li.tl-home::before { background: var(--accent); }
+.timeline b { font-size: 16px; }
+.timeline b a { color: var(--ink); text-decoration: none; }
+.tl-travel { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+.go-wide { display: block; text-align: center; text-decoration: none; }
