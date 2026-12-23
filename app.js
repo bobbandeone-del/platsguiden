@@ -5,6 +5,10 @@
 
 import * as cloud from './cloud.js?v=7';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
+import * as i18n from './i18n.js?v=1';
+// Talspråk för röst och taligenkänning.
+const aiLang = () => ({ en: 'engelska', de: 'tyska' })[state.lang] || 'svenska';
+const speechLang = () => ({ en: 'en-GB', de: 'de-DE' })[state.lang] || 'sv-SE';
 
 const $ = (sel) => document.querySelector(sel);
 const UI_LANG = 'sv';
@@ -167,6 +171,7 @@ async function loadPlace(lat, lon) {
 
   // 2. Resten parallellt. Text om orten och artiklar i närheten behövs först för uppläsningen.
   state.sightsPromise = Promise.allSettled([loadSights(), loadNearestTowns()]);
+  loadHappenings().catch((e) => console.warn('Evenemang', e));
   state.loadingCore = true;
   state.corePromise = Promise.allSettled([loadCity(), loadNearby()]);
   await state.corePromise;
@@ -401,7 +406,7 @@ async function loadSights() {
       }
       return {
         name: t[`name:${state.lang}`] || t.name, kind, dist: distKm(state.lat, state.lon, lat, lon), lat, lon,
-        wiki: wp, wikidata: t.wikidata || null, desc: t[`description:${state.lang}`] || t.description || '',
+        wiki: wp, wikidata: t.wikidata || null, desc: t[`description:${state.lang}`] || t.description || '', hours: t.opening_hours || '',
         // Konstverk och minnesmärken är många; de med Wikipedia-länk prioriteras.
         score: (wp || t.wikidata ? 2 : 0) + (['Konstverk', 'Minnesmärke', 'Vägkors'].includes(kind) ? 0 : 1),
       };
@@ -414,6 +419,80 @@ async function loadSights() {
     .sort((a, b) => (b.score + interestBoost(b)) - (a.score + interestBoost(a)) || a.dist - b.dist).slice(0, 40);
   render();
   addThumbs(state.sights).then((n) => { if (n) render(); }).catch(() => {});
+}
+
+// ---------- På gång i närheten: evenemang från Visit Sweden ----------
+// Visit Swedens nationella API (öppna data, ingen nyckel). Alla regioner är inte anslutna ännu,
+// så listan kan vara tom. Sökningen görs på länet och filtreras sedan på avstånd och datum.
+const VS_STORE = 'https://data.visitsweden.com/store/search?type=solr&rdfFormat=application/ld+json';
+const vsSlug = (county) => (county || '').toLowerCase().replace(/ län$/, '').replace(/s$/, '').replace(/[åä]/g, 'a').replace(/ö/g, 'o').replace(/[^a-z]/g, '');
+async function loadHappenings() {
+  state.happenings = null;
+  const county = (state.place?.address || {}).county || state.admin.find((x) => / län$/.test(x)) || '';
+  if (!county || state.place?.address?.country_code !== 'se') { state.happenings = []; return; }
+  const slug = vsSlug(county);
+  const today = new Date().toISOString().slice(0, 10);
+  const cacheKey = `vs-${slug}-${today}`;
+  let events = null;
+  try { events = JSON.parse(sessionStorage.getItem(cacheKey) || 'null'); } catch { /* ingen cache */ }
+  if (!events) {
+    events = [];
+    const q = `public:true+AND+rdfType:http%5C%3A%2F%2Fschema.org%2FEvent+AND+metadata.object.uri:http%5C%3A%2F%2Fdata.visitsweden.com%2Fregion%2F${slug}`;
+    for (let page = 0; page < 4; page++) {
+      const res = await getJSON(`${VS_STORE}&limit=100&offset=${page * 100}&query=${q}`, {}, 15000);
+      const kids = res.resource?.children || [];
+      for (const c of kids) { const e = parseVsEvent(c.metadata?.['@graph'] || []); if (e && (e.end || e.start) >= today) events.push(e); }
+      if (kids.length < 100) break;
+    }
+    try { sessionStorage.setItem(cacheKey, JSON.stringify(events)); } catch { /* fullt */ }
+  }
+  state.happenings = events
+    .map((e) => ({ ...e, dist: e.lat != null ? distKm(state.lat, state.lon, e.lat, e.lon) : null }))
+    .filter((e) => e.dist != null && e.dist <= 40)
+    .sort((a, b) => (a.start || '').localeCompare(b.start || '') || a.dist - b.dist);
+  render();
+}
+function parseVsEvent(g) {
+  const v = (x) => {
+    if (Array.isArray(x)) { const y = x.find((z) => z['@language'] === state.lang) || x.find((z) => z['@language'] === 'sv') || x[0]; return y?.['@value'] ?? y?.['@id'] ?? ''; }
+    return x?.['@value'] ?? x?.['@id'] ?? x ?? '';
+  };
+  const e = g.find((n) => n['@type'] === 'schema:Event');
+  if (!e) return null;
+  const geo = g.find((n) => n['@type'] === 'schema:GeoCoordinates');
+  const adr = g.find((n) => n['@type'] === 'schema:PostalAddress');
+  const lat = Number(v(geo?.['schema:latitude'])), lon = Number(v(geo?.['schema:longitude']));
+  const kindMap = { MusicEvent: 'Musik', TheaterEvent: 'Teater', SportsEvent: 'Sport', ExhibitionEvent: 'Utställning', VisualArtsEvent: 'Konst', SocialEvent: 'Evenemang', Festival: 'Festival', FoodEvent: 'Mat', ChildrensEvent: 'För barn', ComedyEvent: 'Humor', DanceEvent: 'Dans', LiteraryEvent: 'Litteratur', BusinessEvent: 'Mässa', SaleEvent: 'Marknad' };
+  const types = [].concat(e['schema:additionalType'] || []).map((t) => String(t['@id'] || t).split('/').pop());
+  const kind = types.map((t) => kindMap[t]).find(Boolean) || 'Evenemang';
+  const url = safeUrl(v(e['schema:url']));
+  return {
+    name: String(v(e['schema:name'])).trim(), start: String(v(e['schema:startDate'])).slice(0, 16), end: String(v(e['schema:endDate'])).slice(0, 10),
+    lat: Number.isFinite(lat) && lat ? lat : null, lon: Number.isFinite(lon) && lon ? lon : null, place: String(v(adr?.['schema:addressLocality']) || ''),
+    street: String(v(adr?.['schema:streetAddress']) || ''), kind, url: url || '', desc: String(v(e['schema:description']) || '').replace(/\s+/g, ' ').trim().slice(0, 400),
+  };
+}
+function fmtWhen(e) {
+  const d = (x) => new Date(x.slice(0, 10) + 'T12:00').toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' });
+  const today = new Date().toISOString().slice(0, 10);
+  if (!e.start) return '';
+  const time = e.start.length > 10 && !/T00:00/.test(e.start) ? ` kl ${new Date(e.start).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}` : '';
+  if (e.end && e.end > e.start.slice(0, 10)) return e.start.slice(0, 10) <= today ? `pågår till ${d(e.end)}` : `${d(e.start)}–${d(e.end)}`;
+  return e.start.slice(0, 10) === today ? `i dag${time}` : `${d(e.start)}${time}`;
+}
+function happeningsCard(max = 6) {
+  const list = state.happenings;
+  if (list == null) return '';
+  if (!list.length) return card('På gång i närheten', '<p class="meta">Inga evenemang hittades i närheten. Listan kommer från Visit Sweden, och alla regioner är inte anslutna ännu.</p>');
+  const items = list.slice(0, max).map((e) => `<div class="item has-more"><div class="item-main"><h3>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name)}</h3>
+    <div class="meta"><span class="badge">${esc(e.kind)}</span>${esc(fmtWhen(e))} · ${esc(e.place || '')}${e.dist != null ? ` · ${fmtDist(e.dist)}` : ''}</div>${e.desc ? `<p>${esc(firstSentences(e.desc, 2))}</p>` : ''}</div>
+    <div class="item-actions">${e.lat != null ? `<a class="go" href="${esc(mapsUrl(e.lat, e.lon))}" target="_blank" rel="noopener">Hitta hit</a>` : ''}${e.url ? `<a class="link inline" href="${esc(e.url)}" target="_blank" rel="noopener">Mer info</a>` : ''}</div></div>`).join('');
+  return card('På gång i närheten', `<p class="meta">Evenemang inom 4 mil, från Visit Sweden.</p>${items}${listenBtn(happeningsNarration(), 'Läs upp')}`);
+}
+function happeningsNarration() {
+  const l = (state.happenings || []).slice(0, 4);
+  if (!l.length) return 'Jag hittade inga evenemang i närheten just nu.';
+  return `På gång i närheten: ${l.map((e) => `${e.name}, ${fmtWhen(e).replace('kl ', 'klockan ')}${e.place ? ` i ${e.place}` : ''}`).join('. ')}.`;
 }
 
 // Bilder: miniatyrbilden från platsens Wikipedia-artikel.
@@ -546,7 +625,7 @@ function pickVoice(lang) {
 function fillVoiceSelect() {
   const sel = $('#voice-select');
   if (!sel || !synth) return;
-  const lang = state.lang === 'en' ? 'en-GB' : 'sv-SE';
+  const lang = speechLang();
   const list = voicesFor(lang);
   const current = pickVoice(lang);
   sel.innerHTML = list.length
@@ -564,13 +643,31 @@ function unlockSpeech() {
   speechUnlocked = true;
 }
 
+// På andra språk än svenska översätts uppläsningen först. Kön håller ordningen mellan speak och speakMore.
+let spoken = Promise.resolve();
 function speak(text, label = 'Läser upp') {
   if (text && text.length > 40) { drive.said = text; updateDrive(); }
+  if (state.lang !== 'sv') {
+    const id = narrationId;
+    spoken = i18n.tSpoken(text).then((tx) => { if (id === narrationId) speakNow(tx, label); });
+    return;
+  }
+  speakNow(text, label);
+}
+function speakNow(text, label) {
   if (cloudEnabled() && navigator.onLine !== false) return cloudSpeak(text, label);
   deviceSpeak(text, label);
 }
 
 function speakMore(text) {
+  if (state.lang !== 'sv') {
+    const id = narrationId;
+    spoken = spoken.then(() => i18n.tSpoken(text)).then((tx) => { if (id === narrationId) speakMoreNow(tx); });
+    return;
+  }
+  speakMoreNow(text);
+}
+function speakMoreNow(text) {
   if (cloudEnabled() && navigator.onLine !== false) return cloudSpeakMore(text);
   deviceSpeakMore(text);
 }
@@ -590,7 +687,7 @@ function deviceSpeak(text, label = 'Läser upp') {
     if (chunks.length && (chunks[chunks.length - 1] + p).length < 220) chunks[chunks.length - 1] += p;
     else chunks.push(p);
   }
-  const lang = state.lang === 'en' ? 'en-GB' : 'sv-SE';
+  const lang = speechLang();
   const voice = pickVoice(lang);
   showPlayer(label);
   chunks.forEach((c, i) => {
@@ -614,7 +711,7 @@ function stopSpeaking() { narrationId++; voice.pending = null; synth?.cancel(); 
 // Lägg till text efter det som redan läses upp (utan att avbryta).
 function deviceSpeakMore(text) {
   if (!synth || !text) return;
-  const lang = state.lang === 'en' ? 'en-GB' : 'sv-SE';
+  const lang = speechLang();
   const voice = pickVoice(lang);
   const u = new SpeechSynthesisUtterance(text.replace(/\s+/g, ' ').trim());
   u.lang = lang;
@@ -676,8 +773,10 @@ function unlockAudio() {
 function ssmlEscape(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
 async function googleFetch(text) {
-  const { gkey, gvoice } = cloudCfg();
-  const languageCode = gvoice ? gvoice.slice(0, 5) : (state.lang === 'en' ? 'en-GB' : 'sv-SE');
+  const { gkey } = cloudCfg();
+  let { gvoice } = cloudCfg();
+  if (gvoice && gvoice.slice(0, 2) !== state.lang) gvoice = '';
+  const languageCode = gvoice ? gvoice.slice(0, 5) : speechLang();
   const r = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(gkey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -701,7 +800,7 @@ async function loadGoogleVoices() {
   if (!gkey) { sel.innerHTML = '<option value="">Skriv in nyckeln först</option>'; status('Ingen nyckel inlagd.'); return; }
   status('Kontrollerar nyckeln…');
   try {
-    const lang = state.lang === 'en' ? 'en-GB' : 'sv-SE';
+    const lang = speechLang();
     const res = await getJSON(`https://texttospeech.googleapis.com/v1/voices?languageCode=${lang}&key=${encodeURIComponent(gkey)}`);
     const rank = (n) => (/Chirp3-HD/.test(n) ? 0 : /Chirp/.test(n) ? 1 : /Neural2|Studio/.test(n) ? 2 : /Wavenet/.test(n) ? 3 : 4);
     const voices = (res.voices || []).filter((v) => v.languageCodes.includes(lang)).sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
@@ -799,7 +898,7 @@ function setupMic() {
     if (rec) { rec.stop(); return; }
     stopSpeaking();
     rec = new SR();
-    rec.lang = state.lang === 'en' ? 'en-GB' : 'sv-SE';
+    rec.lang = speechLang();
     rec.interimResults = false;
     btn.classList.add('listening');
     $('#ask-input').placeholder = 'Jag lyssnar…';
@@ -832,7 +931,7 @@ function listenCommand(kind = 'free') {
   if (!SR || voice.rec) return;
   const rec = new SR();
   voice.rec = rec;
-  rec.lang = state.lang === 'en' ? 'en-GB' : state.lang === 'de' ? 'de-DE' : 'sv-SE';
+  rec.lang = speechLang();
   rec.interimResults = false;
   rec.maxAlternatives = 3;
   setListening(true);
@@ -865,6 +964,7 @@ function handleCommand(alts, kind) {
   if (any(CMD.guideOn)) return guide.on ? speak('Reseguiden är redan på.', 'Reseguide') : toggleGuide();
   if (any(CMD.guideOff)) return guide.on ? toggleGuide() : null;
   if (any(CMD.where)) return whereAmI();
+  if (any(/(vad händer|på gång|evenemang|what's on|events)/i)) return speak(happeningsNarration(), 'På gång');
   if (any(/(utflykt|förslag på tur|vad kan vi göra|outing|day trip)/i)) {
     parseOuting(t);
     trip.mode = 'utflykt';
@@ -1044,7 +1144,7 @@ function aiContext() {
 async function askAI(question) {
   const key = aiKey();
   const body = {
-    systemInstruction: { parts: [{ text: 'Du är Platsguiden, en reseguide som läses upp i bilen. Svara på svenska i 2–5 meningar, i talspråk utan listor, rubriker eller markdown. Bygg svaret på underlaget om platsen. Om underlaget inte räcker får du använda allmän kunskap men säg då att du är osäker. Hitta aldrig på årtal eller namn.' }] },
+    systemInstruction: { parts: [{ text: `Du är Platsguiden, en reseguide som läses upp i bilen. Svara på ${aiLang()} i 2–5 meningar, i talspråk utan listor, rubriker eller markdown. Bygg svaret på underlaget om platsen. Om underlaget inte räcker får du använda allmän kunskap men säg då att du är osäker. Hitta aldrig på årtal eller namn.` }] },
     contents: [{ role: 'user', parts: [{ text: `Underlag om platsen där användaren är:\n${aiContext()}\n\nFråga: ${question}` }] }],
     generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
   };
@@ -1076,7 +1176,7 @@ async function aiStory(facts) {
   if (storyCache.has(k)) return storyCache.get(k);
   const words = len === 'lang' ? 'ungefär 200 ord' : 'ungefär 70 ord';
   const body = {
-    systemInstruction: { parts: [{ text: `Du är Platsguiden, en reseguide vars text läses upp i bilen. ${STORY_STYLES[style]} Skriv på svenska, ${words}, i talspråk utan listor, rubriker eller markdown. Använd bara fakta som finns i underlaget. Hitta aldrig på årtal, namn eller händelser. Avstånd och riktningar får du ta med om de står i underlaget.` }] },
+    systemInstruction: { parts: [{ text: `Du är Platsguiden, en reseguide vars text läses upp i bilen. ${STORY_STYLES[style]} Skriv på ${aiLang()}, ${words}, i talspråk utan listor, rubriker eller markdown. Använd bara fakta som finns i underlaget. Hitta aldrig på årtal, namn eller händelser. Avstånd och riktningar får du ta med om de står i underlaget.` }] },
     contents: [{ role: 'user', parts: [{ text: `Underlag:\n${facts.slice(0, 8000)}` }] }],
     generationConfig: { temperature: 0.7, maxOutputTokens: len === 'lang' ? 700 : 300 },
   };
@@ -1407,7 +1507,7 @@ async function googlePlaces(points, radius) {
     headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': gkey, 'X-Goog-FieldMask': fields },
     body: JSON.stringify({
       includedTypes: ['restaurant', 'cafe', 'fast_food_restaurant'], maxResultCount: 20, rankPreference: 'POPULARITY',
-      languageCode: state.lang === 'en' ? 'en' : 'sv',
+      languageCode: state.lang,
       locationRestriction: { circle: { center: { latitude: p.lat, longitude: p.lon }, radius: Math.min(radius, 50000) } },
     }),
   }, 12000).then((r) => r.places || []).catch((e) => { food.gError = /HTTP 40[03]/.test(e.message) ? 'denied' : 'failed'; return []; });
@@ -2985,7 +3085,7 @@ function sightItem(s) {
   const title = s.wiki ? `<a href="${esc(s.wiki)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name);
   const go = s.lat != null ? `<a class="go" href="${esc(mapsUrl(s.lat, s.lon))}" target="_blank" rel="noopener" aria-label="Vägbeskrivning till ${esc(s.name)} i Google Maps">Hitta hit</a>` : '';
   const more = s.wiki || (s.desc && s.desc.length > 40) ? moreBtn(s) : '';
-  return `<div class="item has-more">${s.thumb ? `<img src="${esc(s.thumb)}" alt="" loading="lazy">` : ''}<div class="item-main"><h3>${title}</h3><div class="meta"><span class="badge">${esc(s.kind)}</span>${s.dist != null ? fmtDist(s.dist) : ''}${s.wiki && /^https:\/\/en\./.test(s.wiki) && state.lang === 'sv' ? ' · artikeln finns bara på engelska' : ''}</div>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}<div class="more-box" hidden></div></div><div class="item-actions">${more}${go}</div>${s.own ? '' : favBtn(s)}</div>`;
+  return `<div class="item has-more">${s.thumb ? `<img src="${esc(s.thumb)}" alt="" loading="lazy">` : ''}<div class="item-main"><h3>${title}</h3><div class="meta"><span class="badge">${esc(s.kind)}</span>${s.dist != null ? fmtDist(s.dist) : ''}${s.hours ? ` · Öppet ${esc(svHours(s.hours))}` : ''}${s.wiki && /^https:\/\/en\./.test(s.wiki) && state.lang === 'sv' ? ' · artikeln finns bara på engelska' : ''}</div>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}<div class="more-box" hidden></div></div><div class="item-actions">${more}${go}</div>${s.own ? '' : favBtn(s)}</div>`;
 }
 
 function articleItem(p) {
@@ -3041,6 +3141,7 @@ function renderHomeContent() {
   const ca = state.cityArticle;
   if (ca) html += card(`Om ${ca.title}`, `<p>${esc(firstSentences(ca.intro, 4))}</p>${sourceLink(ca)}`);
   else if (state.loading) html += skeleton('Om platsen');
+  html += happeningsCard(4);
   const here = nearbyList()[0];
   if (here && here.dist != null && here.dist < 1) html += card('Precis här', articleItem(here));
   const ff = funFact();
@@ -3156,7 +3257,7 @@ function localQuiz() {
 }
 async function aiQuiz() {
   const body = {
-    systemInstruction: { parts: [{ text: `Du gör en frågesport som läses upp i en bil. ${quiz.level === 'barn' ? 'Frågorna är för barn mellan 6 och 10 år: enkla ord, korta frågor och roliga svarsalternativ.' : 'Frågorna är för vuxna: gärna lite kluriga, blanda svårt och lätt.'} ${quiz.theme === 'trakten' ? 'Tema: platsen och trakten. Bygg bara på underlaget.' : `Tema: ${themeLabel(quiz.theme)}${quiz.theme === 'blandat' ? ' (blanda trakten, historia, natur, mat, sport och kultur)' : ''}. Koppla gärna till Sverige eller trakten i underlaget när det går. Använd bara välkända fakta som du är helt säker på.`} Gör 6 flervalsfrågor på svenska. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]` }] },
+    systemInstruction: { parts: [{ text: `Du gör en frågesport som läses upp i en bil. ${quiz.level === 'barn' ? 'Frågorna är för barn mellan 6 och 10 år: enkla ord, korta frågor och roliga svarsalternativ.' : 'Frågorna är för vuxna: gärna lite kluriga, blanda svårt och lätt.'} ${quiz.theme === 'trakten' ? 'Tema: platsen och trakten. Bygg bara på underlaget.' : `Tema: ${themeLabel(quiz.theme)}${quiz.theme === 'blandat' ? ' (blanda trakten, historia, natur, mat, sport och kultur)' : ''}. Koppla gärna till Sverige eller trakten i underlaget när det går. Använd bara välkända fakta som du är helt säker på.`} Gör 6 flervalsfrågor på ${aiLang()}. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]` }] },
     contents: [{ role: 'user', parts: [{ text: `Underlag:\n${aiContext()}` }] }],
     generationConfig: { temperature: 0.8, maxOutputTokens: 1500, responseMimeType: 'application/json' },
   };
@@ -3336,7 +3437,9 @@ function setView(v, { read = false } = {}) {
 function resolveLang() {
   const pref = localStorage.getItem('lang') || 'auto';
   if (pref !== 'auto') return pref;
-  return 'sv'; // Svenska först; engelska används som reserv när svenska källor saknas.
+  // Svenska först; en tysk telefon får tyska och övriga engelska.
+  const nav = (navigator.languages?.[0] || navigator.language || 'sv').slice(0, 2).toLowerCase();
+  return ['sv', 'nb', 'nn', 'no', 'da', 'fi'].includes(nav) ? 'sv' : nav === 'de' ? 'de' : 'en';
 }
 
 // ---------- Start ----------
@@ -3435,6 +3538,9 @@ function watchMovement() {
 
 function init() {
   state.view = 'har';
+  state.lang = resolveLang();
+  i18n.setLang(state.lang, (texts, to) => translate(texts, 'sv', to));
+  i18n.watchDom();
   $('#lang-select').value = localStorage.getItem('lang') || 'auto';
   $('#ai-key').value = aiKey();
   $('#ai-key').addEventListener('change', () => { localStorage.setItem('ai-key', $('#ai-key').value.trim()); checkAIKey(); });
@@ -3482,12 +3588,14 @@ function init() {
   $('#autoread').addEventListener('change', (e) => localStorage.setItem('autoread', e.target.checked ? 'on' : 'off'));
   $('#lang-select').addEventListener('change', (e) => {
     localStorage.setItem('lang', e.target.value);
+    // Ett nytt språk gäller hela appen, så den laddas om.
+    if (resolveLang() !== state.lang) { location.reload(); return; }
     if (state.lat) { state.fact = undefined; loadPlace(state.lat, state.lon); }
   });
   $('#btn-settings').addEventListener('click', () => { fillVoiceSelect(); $('#settings').showModal(); });
   if (synth) synth.addEventListener?.('voiceschanged', fillVoiceSelect);
   $('#voice-select').addEventListener('change', (e) => {
-    localStorage.setItem(`voice-${state.lang === 'en' ? 'en' : 'sv'}`, e.target.value);
+    localStorage.setItem(`voice-${state.lang}`, e.target.value);
   });
   $('#tts-provider').value = cloudCfg().provider;
   $('#google-key').value = cloudCfg().gkey;
@@ -3517,7 +3625,7 @@ function init() {
   ['change', 'input'].forEach((ev) => ['#azure-key', '#azure-region', '#azure-voice'].forEach((id) => $(id).addEventListener(ev, saveCloud)));
   $('#voice-test').addEventListener('click', () => {
     unlockSpeech();
-    speak(state.lang === 'en' ? 'Hi! This is how I sound when I tell you about places.' : 'Hej! Så här låter jag när jag berättar om platsen du är på.', 'Testar rösten');
+    speakNow(({ en: 'Hi! This is how I sound when I tell you about places.', de: 'Hallo! So klinge ich, wenn ich dir von Orten erzähle.' })[state.lang] || 'Hej! Så här låter jag när jag berättar om platsen du är på.', 'Testar rösten');
   });
   $('#settings-close').addEventListener('click', () => $('#settings').close());
   $('#player-stop').addEventListener('click', stopSpeaking);
