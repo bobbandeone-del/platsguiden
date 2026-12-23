@@ -3599,7 +3599,7 @@ async function loadOldPhotos() {
     if (!ii?.thumburl || !/\.(jpe?g|png|tiff?)$/i.test(pg.title)) continue;
     const dateTxt = stripHtml(md.DateTimeOriginal?.value);
     const year = yearOf(dateTxt) || (!dateTxt ? yearOf(pg.title) || yearOf(stripHtml(md.ImageDescription?.value)) : null);
-    if (!year) continue;
+    if (!year || !stripHtml(md.LicenseShortName?.value)) continue; // utan licens visas bilden inte
     const c = pg.coordinates?.[0];
     out.push({
       title: stripHtml(md.ObjectName?.value) || pg.title.replace(/^File:|\.\w+$/g, '').replace(/_/g, ' '),
