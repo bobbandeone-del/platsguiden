@@ -102,6 +102,10 @@ const ROWS = [
   ['Inga nycklar eller konton behövs för att börja. Appen säger till om något blir bättre med en egen nyckel, till exempel en mer mänsklig röst.', 'No keys or accounts are needed to start. The app tells you when something gets better with your own key, such as a more human voice.', 'Zum Start brauchst du weder Schlüssel noch Konto. Die App sagt Bescheid, wenn etwas mit einem eigenen Schlüssel besser wird, etwa eine menschlichere Stimme.'],
   ['Inga sevärdheter hittades i närheten.', 'No sights found nearby.', 'Keine Sehenswürdigkeiten in der Nähe gefunden.'],
   ['Ingen AI-nyckel. Frågor besvaras med sökning i Wikipedia.', 'No AI key. Questions are answered by searching Wikipedia.', 'Kein KI-Schlüssel. Fragen werden per Wikipedia-Suche beantwortet.'],
+  ['Starta Google Maps', 'Start Google Maps', 'Google Maps starten'],
+  ['Tryck var som helst', 'Tap anywhere', 'Irgendwo tippen'],
+  ['Jag hörde inget svar. Tryck på Åk dit, eller på 🎤 och säg ja.', 'I heard no answer. Tap Go there, or tap 🎤 and say yes.', 'Ich habe keine Antwort gehört. Tippe auf Hinfahren oder auf 🎤 und sag ja.'],
+  ['Appen får inte använda mikrofonen. Tryck på 🎤 och välj Tillåt.', 'The app may not use the microphone. Tap 🎤 and choose Allow.', 'Die App darf das Mikrofon nicht nutzen. Tippe auf 🎤 und wähle Zulassen.'],
   ['Ingen svensk röst hittades', 'No Swedish voice found', 'Keine schwedische Stimme gefunden'],
   ['Innehållsspråk', 'Language', 'Sprache'],
   ['Inställningar', 'Settings', 'Einstellungen'],
@@ -345,6 +349,7 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^Jag hörde: (.*)$/, 'I heard: $1', 'Ich habe gehört: $1'],
   [/^om ca (.+)$/, 'in about $1', 'in ca. $1'],
   [/^(\d+) min bilväg$/, '$1 min drive', '$1 Min. Fahrt'],
   [/^(\d+) min promenad$/, '$1 min walk', '$1 Min. zu Fuß'],
@@ -362,6 +367,8 @@ const PATTERNS = [
 
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
 const SPOKEN = [
+  [/Klart, (.+?) är tillagt som stopp\. Tryck på den stora knappen så startar Google Maps\./g, 'Done, $1 is added as a stop. Tap the big button to start Google Maps.', 'Erledigt, $1 ist als Stopp hinzugefügt. Tippe auf die große Taste, dann startet Google Maps.'],
+  [/Okej\. Tryck på den stora knappen så startar Google Maps mot (.+?)\./g, 'Okay. Tap the big button to start Google Maps to $1.', 'Okay. Tippe auf die große Taste, dann startet Google Maps nach $1.'],
   [/Ett ögonblick, jag kollar var du är\./g, 'One moment, I am checking where you are.', 'Einen Moment, ich prüfe, wo du bist.'],
   [/Du är vid ([^,]+), i ([^.]+?)\. Platsen hör till ([^,.]+), i ([^.]+)\./g, 'You are at $1, in $2. This place belongs to $3, in $4.', 'Du bist bei $1, in $2. Der Ort gehört zu $3, in $4.'],
   [/Du är i ([^.]+?)\. Platsen hör till ([^,.]+), i ([^.]+)\./g, 'You are in $1. This place belongs to $2, in $3.', 'Du bist in $1. Der Ort gehört zu $2, in $3.'],

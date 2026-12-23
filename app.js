@@ -5,7 +5,7 @@
 
 import * as cloud from './cloud.js?v=7';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as i18n from './i18n.js?v=2';
+import * as i18n from './i18n.js?v=3';
 // Talspråk för röst och taligenkänning.
 const aiLang = () => ({ en: 'engelska', de: 'tyska' })[state.lang] || 'svenska';
 const speechLang = () => ({ en: 'en-GB', de: 'de-DE' })[state.lang] || 'sv-SE';
@@ -933,8 +933,20 @@ function setupMic() {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const voice = { pending: null, rec: null };
 const voiceReplyOn = () => !!SR && localStorage.getItem('voice-reply') !== 'off';
+// Frågan om mikrofonen ska komma när man trycker, inte mitt i ett röstsvar under körning.
+let micAsked = false;
+async function prepareMic() {
+  if (micAsked || !voiceReplyOn() || !navigator.mediaDevices?.getUserMedia) return;
+  micAsked = true;
+  try {
+    const st = await navigator.permissions?.query({ name: 'microphone' }).catch(() => null);
+    if (st?.state === 'granted') return;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((t) => t.stop());
+  } catch { micAsked = false; }
+}
 const CMD = {
-  yes: /^(ja|japp|jajamän|gärna|ja gärna|ja tack|åk dit|kör|kör dit|okej|ok|yes|yeah|yep|sure|go|let's go|ja bitte|gerne|fahr hin|los)\b/i,
+  yes: /^(ja|jag|jo|japp|jajamän|javisst|ja visst|jaha|absolut|gärna|ja gärna|ja tack|åk dit|åka dit|kör|kör dit|kör på|okej|ok|yes|yeah|yep|sure|go|let's go|ja bitte|gerne|fahr hin|los)\b|^(ja|jo)[.!]?$/i,
   more: /(berätta mer|mer om|mera|mer\b|tell me more|more|mehr|erzähl mehr)/i,
   no: /^(nej|nä|nää|nej tack|inte nu|no|nope|nein|nicht jetzt|tyst|stopp|sluta|stop|quiet|ruhe)\b/i,
   where: /(var är jag|berätta om platsen|where am i|wo bin ich)/i,
@@ -949,31 +961,47 @@ function listenCommand(kind = 'free') {
   rec.interimResults = false;
   rec.maxAlternatives = 3;
   setListening(true);
-  let heard = false;
-  const stopAt = setTimeout(() => { try { rec.stop(); } catch { /* ok */ } }, kind === 'free' ? 9000 : 7000);
+  let heard = false, err = '';
+  const stopAt = setTimeout(() => { try { rec.stop(); } catch { /* ok */ } }, 10000);
   rec.onresult = (e) => {
     heard = true;
     const alts = Array.from(e.results[0]).map((a) => a.transcript.trim().toLowerCase());
+    voiceNote(`Jag hörde: "${alts[0] || ''}"`);
     handleCommand(alts, kind);
   };
-  const done = () => { clearTimeout(stopAt); voice.rec = null; setListening(false); if (!heard && kind === 'free') updateDrive(); };
+  const done = () => {
+    clearTimeout(stopAt);
+    if (voice.rec !== rec) return;
+    voice.rec = null;
+    setListening(false);
+    if (heard) return;
+    if (/not-allowed|service-not-allowed/.test(err)) voiceNote('Appen får inte använda mikrofonen. Tryck på 🎤 och välj Tillåt.');
+    else if (kind !== 'free' && guide.offer) voiceNote('Jag hörde inget svar. Tryck på Åk dit, eller på 🎤 och säg ja.');
+    else updateDrive();
+  };
   rec.onend = done;
-  rec.onerror = done;
-  try { rec.start(); } catch { done(); }
+  rec.onerror = (e) => { err = e.error || ''; done(); };
+  try { rec.start(); } catch (e) { err = e.name || ''; done(); }
+}
+// Kort text om vad rösten uppfattade, i körläget och i förslagsrutan.
+function voiceNote(t) {
+  if (drive.on) $('#drive-said').textContent = t;
+  const h = $('#offer-listen');
+  if (h && guide.offer) { h.textContent = t; h.hidden = false; }
 }
 function setListening(on) {
   document.body.classList.toggle('listening', on);
   const m = $('#drive-mic');
   if (m) { m.classList.toggle('on', on); m.setAttribute('aria-pressed', String(on)); }
   const hint = $('#offer-listen');
-  if (hint) hint.hidden = !on;
+  if (hint && on) { hint.textContent = '🎤 Lyssnar: säg ja, nej eller berätta mer'; hint.hidden = false; }
   if (on && drive.on) $('#drive-said').textContent = 'Jag lyssnar… Säg till exempel "ja", "berätta mer", "nej" eller "var är jag".';
 }
 function handleCommand(alts, kind) {
   const t = alts[0] || '';
   const any = (re) => alts.some((a) => re.test(a));
   if (any(CMD.more) && guide.offer) return tellMore(guide.offer);
-  if (any(CMD.yes) && guide.offer) return goOffer();
+  if (any(CMD.yes) && guide.offer) return goOffer(true);
   if (any(CMD.no)) { hideOffer(); stopSpeaking(); return; }
   if (any(CMD.guideOn)) return guide.on ? speak('Reseguiden är redan på.', 'Reseguide') : toggleGuide();
   if (any(CMD.guideOff)) return guide.on ? toggleGuide() : null;
@@ -2871,17 +2899,44 @@ function showOffer(o) {
   offerTimer = setTimeout(hideOffer, 120000);
 }
 function hideOffer() { const el = $('#offer'); if (el) el.hidden = true; guide.offer = null; clearTimeout(offerTimer); updateDrive(); }
-function goOffer() {
+function goOffer(byVoice = false) {
   const o = guide.offer;
   if (!o) return;
   const url = offerUrl(o);
   addOfferStop(o);
   hideOffer();
   stopSpeaking();
-  // Efter ett röstsvar finns inget tryck, och då kan webbläsaren stoppa nya flikar. Då öppnas kartan i samma flik.
+  render();
+  if (byVoice) {
+    // Telefonen låter inte en webbapp öppna Google Maps utan ett tryck. Då visas en stor knapp i stället.
+    showGoNow(o, url);
+    speak(trip.to ? `Klart, ${o.name} är tillagt som stopp. Tryck på den stora knappen så startar Google Maps.` : `Okej. Tryck på den stora knappen så startar Google Maps mot ${o.name}.`, 'Åk dit');
+    return;
+  }
   const w = window.open(url, '_blank');
   if (w) w.opener = null; else location.href = url;
-  render();
+}
+let goNowTimer = 0;
+function showGoNow(o, url) {
+  let el = $('#go-now');
+  if (!el) {
+    el = document.createElement('button');
+    el.id = 'go-now';
+    el.className = 'go-now';
+    el.addEventListener('click', () => {
+      const u = el.dataset.url;
+      el.hidden = true;
+      stopSpeaking();
+      const w = window.open(u, '_blank');
+      if (w) w.opener = null; else location.href = u;
+    });
+    document.body.append(el);
+  }
+  el.dataset.url = url;
+  el.innerHTML = `<b>Starta Google Maps</b><span>${esc(o.name)}</span><small>Tryck var som helst</small>`;
+  el.hidden = false;
+  clearTimeout(goNowTimer);
+  goNowTimer = setTimeout(() => { el.hidden = true; }, 90000);
 }
 async function askNotify() {
   if (!('Notification' in window)) return 'unsupported';
@@ -2894,6 +2949,7 @@ async function toggleGuide() {
   if (!navigator.geolocation) { setStatus('Telefonen kan inte ge din position.'); return; }
   guide.on = true;
   unlockSpeech();
+  prepareMic();
   try { guide.lock = await navigator.wakeLock?.request('screen'); } catch { /* inte alla telefoner */ }
   guide.watch = navigator.geolocation.watchPosition((p) => onGuidePos(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
   const cfg = guideCfg();
@@ -3038,6 +3094,7 @@ async function openDrive() {
   drive.on = true;
   localStorage.setItem('drive', '1');
   unlockSpeech();
+  prepareMic();
   $('#drive').hidden = false;
   try { drive.lock = await navigator.wakeLock?.request('screen'); } catch { /* inte alla telefoner */ }
   updateDrive();
@@ -3588,7 +3645,7 @@ function init() {
   });
   $('#guide-km').addEventListener('change', (e) => localStorage.setItem('guide-km', e.target.value));
   $('#voice-reply').value = localStorage.getItem('voice-reply') === 'off' ? 'off' : 'on';
-  $('#voice-reply').addEventListener('change', (e) => localStorage.setItem('voice-reply', e.target.value));
+  $('#voice-reply').addEventListener('change', (e) => { localStorage.setItem('voice-reply', e.target.value); micAsked = false; prepareMic(); });
   navigator.serviceWorker?.addEventListener('message', (e) => {
     const o = e.data?.offer;
     if (e.data?.type === 'went' && o) { addOfferStop(o); hideOffer(); render(); return; }
