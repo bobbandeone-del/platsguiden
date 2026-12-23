@@ -5,7 +5,7 @@
 
 import * as cloud from './cloud.js?v=8';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as i18n from './i18n.js?v=4';
+import * as i18n from './i18n.js?v=5';
 // Talspråk för röst och taligenkänning.
 const aiLang = () => ({ en: 'engelska', de: 'tyska' })[state.lang] || 'svenska';
 const speechLang = () => ({ en: 'en-GB', de: 'de-DE' })[state.lang] || 'sv-SE';
@@ -4398,7 +4398,55 @@ function init() {
     watchMovement();
   }
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(watchUpdates).catch(() => {});
+  // Efter en automatisk uppdatering: tillbaka till samma flik, och säg till.
+  const after = sessionStorage.getItem('after-update');
+  if (after) {
+    sessionStorage.removeItem('after-update');
+    try { const a = JSON.parse(after); if (a.mode) trip.mode = a.mode; if (a.view && VIEWS[a.view]) setView(a.view); } catch { /* ok */ }
+    setTimeout(() => toast('✓ Appen är uppdaterad till senaste versionen'), 800);
+  }
+}
+
+// ---------- Automatisk uppdatering ----------
+// Appen frågar efter en ny version när den öppnas, när man kommer tillbaka till den och varje halvtimme.
+// En ny version laddas in först när det inte stör: inte mitt i en uppläsning, reseguide, ljudguide eller ett formulär.
+let updateReady = false;
+function watchUpdates(reg) {
+  const hadController = !!navigator.serviceWorker.controller;
+  const check = () => reg.update().catch(() => {});
+  setInterval(check, 30 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { check(); if (updateReady) applyUpdate(); } });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return; // första installationen, inget att uppdatera
+    updateReady = true;
+    applyUpdate();
+  });
+}
+function updateBusy() {
+  const dialogOpen = [...document.querySelectorAll('dialog')].some((d) => d.open) || !$('#welcome')?.hidden;
+  const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  return isSpeaking() || guide.on || walk.on || !!voice.rec || dialogOpen || typing || ($('#go-now') && !$('#go-now').hidden) || outing.loading || whereBusy;
+}
+function applyUpdate() {
+  if (!updateReady) return;
+  if (updateBusy()) {
+    // Försök igen om en stund, och visa en knapp så att man kan uppdatera själv.
+    showUpdateBtn();
+    clearTimeout(applyUpdate.t);
+    applyUpdate.t = setTimeout(applyUpdate, 30000);
+    return;
+  }
+  sessionStorage.setItem('after-update', JSON.stringify({ view: state.view, mode: trip.mode }));
+  location.reload();
+}
+function showUpdateBtn() {
+  if ($('#update-btn')) return;
+  const b = document.createElement('button');
+  b.id = 'update-btn'; b.className = 'update-btn'; b.type = 'button';
+  b.textContent = 'Ny version finns · tryck för att uppdatera';
+  b.addEventListener('click', () => { stopSpeaking(); if (guide.on) stopGuide(); if (walk.on) stopWalk(); sessionStorage.setItem('after-update', JSON.stringify({ view: state.view, mode: trip.mode })); location.reload(); });
+  document.body.append(b);
 }
 
 init();

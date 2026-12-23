@@ -128,6 +128,8 @@ const ROWS = [
   ['Första stämpeln', 'First stamp', 'Erster Stempel'], ['Upptäckare', 'Explorer', 'Entdecker'], ['Äventyrare', 'Adventurer', 'Abenteurer'], ['Slottsjägare', 'Castle hunter', 'Schlossjäger'], ['Runjägare', 'Rune hunter', 'Runenjäger'], ['Kyrkvandrare', 'Church walker', 'Kirchenwanderer'], ['Naturälskare', 'Nature lover', 'Naturfreund'], ['Museiråtta', 'Museum buff', 'Museumsfan'], ['Ortsamlare', 'Town collector', 'Ortesammler'], ['Långfärd', 'Long journey', 'Weite Reise'], ['Hela Sverige', 'All of Sweden', 'Ganz Schweden'], ['Världsresenär', 'Globetrotter', 'Weltenbummler'],
   ['Felrapporter', 'Problem reports', 'Fehlermeldungen'], ['🔔 Få en notis vid nya rapporter', '🔔 Get notified of new reports', '🔔 Bei neuen Meldungen benachrichtigen'],
   ['🔔 Du får en notis när en ny rapport kommer, så länge appen är öppen eller ligger i bakgrunden.', '🔔 You get a notification when a new report arrives, as long as the app is open or in the background.', '🔔 Du bekommst eine Benachrichtigung bei neuen Meldungen, solange die App offen ist oder im Hintergrund läuft.'],
+  ['Ny version finns · tryck för att uppdatera', 'New version available · tap to update', 'Neue Version verfügbar · tippen zum Aktualisieren'],
+  ['✓ Appen är uppdaterad till senaste versionen', '✓ The app is updated to the latest version', '✓ Die App ist auf dem neuesten Stand'],
   ['Ingen svensk röst hittades', 'No Swedish voice found', 'Keine schwedische Stimme gefunden'],
   ['Innehållsspråk', 'Language', 'Sprache'],
   ['Inställningar', 'Settings', 'Einstellungen'],
