@@ -13,6 +13,16 @@ En PWA på svenska som utgår från var du är och berättar om platsen.
 - Uppdaterar automatiskt när du har förflyttat dig mer än 1 km. Du kan också söka fram en annan plats.
 - Fungerar i hela världen. Svenska källor först, engelska Wikipedia som reserv där svenska saknas.
 
+## Språk
+Svenska är grundspråket i koden. `i18n.js` innehåller språklistan (`LANGS`), engelska och tyska, och motorn som översätter.
+Övriga språk har en egen fil i `lang/`, som bara hämtas när språket används:
+- `rows`: skärmens texter, svenska → språket.
+- `templates`: meningar med platser och siffror. Nyckeln är den engelska mallen i `PATTERNS`/`SPOKEN`.
+- `words`: ord som känner igen slott, kyrkor med mera i titlar. `hear`: det man säger → svenska kommandon.
+
+Ny text i appen: lägg en rad i `ROWS` i `i18n.js` och en rad under `rows` i varje fil i `lang/`, och höj `PACK_VERSION`.
+Saknas en text visas den på engelska. Nytt språk: en rad i `LANGS` och en fil i `lang/`.
+
 ## Källor (alla gratis och öppna, inga API-nycklar)
 OpenStreetMap Nominatim och Overpass, Wikipedia, Wikidata.
 

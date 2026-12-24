@@ -553,7 +553,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .land-bar { height: 8px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; margin-bottom: 4px; }
 .land-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
 .land-item .chip { box-shadow: none; }
-.land-item .meta .meta { margin-right: 6px; }
+.land-item .meta .meta { margin-inline-end: 6px; }
 .land-src { text-align: center; }
 .tour-note { background: color-mix(in srgb, var(--warm) 18%, transparent); border-radius: 14px; padding: 10px 14px; font-size: 14.5px; }
 /* Boenden efter en provning: "Sov här" lägger till i en resa och hör bara hemma där. */

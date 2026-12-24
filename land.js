@@ -44,8 +44,8 @@ async function enrich(entry, lang) {
   const items = entry.items.filter((x) => x.q);
   for (let i = 0; i < items.length; i += 50) {
     const part = items.slice(i, i + 50);
-    const langs = lang === 'en' ? 'en' : `${lang}|en`;
-    const res = await wd({ action: 'wbgetentities', ids: part.map((x) => x.q).join('|'), props: 'labels|descriptions|sitelinks', languages: langs, sitefilter: langs.split('|').map((l) => `${l}wiki`).join('|') });
+    const wikis = [...new Set([lang, 'en'])];
+    const res = await wd({ action: 'wbgetentities', ids: part.map((x) => x.q).join('|'), props: 'labels|descriptions|sitelinks', languages: d.wdLangs().join('|'), sitefilter: wikis.map((l) => `${l}wiki`).join('|') });
     for (const x of part) {
       const e = res.entities?.[x.q];
       if (!e) continue;
@@ -53,12 +53,12 @@ async function enrich(entry, lang) {
       x.wiki = own ? d.wikiUrl(lang, own) : en ? d.wikiUrl('en', en) : '';
       x.enWiki = en ? d.wikiUrl('en', en) : '';
       x.foreign = !own;
-      const label = e.labels?.[lang]?.value || e.labels?.en?.value;
+      const label = d.wdText(e.labels);
       if (!x.written || lang !== 'sv') {
         if (label) x.name = x.label = d.capFirst(label);
-        const desc = e.descriptions?.[lang]?.value || e.descriptions?.en?.value || '';
+        const desc = d.wdText(e.descriptions) || '';
         x.desc = d.capFirst(desc);
-        x.descForeign = !e.descriptions?.[lang] && !!desc;
+        x.descForeign = lang !== 'en' && !!desc && desc === e.descriptions?.en?.value;
       }
     }
   }
