@@ -2,6 +2,31 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska, eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  ['Ta bort', 'Remove', 'Entfernen'],
+  ['Rensa resan', 'Clear trip', 'Reise löschen'],
+  ['+ Övernattning', '+ Overnight stay', '+ Übernachtung'],
+  ['Övernattning', 'Overnight stay', 'Übernachtung'],
+  ['Var vill du sova? Ort eller hotell', 'Where do you want to sleep? Town or hotel', 'Wo möchtest du schlafen? Ort oder Hotel'],
+  ['Sova', 'Sleep', 'Schlafen'],
+  ['Lång resa', 'Long trip', 'Lange Reise'],
+  ['Föreslå var', 'Suggest where', 'Vorschläge zeigen'],
+  ['Så länge vill jag köra om dagen', 'How long I want to drive per day', 'So lange will ich pro Tag fahren'],
+  ['Letar bra ställen att sova på…', 'Looking for good places to stay…', 'Suche gute Übernachtungsorte…'],
+  ['Förslag på vägen', 'Suggestions on the way', 'Vorschläge unterwegs'],
+  ['Jag hittade ingen lämplig ort. Skriv in en egen med + Övernattning.', 'I found no suitable town. Enter your own with + Overnight stay.', 'Ich habe keinen passenden Ort gefunden. Gib mit + Übernachtung selbst einen ein.'],
+  ['Resan går att köra på en dag. Vill du ändå sova på vägen, tryck på + Övernattning och skriv var.', 'The trip can be driven in one day. If you still want to stay overnight, tap + Overnight stay and enter where.', 'Die Reise ist an einem Tag zu schaffen. Willst du trotzdem übernachten, tippe auf + Übernachtung und gib den Ort ein.'],
+  ['Boenden där du ska vara', 'Places to stay where you are going', 'Unterkünfte an deinen Orten'],
+  ['Data från OpenStreetMap, och från Google om du har en egen nyckel. Listan ordnas efter betyg och läge. Kontrollera pris och lediga rum innan du åker.', 'Data from OpenStreetMap, and from Google if you have your own key. The list is sorted by rating and location. Check prices and availability before you go.', 'Daten von OpenStreetMap und, mit eigenem Schlüssel, von Google. Sortiert nach Bewertung und Lage. Prüfe Preise und freie Zimmer vor der Fahrt.'],
+  ['Visa boenden', 'Show places to stay', 'Unterkünfte zeigen'],
+  ['Dölj boenden', 'Hide places to stay', 'Unterkünfte ausblenden'],
+  ['Sov här', 'Sleep here', 'Hier schlafen'],
+  ['✓ Sover här', '✓ Sleeping here', '✓ Hier schlafe ich'],
+  ['Sök rum', 'Find a room', 'Zimmer suchen'],
+  ['Webbplats', 'Website', 'Website'],
+  ['Alla', 'All', 'Alle'],
+  ['Hotell', 'Hotel', 'Hotel'], ['Motell', 'Motel', 'Motel'], ['Vandrarhem', 'Hostel', 'Hostel'], ['Värdshus', 'Inn', 'Gasthof'], ['Stugor', 'Cabins', 'Hütten'], ['Ställplats', 'Motorhome site', 'Stellplatz'],
+  ['Vandrarhem och B&B', 'Hostels and B&Bs', 'Hostels und B&Bs'],
+  ['Jag hittade inga sådana boenden där.', 'I found no places like that there.', 'Ich habe dort keine solchen Unterkünfte gefunden.'],
   ['Annons', 'Ad', 'Anzeige'],
   ['Sök biljetter', 'Find tickets', 'Tickets suchen'],
   ['Sök turer', 'Find tours', 'Touren suchen'],
@@ -385,6 +410,12 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^till (.+)$/, 'to $1', 'nach $1'],
+  [/^(\d+) tim$/, '$1 hrs', '$1 Std.'],
+  [/^Om du kör (\d+) timmar om dagen behöver du sova (\d+) (?:natt|nätter) på vägen\.$/, 'If you drive $1 hours a day you need $2 overnight stay(s) on the way.', 'Wenn du $1 Stunden am Tag fährst, brauchst du unterwegs $2 Übernachtung(en).'],
+  [/^efter ca (.+)$/, 'after about $1', 'nach ca. $1'],
+  [/^(.+) från centrum$/, '$1 from the centre', '$1 vom Zentrum'],
+  [/^Dag (\d+)$/, 'Day $1', 'Tag $1'],
   [/^Turer och aktiviteter i (.+)$/, 'Tours and activities in $1', 'Touren und Aktivitäten in $1'],
   [/^Turer i (.+)$/, 'Tours in $1', 'Touren in $1'],
   [/^Guidade turer och biljetter hos (.+?)\. Bokar du där får Platsguiden provision\.$/, 'Guided tours and tickets at $1. If you book there, Platsguiden earns a commission.', 'Geführte Touren und Tickets bei $1. Buchst du dort, erhält Platsguiden eine Provision.'],
@@ -415,6 +446,7 @@ const PATTERNS = [
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
 const DIRS = { norr: ['north', 'Norden'], nordost: ['northeast', 'Nordosten'], öster: ['east', 'Osten'], sydost: ['southeast', 'Südosten'], söder: ['south', 'Süden'], sydväst: ['southwest', 'Südwesten'], väster: ['west', 'Westen'], nordväst: ['northwest', 'Nordwesten'] };
 const SPOKEN = [
+  [/Om du kör (\d+) timmar om dagen behöver du sova (\d+) (?:natt|nätter) på vägen\. Förslag finns under Sova\./g, 'If you drive $1 hours a day you need $2 overnight stay(s) on the way. You will find suggestions under Sleep.', 'Wenn du $1 Stunden am Tag fährst, brauchst du unterwegs $2 Übernachtungen. Vorschläge findest du unter Schlafen.'],
   [/([\d,]+) (meter|kilometer) åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)/g, (m, n, u, d, lang) => (lang === 'de' ? `${n} ${u === 'meter' ? 'Meter' : 'Kilometer'} Richtung ${DIRS[d][1]}` : `${n.replace(',', '.')} ${u === 'meter' ? 'metres' : 'kilometres'} to the ${DIRS[d][0]}`)],
   [/Åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst), /g, (m, d, lang) => (lang === 'de' ? `Richtung ${DIRS[d][1]}, ` : `To the ${DIRS[d][0]}, `)],
   [/ligger troligen ([^.]+)\./g, 'is probably $1.', 'liegt wahrscheinlich $1.'],

@@ -356,6 +356,16 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .map-pop-actions .more { padding: 6px 10px; }
 .map-pop-actions .go { color: #fff; }
 .leaflet-popup-content { margin: 10px 12px; }
+.segmented.four { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 14px; }
+.segmented.four button { padding: 9px 4px; }
+.segmented.four button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.dot.sleep { border-color: #6a4fb3; background: #6a4fb3; }
+.mk-sleep { fill: #6a4fb3; }
+.night { padding: 12px 0; border-top: 1px solid var(--line); }
+.night:first-of-type { border-top: 0; }
+.night h3 { margin: 0 0 2px; }
+.night .chips { margin: 8px 0; }
+.trip form .trip-buttons { flex-wrap: wrap; gap: 4px 16px; }
 .segmented.three { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 0 0 14px; }
 .segmented.three button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .card.form .chips { margin: 4px 0 12px; }
