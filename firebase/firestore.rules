@@ -62,6 +62,96 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---------- Turer ----------
+    function validTour(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.desc is string && d.desc.size() <= 3000
+        && d.steps is list && d.steps.size() <= 40
+        && d.shared is bool && d.price is int && d.price >= 0;
+    }
+    function tourDoc(t) { return get(/databases/$(database)/documents/tours/$(t)).data; }
+    function marketDoc(t) { return get(/databases/$(database)/documents/market/$(t)).data; }
+    function hasBought(t) { return signedIn() && exists(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + t)); }
+
+    // Skaparens egen version. Bara skaparen skriver; den som har länken kan läsa om turen är delad.
+    match /tours/{t} {
+      allow get: if (resource != null && resource.data.shared == true && resource.data.review != 'blocked') || isAdmin()
+                 || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
+      allow list: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid && validTour(request.resource.data)
+                    && request.resource.data.review in ['none', 'pending'] && request.resource.data.note == '';
+      allow update: if (signedIn() && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid
+                        && validTour(request.resource.data) && request.resource.data.note == resource.data.note
+                        && (request.resource.data.review == resource.data.review
+                            || (resource.data.review != 'blocked' && request.resource.data.review in ['none', 'pending'])))
+                    || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'note', 'reviewedAt']));
+      allow delete: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
+      // Bild och inspelad röst för varje steg
+      match /media/{m} {
+        allow read: if isAdmin() || (tourDoc(t).shared == true && tourDoc(t).review != 'blocked') || (signedIn() && tourDoc(t).owner == request.auth.uid);
+        allow create, update: if signedIn() && tourDoc(t).owner == request.auth.uid
+                              && request.resource.data.keys().hasOnly(['data', 'at'])
+                              && request.resource.data.data is string && request.resource.data.data.size() <= 950000;
+        allow delete: if isAdmin() || (signedIn() && tourDoc(t).owner == request.auth.uid);
+      }
+    }
+
+    // Granskade turer. Kortet är öppet; stegen (content, media) kräver köp om turen kostar något.
+    function canPlay(t) {
+      return isAdmin() || hasBought(t) || (marketDoc(t).price == 0 && marketDoc(t).status == 'live')
+        || (signedIn() && marketDoc(t).owner == request.auth.uid);
+    }
+    function reviewPath(t) { return /databases/$(database)/documents/market/$(t)/reviews/$(request.auth.uid); }
+    function starsBefore(t) { return exists(reviewPath(t)) ? get(reviewPath(t)).data.stars : 0; }
+    function starsAfter(t) { return existsAfter(reviewPath(t)) ? getAfter(reviewPath(t)).data.stars : 0; }
+    function countBefore(t) { return exists(reviewPath(t)) ? 1 : 0; }
+    function countAfter(t) { return existsAfter(reviewPath(t)) ? 1 : 0; }
+    // Summan på kortet måste alltid stämma med recensionerna
+    function ratingMatches(t, before, after) {
+      return after.ratingCount == before.ratingCount + countAfter(t) - countBefore(t)
+          && after.ratingSum == before.ratingSum + starsAfter(t) - starsBefore(t);
+    }
+    match /market/{t} {
+      allow get: if resource == null || resource.data.status == 'live' || isAdmin() || hasBought(t)
+                 || (signedIn() && resource.data.owner == request.auth.uid);
+      allow list: if resource.data.status == 'live' || isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        // skaparen kan dölja och visa sin tur, men inte häva en spärr
+        || (signedIn() && resource.data.owner == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && resource.data.status in ['live', 'hidden'] && request.resource.data.status in ['live', 'hidden'])
+        || (signedIn() && resource.data.owner != request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratingSum', 'ratingCount'])
+            && ratingMatches(t, resource.data, request.resource.data));
+      match /content/{c} {
+        allow read: if canPlay(t);
+        allow write: if isAdmin();
+      }
+      match /media/{m} {
+        allow read: if canPlay(t);
+        allow write: if isAdmin();
+      }
+      // En recension per person, aldrig på den egna turen
+      match /reviews/{u} {
+        allow read: if true;
+        allow create, update: if signedIn() && u == request.auth.uid && marketDoc(t).owner != u && canPlay(t)
+          && request.resource.data.keys().hasOnly(['stars', 'text', 'byName', 'at'])
+          && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+          && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+          && request.resource.data.byName is string && request.resource.data.byName.size() <= 60
+          && ratingMatches(t, marketDoc(t), getAfter(/databases/$(database)/documents/market/$(t)).data);
+        allow delete: if isAdmin() || (signedIn() && u == request.auth.uid
+          && ratingMatches(t, marketDoc(t), getAfter(/databases/$(database)/documents/market/$(t)).data));
+      }
+    }
+
+    // Köp skrivs bara av servern när betalningen är klar
+    match /purchases/{p} {
+      allow read: if signedIn() && resource.data.buyer == request.auth.uid;
+      allow write: if false;
+    }
+
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow write: if false;

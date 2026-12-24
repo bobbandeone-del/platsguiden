@@ -32,3 +32,7 @@ python -m http.server 8080
 Öppna http://localhost:8080. Testa en annan plats utan GPS: http://localhost:8080/?lat=48.8584&lon=2.2945
 
 För att installera på mobilen behöver appen ligga på en https-adress (t.ex. GitHub Pages eller Netlify, båda gratis).
+
+## Turer
+
+Användare skapar egna turer och spel (Resa › Turer). Koden ligger i `tours.js` (vyer), `tours-cloud.js` (Firestore) och `tours.css`. Datamodellen och behörigheterna beskrivs i `tours-cloud.js` och `firebase/firestore.rules`. Reglerna måste publiceras i Firebase-konsolen när filen ändras.

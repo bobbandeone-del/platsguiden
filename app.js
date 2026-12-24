@@ -3,13 +3,16 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=8';
+import * as cloud from './cloud.js?v=9';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
+import * as tours from './tours.js?v=1';
 import * as i18n from './i18n.js?v=7';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=2';
 // Talspråk för röst och taligenkänning.
 const aiLang = () => ({ en: 'engelska', de: 'tyska' })[state.lang] || 'svenska';
-const speechLang = () => ({ en: 'en-GB', de: 'de-DE' })[state.lang] || 'sv-SE';
+// Turer kan läsas upp på ett annat språk än appens (se speakIn).
+let speechOverride = '';
+const speechLang = () => speechOverride || ({ en: 'en-GB', de: 'de-DE' })[state.lang] || 'sv-SE';
 
 const $ = (sel) => document.querySelector(sel);
 const UI_LANG = 'sv';
@@ -744,6 +747,13 @@ function speakNow(text, label) {
   deviceSpeak(text, label);
 }
 
+// Läser upp en text på ett bestämt språk, utan att översätta den.
+const SPEECH_TAGS = { sv: 'sv-SE', en: 'en-GB', de: 'de-DE', pl: 'pl-PL', es: 'es-ES', zh: 'cmn-CN', fr: 'fr-FR', pt: 'pt-PT', hi: 'hi-IN', ar: 'ar-XA' };
+function speakIn(text, label, lang) {
+  speechOverride = lang && lang !== state.lang ? SPEECH_TAGS[lang] || '' : '';
+  try { speakNow(text, label); } finally { speechOverride = ''; }
+}
+
 function speakMore(text) {
   if (state.lang !== 'sv') {
     const id = narrationId;
@@ -798,7 +808,7 @@ const liveUtterances = [];
 function keepUtterance(u) { liveUtterances.push(u); if (liveUtterances.length > 30) liveUtterances.shift(); }
 
 let narrationId = 0; // ökar när användaren trycker Stopp, så att sena tillägg inte läses upp
-function stopSpeaking() { narrationId++; voice.pending = null; synth?.cancel(); cloudStop(); hidePlayer(); }
+function stopSpeaking() { narrationId++; tours.stopClip(); voice.pending = null; synth?.cancel(); cloudStop(); hidePlayer(); }
 
 // Lägg till text efter det som redan läses upp (utan att avbryta).
 function deviceSpeakMore(text) {
@@ -868,7 +878,7 @@ function ssmlEscape(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 async function googleFetch(text) {
   const { gkey } = cloudCfg();
   let { gvoice } = cloudCfg();
-  if (gvoice && gvoice.slice(0, 2) !== state.lang) gvoice = '';
+  if (gvoice && gvoice.slice(0, 2) !== speechLang().slice(0, 2)) gvoice = '';
   const languageCode = gvoice ? gvoice.slice(0, 5) : speechLang();
   const r = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(gkey)}`, {
     method: 'POST',
@@ -2811,7 +2821,8 @@ function walkCard() {
 
 function renderTrip() {
   const r = trip.route;
-  const modeTabs = `<div class="segmented two" role="tablist">${[['resa', 'Resa till'], ['utflykt', 'Utflykt härifrån']].map(([k, l]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${l}</button>`).join('')}</div>`;
+  const modeTabs = `<div class="segmented three" role="tablist">${[['resa', 'Resa till'], ['utflykt', 'Utflykt'], ['turer', 'Turer']].map(([k, l]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${l}</button>`).join('')}</div>`;
+  if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Turer & äventyr</h1></div></div>${modeTabs}${tours.render()}`;
   if (trip.mode === 'utflykt') return `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Utflykt</h1></div></div>${modeTabs}${walkCard()}${renderOuting()}`;
   const stopRows = trip.stops.map((st, i) => `<div class="trip-row"><span class="dot stop${st.sleep ? ' sleep' : ''}"></span><span class="trip-name">${esc(st.name)}${st.sleep ? ' <span class="badge">Övernattning</span>' : ''}</span><button type="button" class="link inline" data-trip="rmstop" data-i="${i}">Ta bort</button></div>`).join('');
   let html = `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Resan</h1></div>${r && trip.sights ? listenBtn(tripNarration(), 'Läs upp') : ''}</div>${modeTabs}
@@ -3407,6 +3418,7 @@ function initAccount() {
     }
     renderAccount();
     syncReportWatch();
+    tours.onAccount();
     render();
   });
   renderAccount();
@@ -3668,8 +3680,10 @@ let reportCtx = null;
 function openReport(kind, el) {
   const item = kind === 'item' ? el.closest('.item') : null;
   const what = item ? itemKey(item) : kind === 'place' ? (state.settlement?.name || '') : '';
+  const tour = kind === 'tour' ? tours.reportInfo() : null;
   reportCtx = { what, place: state.settlement?.name || '', view: state.view, lat: state.lat ? Math.round(state.lat * 1000) / 1000 : 0, lon: state.lon ? Math.round(state.lon * 1000) / 1000 : 0 };
-  $('#report-what').textContent = what ? `Gäller: ${what}${reportCtx.place && reportCtx.place !== what ? ` (nära ${reportCtx.place})` : ''}` : 'Skriv vad som är fel eller vad du tycker, så tittar vi på det.';
+  if (tour) Object.assign(reportCtx, tour);
+  $('#report-what').textContent = tour ? `Gäller: ${tour.what}` : what ? `Gäller: ${what}${reportCtx.place && reportCtx.place !== what ? ` (nära ${reportCtx.place})` : ''}` : 'Skriv vad som är fel eller vad du tycker, så tittar vi på det.';
   $('#report-text').value = '';
   $('#report-status').textContent = '';
   $('#report-name').hidden = !!cloud.account.user;
@@ -3854,7 +3868,7 @@ function renderHeroInfo() {
 
 function renderHomeContent() {
   let html = '';
-  if (!state.lat) return renderMine();
+  if (!state.lat) return tours.homeCard() + renderMine();
   // Nycklar när de behövs: tips om mänsklig röst först när man har använt uppläsningen några gånger.
   if (!cloudEnabled() && Number(localStorage.getItem('reads') || 0) >= 2 && !localStorage.getItem('hint-voice-off')) {
     html += `<div class="card hint"><h2>Vill du ha en mer mänsklig röst?</h2><p>Telefonens röst kan låta robotaktig. Med en egen gratis Google-nyckel läser appen upp med en naturlig röst. Det tar ungefär 10 minuter att ordna, enklast på en dator.</p>
@@ -3871,6 +3885,7 @@ function renderHomeContent() {
   if (ff) html += card('Visste du?', `<p>${esc(ff.s)}</p><p class="meta">Ur <a href="${esc(ff.p.url)}" target="_blank" rel="noopener">${esc(ff.p.title)}</a></p>`);
   const sights = sightsForView();
   if (sights.length) html += card('Nära dig', sights.slice(0, 3).map(sightItem).join('') + `<button class="link" data-view="sevart">Visa alla sevärdheter</button>`);
+  html += tours.homeCard();
   return html + renderMine();
 }
 
@@ -4256,6 +4271,7 @@ function mapPoints(kind) {
   return pts.filter((x) => x.lat != null).slice(0, 80);
 }
 async function mountMap() {
+  tours.mount();
   const slot = document.querySelector('.map-slot');
   if (!slot || state.lat == null) return;
   if (!map.el) { map.el = document.createElement('div'); map.el.className = 'map'; map.el.setAttribute('aria-label', 'Karta'); }
@@ -4701,9 +4717,12 @@ function init() {
   });
   $('#btn-gps').addEventListener('click', () => { state.manual = false; state.loadedAt = 0; $('#settings').close(); setView('har'); whereAmI(); });
 
+  tours.initTours({ state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
+    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, gkey: () => cloudCfg().gkey });
   initAccount();
   setView('har');
   if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;
+  if (tours.openFromLink()) $('#welcome').hidden = true;
   // Testläge: ?lat=..&lon=.. hoppar över GPS (bra för att prova andra platser).
   const params = new URLSearchParams(location.search);
   if (params.has('lat') && params.has('lon')) {
@@ -4742,7 +4761,7 @@ function watchUpdates(reg) {
 function updateBusy() {
   const dialogOpen = [...document.querySelectorAll('dialog')].some((d) => d.open) || !$('#welcome')?.hidden;
   const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-  return isSpeaking() || guide.on || walk.on || !!voice.rec || dialogOpen || typing || ($('#go-now') && !$('#go-now').hidden) || outing.loading || whereBusy;
+  return isSpeaking() || guide.on || walk.on || tours.busy() || !!voice.rec || dialogOpen || typing || ($('#go-now') && !$('#go-now').hidden) || outing.loading || whereBusy;
 }
 function applyUpdate() {
   if (!updateReady) return;
