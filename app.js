@@ -1185,7 +1185,7 @@ function handleCommand(alts, kind) {
     parseOuting(t);
     trip.mode = 'utflykt';
     const back = drive.on;
-    return planOuting().then(() => { if (!back) setView('resa'); speak(outing.plan ? outingNarration() : outing.error, 'Utflykt'); });
+    return planOuting().then(() => { if (!outing.plan && !outing.error) return; if (!back) setView('resa'); speak(outing.plan ? outingNarration() : outing.error, 'Utflykt'); });
   }
   if (any(CMD.more)) return whereAmI();
   // Allt annat blir en fråga om platsen, och svaret läses upp.
@@ -2870,11 +2870,14 @@ async function outingFood(near) {
     .filter((x) => x.name && x.lat != null).sort((a, b) => distKm(near.lat, near.lon, a.lat, a.lon) - distKm(near.lat, near.lon, b.lat, b.lon));
   return list.find((x) => x.kind === 'Restaurang' || x.kind === 'Kafé') || list[0] || null;
 }
+let outingRun = 0;
 async function planOuting(again = false) {
   if (state.lat == null) { outing.error = 'Jag vet inte var du är än. Tryck på Var är jag? först.'; return render(); }
   if (again && outing.plan) outing.plan.stops.forEach((x) => outing.skip.add(x.name));
   if (!again) outing.skip.clear();
   if (outing.theme === 'eget' && !outing.custom) { outing.error = 'Skriv vad temat ska vara, till exempel glass eller fyrar.'; return render(); }
+  // Byter man tema medan appen letar ska den gamla sökningen inte skriva över den nya.
+  const run = ++outingRun;
   outing.loading = true; outing.error = ''; outing.plan = null; render();
   try {
     const start = { lat: state.lat, lon: state.lon, name: state.settlement?.name || 'Start' };
@@ -2905,8 +2908,9 @@ async function planOuting(again = false) {
       const mid = stops[Math.floor((stops.length - 1) / 2)];
       food = await outingFood(mid);
     }
+    if (run !== outingRun) return;
     outing.plan = { start, stops, legs, food, foodAfter: Math.floor((stops.length - 1) / 2), at: Date.now() };
-  } catch (e) { outing.error = e.message || 'Det gick inte att göra ett förslag just nu.'; }
+  } catch (e) { if (run !== outingRun) return; outing.error = e.message || 'Det gick inte att göra ett förslag just nu.'; }
   outing.loading = false; render();
 }
 // Efter en provning: boenden nära sista stoppet, med samma lista som i Resa.
@@ -4882,6 +4886,7 @@ function init() {
       else if (k === 'walk') outing.walk = true;
       else if (k === 'plan') { unlockSpeech(); parseOuting($('#outing-text')?.value || ''); readCustomTheme(); return planOuting(); }
       else if (k === 'again') return planOuting(true);
+      if (outing.loading) { outingRun++; outing.loading = false; }
       if (outing.plan && k !== 'plan') outing.plan = null;
       return render();
     }
