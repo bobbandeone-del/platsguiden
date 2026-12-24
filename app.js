@@ -5,7 +5,7 @@
 
 import * as cloud from './cloud.js?v=8';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as i18n from './i18n.js?v=10';
+import * as i18n from './i18n.js?v=11';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=1';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=2';
 // Talspråk för röst och taligenkänning.
@@ -155,6 +155,25 @@ function wikiApi(lang, params) {
   return getJSON(`https://${lang}.wikipedia.org/w/api.php?${q}`);
 }
 
+// ---------- Skärmhöjd ----------
+// Installerad på Android kan Chrome ange en höjd som är större än det som syns (adressfältets höjd räknas med),
+// och då hamnar menyn bakom telefonens knappar. CSS utgår från 100svh; är det ändå för högt gäller den uppmätta höjden.
+function fitHeight() {
+  const root = document.documentElement, vv = window.visualViewport;
+  if (!vv || vv.scale > 1.01) return;
+  if (document.activeElement?.matches('input, textarea, select')) return; // tangentbordet är uppe
+  root.style.removeProperty('--app-h');
+  const app = document.querySelector('.app');
+  const seen = Math.min(vv.height, window.innerHeight);
+  if (seen > 200 && app.offsetHeight > seen + 1) root.style.setProperty('--app-h', `${Math.floor(seen)}px`);
+}
+window.visualViewport?.addEventListener('resize', fitHeight);
+window.addEventListener('resize', fitHeight);
+window.addEventListener('pageshow', fitHeight);
+document.addEventListener('focusout', () => setTimeout(fitHeight, 300));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fitHeight(); });
+fitHeight();
+
 // ---------- Position ----------
 
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -218,6 +237,7 @@ async function loadPlace(lat, lon) {
     collectNearby(lat, lon);
     setStatus('');
     render();
+    loadHappenings().then(() => saveSnap(lat, lon)).catch((e) => console.warn('Evenemang', e)); // datum och avstånd kan ha ändrats
     if (state.events == null) { state.events = undefined; loadEvents().catch(() => { state.events = []; }).finally(() => { saveSnap(lat, lon); render(); }); }
     return;
   }
@@ -536,12 +556,19 @@ async function loadSights() {
 const VS_STORE = 'https://data.visitsweden.com/store/search?type=solr&rdfFormat=application/ld+json';
 const vsSlug = (county) => (county || '').toLowerCase().replace(/ län$/, '').replace(/s$/, '').replace(/[åä]/g, 'a').replace(/ö/g, 'o').replace(/[^a-z]/g, '');
 async function loadHappenings() {
+  const { lat, lon } = state, before = state.happenings;
+  try { await fetchHappenings(lat, lon); } catch (e) {
+    if (state.lat === lat && state.lon === lon) state.happenings = before; // t.ex. offline: behåll den sparade listan
+    throw e;
+  }
+}
+async function fetchHappenings(lat, lon) {
   state.happenings = null;
   const county = (state.place?.address || {}).county || state.admin.find((x) => / län$/.test(x)) || '';
   if (!county || state.place?.address?.country_code !== 'se') { state.happenings = []; return; }
   const slug = vsSlug(county);
   const today = new Date().toISOString().slice(0, 10);
-  const cacheKey = `vs-${slug}-${today}`;
+  const cacheKey = `vs2-${slug}-${today}`;
   let events = null;
   try { events = JSON.parse(sessionStorage.getItem(cacheKey) || 'null'); } catch { /* ingen cache */ }
   if (!events) {
@@ -555,11 +582,43 @@ async function loadHappenings() {
     }
     try { sessionStorage.setItem(cacheKey, JSON.stringify(events)); } catch { /* fullt */ }
   }
-  state.happenings = events
-    .map((e) => ({ ...e, dist: e.lat != null ? distKm(state.lat, state.lon, e.lat, e.lon) : null }))
-    .filter((e) => e.dist != null && e.dist <= 40)
-    .sort((a, b) => (a.start || '').localeCompare(b.start || '') || a.dist - b.dist);
-  render();
+  const here = () => state.lat === lat && state.lon === lon;
+  const show = async (list) => {
+    const near = list
+      .map((e) => ({ ...e, dist: e.lat != null ? distKm(lat, lon, e.lat, e.lon) : null }))
+      .filter((e) => e.dist != null && e.dist <= 40)
+      .sort((a, b) => (a.start || '').localeCompare(b.start || '') || a.dist - b.dist);
+    await translateTitles(near.slice(0, 6));
+    if (!here()) return;
+    state.happenings = near;
+    render();
+  };
+  // Samma koordinat på olika orter betyder att arrangören har angett sin egen adress. Slå då upp platsens adress i stället.
+  const placesAt = {};
+  for (const e of events) if (e.lat != null && e.place) (placesAt[`${e.lat},${e.lon}`] ||= new Set()).add(e.place.toLowerCase());
+  const shared = events.filter((e) => placesAt[`${e.lat},${e.lon}`]?.size > 1);
+  const sure = events.filter((e) => !shared.includes(e));
+  await show(sure);
+  if (!shared.length) return;
+  const found = [];
+  for (const e of shared.slice(0, 12)) {
+    if (!here()) return;
+    try {
+      const hit = e.street && (await nominatim(`search?format=jsonv2&limit=1&countrycodes=se&q=${encodeURIComponent([e.street, `${e.zip} ${e.place}`.trim()].join(', '))}`))[0];
+      if (hit) found.push({ ...e, lat: Number(hit.lat), lon: Number(hit.lon) });
+    } catch { /* utan säker plats visas evenemanget inte */ }
+  }
+  if (found.length && here()) await show([...sure, ...found]);
+}
+// Visit Stockholm har ofta titeln bara på engelska, utan språkmärkning. Artistnamn och konserter lämnas som de är.
+const EN_TITLE = /(^|[^\p{L}])(the|and|at|in|of|with|for|from|by|your|open|christmas|holidays?|new year[’']?s?|exhibition|workshops?|party|night|market|theatre|theater|tasting|walk|tour)(?=[^\p{L}]|$)/iu;
+async function translateTitles(list) {
+  const en = list.filter((e) => e.foreign && !e.translated);
+  if (!en.length || !cloudCfg().gkey) return;
+  try {
+    const tr = await translate(en.map((e) => e.name));
+    en.forEach((e, i) => { e.name = tr[i]; e.translated = true; });
+  } catch (err) { console.warn('Översättning', err); }
 }
 function parseVsEvent(g) {
   const v = (x) => {
@@ -570,13 +629,18 @@ function parseVsEvent(g) {
   if (!e) return null;
   const geo = g.find((n) => n['@type'] === 'schema:GeoCoordinates');
   const adr = g.find((n) => n['@type'] === 'schema:PostalAddress');
-  const lat = Number(v(geo?.['schema:latitude'])), lon = Number(v(geo?.['schema:longitude']));
+  // En del kommuner skriver decimalkomma.
+  const deg = (x) => Number(String(v(x)).replace(',', '.'));
+  const lat = deg(geo?.['schema:latitude']), lon = deg(geo?.['schema:longitude']);
   const kindMap = { MusicEvent: 'Musik', TheaterEvent: 'Teater', SportsEvent: 'Sport', ExhibitionEvent: 'Utställning', VisualArtsEvent: 'Konst', SocialEvent: 'Evenemang', Festival: 'Festival', FoodEvent: 'Mat', ChildrensEvent: 'För barn', ComedyEvent: 'Humor', DanceEvent: 'Dans', LiteraryEvent: 'Litteratur', BusinessEvent: 'Mässa', SaleEvent: 'Marknad' };
   const types = [].concat(e['schema:additionalType'] || []).map((t) => String(t['@id'] || t).split('/').pop());
   const kind = types.map((t) => kindMap[t]).find(Boolean) || 'Evenemang';
   const url = safeUrl(v(e['schema:url']));
+  const name = String(v(e['schema:name'])).trim();
+  const hasEnglish = [].concat(e['schema:description'] || []).some((d) => d['@language'] === 'en');
+  const foreign = state.lang !== 'en' && typeof e['schema:name'] === 'string' && hasEnglish && !types.some((t) => t.endsWith('MusicEvent')) && EN_TITLE.test(name);
   return {
-    name: String(v(e['schema:name'])).trim(), start: String(v(e['schema:startDate'])).slice(0, 16), end: String(v(e['schema:endDate'])).slice(0, 10),
+    name, foreign, zip: String(v(adr?.['schema:postalCode']) || ''), start: String(v(e['schema:startDate'])).slice(0, 16), end: String(v(e['schema:endDate'])).slice(0, 10),
     lat: Number.isFinite(lat) && lat ? lat : null, lon: Number.isFinite(lon) && lon ? lon : null, place: String(v(adr?.['schema:addressLocality']) || ''),
     street: String(v(adr?.['schema:streetAddress']) || ''), kind, url: url || '', desc: String(v(e['schema:description']) || '').replace(/\s+/g, ' ').trim().slice(0, 400),
   };
@@ -594,7 +658,7 @@ function happeningsCard(max = 6) {
   if (list == null) return '';
   if (!list.length) return card('På gång i närheten', '<p class="meta">Inga evenemang hittades i närheten. Listan kommer från Visit Sweden, och alla regioner är inte anslutna ännu.</p>');
   const items = list.slice(0, max).map((e) => `<div class="item has-more"><div class="item-main"><h3>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name)}</h3>
-    <div class="meta"><span class="badge">${esc(e.kind)}</span>${esc(fmtWhen(e))} · ${esc(e.place || '')}${e.dist != null ? ` · ${fmtDist(e.dist)}` : ''}</div>${e.desc ? `<p>${esc(firstSentences(e.desc, 2))}</p>` : ''}</div>
+    <div class="meta"><span class="badge">${esc(e.kind)}</span>${esc(fmtWhen(e))} · ${esc(e.place || '')}${e.dist != null ? ` · ${fmtDist(e.dist)}` : ''}${e.foreign ? (e.translated ? ' · översatt från engelska' : ' · titeln finns bara på engelska') : ''}</div>${e.desc ? `<p>${esc(firstSentences(e.desc, 2))}</p>` : ''}</div>
     <div class="item-actions">${e.lat != null ? `<a class="go" href="${esc(mapsUrl(e.lat, e.lon))}" target="_blank" rel="noopener">Hitta hit</a>` : ''}${e.url ? `<a class="link inline" href="${esc(e.url)}" target="_blank" rel="noopener">Mer info</a>` : ''}</div></div>`).join('');
   return card('På gång i närheten', `<p class="meta">Evenemang inom 4 mil, från Visit Sweden.</p>${items}${listenBtn(happeningsNarration(), 'Läs upp')}`);
 }

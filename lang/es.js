@@ -569,6 +569,7 @@ export default {
     "Hämtar din position…": "Obteniendo tu ubicación…",
     "översatt från engelska": "traducido del inglés",
     "finns bara på engelska": "solo disponible en inglés",
+    "titeln finns bara på engelska": "el título solo está en inglés",
     "artikeln finns bara på engelska": "el artículo solo está en inglés",
     "översatt": "traducido",
     "Översatt från engelska Wikipedia.": "Traducido de la Wikipedia en inglés.",

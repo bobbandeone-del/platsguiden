@@ -472,6 +472,7 @@ const ROWS = [
   ['Hämtar din position…', 'Getting your location…', 'Standort wird ermittelt…'],
   ['översatt från engelska', 'translated from English', 'aus dem Englischen übersetzt'],
   ['finns bara på engelska', 'only available in English', 'nur auf Englisch verfügbar'],
+  ['titeln finns bara på engelska', 'the title is only available in English', 'Titel nur auf Englisch verfügbar'],
   ['artikeln finns bara på engelska', 'the article is only available in English', 'Artikel nur auf Englisch verfügbar'],
   ['översatt', 'translated', 'übersetzt'],
   ['Översatt från engelska Wikipedia.', 'Translated from English Wikipedia.', 'Aus der englischen Wikipedia übersetzt.'],
@@ -858,7 +859,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 3; // höj när en fil i lang/ ändras
+const PACK_VERSION = 4; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

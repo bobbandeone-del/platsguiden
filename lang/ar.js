@@ -578,6 +578,7 @@ export default {
     "Hämtar din position…": "جارٍ الحصول على موقعك…",
     "översatt från engelska": "مترجم من الإنجليزية",
     "finns bara på engelska": "متوفر بالإنجليزية فقط",
+    "titeln finns bara på engelska": "العنوان متوفر بالإنجليزية فقط",
     "artikeln finns bara på engelska": "المقال متوفر بالإنجليزية فقط",
     "översatt": "مترجم",
     "Översatt från engelska Wikipedia.": "مترجم من ويكيبيديا الإنجليزية.",
