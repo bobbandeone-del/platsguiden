@@ -15,6 +15,13 @@ export const PARTNERS = {
     campaignParam: 'campaign', // bara bokstäver, siffror och bindestreck
     url: (b) => `https://www.viator.com/searchResults/all?text=${encodeURIComponent(b.query)}`,
   },
+  // Boenden: Stay22 skickar vidare till bokningssajter som Booking.com och Expedia.
+  stay22: {
+    name: 'Stay22',
+    tracking: null, // { aid: '…' } från Stay22 Hub
+    campaignParam: 'campaign',
+    url: (b) => `https://www.stay22.com/allez/roam?${new URLSearchParams({ lat: b.lat.toFixed(5), lng: b.lon.toFixed(5), hotelname: b.hotel, address: b.town })}`,
+  },
 };
 
 // ?annonstest i adressen visar knapparna även för partner som inte är aktiva. De länkarna ger ingen provision.

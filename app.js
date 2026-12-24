@@ -5,8 +5,8 @@
 
 import * as cloud from './cloud.js?v=8';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as i18n from './i18n.js?v=6';
-import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=1';
+import * as i18n from './i18n.js?v=7';
+import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=2';
 // Talspråk för röst och taligenkänning.
 const aiLang = () => ({ en: 'engelska', de: 'tyska' })[state.lang] || 'svenska';
 const speechLang = () => ({ en: 'en-GB', de: 'de-DE' })[state.lang] || 'sv-SE';
@@ -1618,7 +1618,7 @@ function nearestOnRoute(route, lat, lon) {
 
 // Google Places (New): betyg och recensioner. Använder samma nyckel som rösten.
 const GTYPE_SV = { restaurant: 'Restaurang', cafe: 'Kafé', fast_food_restaurant: 'Snabbmat', bakery: 'Bageri', pizza_restaurant: 'Pizzeria', hamburger_restaurant: 'Hamburgare' };
-async function googlePlaces(points, radius) {
+async function googlePlaces(points, radius, types = ['restaurant', 'cafe', 'fast_food_restaurant'], onError = (e) => { food.gError = e; }) {
   const gkey = cloudCfg().gkey;
   if (!gkey || !points.length) return [];
   // Högst tre sökpunkter: början, mitten och slutet av tidsfönstret.
@@ -1628,11 +1628,11 @@ async function googlePlaces(points, radius) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': gkey, 'X-Goog-FieldMask': fields },
     body: JSON.stringify({
-      includedTypes: ['restaurant', 'cafe', 'fast_food_restaurant'], maxResultCount: 20, rankPreference: 'POPULARITY',
+      includedTypes: types, maxResultCount: 20, rankPreference: 'POPULARITY',
       languageCode: state.lang,
       locationRestriction: { circle: { center: { latitude: p.lat, longitude: p.lon }, radius: Math.min(radius, 50000) } },
     }),
-  }, 12000).then((r) => r.places || []).catch((e) => { food.gError = /HTTP 40[03]/.test(e.message) ? 'denied' : 'failed'; return []; });
+  }, 12000).then((r) => r.places || []).catch((e) => { onError(/HTTP 40[03]/.test(e.message) ? 'denied' : 'failed'); return []; });
   const all = (await Promise.all(pick.map(one))).flat();
   const seen = new Set();
   return all.filter((g) => g.location && g.displayName?.text && g.businessStatus !== 'CLOSED_PERMANENTLY' && !seen.has(g.id) && seen.add(g.id));
@@ -1960,7 +1960,7 @@ function bookingRow(b) {
   const stop = b.done && b.lat != null;
   return `<div class="booking"><b>${esc(b.name)}</b><div class="trip-buttons">
     ${b.done ? '' : `${bookBtn(b)}<button type="button" class="link inline" data-booked="${k}">Jag har bokat</button>`}
-    ${stop && trip.to ? pickBtn(b) : ''}${b.done && b.wiki ? moreBtn(bookData.get(bookKey(b))) : ''}${stop ? `<a class="go" href="${esc(mapsUrl(b.lat, b.lon))}" target="_blank" rel="noopener">Hitta hit</a>` : ''}
+    ${stop && trip.to ? (b.stay ? sleepBtn(b) : pickBtn(b)) : ''}${b.done && b.wiki ? moreBtn(bookData.get(bookKey(b))) : ''}${stop ? `<a class="go" href="${esc(mapsUrl(b.lat, b.lon))}" target="_blank" rel="noopener">Hitta hit</a>` : ''}
     <button type="button" class="link inline" data-unbook="${k}">Ta bort</button></div><div class="more-box" hidden></div></div>`;
 }
 function bookingsCard() {
@@ -2028,7 +2028,7 @@ function togglePick(k) {
 async function geocode(q) {
   const r = await nominatim(`search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`);
   if (!r.length) throw new Error(`Hittade ingen plats som heter ${q}.`);
-  return { name: r[0].name || q.split(',')[0], lat: Number(r[0].lat), lon: Number(r[0].lon) };
+  return { name: r[0].name || q.split(',')[0], lat: Number(r[0].lat), lon: Number(r[0].lon), type: r[0].type || '' };
 }
 
 // Rutten från start via egna stopp till mål. Sparas så att den inte räknas om i onödan.
@@ -2127,7 +2127,7 @@ async function sightsAlongRoute(route) {
     .sort((a, b) => a.eta - b.eta);
 }
 
-async function planTrip() {
+async function planTrip({ quiet = false } = {}) {
   trip.loading = true; trip.error = ''; trip.sights = null; food.results = null;
   render();
   try {
@@ -2138,7 +2138,10 @@ async function planTrip() {
       if (!here) throw new Error('Jag vet inte var du är. Skriv in en startpunkt.');
     }
     const route = await tripRoute(here);
+    // Rutten kan ha ändrats, så räkna om när man passerar de valda stoppen.
+    for (const p of trip.picked) { const n = nearestOnRoute(route, p.lat, p.lon); p.eta = Math.round((n.sec + n.d * 2 * 60) / 60); }
     trip.loading = false;
+    suggestNights();
     render();
     trip.sights = await sightsAlongRoute(route);
   } catch (e) {
@@ -2147,7 +2150,224 @@ async function planTrip() {
     trip.loading = false;
   }
   render();
-  if (trip.sights && autoRead()) speak(tripNarration(), 'Resan');
+  if (trip.sights && !quiet && autoRead()) speak(tripNarration(), 'Resan');
+}
+
+// ---------- Övernattning ----------
+// Egna övernattningar ligger bland stoppen med sleep: true. På långa resor föreslår appen orter
+// ungefär där dagens körning tar slut, och boenden i den ort man väljer.
+const DAY_HOURS = [4, 5, 6, 8];
+const sleep = { hours: Number(localStorage.getItem('day-hours')) || 6, nights: [], loading: false, open: '', stays: {}, type: 'alla' };
+const STAY_TYPES = { alla: 'Alla', hotell: 'Hotell', rum: 'Vandrarhem och B&B', camping: 'Camping' };
+const STAY_OSM = { hotel: ['hotell', 'Hotell'], motel: ['hotell', 'Motell'], hostel: ['rum', 'Vandrarhem'], guest_house: ['rum', 'B&B'], camp_site: ['camping', 'Camping'] };
+const STAY_GOOGLE = { hostel: ['rum', 'Vandrarhem'], guest_house: ['rum', 'B&B'], bed_and_breakfast: ['rum', 'B&B'], inn: ['rum', 'Värdshus'], motel: ['hotell', 'Motell'], campground: ['camping', 'Camping'], rv_park: ['camping', 'Ställplats'], camping_cabin: ['camping', 'Stugor'] };
+
+// Lägger in stoppet där det ger minst omväg, så att ordningen på rutten blir rätt.
+function insertStop(x) {
+  const start = trip.from || (state.lat != null ? { lat: state.lat, lon: state.lon } : null);
+  const pts = [start, ...trip.stops, trip.to];
+  const d = (a, b) => (a && b ? distKm(a.lat, a.lon, b.lat, b.lon) : 0);
+  let best = { extra: Infinity, i: trip.stops.length };
+  for (let i = 0; i <= trip.stops.length; i++) {
+    const extra = d(pts[i], x) + d(x, pts[i + 1]) - d(pts[i], pts[i + 1]);
+    if (extra < best.extra) best = { extra, i };
+  }
+  trip.stops.splice(best.i, 0, x);
+}
+// Resans etapper mellan övernattningarna, i sekunder från start.
+function tripLegs() {
+  const r = trip.route;
+  if (!r) return [];
+  const marks = trip.stops.filter((x) => x.sleep).map((x) => ({ sec: nearestOnRoute(r, x.lat, x.lon).sec, name: x.name })).sort((a, b) => a.sec - b.sec);
+  const legs = [];
+  let from = 0;
+  for (const m of [...marks, { sec: r.duration, name: trip.to.name }]) { legs.push({ from, to: m.sec, name: m.name }); from = m.sec; }
+  return legs;
+}
+// Var man behöver sova om man kör högst så många timmar om dagen (med lite marginal).
+function nightTargets() {
+  const max = sleep.hours * 3600;
+  return tripLegs().flatMap((l) => {
+    const len = l.to - l.from, n = Math.max(0, Math.ceil(len / (max * 1.15)) - 1);
+    return Array.from({ length: n }, (_, i) => l.from + (len * (i + 1)) / (n + 1));
+  });
+}
+async function townAt(route, sec) {
+  const c = route.coords[route.t.findIndex((x) => x >= sec)];
+  if (!c) return null;
+  const a = (await nominatim(`reverse?format=jsonv2&lat=${c.lat.toFixed(4)}&lon=${c.lon.toFixed(4)}&zoom=10&addressdetails=1`)).address || {};
+  const name = a.city || a.town || a.village;
+  if (!name) return null;
+  // Ortens centrum, inte punkten på vägen.
+  const box = `${c.lon - 0.6},${c.lat + 0.3},${c.lon + 0.6},${c.lat - 0.3}`;
+  const hit = (await nominatim(`search?format=jsonv2&limit=1&q=${encodeURIComponent(name)}&viewbox=${box}&bounded=1`))[0];
+  const at = hit ? { lat: Number(hit.lat), lon: Number(hit.lon) } : c;
+  const near = nearestOnRoute(route, at.lat, at.lon);
+  return { name, lat: at.lat, lon: at.lon, off: near.d, sec: near.sec + near.d * 72, pop: 0 };
+}
+async function suggestNights() {
+  const route = trip.route, targets = nightTargets();
+  sleep.nights = []; sleep.loading = targets.length > 0;
+  if (!targets.length) return;
+  const windows = targets.map((t) => {
+    const pts = [];
+    for (const p of routeSlice(route, Math.max(0, t - 45 * 60), Math.min(route.duration, t + 45 * 60))) {
+      const last = pts[pts.length - 1];
+      if (!last || distKm(last.lat, last.lon, p.lat, p.lon) >= 8) pts.push(p);
+    }
+    return pts;
+  });
+  let towns = [];
+  try {
+    const q = `[out:json][timeout:25];(${windows.filter((w) => w.length).map((w) => `node[place~"^(city|town)$"][name](around:9000,${w.map((p) => `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`).join(',')});`).join('')});out 300;`;
+    towns = ((await overpass(q, 12000, 1)).elements || []).map((el) => {
+      const near = nearestOnRoute(route, el.lat, el.lon);
+      const pop = parseInt(String(el.tags.population || '').replace(/\D/g, ''), 10) || (el.tags.place === 'city' ? 60000 : 6000);
+      return { name: el.tags[`name:${state.lang}`] || el.tags.name, lat: el.lat, lon: el.lon, off: near.d, sec: near.sec + near.d * 72, pop };
+    });
+  } catch { /* reserv nedan */ }
+  const nights = [];
+  for (const t of targets) {
+    const score = (x) => Math.min(5.3, Math.log10(x.pop)) * 1.5 - Math.abs(x.sec - t) / 1200 - x.off / 5;
+    let list = towns.filter((x) => Math.abs(x.sec - t) <= 3600).sort((a, b) => score(b) - score(a)).slice(0, 3);
+    if (!list.length) {
+      // Kartdatabasen svarade inte eller saknar orter där: slå upp orterna vid och strax före och efter punkten.
+      for (const sec of targets.length > 2 ? [t] : [t, t - 2000, t + 2000]) {
+        const x = await townAt(route, sec).catch(() => null);
+        if (x && !list.some((y) => y.name === x.name)) list.push(x);
+      }
+    }
+    nights.push({ towns: list, sel: 0 });
+  }
+  if (trip.route !== route) return; // resan ändrades under tiden
+  sleep.nights = nights; sleep.loading = false;
+  if (state.view === 'resa') render();
+}
+
+// Reserv när kartdatabasen inte svarar: samma sorts platser via adressökningen.
+async function staysFromSearch(place) {
+  const box = `${(place.lon - 0.14).toFixed(4)},${(place.lat + 0.07).toFixed(4)},${(place.lon + 0.14).toFixed(4)},${(place.lat - 0.07).toFixed(4)}`;
+  const res = await Promise.all(['hotel', 'hostel', 'camping'].map((w) => nominatim(`search?format=jsonv2&limit=20&extratags=1&bounded=1&viewbox=${box}&q=${w}`)));
+  return { elements: res.flat().filter((x) => x.name && STAY_OSM[x.type]).map((x) => ({ lat: Number(x.lat), lon: Number(x.lon), tags: { ...x.extratags, name: x.name, tourism: x.type } })) };
+}
+// Boenden nära en ort: OpenStreetMap, plus Google-betyg om användaren har en egen nyckel.
+async function findStays(place) {
+  const k = pickKey(place);
+  sleep.open = k;
+  if (sleep.stays[k]?.list?.length || sleep.stays[k]?.loading) return render();
+  const st = sleep.stays[k] = { loading: true, list: null, error: '' };
+  render();
+  const q = `[out:json][timeout:25];nwr[tourism~"^(${Object.keys(STAY_OSM).join('|')})$"][name](around:8000,${place.lat.toFixed(5)},${place.lon.toFixed(5)});out tags center 150;`;
+  const [osm, goo] = await Promise.allSettled([overpass(q, 12000, 1).catch(() => staysFromSearch(place)), googlePlaces([place], 8000, ['lodging'], () => {})]);
+  const list = (osm.value?.elements || []).map((el) => {
+    const t = el.tags || {}, [type, kind] = STAY_OSM[t.tourism] || [];
+    const web = t.website || t['contact:website'] || '';
+    return { name: t.name, type, kind, lat: el.lat ?? el.center?.lat, lon: el.lon ?? el.center?.lon, web: /^https?:\/\//i.test(web) ? web : '', stars: parseInt(t.stars, 10) || 0 };
+  }).filter((x) => x.type && x.lat != null);
+  for (const g of goo.value || []) {
+    const lat = g.location.latitude, lon = g.location.longitude;
+    const hit = list.find((x) => distKm(x.lat, x.lon, lat, lon) < 0.3 && sameName(x.name, g.displayName.text));
+    const extra = { rating: g.rating || 0, votes: g.userRatingCount || 0 };
+    if (hit) { Object.assign(hit, extra); hit.web = hit.web || g.websiteUri || ''; } else {
+      const [type, kind] = STAY_GOOGLE[g.primaryType] || ['hotell', 'Hotell'];
+      list.push({ name: g.displayName.text, type, kind, lat, lon, web: g.websiteUri || '', stars: 0, ...extra });
+    }
+  }
+  const seen = new Set();
+  st.list = list.map((x) => {
+    const d = distKm(place.lat, place.lon, x.lat, x.lon);
+    // Ordningen bygger bara på betyg och läge, aldrig på provision.
+    const grade = x.votes ? (x.rating * x.votes + 3.8 * 30) / (x.votes + 30) : 3.6;
+    return { ...x, d, town: place.name, score: grade * 2 - d / 3 + (x.web ? 0.3 : 0) };
+  }).filter((x) => { const n = normName(x.name); return !seen.has(n) && seen.add(n); }).sort((a, b) => b.score - a.score);
+  if (osm.status === 'rejected' && !st.list.length) st.error = 'Kartdatabasen svarar inte just nu. Försök igen om en liten stund.';
+  st.loading = false;
+  render();
+}
+// Väljer var man sover. Ett boende ersätter orten om man redan valt att sova där.
+function sleepAt(x) {
+  const old = trip.stops.findIndex((s) => s.sleep && distKm(s.lat, s.lon, x.lat, x.lon) < 12);
+  if (old < 0 && trip.stops.length + trip.picked.length >= 9) { setStatus('Google Maps tar högst 9 stopp.'); return; }
+  if (old >= 0) trip.stops.splice(old, 1);
+  insertStop({ name: x.name, lat: x.lat, lon: x.lon, sleep: true, stay: !!(x.type || x.stay) });
+  saveTrip();
+  planTrip({ quiet: true });
+}
+function sleepAction(el) {
+  const a = el.dataset.sleep, v = el.dataset.v;
+  if (a === 'tab') { trip.section = 'sova'; render(); $('#sleep-card')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+  if (a === 'hours') { sleep.hours = Number(v); localStorage.setItem('day-hours', v); suggestNights(); return render(); }
+  if (a === 'type') { sleep.type = v; return render(); }
+  if (a === 'town') { const [n, i] = v.split(':').map(Number); if (sleep.nights[n]) sleep.nights[n].sel = i; return render(); }
+  const x = pickData.get(v);
+  if (!x) return;
+  if (a === 'stays') { if (sleep.open === v) { sleep.open = ''; return render(); } return findStays(x); }
+  if (a === 'here') return sleepAt(x);
+}
+const nightsText = (n) => `${n} ${n === 1 ? 'natt' : 'nätter'}`;
+function sleepNarration() {
+  const n = nightTargets().length;
+  return n ? ` Om du kör ${sleep.hours} timmar om dagen behöver du sova ${nightsText(n)} på vägen. Förslag finns under Sova.` : '';
+}
+function sleepBanner() {
+  const n = nightTargets().length;
+  if (!n || trip.section === 'sova') return '';
+  return card('Lång resa', `<p>Om du kör ${sleep.hours} timmar om dagen behöver du sova ${nightsText(n)} på vägen.</p><button type="button" class="primary small" data-sleep="tab">Föreslå var</button>`);
+}
+function sleepBtn(x) {
+  const k = pickKey(x), on = trip.stops.some((s) => s.sleep && pickKey(s) === k);
+  pickData.set(k, x);
+  return `<button type="button" class="pick ${on ? 'on' : ''}" data-sleep="here" data-v="${esc(k)}" aria-pressed="${on}">${on ? '✓ Sover här' : 'Sov här'}</button>`;
+}
+function stayItem(x) {
+  const link = stayLink(x);
+  return `<div class="item"><div class="item-main"><h3>${esc(x.name)}</h3>
+    <div class="meta"><span class="badge">${esc(x.kind)}</span>${x.rating ? `★ ${fmtRating(x.rating)} (${x.votes}) · ` : x.stars ? `${'★'.repeat(Math.min(5, x.stars))} · ` : ''}<span>${fmtDist(x.d)} från centrum</span></div></div>
+    <div class="item-actions">${sleepBtn(x)}${link}${x.web ? `<a class="link inline" href="${esc(x.web)}" target="_blank" rel="noopener">Webbplats</a>` : ''}</div></div>`;
+}
+function stayList(place) {
+  const st = sleep.stays[pickKey(place)];
+  if (sleep.open !== pickKey(place) || !st) return '';
+  if (st.loading) return '<div class="skeleton"></div><div class="skeleton" style="width:70%"></div>';
+  if (st.error) return `<p class="meta err">${esc(st.error)}</p>`;
+  const list = st.list.filter((x) => sleep.type === 'alla' || x.type === sleep.type).slice(0, 10);
+  return `<div class="chips">${Object.entries(STAY_TYPES).map(([k, l]) => `<button type="button" class="chip ${sleep.type === k ? 'on' : ''}" data-sleep="type" data-v="${k}" aria-pressed="${sleep.type === k}">${esc(l)}</button>`).join('')}</div>
+    ${list.length ? list.map(stayItem).join('') : '<p>Jag hittade inga sådana boenden där.</p>'}`;
+}
+function staysBtn(place) {
+  const k = pickKey(place);
+  pickData.set(k, { ...pickData.get(k), ...place });
+  return `<button type="button" class="link inline" data-sleep="stays" data-v="${esc(k)}">${sleep.open === k ? 'Dölj boenden' : 'Visa boenden'}</button>`;
+}
+function renderSleep() {
+  const legs = tripLegs(), sleeps = trip.stops.filter((x) => x.sleep);
+  let html = `<div class="card form" id="sleep-card"><h2>Övernattning</h2>
+    <label class="field-label">Så länge vill jag köra om dagen</label>
+    <div class="segmented" role="radiogroup">${DAY_HOURS.map((h) => `<button type="button" role="radio" aria-checked="${h === sleep.hours}" data-sleep="hours" data-v="${h}">${h} tim</button>`).join('')}</div>
+    ${sleeps.length ? legs.filter((l, i) => i < legs.length - 1 || l.to - l.from > 1200).map((l, i) => `<p class="meta"><b>Dag ${i + 1}</b> · <span>till ${esc(l.name)}</span> · ${fmtMin(Math.round((l.to - l.from) / 60))}</p>`).join('') : ''}</div>`;
+  if (sleep.loading) html += skeleton('Letar bra ställen att sova på…');
+  else if (sleep.nights.length) {
+    html += card('Förslag på vägen', sleep.nights.map((n, i) => {
+      const t = n.towns[n.sel];
+      if (!t) return '<p class="meta">Jag hittade ingen lämplig ort. Skriv in en egen med + Övernattning.</p>';
+      pickData.set(pickKey(t), { name: t.name, lat: t.lat, lon: t.lon });
+      return `<div class="night"><h3>${esc(t.name)}</h3><p class="meta"><span>efter ca ${fmtMin(Math.round(t.sec / 60))}</span> · <span>${fmtDist(t.off)} från vägen</span></p>
+        ${n.towns.length > 1 ? `<div class="chips">${n.towns.map((x, j) => `<button type="button" class="chip ${j === n.sel ? 'on' : ''}" data-sleep="town" data-v="${i}:${j}" aria-pressed="${j === n.sel}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+        <div class="trip-buttons">${staysBtn(t)}<button type="button" class="primary small" data-sleep="here" data-v="${esc(pickKey(t))}">Sov här</button></div>${stayList(t)}</div>`;
+    }).join(''));
+  } else if (!sleeps.length) html += card('', '<p class="meta">Resan går att köra på en dag. Vill du ändå sova på vägen, tryck på + Övernattning och skriv var.</p>');
+  const places = [...sleeps.map((x) => ({ ...x, label: x.name })), { ...trip.to, label: trip.to.name }];
+  html += card('Boenden där du ska vara', places.map((x) => `<div class="night"><div class="trip-row"><span class="dot ${x.sleep ? 'stop sleep' : 'end'}"></span><span class="trip-name">${esc(x.label)}</span>${staysBtn(x)}</div>${stayList(x)}</div>`).join('')
+    + '<p class="meta">Data från OpenStreetMap, och från Google om du har en egen nyckel. Listan ordnas efter betyg och läge. Kontrollera pris och lediga rum innan du åker.</p>');
+  return html;
+}
+// Bokningslänk för ett boende: partnerknappen (märkt Annons) när Stay22 är aktivt, annars en vanlig sökning utan provision.
+// Camping bokas oftast på platsens egen webbplats.
+function stayLink(x) {
+  if (x.type === 'camping') return '';
+  if (partnerOn('stay22')) return bookBtn({ partner: 'stay22', name: x.name, query: `${x.name}, ${x.town}`, hotel: x.name, town: x.town, place: 'resa', label: 'Sök rum', lat: x.lat, lon: x.lon, kind: x.kind, stay: true });
+  if (isDriving()) return '';
+  return `<a class="go" href="${esc(`https://www.booking.com/searchresults.html?${new URLSearchParams({ ss: `${x.name}, ${x.town}` })}`)}" target="_blank" rel="noopener">Sök rum</a>`;
 }
 
 // ---------- Resa utan täckning ----------
@@ -2233,7 +2453,7 @@ function tripNarration() {
   const dur = h ? `${h} timm${h === 1 ? 'e' : 'ar'}${m ? ` och ${m} minuter` : ''}` : `${m} minuter`;
   const top = (trip.sights || []).slice().sort((a, b) => b.score - a.score).slice(0, 3).sort((a, b) => a.eta - b.eta);
   const along = top.length ? ` Längs vägen finns bland annat ${joinList(top.map((x) => `${x.name}${x.eta < 3 ? ' direkt i början' : `, efter cirka ${spokenMin(x.eta)}`}`))}.` : '';
-  return `Resan till ${trip.to.name} är ${Math.round(r.distance / 1000)} kilometer och tar ungefär ${dur}.${along} Tryck på plus Stopp för att lägga till ett stopp.`;
+  return `Resan till ${trip.to.name} är ${Math.round(r.distance / 1000)} kilometer och tar ungefär ${dur}.${along}${sleepNarration()} Tryck på plus Stopp för att lägga till ett stopp.`;
 }
 
 // Hela resan som en Google Maps-rutt. Egna stopp och valda ställen sorteras i den ordning man passerar dem.
@@ -2584,16 +2804,18 @@ function renderTrip() {
   const r = trip.route;
   const modeTabs = `<div class="segmented two" role="tablist">${[['resa', 'Resa till'], ['utflykt', 'Utflykt härifrån']].map(([k, l]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${l}</button>`).join('')}</div>`;
   if (trip.mode === 'utflykt') return `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Utflykt</h1></div></div>${modeTabs}${walkCard()}${renderOuting()}`;
-  const stopRows = trip.stops.map((st, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(st.name)}</span><button class="link inline" data-trip="rmstop" data-i="${i}">Ta bort</button></div>`).join('');
+  const stopRows = trip.stops.map((st, i) => `<div class="trip-row"><span class="dot stop${st.sleep ? ' sleep' : ''}"></span><span class="trip-name">${esc(st.name)}${st.sleep ? ' <span class="badge">Övernattning</span>' : ''}</span><button type="button" class="link inline" data-trip="rmstop" data-i="${i}">Ta bort</button></div>`).join('');
   let html = `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Resan</h1></div>${r && trip.sights ? listenBtn(tripNarration(), 'Läs upp') : ''}</div>${modeTabs}
     <div class="card form trip">
       <form id="trip-form" autocomplete="off">
         <label class="trip-row"><span class="dot"></span><input id="trip-from" type="search" placeholder="Min position" value="${esc(trip.from?.name || '')}" aria-label="Start"></label>
         ${stopRows}
         <label class="trip-row" ${trip.addingStop ? '' : 'hidden'} id="trip-stop-row"><span class="dot stop"></span><input id="trip-stop" type="search" placeholder="Stopp på vägen, t.ex. Gränna" aria-label="Stopp"></label>
+        <label class="trip-row" ${trip.addingSleep ? '' : 'hidden'} id="trip-sleep-row"><span class="dot stop sleep"></span><input id="trip-sleep" type="search" placeholder="Var vill du sova? Ort eller hotell" aria-label="Övernattning"></label>
         <label class="trip-row"><span class="dot end"></span><input id="trip-to" type="search" enterkeyhint="go" placeholder="Vart ska du? T.ex. Göteborg" value="${esc(trip.to?.name || '')}" aria-label="Mål"></label>
         <div class="trip-buttons">
           <button type="button" class="link inline" data-trip="addstop">+ Lägg till stopp</button>
+          <button type="button" class="link inline" data-trip="addsleep">+ Övernattning</button>
           ${trip.to ? '<button type="button" class="link inline" data-trip="clear">Rensa resan</button>' : ''}
         </div>
         <button type="submit" class="primary">${trip.loading ? 'Räknar ut rutten…' : 'Planera resan'}</button>
@@ -2607,14 +2829,16 @@ function renderTrip() {
     html += `<div class="card trip-sum"><div><b>${h ? `${h} tim ${m} min` : `${m} min`}</b><span>${Math.round(r.distance / 1000)} km till ${esc(trip.to.name)}${n ? ` · ${n} stopp` : ''}</span></div>
       <a class="go big" href="${esc(tripMapsUrl())}" target="_blank" rel="noopener">Öppna i Google Maps</a></div>`;
     html += '<div class="map-slot" data-map="resa"></div>';
+    html += sleepBanner();
     html += offlineCard();
     if (trip.picked.length) html += card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join(''));
-    html += `<div class="segmented three" role="tablist">${[['sevart', 'Sevärt'], ['mat', 'Mat'], ['paus', 'Pauser']].map(([k, l]) => `<button role="tab" aria-selected="${trip.section === k}" aria-checked="${trip.section === k}" data-section="${k}">${l}</button>`).join('')}</div>`;
+    html += `<div class="segmented four" role="tablist">${[['sevart', 'Sevärt'], ['mat', 'Mat'], ['paus', 'Pauser'], ['sova', 'Sova']].map(([k, l]) => `<button role="tab" aria-selected="${trip.section === k}" aria-checked="${trip.section === k}" data-section="${k}">${l}</button>`).join('')}</div>`;
     if (trip.section === 'sevart') {
       if (!trip.sights) html += skeleton('Letar sevärdheter längs vägen…');
       else if (!trip.sights.length) html += card('', '<p>Jag hittade inga kända sevärdheter nära vägen.</p>');
       else html += card('', '<p class="meta">Tryck på + Stopp för att lägga till ett stopp i rutten.</p>' + trip.sights.map(tripSightItem).join(''));
     } else if (trip.section === 'paus') html += renderPauses();
+    else if (trip.section === 'sova') html += renderSleep();
     else html += renderFood();
   } else if (!trip.loading) {
     html += card('', '<p class="meta">Skriv in vart du ska, och gärna stopp på vägen. Då visar jag sevärdheter och matställen längs rutten, och du kan öppna hela resan i Google Maps.</p>');
@@ -2628,14 +2852,21 @@ async function submitTrip() {
   const fromV = $('#trip-from')?.value.trim() || '';
   const toV = $('#trip-to')?.value.trim() || '';
   const stopV = $('#trip-stop')?.value.trim() || '';
+  const sleepV = $('#trip-sleep')?.value.trim() || '';
   trip.error = '';
   if (!toV) { trip.error = 'Skriv in vart du ska.'; render(); return; }
   trip.loading = true; render();
   try {
     if (!fromV || /^min position$/i.test(fromV)) trip.from = null;
     else if (fromV !== trip.from?.name) trip.from = await geocode(fromV);
-    if (stopV) { trip.stops.push(await geocode(stopV)); trip.addingStop = false; }
     if (toV !== trip.to?.name) { trip.to = await geocode(toV); trip.picked = []; }
+    if ((stopV ? 1 : 0) + (sleepV ? 1 : 0) + trip.stops.length + trip.picked.length > 9) throw new Error('Google Maps tar högst 9 stopp.');
+    if (stopV) {
+      const st = await geocode(stopV);
+      if (trip.stops.some((x) => x.sleep)) insertStop(st); else trip.stops.push(st);
+      trip.addingStop = false;
+    }
+    if (sleepV) { insertStop({ ...await geocode(sleepV), sleep: true }); trip.addingSleep = false; trip.section = 'sova'; }
     trip.route = null;
     saveTrip();
   } catch (e) {
@@ -4007,7 +4238,7 @@ function mapPoints(kind) {
   const pts = [];
   if (kind === 'resa' && trip.route) {
     for (const x of trip.sights || []) pts.push({ ...x, cls: trip.picked.some((p) => p.name === x.name) ? 'picked' : 'sight' });
-    for (const st of trip.stops) pts.push({ ...st, kind: 'Stopp', cls: 'stop' });
+    for (const st of trip.stops) pts.push({ ...st, kind: st.sleep ? 'Övernattning' : 'Stopp', cls: st.sleep ? 'sleep' : 'stop' });
     if (trip.to) pts.push({ ...trip.to, kind: 'Mål', cls: 'end' });
     return pts;
   }
@@ -4349,6 +4580,8 @@ function init() {
     }
     const ofl = e.target.closest('[data-offline]');
     if (ofl) { if (ofl.dataset.offline === 'get') { unlockSpeech(); downloadTrip(); } else if (confirmDelete(ofl)) { localStorage.removeItem('offline-trip'); render(); } return; }
+    const sl = e.target.closest('[data-sleep]');
+    if (sl) return sleepAction(sl);
     const pk = e.target.closest('[data-pick]');
     if (pk) return togglePick(pk.dataset.pick);
     const sec = e.target.closest('[data-section]');
@@ -4372,9 +4605,10 @@ function init() {
     if (tb) {
       const a = tb.dataset.trip, i = Number(tb.dataset.i);
       if (a === 'addstop') { trip.addingStop = true; $('#trip-stop-row').hidden = false; $('#trip-stop').focus(); return; }
-      if (a === 'rmstop') { trip.stops.splice(i, 1); trip.route = null; saveTrip(); return trip.to ? planTrip() : render(); }
+      if (a === 'addsleep') { trip.addingSleep = true; $('#trip-sleep-row').hidden = false; $('#trip-sleep').focus(); return; }
+      if (a === 'rmstop') { trip.stops.splice(i, 1); trip.route = null; saveTrip(); return trip.to ? planTrip({ quiet: true }) : render(); }
       if (a === 'unpick') { trip.picked.splice(i, 1); saveTrip(); return render(); }
-      if (a === 'clear') { Object.assign(trip, { from: null, to: null, stops: [], picked: [], route: null, sights: null, error: '' }); food.results = null; saveTrip(); return render(); }
+      if (a === 'clear') { Object.assign(trip, { from: null, to: null, stops: [], picked: [], route: null, sights: null, error: '', addingStop: false, addingSleep: false }); sleep.nights = []; sleep.open = ''; food.results = null; saveTrip(); return render(); }
     }
     const mb = e.target.closest('[data-more]');
     if (mb) { unlockSpeech(); return playMore(mb); }
