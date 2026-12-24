@@ -12,7 +12,7 @@ const user = () => x.cloud.account.user;
 
 export const TYPES = [['guide', 'Guidad tur'], ['spel', 'Spel'], ['kul', 'Kul'], ['upplevelse', 'Upplevelse'], ['annat', 'Annat']];
 const typeLabel = (t) => TYPES.find(([k]) => k === t)?.[1] || '';
-const LANG_NAMES = { sv: 'svenska', en: 'engelska', de: 'tyska', pl: 'polska', es: 'spanska', zh: 'kinesiska', fr: 'franska', pt: 'portugisiska', hi: 'hindi', ar: 'arabiska' };
+const langName = (l) => x.langs[l]?.ai || esc(l);
 const ARRIVE = { walk: 45, drive: 200 }; // meter
 const MAX_STEPS = 40, MAX_REC_S = 120, MAX_MEDIA = 940000;
 const newId = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -278,7 +278,7 @@ function viewDetail() {
     <p class="meta">${mine ? stateBadge(t) : ''}${t.types.map((k) => `<span class="badge">${typeLabel(k)}</span>`).join('')}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : ''}</p>
     <p class="no-i18n tur-pre">${esc(t.desc)}</p>
     ${mine ? '' : `<p class="meta"><span>Skapad av</span> <b class="no-i18n">${esc(t.ownerName || 'Okänd')}</b></p>`}
-    ${t.lang !== x.state.lang ? `<p class="meta"><span>Turen är på ${LANG_NAMES[t.lang] || esc(t.lang)}.</span>${x.gkey() ? ' <span>Den översätts när du går den.</span>' : ''}</p>` : ''}
+    ${t.lang !== x.state.lang ? `<p class="meta"><span>Turen är på ${langName(t.lang)}.</span>${x.gkey() ? ' <span>Den översätts när du går den.</span>' : ''}</p>` : ''}
     ${t.games ? `<p class="meta"><span>Innehåller ${t.games} ${t.games === 1 ? 'utmaning' : 'utmaningar'} med poäng.</span></p>` : ''}
     ${t.src === 'tours' && !t.inspect ? '<p class="meta">Du ser turen via en länk från skaparen. Den är inte granskad.</p>' : ''}
     ${t.offline ? '<p class="meta err">Kunde inte hämta stoppen. Kontrollera nätet.</p>' : ''}
@@ -633,7 +633,7 @@ function viewPlay() {
   const next = P.i === n - 1 ? 'Avsluta och se resultatet' : 'Nästa stopp';
   const waiting = s.ch && !P.done[s.id];
   return `<div class="tur-play">${bar}<div class="card">${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<h1 class="no-i18n">${esc(tr?.[0] || s.name)}</h1>
-      ${listen(s.id)}<p class="no-i18n tur-pre tur-story">${esc(tr?.[1] || s.story)}</p>${tr ? `<p class="meta">Översatt från ${LANG_NAMES[t.lang] || esc(t.lang)}.</p>` : ''}</div>
+      ${listen(s.id)}<p class="no-i18n tur-pre tur-story">${esc(tr?.[1] || s.story)}</p>${tr ? `<p class="meta">Översatt från ${langName(t.lang)}.</p>` : ''}</div>
       ${s.ch ? challengeHtml(s, tr) : ''}
       <button type="button" class="${waiting ? 'link' : 'primary'}" data-tur="step">${waiting ? 'Hoppa över utmaningen' : next}</button>${quit}</div>`;
 }

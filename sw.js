@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v50';
+const SHELL = 'platsguiden-shell-v51';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'styles.css?v=35', 'tours.css?v=1', 'tours.js?v=1', 'tours-cloud.js?v=1', 'app.js?v=46', 'i18n.js?v=7', 'partners.js?v=2', 'cloud.js?v=9', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+const FILES = ['./', 'index.html', 'styles.css?v=35', 'tours.css?v=1', 'tours.js?v=1', 'tours-cloud.js?v=1', 'app.js?v=47', 'i18n.js?v=9', 'partners.js?v=2', 'cloud.js?v=9', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
