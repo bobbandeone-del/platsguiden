@@ -40,6 +40,10 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "franska": "法语",
+    "brasiliansk portugisiska": "巴西葡萄牙语",
+    "hindi": "印地语",
+    "arabiska": "阿拉伯语",
     "Turer": "路线",
     "Upptäck": "发现",
     "Turer & äventyr": "路线与探险",
@@ -915,7 +919,6 @@ export default {
     "Now for a challenge. Look at the screen.": "接下来是挑战，请看屏幕。",
     "That was the last stop. Well done!": "这是最后一站，太棒了！",
     "The next stop is $1.": "下一站：$1。",
-    "The next stop is $1.": "下一站是$1。",
     "to $1": "到$1",
     "$1 hrs": "$1 小时",
     "If you drive $1 hours a day you need $2 overnight stay(s) on the way.": "如果每天开 $1 小时，途中需要住宿 $2 晚。",

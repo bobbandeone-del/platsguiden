@@ -40,6 +40,10 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "franska": "francuski",
+    "brasiliansk portugisiska": "portugalski (Brazylia)",
+    "hindi": "hindi",
+    "arabiska": "arabski",
     "Turer": "Trasy",
     "Upptäck": "Odkrywaj",
     "Turer & äventyr": "Trasy i przygody",
@@ -915,7 +919,6 @@ export default {
     "Now for a challenge. Look at the screen.": "Teraz wyzwanie. Spójrz na ekran.",
     "That was the last stop. Well done!": "To był ostatni przystanek. Dobra robota!",
     "The next stop is $1.": "Następny przystanek: $1.",
-    "The next stop is $1.": "Następny przystanek to $1.",
     "to $1": "do: $1",
     "$1 hrs": "$1 godz.",
     "If you drive $1 hours a day you need $2 overnight stay(s) on the way.": "Przy $1 godz. jazdy dziennie potrzebujesz noclegów po drodze: $2.",

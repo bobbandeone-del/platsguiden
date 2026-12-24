@@ -39,6 +39,10 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "franska": "francés",
+    "brasiliansk portugisiska": "portugués de Brasil",
+    "hindi": "hindi",
+    "arabiska": "árabe",
     "Turer": "Rutas",
     "Upptäck": "Descubre",
     "Turer & äventyr": "Rutas y aventuras",
@@ -913,8 +917,7 @@ export default {
     "I will tell you more when you get there.": "Te lo cuento cuando llegues.",
     "Now for a challenge. Look at the screen.": "Ahora viene un reto. Mira la pantalla.",
     "That was the last stop. Well done!": "Esa era la última parada. ¡Bien hecho!",
-    "The next stop is $1.": "La siguiente parada está a $1.",
-    "The next stop is $1.": "La siguiente parada es $1.",
+    "The next stop is $1.": "Próxima parada: $1.",
     "to $1": "a $1",
     "$1 hrs": "$1 h",
     "If you drive $1 hours a day you need $2 overnight stay(s) on the way.": "Si conduces $1 horas al día, necesitas dormir $2 noche(s) en el camino.",

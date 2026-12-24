@@ -9,7 +9,7 @@
 .tur-check input { width: 24px; height: 24px; flex: 0 0 auto; margin: 0; accent-color: var(--accent); }
 .tur-search { display: flex; gap: 8px; align-items: stretch; }
 .tur-search .tur-in { flex: 1; min-width: 0; }
-.tur-hit { display: block; width: 100%; text-align: left; padding: 11px 2px; border-bottom: 1px solid var(--line); }
+.tur-hit { display: block; width: 100%; text-align: start; padding: 11px 2px; border-bottom: 1px solid var(--line); }
 .tur-hit .meta { display: block; }
 .tur-opt { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
 .tur-opt input[type="radio"] { width: 24px; height: 24px; flex: 0 0 auto; accent-color: var(--accent); }
@@ -20,13 +20,13 @@
 .tur-nav button { min-width: 44px; }
 .tur-back { padding-top: 4px; }
 .card > .link { display: block; }
-.tur-card { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 12px 0; border-top: 1px solid var(--line); }
+.tur-card { display: flex; gap: 14px; align-items: center; width: 100%; text-align: start; padding: 12px 0; border-top: 1px solid var(--line); }
 .tur-card img, .tur-ph { width: 60px; height: 60px; border-radius: 16px; object-fit: cover; flex: 0 0 auto; }
 .tur-ph { display: grid; place-items: center; font-size: 26px; background: var(--accent-soft); }
 .tur-txt { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .tur-txt b { overflow-wrap: anywhere; line-height: 1.25; }
 .tur-txt .meta i, .tur-detail .meta i { font-style: normal; }
-.tur-stars { color: #a8650a; font-weight: 700; margin-right: 6px; }
+.tur-stars { color: #a8650a; font-weight: 700; margin-inline-end: 6px; }
 .badge.tur-draft { background: var(--surface-2); color: var(--muted); }
 .badge.tur-rejected, .badge.tur-blocked { background: rgba(179, 64, 42, .12); color: #b3402a; }
 .badge.tur-approved { background: rgba(31, 138, 76, .14); color: #1c7a44; }
@@ -36,9 +36,9 @@
 .tur-detail h1, .tur-play h1, .tur-end h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
 .tur-pre { white-space: pre-line; overflow-wrap: anywhere; }
 .tur-story { font-size: 18px; line-height: 1.55; margin-top: 14px !important; }
-.tur-miss { margin: 0; padding-left: 20px; }
+.tur-miss { margin: 0; padding-inline-start: 20px; }
 .tur-miss li { padding: 5px 0; }
-.tur-miss .link { text-align: left; }
+.tur-miss .link { text-align: start; }
 .tur-step { border-top: 1px solid var(--line); padding: 14px 0; }
 .tur-review { border-top: 1px solid var(--line); padding: 12px 0 4px; }
 .tur-pick { display: flex; gap: 4px; }
@@ -50,11 +50,11 @@
 .tur-arrow { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 26px; font-weight: 800; flex: 0 0 auto; }
 .tur-ch h2 { font-size: 20px; }
 .tur-opts { display: grid; gap: 8px; margin: 12px 0; }
-.tur-abc { list-style: upper-alpha; padding-left: 26px; font-size: 17px; }
+.tur-abc { list-style: upper-alpha; padding-inline-start: 26px; font-size: 17px; }
 .tur-abc li { padding: 4px 0; }
 .tur-res { font-weight: 700; }
 .tur-res.ok { color: #1c7a44; }
-.tur-end ol { font-size: 20px; padding-left: 28px; }
+.tur-end ol { font-size: 20px; padding-inline-start: 28px; }
 .tur-total { font-size: 28px; font-weight: 800; }
 .tur-map { margin-top: 12px; }
 .tur-map .tur-pin { display: grid; place-items: center; border-radius: 50%; background: #fff; color: #0f5c6e; border: 2px solid #0f5c6e; font: 800 14px/1 system-ui, sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,.3); }

@@ -193,6 +193,10 @@ const ROWS = [
   ['. Gå en tur eller ett spel som någon annan har skapat, eller gör en egen: lägg in stopp på kartan, skriv eller spela in berättelsen och lägg till frågor med poäng. Dela med vänner via en länk, eller skicka in turen för granskning så att alla kan hitta den.', '. Follow a tour or game someone else has made, or make your own: put stops on the map, write or record the story and add questions with points. Share it with friends by link, or submit it for review so everyone can find it.', '. Mach eine Tour oder ein Spiel von anderen, oder erstelle selbst etwas: Setze Stopps auf die Karte, schreib oder sprich die Geschichte ein und füge Fragen mit Punkten hinzu. Teile sie per Link mit Freunden oder reiche sie zur Prüfung ein, damit alle sie finden.'],
   ['svenska', 'Swedish', 'Schwedisch'],
   ['engelska', 'English', 'Englisch'],
+  ['franska', 'French', 'Französisch'],
+  ['brasiliansk portugisiska', 'Brazilian Portuguese', 'Brasilianisches Portugiesisch'],
+  ['hindi', 'Hindi', 'Hindi'],
+  ['arabiska', 'Arabic', 'Arabisch'],
   ['tyska', 'German', 'Deutsch'],
   ['spanska', 'Spanish', 'Spanisch'],
   ['polska', 'Polish', 'Polnisch'],
@@ -1012,8 +1016,12 @@ export const LANGS = {
   es: { ui: 'Español', speech: 'es-ES', ai: 'spanska', and: ' y ', pack: true },
   pl: { ui: 'Polski', speech: 'pl-PL', ai: 'polska', and: ' i ', pack: true },
   zh: { ui: '中文（简体）', speech: 'zh-CN', tts: 'cmn-CN', google: 'zh-CN', wikidata: ['zh-hans', 'zh-cn', 'zh'], ai: 'förenklad kinesiska', and: '和', point: true, pack: true },
+  fr: { ui: 'Français', speech: 'fr-FR', ai: 'franska', and: ' et ', pack: true },
+  pt: { ui: 'Português (Brasil)', speech: 'pt-BR', ai: 'brasiliansk portugisiska', and: ' e ', pack: true },
+  hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
+  ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 2; // höj när en fil i lang/ ändras
+const PACK_VERSION = 3; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
@@ -1046,7 +1054,7 @@ export function hear(text) {
   for (const [alts, sv] of pack.hear) {
     // Språk utan mellanslag mellan orden matchas var som helst. Annars hela ord, och * betyder ordets början.
     if (pack.noSpaces) out = out.replace(new RegExp(alts, 'gu'), ` ${sv} `);
-    else out = out.replace(new RegExp(`(^|[^\\p{L}])(?:${alts.replace(/\*/g, '\\p{L}*')})(?=[^\\p{L}]|$)`, 'gu'), `$1${sv}`);
+    else out = out.replace(new RegExp(`(^|[^\\p{L}\\p{M}])(?:${alts.replace(/\*/g, '[\\p{L}\\p{M}]*')})(?=[^\\p{L}\\p{M}]|$)`, 'gu'), `$1${sv}`);
   }
   return out.replace(/\s+/g, ' ').trim();
 }
@@ -1156,14 +1164,17 @@ export function watchDom() {
 
 export function applySpoken(text) {
   let out = text;
-  // Kinesisk interpunktion görs om till vanlig medan meningarna byts, så att nästa mönster känner igen sig.
-  const plain = pack.noSpaces ? (x) => x.replace(/。/g, '. ').replace(/，/g, ', ') : (x) => x;
+  // Språkets egen interpunktion görs om till vanlig medan meningarna byts, så att nästa mönster känner igen sig.
+  const plain = pack.noSpaces ? (x) => x.replace(/。/g, '. ').replace(/，/g, ', ') : (x) => x.replace(/।/g, '.').replace(/،/g, ',').replace(/؟/g, '?');
   for (const row of SPOKEN) out = out.replace(row[0], (...m) => fill(plain(template(row)), m, (x) => x));
   out = out.replace(/, ([a-zåäö]+)(?=[.,])/g, (m, w) => { const k = kindWord(w); return k ? `, ${k}` : m; });
   if (pack.noSpaces) {
     const full = { '.': '。', ',': '，', '?': '？', '!': '！' };
     out = out.replace(/([\p{Script=Han}”）])([.,?!])\s*/gu, (_, a, b) => a + full[b]).replace(/([.,])\s+(?=[\p{Script=Han}“])/gu, (_, a) => full[a]).replace(/([。，？！])\s+/g, '$1').trimEnd();
   }
+  if (current === 'hi') out = out.replace(/([\p{Script=Devanagari}”)])\.(?=\s|$)/gu, '$1।');
+  if (current === 'ar') out = out.replace(/,(?=\s)/g, '،').replace(/\?/g, '؟');
+  for (const [re, to] of pack.fix || []) out = out.replace(new RegExp(re, 'gu'), to);
   if (LANGS[current].point) out = out.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
   return out;
 }
