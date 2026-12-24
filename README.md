@@ -23,6 +23,11 @@ Svenska är grundspråket i koden. `i18n.js` innehåller språklistan (`LANGS`),
 Ny text i appen: lägg en rad i `ROWS` i `i18n.js` och en rad under `rows` i varje fil i `lang/`, och höj `PACK_VERSION`.
 Saknas en text visas den på engelska. Nytt språk: en rad i `LANGS` och en fil i `lang/`.
 
+## Upplev landet
+`lands.js` innehåller färdiga förslag per land (mat, dryck, traditioner, att göra, historia) med Wikidata-id. `land.js` visar dem och hämtar
+bilder och texter. Länder som saknas i `lands.js` får förslag från Wikidata. På andra språk än svenska visas Wikipedias texter.
+Nytt förslag: en rad i `lands.js` (formatet står överst i filen), och höj `?v=` för filen i `land.js` och `sw.js`.
+
 ## Källor (alla gratis och öppna, inga API-nycklar)
 OpenStreetMap Nominatim och Overpass, Wikipedia, Wikidata.
 

@@ -2,6 +2,64 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska, eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  ['Typiskt för landet', 'Typical of the country', 'Typisch für das Land'],
+  ['Upplev', 'Experience', 'Erlebe'],
+  ['Mat, dryck, traditioner och historia som hör landet till.', 'Food, drink, traditions and history that belong to the country.', 'Essen, Trinken, Traditionen und Geschichte des Landes.'],
+  ['Visa förslagen', 'Show the suggestions', 'Vorschläge anzeigen'],
+  ['Just nu', 'Right now', 'Gerade jetzt'],
+  ['‹ Tillbaka', '‹ Back', '‹ Zurück'],
+  ['Land', 'Country', 'Land'],
+  ['Välj land', 'Choose country', 'Land wählen'],
+  ['Välj ett land', 'Choose a country', 'Wähle ein Land'],
+  ['Dryck', 'Drink', 'Trinken'],
+  ['Traditioner', 'Traditions', 'Traditionen'],
+  ['Att göra', 'Things to do', 'Erleben'],
+  ['Alkohol', 'Alcohol', 'Alkohol'],
+  ['✓ Provat', '✓ Tried', '✓ Probiert'],
+  ['Har provat', 'I have tried it', 'Habe ich probiert'],
+  ['Hitta nära mig', 'Find near me', 'In meiner Nähe finden'],
+  ['Visa på kartan', 'Show on the map', 'Auf der Karte zeigen'],
+  ['Texten finns bara på engelska', 'The text is only available in English', 'Den Text gibt es nur auf Englisch'],
+  ['Kör du? Spara smakprovet till kvällen. Den som kör dricker inte.', 'Driving? Save the tasting for the evening. Never drink and drive.', 'Fährst du? Heb dir die Kostprobe für den Abend auf. Wer fährt, trinkt nicht.'],
+  ['Åk på en mattur', 'Go on a food tour', 'Mach eine Genusstour'],
+  ['Gårdsbutiker, saluhallar och ysterier i närheten, som en färdig runda.', 'Farm shops, markets and dairies nearby, as a ready-made round trip.', 'Hofläden, Märkte und Käsereien in der Nähe, als fertige Rundtour.'],
+  ['Gör en temaresa', 'Make a themed tour', 'Thementour erstellen'],
+  ['Åk på provning', 'Go on a tasting tour', 'Mach eine Verkostungstour'],
+  ['Välj vad ni vill prova, så gör appen en runda till ställen i närheten.', 'Choose what you want to taste, and the app makes a round trip to places nearby.', 'Wählt aus, was ihr probieren wollt, und die App macht eine Rundtour zu Orten in der Nähe.'],
+  ['🍺 Ölprovning', '🍺 Beer tasting', '🍺 Bierverkostung'],
+  ['🍷 Vin', '🍷 Wine', '🍷 Wein'],
+  ['🥃 Destillerier', '🥃 Distilleries', '🥃 Destillerien'],
+  ['🧀 Lokal mat', '🧀 Local food', '🧀 Regionales Essen'],
+  ['✏️ Eget tema', '✏️ Your own theme', '✏️ Eigenes Thema'],
+  ['Eget tema', 'Your own theme', 'Eigenes Thema'],
+  ['T.ex. glass, fyrar eller loppis', 'E.g. ice cream, lighthouses or flea markets', 'Z. B. Eis, Leuchttürme oder Flohmärkte'],
+  ['Skriv vad temat ska vara, till exempel glass eller fyrar.', 'Write what the theme should be, for example ice cream or lighthouses.', 'Schreib, was das Thema sein soll, zum Beispiel Eis oder Leuchttürme.'],
+  ['Gå, åk kollektivt eller sov över. Den som kör dricker inte.', 'Walk, take public transport or stay the night. Never drink and drive.', 'Geht zu Fuß, nehmt Bus und Bahn oder übernachtet. Wer fährt, trinkt nicht.'],
+  ['Kollektivt hit', 'Public transport here', 'Mit Bus und Bahn hierher'],
+  ['Jag hittade ingen provning på gångavstånd. Prova Bil om någon i sällskapet kör och inte dricker.', 'I found no tasting within walking distance. Try Car if someone in your group drives and does not drink.', 'Ich habe keine Verkostung in Gehweite gefunden. Versuche Auto, wenn jemand fährt und nicht trinkt.'],
+  ['Bryggeri', 'Brewery', 'Brauerei'],
+  ['Vingård', 'Winery', 'Weingut'],
+  ['Destilleri', 'Distillery', 'Destillerie'],
+  ['Gårdsbutik', 'Farm shop', 'Hofladen'],
+  ['Ost och mejeri', 'Cheese and dairy', 'Käse und Molkerei'],
+  ['Biodlare', 'Beekeeper', 'Imkerei'],
+  ['Oljepress', 'Oil mill', 'Ölmühle'],
+  ['Butik', 'Shop', 'Laden'],
+  ['Hantverk', 'Craft', 'Handwerk'],
+  ['Pub', 'Pub', 'Pub'],
+  ['Letar efter det typiska…', 'Looking for what is typical…', 'Suche nach dem Typischen…'],
+  ['Jag kunde inte hämta förslag just nu.', 'I could not fetch suggestions right now.', 'Ich konnte gerade keine Vorschläge abrufen.'],
+  ['Försök igen', 'Try again', 'Erneut versuchen'],
+  ['Jag hittade inget här än. Prova en annan kategori.', 'I found nothing here yet. Try another category.', 'Hier habe ich noch nichts gefunden. Probiere eine andere Kategorie.'],
+  ['Texter och bilder från Wikipedia och Wikidata.', 'Texts and pictures from Wikipedia and Wikidata.', 'Texte und Bilder von Wikipedia und Wikidata.'],
+  ['Jag har inga förslag för det här landet än.', 'I have no suggestions for this country yet.', 'Für dieses Land habe ich noch keine Vorschläge.'],
+  ['Jag vet inte vilket land du är i än.', 'I do not know which country you are in yet.', 'Ich weiß noch nicht, in welchem Land du bist.'],
+  ['Upplev landet', 'Experience the country', 'Das Land erleben'],
+  ['Kort på startsidan med det som är typiskt för landet du är i: mat, dryck, traditioner, saker att göra och historia. Bocka av det du har provat, eller välj ett annat land.', 'A card on the start page with what is typical of the country you are in: food, drink, traditions, things to do and history. Tick off what you have tried, or choose another country.', 'Eine Karte auf der Startseite mit dem Typischen des Landes, in dem du bist: Essen, Trinken, Traditionen, Erlebnisse und Geschichte. Hake ab, was du probiert hast, oder wähle ein anderes Land.'],
+  ['lokal mat', 'local food', 'regionales Essen'],
+  ['öl och bryggerier', 'beer and breweries', 'Bier und Brauereien'],
+  ['vin och vingårdar', 'wine and wineries', 'Wein und Weingüter'],
+  ['destillerier', 'distilleries', 'Destillerien'],
   ['Ta bort', 'Remove', 'Entfernen'],
   ['Rensa resan', 'Clear trip', 'Reise löschen'],
   ['+ Övernattning', '+ Overnight stay', '+ Übernachtung'],
@@ -600,6 +658,8 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^(\d+) av (\d+) provade$/, '$1 of $2 tried', '$1 von $2 probiert'],
+  [/^Jag hittade inget om (.+) inom räckhåll\. Prova längre tid eller ett annat tema\.$/, 'I found nothing about $1 within reach. Try more time or another theme.', 'Ich habe nichts zu $1 in Reichweite gefunden. Versuche es mit mehr Zeit oder einem anderen Thema.'],
   [/^till (.+)$/, 'to $1', 'nach $1'],
   [/^(\d+) tim$/, '$1 hrs', '$1 Std.'],
   [/^Om du kör (\d+) timmar om dagen behöver du sova (\d+) (?:natt|nätter) på vägen\.$/, 'If you drive $1 hours a day you need $2 overnight stay(s) on the way.', 'Wenn du $1 Stunden am Tag fährst, brauchst du unterwegs $2 Übernachtung(en).'],
@@ -655,6 +715,8 @@ const PATTERNS = [
 
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
 const SPOKEN = [
+  [/Typiskt för ([^:]+): /g, 'Typical of $1: ', 'Typisch für $1: '],
+  [/Kom ihåg att den som kör inte dricker\./g, 'Remember: never drink and drive.', 'Denkt daran: Wer fährt, trinkt nicht.'],
   [/Om du kör (\d+) timmar om dagen behöver du sova (\d+) (?:natt|nätter) på vägen\. Förslag finns under Sova\./g, 'If you drive $1 hours a day you need $2 overnight stay(s) on the way. You will find suggestions under Sleep.', 'Wenn du $1 Stunden am Tag fährst, brauchst du unterwegs $2 Übernachtungen. Vorschläge findest du unter Schlafen.'],
   [/([\d,]+) meter åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)/g, '$1 metres to the {2}', '$1 Meter Richtung {2}'],
   [/([\d,]+) kilometer åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)/g, '$1 kilometres to the {2}', '$1 Kilometer Richtung {2}'],
@@ -796,7 +858,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 1; // höj när en fil i lang/ ändras
+const PACK_VERSION = 3; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
