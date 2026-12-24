@@ -791,6 +791,10 @@ export const LANGS = {
   es: { ui: 'Español', speech: 'es-ES', ai: 'spanska', and: ' y ', pack: true },
   pl: { ui: 'Polski', speech: 'pl-PL', ai: 'polska', and: ' i ', pack: true },
   zh: { ui: '中文（简体）', speech: 'zh-CN', tts: 'cmn-CN', google: 'zh-CN', wikidata: ['zh-hans', 'zh-cn', 'zh'], ai: 'förenklad kinesiska', and: '和', point: true, pack: true },
+  fr: { ui: 'Français', speech: 'fr-FR', ai: 'franska', and: ' et ', pack: true },
+  pt: { ui: 'Português (Brasil)', speech: 'pt-BR', ai: 'brasiliansk portugisiska', and: ' e ', pack: true },
+  hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
+  ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
 const PACK_VERSION = 1; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
@@ -825,7 +829,7 @@ export function hear(text) {
   for (const [alts, sv] of pack.hear) {
     // Språk utan mellanslag mellan orden matchas var som helst. Annars hela ord, och * betyder ordets början.
     if (pack.noSpaces) out = out.replace(new RegExp(alts, 'gu'), ` ${sv} `);
-    else out = out.replace(new RegExp(`(^|[^\\p{L}])(?:${alts.replace(/\*/g, '\\p{L}*')})(?=[^\\p{L}]|$)`, 'gu'), `$1${sv}`);
+    else out = out.replace(new RegExp(`(^|[^\\p{L}\\p{M}])(?:${alts.replace(/\*/g, '[\\p{L}\\p{M}]*')})(?=[^\\p{L}\\p{M}]|$)`, 'gu'), `$1${sv}`);
   }
   return out.replace(/\s+/g, ' ').trim();
 }
@@ -935,14 +939,17 @@ export function watchDom() {
 
 export function applySpoken(text) {
   let out = text;
-  // Kinesisk interpunktion görs om till vanlig medan meningarna byts, så att nästa mönster känner igen sig.
-  const plain = pack.noSpaces ? (x) => x.replace(/。/g, '. ').replace(/，/g, ', ') : (x) => x;
+  // Språkets egen interpunktion görs om till vanlig medan meningarna byts, så att nästa mönster känner igen sig.
+  const plain = pack.noSpaces ? (x) => x.replace(/。/g, '. ').replace(/，/g, ', ') : (x) => x.replace(/।/g, '.').replace(/،/g, ',').replace(/؟/g, '?');
   for (const row of SPOKEN) out = out.replace(row[0], (...m) => fill(plain(template(row)), m, (x) => x));
   out = out.replace(/, ([a-zåäö]+)(?=[.,])/g, (m, w) => { const k = kindWord(w); return k ? `, ${k}` : m; });
   if (pack.noSpaces) {
     const full = { '.': '。', ',': '，', '?': '？', '!': '！' };
     out = out.replace(/([\p{Script=Han}”）])([.,?!])\s*/gu, (_, a, b) => a + full[b]).replace(/([.,])\s+(?=[\p{Script=Han}“])/gu, (_, a) => full[a]).replace(/([。，？！])\s+/g, '$1').trimEnd();
   }
+  if (current === 'hi') out = out.replace(/([\p{Script=Devanagari}”)])\.(?=\s|$)/gu, '$1।');
+  if (current === 'ar') out = out.replace(/,(?=\s)/g, '،').replace(/\?/g, '؟');
+  for (const [re, to] of pack.fix || []) out = out.replace(new RegExp(re, 'gu'), to);
   if (LANGS[current].point) out = out.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
   return out;
 }
