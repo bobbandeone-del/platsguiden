@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v48';
+const SHELL = 'platsguiden-shell-v49';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'styles.css?v=35', 'app.js?v=44', 'i18n.js?v=7', 'partners.js?v=2', 'cloud.js?v=8', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+const FILES = ['./', 'index.html', 'styles.css?v=35', 'app.js?v=45', 'i18n.js?v=8', 'partners.js?v=2', 'cloud.js?v=8', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
