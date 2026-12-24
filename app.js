@@ -111,7 +111,8 @@ async function fetchJSON(url, opts, timeoutMs) {
 let nominatimQueue = Promise.resolve();
 function nominatim(path) {
   const run = async () => {
-    const res = await getJSON(`https://nominatim.openstreetmap.org/${path}`, { headers: { 'Accept-Language': `${(L().wikidata || [state.lang]).join(',')},en` } });
+    // Språket ligger i adressen, så att sparade svar inte blandas ihop när man byter språk.
+    const res = await getJSON(`https://nominatim.openstreetmap.org/${path}&accept-language=${(L().wikidata || [state.lang]).join(',')},en`);
     await new Promise((r) => setTimeout(r, 1100));
     return res;
   };
@@ -554,6 +555,11 @@ async function loadSights() {
 // Visit Swedens nationella API (öppna data, ingen nyckel). Alla regioner är inte anslutna ännu,
 // så listan kan vara tom. Sökningen görs på länet och filtreras sedan på avstånd och datum.
 const VS_STORE = 'https://data.visitsweden.com/store/search?type=solr&rdfFormat=application/ld+json';
+// Länen efter ISO-kod (SE-AB osv.). Koden är lika på alla språk, men namnet i adressen följer appens språk.
+const SE_LAN = { AB: 'Stockholms län', C: 'Uppsala län', D: 'Södermanlands län', E: 'Östergötlands län', F: 'Jönköpings län', G: 'Kronobergs län', H: 'Kalmar län', I: 'Gotlands län', K: 'Blekinge län', M: 'Skåne län', N: 'Hallands län', O: 'Västra Götalands län', S: 'Värmlands län', T: 'Örebro län', U: 'Västmanlands län', W: 'Dalarnas län', X: 'Gävleborgs län', Y: 'Västernorrlands län', Z: 'Jämtlands län', AC: 'Västerbottens län', BD: 'Norrbottens län' };
+const LAN = Object.values(SE_LAN);
+// Länets svenska namn, eller '' utanför Sverige.
+const swedishLan = (a = {}) => (a.country_code !== 'se' ? '' : SE_LAN[(a['ISO3166-2-lvl4'] || '').replace('SE-', '')] || LAN.find((l) => l === a.county) || '');
 const vsSlug = (county) => (county || '').toLowerCase().replace(/ län$/, '').replace(/s$/, '').replace(/[åä]/g, 'a').replace(/ö/g, 'o').replace(/[^a-z]/g, '');
 async function loadHappenings() {
   const { lat, lon } = state, before = state.happenings;
@@ -564,8 +570,8 @@ async function loadHappenings() {
 }
 async function fetchHappenings(lat, lon) {
   state.happenings = null;
-  const county = (state.place?.address || {}).county || state.admin.find((x) => / län$/.test(x)) || '';
-  if (!county || state.place?.address?.country_code !== 'se') { state.happenings = []; return; }
+  const county = swedishLan(state.place?.address);
+  if (!county) { state.happenings = []; return; }
   const slug = vsSlug(county);
   const today = new Date().toISOString().slice(0, 10);
   const cacheKey = `vs2-${slug}-${today}`;
@@ -3221,10 +3227,12 @@ const BADGES = [
   ['sweden', '🇸🇪', 'Hela Sverige', 'Var i alla 21 län', (c) => [c.lan, 21]],
   ['abroad', '✈️', 'Världsresenär', 'Var i 2 länder', (c) => [c.countries, 2]],
 ];
+// Äldre stämplar kan ha länets namn på engelska, eller en region i ett annat land. Bara svenska län räknas, och varje län en gång.
+const lanOf = (name) => LAN.find((l) => l === name || (/ County$/.test(name) && vsSlug(l) === vsSlug(name.replace(/ County$/, ''))));
 function colStats(col = getCol()) {
   const cat = {};
   Object.values(col.places).forEach((p) => { cat[p.cat] = (cat[p.cat] || 0) + 1; });
-  return { n: Object.keys(col.places).length, cat, towns: Object.keys(col.towns).length, lan: Object.keys(col.lan).length, countries: Object.keys(col.countries).length };
+  return { n: Object.keys(col.places).length, cat, towns: Object.keys(col.towns).length, lan: new Set(Object.keys(col.lan).map(lanOf).filter(Boolean)).size, countries: Object.keys(col.countries).length };
 }
 const earned = (col) => { const st = colStats(col); return new Set(BADGES.filter((b) => { const [have, need] = b[4](st); return have >= need; }).map((b) => b[0])); };
 function collect(update) {
@@ -3247,7 +3255,7 @@ function collectArea() {
     let n = 0;
     const town = state.settlement?.name;
     if (town && !col.towns[town]) { col.towns[town] = Date.now(); n++; }
-    const lan = a.county || a.state;
+    const lan = swedishLan(a);
     if (lan && !col.lan[lan]) { col.lan[lan] = Date.now(); n++; }
     if (a.country_code && !col.countries[a.country_code]) { col.countries[a.country_code] = a.country || a.country_code; n++; }
     return n;
@@ -4363,7 +4371,6 @@ function offlineQuiz() {
 }
 const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const LAN = ['Stockholms län', 'Uppsala län', 'Södermanlands län', 'Östergötlands län', 'Jönköpings län', 'Kronobergs län', 'Kalmar län', 'Gotlands län', 'Blekinge län', 'Skåne län', 'Hallands län', 'Västra Götalands län', 'Värmlands län', 'Örebro län', 'Västmanlands län', 'Dalarnas län', 'Gävleborgs län', 'Västernorrlands län', 'Jämtlands län', 'Västerbottens län', 'Norrbottens län'];
 function mcq(q, right, wrongs, fact = '') {
   const opts = shuffle([right, ...[...new Set(wrongs.map(String))].filter((w) => w !== String(right)).slice(0, 2)].map(String));
   return opts.length === 3 ? { q, options: opts, answer: opts.indexOf(String(right)), fact } : null;
@@ -4383,7 +4390,7 @@ function localQuiz() {
     const c = Math.floor(yr / 100) * 100, cs = (x) => `${x}-talet`;
     qs.push(mcq(`Under vilket århundrade grundades ${town}?`, cs(c), [cs(c - rnd(2, 4) * 100), cs(c + rnd(2, 4) * 100)].filter((x) => !x.startsWith('-')), `${town} grundades på ${cs(c)}.`));
   } else if (yr && town) qs.push(mcq(`Ungefär när grundades ${town}?`, yr, yearWrongs(yr), `${town} grundades ${e.founded}.`));
-  const lan = state.admin.find((a) => / län$/.test(a));
+  const lan = swedishLan(state.place?.address);
   if (lan) qs.push(mcq('Vilket län är ni i just nu?', lan, shuffle(LAN.filter((l) => l !== lan)), `Ni är i ${lan}.`));
   for (const ev of shuffle((state.events || []).filter((x) => x.date && /^\d{4}/.test(x.date) && !x.foreign)).slice(0, 2)) {
     const y = parseInt(ev.date.slice(0, 4), 10);
