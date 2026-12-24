@@ -540,3 +540,21 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .timeline .book { margin-top: 8px; }
 .booking { padding: 12px 0; border-top: 1px solid var(--line); }
 .booking .trip-buttons { flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 14px; margin-top: 8px; padding: 0; }
+
+/* Upplev landet */
+.land-card .eyebrow, .view-head .eyebrow { margin: 0; }
+.land-card h2 { font-size: 22px; margin: 2px 0 6px; }
+.land-picks { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.badge.now { background: var(--warm); color: #2b1a00; }
+.land-back { padding: 6px 0; }
+.land-pick { display: flex; align-items: center; gap: 10px; margin: 0 2px 14px; }
+.land-pick select { flex: 1; min-width: 0; font: inherit; padding: 11px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.land-progress { margin: 0 2px 14px; }
+.land-bar { height: 8px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; margin-bottom: 4px; }
+.land-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.land-item .chip { box-shadow: none; }
+.land-item .meta .meta { margin-right: 6px; }
+.land-src { text-align: center; }
+.tour-note { background: color-mix(in srgb, var(--warm) 18%, transparent); border-radius: 14px; padding: 10px 14px; font-size: 14.5px; }
+/* Boenden efter en provning: "Sov här" lägger till i en resa och hör bara hemma där. */
+.tour-stays [data-sleep="here"] { display: none; }
