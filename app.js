@@ -1370,7 +1370,7 @@ function belongsSentence() {
   const spot = a.road || a.square || a.pedestrian || a.neighbourhood || '';
   const admin = state.admin.join(', ');
   if (s && ['stad', 'ort', 'by', 'liten by'].includes(s.type)) {
-    const where = [a.suburb || a.city_district, s.name].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(' i ');
+    const where = [a.suburb || a.city_district, s.name].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(state.lang === 'sv' ? ' i ' : ', ');
     return `Du är ${spot ? 'vid ' + spot + ', ' : ''}i ${where}. Platsen hör till ${s.name}${admin ? ' (' + admin + ')' : ''}.`;
   }
   if (s?.type === 'stadsdel') return `Du är ${spot ? 'vid ' + spot + ', ' : ''}i ${s.name}${admin ? ', ' + admin : ''}.`;
