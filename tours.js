@@ -181,7 +181,7 @@ function draw(top = false) {
   x.render();
   if (top) $('#view').scrollTop = 0;
 }
-function go(screen, extra = {}) { Object.assign(T, { screen, error: '' }, extra); if (screen !== 'edit') stopRec(false); draw(true); }
+function go(screen, extra = {}) { if (E) clearSearch(); Object.assign(T, { screen, error: '' }, extra); if (screen !== 'edit') stopRec(false); draw(true); }
 
 // ---------- Listan ----------
 
@@ -369,8 +369,8 @@ function viewEdit() {
   const i = E.page, s = t.steps[i], last = i === t.steps.length - 1;
   return `${head}<div class="card tur-form">
       <label>Var är stoppet?</label>
-      <form data-turform="place" class="tur-search"><input class="tur-in" id="tur-place" type="search" enterkeyhint="search" placeholder="Sök plats eller adress" aria-label="Sök plats eller adress"><button class="primary small">Sök</button></form>
-      <div id="tur-results"></div>
+      <form data-turform="place" class="tur-search"><input class="tur-in" id="tur-place" value="${esc(E.q || '')}" type="search" enterkeyhint="search" placeholder="Sök plats eller adress" aria-label="Sök plats eller adress"><button class="primary small">Sök</button></form>
+      <div id="tur-results">${E.found || ''}</div>
       ${help('Sök, eller tryck på kartan där stoppet är. Dra nålen för att finjustera.')}
       <div class="tur-map-slot"></div>
       <button type="button" class="link" data-tur="here">Använd platsen där jag är nu</button>
@@ -409,10 +409,13 @@ function change(fn, redraw = true) {
 }
 const dirty = (t, step, kind) => { t.dirty = [...new Set([...(t.dirty || []), store.mediaId(step, kind)])]; };
 
+const clearSearch = () => { E.q = ''; E.found = ''; E.results = null; };
 async function searchPlace(q) {
-  const box = $('#tur-results');
-  if (!q || !box) return;
-  box.innerHTML = '<p class="meta">Söker…</p>';
+  if (!q) return;
+  // Resultatet sparas i E, så att det finns kvar om appen ritar om sidan under tiden.
+  const id = E.id, page = E.page;
+  const show = (html) => { if (E?.id !== id || E.page !== page) return; E.q = q; E.found = html; const box = $('#tur-results'); if (box) box.innerHTML = html; };
+  show('<p class="meta">Söker…</p>');
   const t = getMine(E.id), prev = t.steps.slice(0, E.page).reverse().find(placed);
   const near = prev || (x.state.lat != null ? { lat: x.state.lat, lon: x.state.lon } : null);
   let r = [];
@@ -428,13 +431,13 @@ async function searchPlace(q) {
       const bias = near ? `&viewbox=${near.lon - 0.4},${near.lat + 0.25},${near.lon + 0.4},${near.lat - 0.25}` : '';
       const n = await x.nominatim(`search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}${bias}`);
       r = n.map((p) => ({ name: p.name || p.display_name.split(',')[0], addr: p.display_name, lat: Number(p.lat), lon: Number(p.lon) }));
-    } catch { if (box.isConnected) box.innerHTML = '<p class="meta err">Sökningen misslyckades. Tryck på kartan i stället.</p>'; return; }
+    } catch { return show('<p class="meta err">Sökningen misslyckades. Tryck på kartan i stället.</p>'); }
   }
-  if (!E || !box.isConnected) return;
-  E.results = r;
-  box.innerHTML = r.length ? r.map((p, i) => `<button type="button" class="tur-hit no-i18n" data-tur="hit" data-i="${i}"><b>${esc(p.name)}</b><span class="meta">${esc(p.addr)}</span></button>`).join('') : '<p class="meta">Hittade ingen sådan plats. Prova med stadens namn också, eller tryck på kartan.</p>';
+  if (E?.id === id && E.page === page) E.results = r;
+  show(r.length ? r.map((p, i) => `<button type="button" class="tur-hit no-i18n" data-tur="hit" data-i="${i}"><b>${esc(p.name)}</b><span class="meta">${esc(p.addr)}</span></button>`).join('') : '<p class="meta">Hittade ingen sådan plats. Prova med stadens namn också, eller tryck på kartan.</p>');
 }
 function setPos(lat, lon, name = '') {
+  clearSearch();
   change((t, s) => { s.lat = Math.round(lat * 1e6) / 1e6; s.lon = Math.round(lon * 1e6) / 1e6; if (name && !s.name.trim()) s.name = name.slice(0, 120); if (E.page === 0) { t.city = ''; t.country = ''; } });
 }
 async function ensureCity(id) {
