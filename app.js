@@ -2599,28 +2599,61 @@ async function osmTheme(filters, lat, lon, km) {
   return ((await overpass(q, 25000, 1)).elements || []).filter((el) => !el.tags?.['disused:craft'] && el.tags?.name).map(osmPlace);
 }
 // Vanliga egna teman som kartan har en egen märkning för. Allt annat söks på namn och i Wikipedia.
+// Orden räknas bara från ordets början, så att "bok" inte träffar "ombokning" och "ost" inte "rostfritt".
+// q är vad Google ska söka på och types vilka sorters ställen som duger; utan det blir "glass" glasbruk.
+const atWord = (words) => new RegExp(`(^|[^\\p{L}])(${words})`, 'iu');
+const wholeWord = (words) => new RegExp(`(^|[^\\p{L}])(${words})($|[^\\p{L}])`, 'iu');
 const CUSTOM_OSM = [
-  [/(kaffe|kafé|fika|coffee|café)/i, ['[amenity=cafe]']], [/(glass|ice cream|eis\b)/i, ['[amenity=ice_cream]', '[shop=ice_cream]']], [/(choklad|godis|chocolate)/i, ['[shop~"^(chocolate|confectionery)$"]']],
-  [/(loppis|antik|vintage|second ?hand|flea)/i, ['[shop~"^(antiques|second_hand|charity)$"]']], [/(keramik|hantverk|pottery|craft)/i, ['[craft~"^(pottery|glassblower|basket_maker|blacksmith)$"]', '[shop=pottery]']],
-  [/(konst|art\b|galler)/i, ['[tourism~"^(gallery|artwork)$"]']], [/(fyr(ar|tur)?\b|lighthouse)/i, ['[man_made=lighthouse]']], [/(bageri|bröd|bakery)/i, ['[shop=bakery]']], [/(bok|book)/i, ['[shop=books]', '[amenity=library]']],
-  [/(bad|strand|beach|swim)/i, ['[leisure=bathing_place]', '[natural=beach]']], [/(ölprov|(^|\s)öl(\s|$)|brygg|beer)/i, OUT_THEMES.ol.osm], [/(vinprov|\bvin\b|vingård|wine)/i, OUT_THEMES.vin.osm], [/(whisk|gin\b|snaps|destill)/i, OUT_THEMES.sprit.osm],
-  [/(kvarn|mill\b)/i, ['[man_made~"^(windmill|watermill)$"]']], [/(tåg|järnväg|railway|train)/i, ['[railway=station][historic]', '[tourism=museum][name~"järnväg|spårväg|railway|train",i]']],
+  { re: atWord('kaffe|kafé|fika|coffee|café'), osm: ['[amenity=cafe]'], q: 'café', types: /cafe|coffee/ },
+  { re: atWord('glass(?!bl|br|ko|mu|work|art| art)'), lang: 'sv', osm: ['[amenity=ice_cream]', '[shop=ice_cream]'], q: 'glassbar', types: /ice_cream/ },
+  { re: wholeWord('ice cream|eis|eisdiele'), osm: ['[amenity=ice_cream]', '[shop=ice_cream]'], q: 'ice cream shop', types: /ice_cream/ },
+  { re: atWord('choklad|godis|chocolate'), osm: ['[shop~"^(chocolate|confectionery)$"]'], types: /chocolate|candy|confectionery/ },
+  { re: wholeWord('ost|ostar|ostprovning|osttur|ostbutik(er)?'), lang: 'sv', osm: ['[shop~"^(cheese|dairy)$"]', '[craft=cheese]'], q: 'ostbutik' },
+  { re: wholeWord('te|tehus|teprovning'), lang: 'sv', osm: ['[shop=tea]', '[cuisine=tea]'], q: 'tehus', types: /tea_house|tea_store/ },
+  { re: atWord('loppis|antik|vintage|second ?hand|flea'), osm: ['[shop~"^(antiques|second_hand|charity)$"]'] },
+  { re: atWord('keramik|hantverk|pottery|craft'), osm: ['[craft~"^(pottery|glassblower|basket_maker|blacksmith)$"]', '[shop=pottery]'] },
+  { re: atWord('konst(?!ig)|art($|[^\\p{L}])|galler'), osm: ['[tourism~"^(gallery|artwork)$"]'], types: /art_gallery|art_museum|art_studio|sculpture|museum/ },
+  { re: wholeWord('fyr|fyrar|fyrtur|fyrtorn|lighthouses?'), osm: ['[man_made=lighthouse]'], q: 'fyr lighthouse', name: /fyr($|[^\p{L}]|en|torn|plats)|lighthouse|leucht/iu },
+  { re: atWord('bageri|bröd|bakery'), osm: ['[shop=bakery]'], types: /bakery/ },
+  { re: atWord('bok(?!ning)|böcker|book(?!ing)'), osm: ['[shop=books]', '[amenity=library]'], q: 'bokhandel', types: /book_store|library/ },
+  { re: atWord('bad(?!minton|rum)|strand|stränder|beach|swim'), osm: ['[leisure=bathing_place]', '[natural=beach]'], q: 'badplats', types: /beach|swimming|water_park/ },
+  { re: atWord('ölprov|öl($|[^\\p{L}])|brygg|beer'), osm: OUT_THEMES.ol.osm, q: 'bryggeri ölprovning', types: /brewery|brewpub|^(pub|bar|gastropub)$/ },
+  { re: atWord('vinprov|vin($|[^\\p{L}])|vingård|wine'), osm: OUT_THEMES.vin.osm, q: 'vingård vinprovning', types: /winery|wine_bar|vineyard/ },
+  { re: atWord('whisk|gin($|[^\\p{L}])|snaps|destill'), osm: OUT_THEMES.sprit.osm },
+  { re: atWord('kvarn|mill($|[^\\p{L}])'), osm: ['[man_made~"^(windmill|watermill)$"]'] },
+  { re: atWord('tåg|järnväg|railway|train'), osm: ['[railway=station][historic]', '[tourism=museum][name~"järnväg|spårväg|railway|train",i]'], q: 'järnvägsmuseum', name: /järnväg|spårväg|tåg|railway|train/i },
 ];
+const customThemes = (text) => CUSTOM_OSM.filter((c) => (!c.lang || c.lang === state.lang) && c.re.test(text));
+// Handlar texten om temat? Något av temats ord ska finnas i början av ett ord. Böjningen spelar ingen roll.
+function aboutTheme(text) {
+  const words = text.split(/[ -]+/).filter((w) => w.length > 2);
+  const stem = (w) => (w.length > 5 ? w.replace(/(arna|erna|orna|ar|er|or|en|et|s)$/i, '') : w);
+  if (!words.length) return () => true;
+  if (!/^[\p{Script=Latin}\p{N}]+$/u.test(words.join(''))) return (s) => words.some((w) => s.includes(w));
+  // Korta ord måste stå för sig själva, annars blir "zen" zenit.
+  const re = new RegExp(`(^|[^\\p{L}])(${words.map((w) => (w.length < 4 ? `${w}(en|et|ar|er|s)?($|[^\\p{L}])` : stem(w))).join('|')})`, 'iu');
+  return (s) => re.test(s);
+}
 async function customCandidates(text, lat, lon, km) {
-  const known = CUSTOM_OSM.filter(([re]) => re.test(text)).flatMap(([, f]) => f);
+  const themes = customThemes(text), known = themes.flatMap((c) => c.osm);
   const safe = text.replace(/[^\p{L}\p{N} -]/gu, '').trim();
-  const byName = safe.length > 2 ? ['tourism', 'historic', 'shop', 'craft', 'amenity', 'leisure'].map((k) => `[${k}][name~"${safe}",i]`) : [];
+  const about = aboutTheme(safe);
+  // Känner kartan till sorten räcker den. Namn som bara råkar innehålla ordet ger fel ställen.
+  const byName = safe.length > 2 && !known.length ? ['tourism', 'historic', 'shop', 'craft', 'amenity', 'leisure'].map((k) => `[${k}][name~"(^|[ -])${safe}",i]`) : [];
   // Wikipedia: artiklar i närheten som handlar om temat. Sådant som beskrivs i dåtid finns oftast inte kvar.
   const wiki = async (lang) => {
     const res = await wikiApi(lang, { action: 'query', generator: 'search', gsrsearch: `${safe} nearcoord:${Math.round(km)}km,${lat.toFixed(4)},${lon.toFixed(4)}`, gsrlimit: '20', prop: 'coordinates|extracts|description', exintro: '1', explaintext: '1', exsentences: '1', exlimit: '20' });
     return (res.query?.pages || []).filter((p) => p.coordinates?.[0] && !/\b(var|was|were) (ett|en|a|an|the)\b/i.test(p.extract || ''))
+      .filter((p) => { const s = `${p.title} ${p.description || ''} ${p.extract || ''}`; return themes.length ? themes.some((c) => c.re.test(s)) : about(s); })
       .map((p) => ({ name: p.title, kind: capFirst(p.description || 'Sevärdhet'), lat: p.coordinates[0].lat, lon: p.coordinates[0].lon, wiki: wikiUrl(lang, p.title), links: 9 - Math.min(6, p.index / 3) }));
   };
   const google = async () => {
     const gkey = cloudCfg().gkey;
     if (!gkey) return [];
-    const r = await getJSON('https://places.googleapis.com/v1/places:searchText', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': gkey, 'X-Goog-FieldMask': 'places.displayName,places.location,places.rating,places.userRatingCount,places.primaryTypeDisplayName,places.businessStatus' }, body: JSON.stringify({ textQuery: text, languageCode: state.lang, pageSize: 20, locationBias: { circle: { center: { latitude: lat, longitude: lon }, radius: Math.min(50000, km * 1000) } } }) }, 12000);
-    return (r.places || []).filter((g) => g.location && g.businessStatus !== 'CLOSED_PERMANENTLY').map((g) => ({ name: g.displayName.text, kind: g.primaryTypeDisplayName?.text || 'Sevärdhet', lat: g.location.latitude, lon: g.location.longitude, rating: g.rating, links: 4 + (g.rating ? (g.rating - 3.5) * 6 * Math.min(1, Math.log10((g.userRatingCount || 0) + 1) / 2.5) : 0) }));
+    const theme = themes[0];
+    const fits = (g) => (!theme?.types || (g.types || []).some((t) => theme.types.test(t))) && (!theme?.name || theme.name.test(g.displayName.text));
+    const r = await getJSON('https://places.googleapis.com/v1/places:searchText', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': gkey, 'X-Goog-FieldMask': 'places.displayName,places.location,places.rating,places.userRatingCount,places.primaryTypeDisplayName,places.businessStatus,places.types' }, body: JSON.stringify({ textQuery: theme?.q || text, languageCode: state.lang, pageSize: 20, locationBias: { circle: { center: { latitude: lat, longitude: lon }, radius: Math.min(50000, km * 1000) } } }) }, 12000);
+    return (r.places || []).filter((g) => g.location && g.businessStatus !== 'CLOSED_PERMANENTLY' && fits(g)).map((g) => ({ name: g.displayName.text, kind: g.primaryTypeDisplayName?.text || 'Sevärdhet', lat: g.location.latitude, lon: g.location.longitude, rating: g.rating, links: 4 + (g.rating ? (g.rating - 3.5) * 6 * Math.min(1, Math.log10((g.userRatingCount || 0) + 1) / 2.5) : 0) }));
   };
   const res = await Promise.allSettled([google(), known.length ? osmTheme(known, lat, lon, km) : [], byName.length ? osmTheme(byName, lat, lon, km) : [], safe ? wiki(state.lang) : []]);
   if (res.every((r) => r.status === 'rejected')) throw new Error('Kartdatabasen svarar inte just nu. Försök igen om en liten stund.');
