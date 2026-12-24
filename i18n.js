@@ -2,6 +2,18 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska, eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  ['Annons', 'Ad', 'Anzeige'],
+  ['Sök biljetter', 'Find tickets', 'Tickets suchen'],
+  ['Sök turer', 'Find tours', 'Touren suchen'],
+  ['Sparat att boka', 'Saved to book', 'Zum Buchen gemerkt'],
+  ['Listan väntar tills ni har stannat.', 'The list waits until you have stopped.', 'Die Liste wartet, bis ihr angehalten habt.'],
+  ['Tryck på Jag har bokat när det är klart. Då kan du lägga in stoppet i resan och höra om platsen inför besöket.', 'Tap I have booked when it is done. Then you can add the stop to your trip and hear about the place before the visit.', 'Tippe auf Ich habe gebucht, wenn es erledigt ist. Dann kannst du den Stopp in die Reise aufnehmen und vor dem Besuch etwas über den Ort hören.'],
+  ['Jag har bokat', 'I have booked', 'Ich habe gebucht'],
+  ['Mina bokningar', 'My bookings', 'Meine Buchungen'],
+  ['Biljett och tider finns i bekräftelsen från den du bokade hos.', 'Your ticket and times are in the confirmation from the company you booked with.', 'Ticket und Zeiten stehen in der Bestätigung des Anbieters, bei dem du gebucht hast.'],
+  ['Sparat. Boka när ni har stannat.', 'Saved. Book when you have stopped.', 'Gemerkt. Bucht, wenn ihr angehalten habt.'],
+  ['Knappar märkta', 'Buttons marked', 'Tasten mit der Kennzeichnung'],
+  ['går till en partner, till exempel för biljetter. Bokar du där får Platsguiden provision. Det påverkar aldrig vad guiden berättar eller i vilken ordning platser visas. När du kör sparas bokningen till senare.', 'lead to a partner, for example for tickets. If you book there, Platsguiden earns a commission. It never affects what the guide tells you or the order places are shown in. While you drive, the booking is saved for later.', 'führen zu einem Partner, zum Beispiel für Tickets. Buchst du dort, erhält Platsguiden eine Provision. Das beeinflusst nie, was der Reiseführer erzählt oder in welcher Reihenfolge Orte erscheinen. Während der Fahrt wird die Buchung für später gemerkt.'],
   ['+ Anteckning', '+ Note', '+ Notiz'],
   ['+ Lägg till', '+ Add', '+ Hinzufügen'],
   ['+ Lägg till stopp', '+ Add stop', '+ Stopp hinzufügen'],
@@ -373,6 +385,9 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^Turer och aktiviteter i (.+)$/, 'Tours and activities in $1', 'Touren und Aktivitäten in $1'],
+  [/^Turer i (.+)$/, 'Tours in $1', 'Touren in $1'],
+  [/^Guidade turer och biljetter hos (.+?)\. Bokar du där får Platsguiden provision\.$/, 'Guided tours and tickets at $1. If you book there, Platsguiden earns a commission.', 'Geführte Touren und Tickets bei $1. Buchst du dort, erhält Platsguiden eine Provision.'],
   [/^(\d+) av (\d+) märken$/, '$1 of $2 badges', '$1 von $2 Abzeichen'],
   [/^(\d+) av (\d+)$/, '$1 of $2', '$1 von $2'],
   [/^Stopp (\d+) av (\d+)$/, 'Stop $1 of $2', 'Stopp $1 von $2'],
