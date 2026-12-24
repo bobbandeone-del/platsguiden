@@ -640,13 +640,14 @@ const PATTERNS = [
   [/^Visa alla (\d+) dagar$/, 'Show all $1 days', 'Alle $1 Tage zeigen'],
   [/^Dela med (.+)$/, 'Share with $1', 'Teilen mit $1'],
   [/^Lägg till (.+)$/, 'Add $1', '$1 hinzufügen'],
+  [/^Vägbeskrivning till (.+) i Google Maps$/, 'Directions to $1 in Google Maps', 'Route zu $1 in Google Maps'],
   [/^Hör mer om (.+)$/, 'Hear more about $1', 'Mehr hören über $1'],
   [/^Ur$/, 'From', 'Aus'],
   [/^från (.+)$/, 'from $1', 'von $1'],
   [/^(\d+)00-talet$/, '$100s', '{c1}. Jh.'],
   [/^(\d+)-talet$/, '$1s', '$1er Jahre'],
   [/^(\d+) f\.Kr\.$/, '$1 BC', '$1 v. Chr.'],
-  [/^i dag(.*)$/, 'today$1', 'heute$1'],
+  [/^i dag(.*)$/i, 'today$1', 'heute$1'],
   [/(^| )kl (\d\d:\d\d)/, '$1at $2', '$1um $2'],
   [/^Gäller: (.+)$/, 'About: $1', 'Betrifft: $1'],
   [/^(\d+) sevärdheter$/, '$1 sights', '$1 Sehenswürdigkeiten'],
@@ -833,11 +834,12 @@ const template = (row) => (current === 'de' ? row[2] : pack.templates?.[row[1]] 
 const lookup = (s) => dict[current]?.get(s);
 const ROMAN = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
 const roman = (n) => { let r = ''; for (const [v, c] of ROMAN) while (n >= v) { r += c; n -= v; } return r; };
+// Platstyper står med liten bokstav i meningar ("Brahehus, ruin"). Tyska substantiv behåller den stora.
+const kindWord = (s) => { const x = lookup(s[0].toUpperCase() + s.slice(1)); return x && current !== 'de' ? x[0].toLowerCase() + x.slice(1) : x; };
 // En infogad del: ord som finns i ordlistan översätts, annars byts bara "och".
 function part(s) {
   if (s == null) return '';
-  const hit = lookup(s) ?? lookup(s[0].toUpperCase() + s.slice(1))?.toLowerCase();
-  return hit ?? s.replace(/ och /g, LANGS[current].and);
+  return lookup(s) ?? kindWord(s) ?? s.replace(/ och /g, LANGS[current].and);
 }
 // $1 = texten som den är, {1} = översatt, {c1} = århundrade (12 av "1100-talet"), {r1} = århundrade med romerska siffror.
 const fill = (tpl, m, sub) => tpl.replace(/\{(\d)\}|\{c(\d)\}|\{r(\d)\}|\$(\d)/g, (_, p, c, r, d) => (p ? part(m[p]) : c ? Number(m[c]) + 1 : r ? roman(Number(m[r]) + 1) : sub(m[d] ?? '')));
@@ -847,6 +849,7 @@ export function t(s, final = !hasKey()) {
   if (current === 'sv' || !s) return s;
   const trimmed = s.trim();
   if (!trimmed) return s;
+  if (trimmed.startsWith('· ')) return s.replace(trimmed, () => `· ${t(trimmed.slice(2), final)}`);
   const hit = lookup(trimmed);
   if (hit != null) return s.replace(trimmed, () => hit);
   // Sammansatta metarader: "Kyrka · 1,2 km bort · om ca 5 min"
@@ -911,6 +914,7 @@ function translateText(node) {
   // Saknas texten i ordlistan: Google om det finns en nyckel, annars engelska.
   const ask = tv === v && hasKey() && v.trim().length > 2 && SV_HINT.test(v) && !p.closest('.answer,.more-box,.item-main p,.belongs-src');
   if (tv === v && !ask) tv = t(v, true);
+  if (LANGS[current].point) tv = tv.replace(/(\d),(\d)(?= (?:km|m)\b)/g, '$1.$2');
   if (tv !== v) { done.add(tv); node.nodeValue = tv; }
   else if (ask) queueFallback(v.trim());
 }
@@ -931,7 +935,14 @@ export function watchDom() {
 
 export function applySpoken(text) {
   let out = text;
-  for (const row of SPOKEN) out = out.replace(row[0], (...m) => fill(template(row), m, (x) => x));
+  // Kinesisk interpunktion görs om till vanlig medan meningarna byts, så att nästa mönster känner igen sig.
+  const plain = pack.noSpaces ? (x) => x.replace(/。/g, '. ').replace(/，/g, ', ') : (x) => x;
+  for (const row of SPOKEN) out = out.replace(row[0], (...m) => fill(plain(template(row)), m, (x) => x));
+  out = out.replace(/, ([a-zåäö]+)(?=[.,])/g, (m, w) => { const k = kindWord(w); return k ? `, ${k}` : m; });
+  if (pack.noSpaces) {
+    const full = { '.': '。', ',': '，', '?': '？', '!': '！' };
+    out = out.replace(/([\p{Script=Han}”）])([.,?!])\s*/gu, (_, a, b) => a + full[b]).replace(/([.,])\s+(?=[\p{Script=Han}“])/gu, (_, a) => full[a]).replace(/([。，？！])\s+/g, '$1').trimEnd();
+  }
   if (LANGS[current].point) out = out.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
   return out;
 }

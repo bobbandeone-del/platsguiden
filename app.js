@@ -4242,7 +4242,7 @@ const LETTERS = ['A', 'B', 'C'];
 function quizSpeech(q) { return `${q.q} ${q.options.map((o, i) => `${LETTERS[i]}: ${o}.`).join(' ')}`; }
 function renderQuiz() {
   if (quiz.loading) return card('Bilfrågesport', '<p class="meta">Hittar på frågor om trakten…</p><div class="skeleton"></div>');
-  if (!quiz.qs) return `<div class="card"><div class="card-head"><h2>Bilfrågesport</h2></div><p class="meta">Frågor som läses upp så att alla i bilen kan svara. ${aiKey() ? 'AI:n gör nya frågor varje gång.' : 'Med en AI-nyckel blir det nya frågor varje gång.'}</p>
+  if (!quiz.qs) return `<div class="card"><div class="card-head"><h2>Bilfrågesport</h2></div><p class="meta">Frågor som läses upp så att alla i bilen kan svara. ${aiKey() ? 'AI:n gör nya frågor varje gång.' : 'Med en AI-nyckel blir det nya frågor varje gång.'}</p>${!aiKey() && !bankReadable() && quiz.theme !== 'trakten' ? '<p class="meta">De här frågorna finns på ditt språk om du lägger in en AI-nyckel. Utan nyckel gäller frågorna platsen du är på.</p>' : ''}
     <label class="field-label">För vem?</label><div class="chips">${[['barn', 'Barn'], ['vuxna', 'Vuxna']].map(([k, l]) => `<button type="button" class="chip ${quiz.level === k ? 'on' : ''}" data-quiz="level" data-v="${k}" aria-pressed="${quiz.level === k}">${l}</button>`).join('')}</div>
     <label class="field-label">Tema</label><div class="chips">${QUIZ_THEMES.map(([k, l]) => `<button type="button" class="chip ${quiz.theme === k ? 'on' : ''}" data-quiz="theme" data-v="${k}" aria-pressed="${quiz.theme === k}">${esc(l)}</button>`).join('')}</div>
     ${quiz.error ? `<p class="meta err">${esc(quiz.error)}</p>` : ''}<button class="primary" data-quiz="start">Starta frågesporten</button></div>`;

@@ -736,6 +736,7 @@ export default {
     "Show all $1 days": "Pokaż wszystkie dni ($1)",
     "Share with $1": "Udostępnij: $1",
     "Add $1": "Dodaj: $1",
+    "Directions to $1 in Google Maps": "Trasa do: $1 w Google Maps",
     "Hear more about $1": "Posłuchaj więcej: $1",
     "From": "Źródło:",
     "from $1": "od: $1",
