@@ -570,6 +570,7 @@ export default {
     "Hämtar din position…": "正在获取你的位置…",
     "översatt från engelska": "译自英语",
     "finns bara på engelska": "只有英语版本",
+    "titeln finns bara på engelska": "标题只有英语版本",
     "artikeln finns bara på engelska": "文章只有英语版本",
     "översatt": "已翻译",
     "Översatt från engelska Wikipedia.": "译自英语维基百科。",

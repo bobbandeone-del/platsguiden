@@ -570,6 +570,7 @@ export default {
     "Hämtar din position…": "आपका स्थान लिया जा रहा है…",
     "översatt från engelska": "अंग्रेज़ी से अनूदित",
     "finns bara på engelska": "सिर्फ़ अंग्रेज़ी में उपलब्ध",
+    "titeln finns bara på engelska": "शीर्षक सिर्फ़ अंग्रेज़ी में है",
     "artikeln finns bara på engelska": "लेख सिर्फ़ अंग्रेज़ी में है",
     "översatt": "अनूदित",
     "Översatt från engelska Wikipedia.": "अंग्रेज़ी विकिपीडिया से अनूदित।",
