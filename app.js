@@ -2261,12 +2261,14 @@ async function townAt(route, sec) {
   const c = route.coords[route.t.findIndex((x) => x >= sec)];
   if (!c) return null;
   const a = (await nominatim(`reverse?format=jsonv2&lat=${c.lat.toFixed(4)}&lon=${c.lon.toFixed(4)}&zoom=10&addressdetails=1`)).address || {};
-  const name = a.city || a.town || a.village;
+  // På landsbygden finns ofta bara kommunen. Den heter för det mesta som sin huvudort ("Söderhamns kommun").
+  const name = a.city || a.town || a.village || (a.municipality || '').replace(/(?<!å|nä|for)s kommun$| (kommun|municipality)$/i, '');
   if (!name) return null;
   // Ortens centrum, inte punkten på vägen.
   const box = `${c.lon - 0.6},${c.lat + 0.3},${c.lon + 0.6},${c.lat - 0.3}`;
-  const hit = (await nominatim(`search?format=jsonv2&limit=1&q=${encodeURIComponent(name)}&viewbox=${box}&bounded=1`))[0];
-  const at = hit ? { lat: Number(hit.lat), lon: Number(hit.lon) } : c;
+  const hit = (await nominatim(`search?format=jsonv2&limit=1&featureType=settlement&q=${encodeURIComponent(name)}&viewbox=${box}&bounded=1`))[0];
+  if (!hit) return null;
+  const at = { lat: Number(hit.lat), lon: Number(hit.lon) };
   const near = nearestOnRoute(route, at.lat, at.lon);
   return { name, lat: at.lat, lon: at.lon, off: near.d, sec: near.sec + near.d * 72, pop: 0 };
 }
@@ -2285,7 +2287,7 @@ async function suggestNights() {
   let towns = [];
   try {
     const q = `[out:json][timeout:25];(${windows.filter((w) => w.length).map((w) => `node[place~"^(city|town)$"][name](around:9000,${w.map((p) => `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`).join(',')});`).join('')});out 300;`;
-    towns = ((await overpass(q, 12000, 1)).elements || []).map((el) => {
+    towns = ((await Promise.race([overpass(q, 12000, 1), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 5000))])).elements || []).map((el) => {
       const near = nearestOnRoute(route, el.lat, el.lon);
       const pop = parseInt(String(el.tags.population || '').replace(/\D/g, ''), 10) || (el.tags.place === 'city' ? 60000 : 6000);
       return { name: el.tags[`name:${state.lang}`] || el.tags.name, lat: el.lat, lon: el.lon, off: near.d, sec: near.sec + near.d * 72, pop };
@@ -2297,7 +2299,7 @@ async function suggestNights() {
     let list = towns.filter((x) => Math.abs(x.sec - t) <= 3600).sort((a, b) => score(b) - score(a)).slice(0, 3);
     if (!list.length) {
       // Kartdatabasen svarade inte eller saknar orter där: slå upp orterna vid och strax före och efter punkten.
-      for (const sec of targets.length > 2 ? [t] : [t, t - 2000, t + 2000]) {
+      for (const sec of targets.length > 2 ? [t] : [t, t - 1800, t + 1800]) {
         const x = await townAt(route, sec).catch(() => null);
         if (x && !list.some((y) => y.name === x.name)) list.push(x);
       }
@@ -2315,6 +2317,13 @@ async function staysFromSearch(place) {
   const res = await Promise.all(['hotel', 'hostel', 'camping'].map((w) => nominatim(`search?format=jsonv2&limit=20&extratags=1&bounded=1&viewbox=${box}&q=${w}`)));
   return { elements: res.flat().filter((x) => x.name && STAY_OSM[x.type]).map((x) => ({ lat: Number(x.lat), lon: Number(x.lon), tags: { ...x.extratags, name: x.name, tourism: x.type } })) };
 }
+// Kartdatabasen är ofta överbelastad. Svarar den inte inom fem sekunder letar reserven samtidigt, och det som kommer först används.
+function staysNear(place, q) {
+  const main = overpass(q, 12000, 1);
+  const spare = Promise.race([main.then(() => new Promise(() => {}), () => {}), new Promise((ok) => setTimeout(ok, 5000))])
+    .then(() => staysFromSearch(place)).then((r) => (r.elements.length ? r : Promise.reject(new Error('Inga träffar'))));
+  return Promise.any([main, spare]);
+}
 // Boenden nära en ort: OpenStreetMap, plus Google-betyg om användaren har en egen nyckel.
 async function findStays(place) {
   const k = pickKey(place);
@@ -2323,7 +2332,7 @@ async function findStays(place) {
   const st = sleep.stays[k] = { loading: true, list: null, error: '' };
   render();
   const q = `[out:json][timeout:25];nwr[tourism~"^(${Object.keys(STAY_OSM).join('|')})$"][name](around:8000,${place.lat.toFixed(5)},${place.lon.toFixed(5)});out tags center 150;`;
-  const [osm, goo] = await Promise.allSettled([overpass(q, 12000, 1).catch(() => staysFromSearch(place)), googlePlaces([place], 8000, ['lodging'], () => {})]);
+  const [osm, goo] = await Promise.allSettled([staysNear(place, q), googlePlaces([place], 8000, ['lodging'], () => {})]);
   const list = (osm.value?.elements || []).map((el) => {
     const t = el.tags || {}, [type, kind] = STAY_OSM[t.tourism] || [];
     const web = t.website || t['contact:website'] || '';
