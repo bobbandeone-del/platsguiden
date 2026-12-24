@@ -1,4 +1,4 @@
-// Appens texter på engelska och tyska. Svenska är grundspråket i koden; här översätts det som syns och hörs.
+// Appens texter på engelska och tyska, och motorn för alla språk. Svenska är grundspråket i koden; här översätts det som syns och hörs.
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska, eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
@@ -406,6 +406,196 @@ const ROWS = [
   ['Restaurang', 'Restaurant', 'Restaurant'], ['Kafé', 'Café', 'Café'], ['Snabbmat', 'Fast food', 'Imbiss'], ['Glass', 'Ice cream', 'Eis'],
   ['Musik', 'Music', 'Musik'], ['Teater', 'Theatre', 'Theater'], ['Utställning', 'Exhibition', 'Ausstellung'], ['Konst', 'Art', 'Kunst'], ['Evenemang', 'Event', 'Veranstaltung'], ['Marknad', 'Market', 'Markt'],
   ['Egen plats', 'Own place', 'Eigener Ort'], ['Domkyrka', 'Cathedral', 'Dom'], ['Fyr', 'Lighthouse', 'Leuchtturm'], ['Vattenfall', 'Waterfall', 'Wasserfall'],
+  ['Din webbläsare stöder inte positionering.', 'Your browser does not support location.', 'Dein Browser unterstützt keine Standortbestimmung.'],
+  ['Kunde inte hitta din position.', 'Could not find your location.', 'Dein Standort wurde nicht gefunden.'],
+  ['Appen får inte se din position. På iPhone: öppna Inställningar › Integritet och säkerhet › Platstjänster, slå på Platstjänster och välj Safari-webbplatser › Medan appen används. Ladda sedan om sidan och tryck Tillåt.', 'The app may not see your location. On iPhone: open Settings › Privacy & Security › Location Services, turn on Location Services and choose Safari Websites › While Using the App. Then reload the page and tap Allow.', 'Die App darf deinen Standort nicht sehen. Auf dem iPhone: Öffne Einstellungen › Datenschutz & Sicherheit › Ortungsdienste, schalte die Ortungsdienste ein und wähle Safari-Websites › Beim Verwenden der App. Lade dann die Seite neu und tippe auf Erlauben.'],
+  ['Tar reda på var du är…', 'Finding out where you are…', 'Ich finde heraus, wo du bist…'],
+  ['Tar reda på var du är.', 'Finding out where you are.', 'Ich finde heraus, wo du bist.'],
+  ['Hämtar din position…', 'Getting your location…', 'Standort wird ermittelt…'],
+  ['översatt från engelska', 'translated from English', 'aus dem Englischen übersetzt'],
+  ['finns bara på engelska', 'only available in English', 'nur auf Englisch verfügbar'],
+  ['artikeln finns bara på engelska', 'the article is only available in English', 'Artikel nur auf Englisch verfügbar'],
+  ['översatt', 'translated', 'übersetzt'],
+  ['Översatt från engelska Wikipedia.', 'Translated from English Wikipedia.', 'Aus der englischen Wikipedia übersetzt.'],
+  ['Översatt från Wikipedia på ett annat språk.', 'Translated from Wikipedia in another language.', 'Aus einer anderssprachigen Wikipedia übersetzt.'],
+  ['Det finns bara en engelsk artikel om det här.', 'There is only an English article about this.', 'Dazu gibt es nur einen englischen Artikel.'],
+  ['Det finns ingen artikel på ditt språk om det här.', 'There is no article about this in your language.', 'Dazu gibt es keinen Artikel in deiner Sprache.'],
+  ['Jag hittade inte allt på ditt språk. Det som bara finns på engelska Wikipedia är märkt.', 'I did not find everything in your language. What is only on English Wikipedia is marked.', 'Ich habe nicht alles in deiner Sprache gefunden. Was es nur in der englischen Wikipedia gibt, ist markiert.'],
+  ['Uppläsning stöds inte i den här webbläsaren.', 'Reading aloud is not supported in this browser.', 'Vorlesen wird in diesem Browser nicht unterstützt.'],
+  ['Telefonen stoppade uppläsningen. Tryck på knappen igen.', 'The phone stopped the reading. Tap the button again.', 'Das Telefon hat das Vorlesen gestoppt. Tippe noch einmal auf die Taste.'],
+  ['Tryck på knappen igen för att starta ljudet.', 'Tap the button again to start the sound.', 'Tippe noch einmal auf die Taste, um den Ton zu starten.'],
+  ['Skriv in nyckeln först', 'Enter the key first', 'Gib zuerst den Schlüssel ein'],
+  ['Ingen nyckel inlagd.', 'No key entered.', 'Kein Schlüssel eingegeben.'],
+  ['Kontrollerar nyckeln…', 'Checking the key…', 'Schlüssel wird geprüft…'],
+  ['✓ Nyckeln fungerar.', '✓ The key works.', '✓ Der Schlüssel funktioniert.'],
+  ['Nyckeln fungerar inte. Kontrollera att Text-to-Speech API är påslaget och att nyckeln får användas på den här sidan.', 'The key does not work. Check that the Text-to-Speech API is turned on and that the key may be used on this site.', 'Der Schlüssel funktioniert nicht. Prüfe, ob die Text-to-Speech API aktiviert ist und der Schlüssel auf dieser Seite verwendet werden darf.'],
+  ['✓ AI-nyckeln fungerar.', '✓ The AI key works.', '✓ Der KI-Schlüssel funktioniert.'],
+  ['AI-nyckeln fungerar inte. Kontrollera att Gemini API är påslaget och att nyckeln får användas på den här sidan.', 'The AI key does not work. Check that the Gemini API is turned on and that the key may be used on this site.', 'Der KI-Schlüssel funktioniert nicht. Prüfe, ob die Gemini API aktiviert ist und der Schlüssel auf dieser Seite verwendet werden darf.'],
+  ['Jag lyssnar…', 'I am listening…', 'Ich höre zu…'],
+  ['Jag lyssnar… Säg till exempel "ja", "berätta mer", "nej" eller "var är jag".', 'I am listening… Say for example "yes", "tell me more", "no" or "where am I".', 'Ich höre zu… Sag zum Beispiel „ja“, „mehr“, „nein“ oder „wo bin ich“.'],
+  ['På gång', 'Happening', 'Was ist los'],
+  ['Svar från Google Gemini, byggt på Wikipedia och kartdata om platsen. Kan innehålla fel.', 'Answer from Google Gemini, based on Wikipedia and map data about the place. May contain errors.', 'Antwort von Google Gemini, basierend auf Wikipedia und Kartendaten zum Ort. Kann Fehler enthalten.'],
+  ['Källa:', 'Source:', 'Quelle:'],
+  ['Jag hittade inget svar om den här platsen. Prova att fråga på ett annat sätt.', 'I found no answer about this place. Try asking in another way.', 'Ich habe zu diesem Ort keine Antwort gefunden. Frag es anders.'],
+  ['Jag hittade ingen historik om den här platsen.', 'I found no history about this place.', 'Ich habe keine Geschichte zu diesem Ort gefunden.'],
+  ['Jag hittade ingen mer text om det här.', 'I found no more text about this.', 'Ich habe dazu keinen weiteren Text gefunden.'],
+  ['Hittade ingen bilväg dit.', 'Found no driving route there.', 'Keine Fahrstrecke dorthin gefunden.'],
+  ['Jag vet inte var du är än.', 'I do not know where you are yet.', 'Ich weiß noch nicht, wo du bist.'],
+  ['Gå till Här och tryck på Var är jag?', 'Go to Here and tap Where am I?', 'Geh zu Hier und tippe auf Wo bin ich?'],
+  ['Något gick fel.', 'Something went wrong.', 'Etwas ist schiefgelaufen.'],
+  ['Det gick inte just nu.', 'That did not work right now.', 'Das hat gerade nicht geklappt.'],
+  ['Öppet nu', 'Open now', 'Jetzt geöffnet'],
+  ['Stängt nu', 'Closed now', 'Jetzt geschlossen'],
+  ['öppet dygnet runt', 'open 24 hours', 'rund um die Uhr geöffnet'],
+  ['längs vägen', 'along the way', 'unterwegs'],
+  ['nära dig', 'near you', 'in deiner Nähe'],
+  ['Letar efter matställen…', 'Looking for places to eat…', 'Suche Restaurants…'],
+  ['Letar längs vägen. Det kan ta upp till en halv minut.', 'Searching along the way. It can take up to half a minute.', 'Suche entlang der Strecke. Das kann bis zu einer halben Minute dauern.'],
+  ['Letar…', 'Searching…', 'Suche…'],
+  ['Söker…', 'Searching…', 'Suche…'],
+  ['Hämtar…', 'Loading…', 'Wird geladen…'],
+  ['Sparar…', 'Saving…', 'Wird gespeichert…'],
+  ['Skickar…', 'Sending…', 'Wird gesendet…'],
+  ['Matförslag', 'Food suggestions', 'Essensvorschläge'],
+  ['Vill du se betyg från Google? Lägg in en egen nyckel.', 'Want to see ratings from Google? Add your own key.', 'Möchtest du Google-Bewertungen sehen? Hinterlege einen eigenen Schlüssel.'],
+  ['Så fixar du', 'How to fix it', 'So geht’s'],
+  ['Jag hittade inga matställen där.', 'I found no places to eat there.', 'Ich habe dort keine Restaurants gefunden.'],
+  ['Jag hittade inga matställen där. Prova en annan tid.', 'I found no places to eat there. Try another time.', 'Ich habe dort keine Restaurants gefunden. Versuch eine andere Zeit.'],
+  ['Kartdatabasen svarar inte just nu. Försök igen om en liten stund.', 'The map database is not responding right now. Try again in a moment.', 'Die Kartendatenbank antwortet gerade nicht. Versuch es gleich noch einmal.'],
+  ['Kartdatabaserna svarar inte just nu. Försök igen om en stund.', 'The map databases are not responding right now. Try again in a moment.', 'Die Kartendatenbanken antworten gerade nicht. Versuch es gleich noch einmal.'],
+  ['Kartdatabasen svarade inte just nu, så listan bygger på Wikipedia.', 'The map database did not respond, so the list is based on Wikipedia.', 'Die Kartendatenbank hat nicht geantwortet, daher basiert die Liste auf Wikipedia.'],
+  ['Data från OpenStreetMap. Uppgifterna kan vara ofullständiga.', 'Data from OpenStreetMap. The information may be incomplete.', 'Daten von OpenStreetMap. Die Angaben können unvollständig sein.'],
+  ['Hittade ingen plats med det namnet.', 'Found no place with that name.', 'Kein Ort mit diesem Namen gefunden.'],
+  ['Sökningen misslyckades. Kontrollera nätverket.', 'The search failed. Check your connection.', 'Die Suche ist fehlgeschlagen. Prüfe die Verbindung.'],
+  ['Lägg in ett mål först.', 'Enter a destination first.', 'Gib zuerst ein Ziel ein.'],
+  ['Jag vet inte var du är. Skriv in en startpunkt.', 'I do not know where you are. Enter a starting point.', 'Ich weiß nicht, wo du bist. Gib einen Startpunkt ein.'],
+  ['Räknar ut rutten…', 'Calculating the route…', 'Route wird berechnet…'],
+  ['Letar sevärdheter längs vägen…', 'Looking for sights along the way…', 'Suche Sehenswürdigkeiten entlang der Strecke…'],
+  ['Jag hittade inga kända sevärdheter nära vägen.', 'I found no known sights near the road.', 'Ich habe keine bekannten Sehenswürdigkeiten nahe der Straße gefunden.'],
+  ['Tryck på + Stopp för att lägga till ett stopp i rutten.', 'Tap + Stop to add a stop to the route.', 'Tippe auf + Stopp, um einen Stopp zur Route hinzuzufügen.'],
+  ['Skriv in vart du ska.', 'Enter where you are going.', 'Gib ein, wohin du willst.'],
+  ['Utan täckning', 'Without coverage', 'Ohne Empfang'],
+  ['Ska du köra där täckningen är dålig? Ladda ner resan medan du har nät, så kan reseguiden berätta om orter och sevärdheter längs vägen ändå.', 'Driving where coverage is poor? Download the trip while you are online and the travel guide can still tell you about towns and sights along the way.', 'Fährst du durch Gebiete mit schlechtem Empfang? Lade die Reise herunter, solange du Netz hast, dann kann der Reiseführer trotzdem von Orten und Sehenswürdigkeiten erzählen.'],
+  ['Låt appen vara öppen tills det är klart. Det tar ungefär en halv minut per tio mil.', 'Keep the app open until it is done. It takes about half a minute per 100 km.', 'Lass die App offen, bis es fertig ist. Es dauert etwa eine halbe Minute pro 100 km.'],
+  ['Ladda ner resan', 'Download the trip', 'Reise herunterladen'],
+  ['Ladda ner igen', 'Download again', 'Erneut herunterladen'],
+  ['Ta bort nedladdning', 'Remove download', 'Download entfernen'],
+  ['Jag hittade inga sevärdheter inom räckhåll. Prova längre tid eller bil i stället för promenad.', 'I found no sights within reach. Try more time, or a car instead of walking.', 'Ich habe keine Sehenswürdigkeiten in Reichweite gefunden. Versuch mehr Zeit oder Auto statt zu Fuß.'],
+  ['Det gick inte att göra ett förslag just nu.', 'Could not make a suggestion right now.', 'Gerade war kein Vorschlag möglich.'],
+  ['Dina stopp', 'Your stops', 'Deine Stopps'],
+  ['Ta bort från favoriter', 'Remove from favourites', 'Aus Favoriten entfernen'],
+  ['Spara som favorit', 'Save as favourite', 'Als Favorit speichern'],
+  ['Samla din första sevärdhet', 'Collect your first sight', 'Sammle deine erste Sehenswürdigkeit'],
+  ['Samla 10 sevärdheter', 'Collect 10 sights', 'Sammle 10 Sehenswürdigkeiten'],
+  ['Samla 50 sevärdheter', 'Collect 50 sights', 'Sammle 50 Sehenswürdigkeiten'],
+  ['Besök 3 slott eller borgar', 'Visit 3 castles', 'Besuche 3 Schlösser oder Burgen'],
+  ['Besök 3 fornlämningar eller runstenar', 'Visit 3 ancient monuments or rune stones', 'Besuche 3 Altertümer oder Runensteine'],
+  ['Besök 5 kyrkor', 'Visit 5 churches', 'Besuche 5 Kirchen'],
+  ['Besök 3 naturplatser eller utsikter', 'Visit 3 nature spots or viewpoints', 'Besuche 3 Naturorte oder Aussichtspunkte'],
+  ['Besök 3 museer', 'Visit 3 museums', 'Besuche 3 Museen'],
+  ['Var i 5 olika län', 'Be in 5 different Swedish counties', 'Sei in 5 verschiedenen schwedischen Provinzen'],
+  ['Var i alla 21 län', 'Be in all 21 Swedish counties', 'Sei in allen 21 schwedischen Provinzen'],
+  ['Var i 2 länder', 'Be in 2 countries', 'Sei in 2 Ländern'],
+  ['Platserna sparas bara i din telefon.', 'The places are only stored on your phone.', 'Die Orte werden nur auf deinem Telefon gespeichert.'],
+  ['Platserna sparas i telefonen och i ditt konto, och bara du ser dem tills du delar dem.', 'The places are stored on your phone and in your account, and only you see them until you share them.', 'Die Orte werden auf deinem Telefon und in deinem Konto gespeichert, und nur du siehst sie, bis du sie teilst.'],
+  ['Spara platsen', 'Save the place', 'Ort speichern'],
+  ['Dela mina platser', 'Share my places', 'Meine Orte teilen'],
+  ['Delade platser', 'Shared places', 'Geteilte Orte'],
+  ['Namn, t.ex. Gamla kvarnen', 'Name, e.g. The old mill', 'Name, z. B. Die alte Mühle'],
+  ['Berätta om platsen. Det här läses upp när du är i närheten.', 'Tell about the place. This is read aloud when you are nearby.', 'Erzähl von dem Ort. Das wird vorgelesen, wenn du in der Nähe bist.'],
+  ['Var? Lämna tomt för där du är nu', 'Where? Leave empty for where you are now', 'Wo? Leer lassen für deinen jetzigen Standort'],
+  ['Sparas där du är nu.', 'Saved where you are now.', 'Wird an deinem jetzigen Standort gespeichert.'],
+  ['📷 Lägg till bilder', '📷 Add photos', '📷 Fotos hinzufügen'],
+  ['Vad hände? Vad såg ni?', 'What happened? What did you see?', 'Was ist passiert? Was habt ihr gesehen?'],
+  ['Spara i dagboken', 'Save in the diary', 'Im Tagebuch speichern'],
+  ['Dela dagboken', 'Share the diary', 'Tagebuch teilen'],
+  ['Visa färre dagar', 'Show fewer days', 'Weniger Tage zeigen'],
+  ['Grupper', 'Groups', 'Gruppen'],
+  ['+ Ny grupp', '+ New group', '+ Neue Gruppe'],
+  ['Skapa grupp', 'Create group', 'Gruppe erstellen'],
+  ['Bjud in', 'Invite', 'Einladen'],
+  ['Lämna', 'Leave', 'Verlassen'],
+  ['Gruppens namn, t.ex. Familjen', 'Group name, e.g. The family', 'Gruppenname, z. B. Familie'],
+  ['Skapa en grupp och bjud in familj eller vänner. Platser ni delar med gruppen syns och läses upp för alla i den.', 'Create a group and invite family or friends. Places you share with the group are shown and read aloud to everyone in it.', 'Erstelle eine Gruppe und lade Familie oder Freunde ein. Orte, die ihr mit der Gruppe teilt, sehen und hören alle darin.'],
+  ['Föreslå för alla (granskas först)', 'Suggest to everyone (reviewed first)', 'Allen vorschlagen (wird erst geprüft)'],
+  ['Ansluter till ditt konto…', 'Connecting to your account…', 'Verbindung mit deinem Konto…'],
+  ['Inloggad som', 'Signed in as', 'Angemeldet als'],
+  ['Öppnar Google…', 'Opening Google…', 'Google wird geöffnet…'],
+  ['🔒 Nycklarna är krypterade.', '🔒 The keys are encrypted.', '🔒 Die Schlüssel sind verschlüsselt.'],
+  ['De sparas i kontot låsta med din nyckelkod. Ingen annan kan läsa dem, inte heller den som driver appen. På en ny telefon loggar du in och skriver koden en gång.', 'They are stored in your account, locked with your key code. Nobody else can read them, not even whoever runs the app. On a new phone, sign in and enter the code once.', 'Sie liegen in deinem Konto, gesperrt mit deinem Schlüsselcode. Niemand sonst kann sie lesen, auch nicht der Betreiber der App. Auf einem neuen Telefon meldest du dich an und gibst den Code einmal ein.'],
+  ['Byt eller glömt koden', 'Change or forgot the code', 'Code ändern oder vergessen'],
+  ['Hämta nycklar', 'Get keys', 'Schlüssel laden'],
+  ['🔒 Dina nycklar finns krypterade i kontot.', '🔒 Your keys are stored encrypted in your account.', '🔒 Deine Schlüssel liegen verschlüsselt in deinem Konto.'],
+  ['Skriv din nyckelkod för att hämta dem till den här telefonen.', 'Enter your key code to get them on this phone.', 'Gib deinen Schlüsselcode ein, um sie auf dieses Telefon zu laden.'],
+  ['Din nyckelkod', 'Your key code', 'Dein Schlüsselcode'],
+  ['Glömt koden?', 'Forgot the code?', 'Code vergessen?'],
+  ['Spara nycklarna krypterat.', 'Save the keys encrypted.', 'Schlüssel verschlüsselt speichern.'],
+  ['Välj en nyckelkod (minst 6 tecken) som du kommer ihåg. API-nycklarna låses med koden i telefonen innan de sparas, så ingen annan kan läsa dem, inte heller den som driver appen. Utan kod sparas nycklarna bara i den här telefonen.', 'Choose a key code (at least 6 characters) that you will remember. The API keys are locked with the code on your phone before they are saved, so nobody else can read them, not even whoever runs the app. Without a code the keys are only stored on this phone.', 'Wähle einen Schlüsselcode (mindestens 6 Zeichen), den du dir merken kannst. Die API-Schlüssel werden vor dem Speichern auf dem Telefon mit dem Code gesperrt, sodass niemand sonst sie lesen kann, auch nicht der Betreiber der App. Ohne Code bleiben die Schlüssel nur auf diesem Telefon.'],
+  ['Spara med kod', 'Save with code', 'Mit Code speichern'],
+  ['Välj en nyckelkod', 'Choose a key code', 'Schlüsselcode wählen'],
+  ['Fel nyckelkod.', 'Wrong key code.', 'Falscher Schlüsselcode.'],
+  ['Fel e-post eller lösenord.', 'Wrong email or password.', 'Falsche E-Mail oder falsches Passwort.'],
+  ['Ingen kontakt med nätet. Försök igen.', 'No internet connection. Try again.', 'Keine Internetverbindung. Versuch es noch einmal.'],
+  ['Det gick inte. Försök igen.', 'That did not work. Try again.', 'Das hat nicht geklappt. Versuch es noch einmal.'],
+  ['Skriv vad som är fel eller vad du tycker, så tittar vi på det.', 'Write what is wrong or what you think, and we will look at it.', 'Schreib, was nicht stimmt oder was du denkst, und wir sehen es uns an.'],
+  ['Tack! Rapporten är skickad.', 'Thanks! The report has been sent.', 'Danke! Die Meldung wurde gesendet.'],
+  ['Det gick inte att skicka. Kontrollera nätet och försök igen.', 'Could not send. Check your connection and try again.', 'Senden fehlgeschlagen. Prüfe die Verbindung und versuch es noch einmal.'],
+  ['Okänd plats', 'Unknown place', 'Unbekannter Ort'],
+  ['Tryck på Berätta', 'Tap Tell me', 'Tippe auf Erzählen'],
+  ['Tryck för att stänga av', 'Tap to turn off', 'Zum Ausschalten tippen'],
+  ['Vill du ha en mer mänsklig röst?', 'Want a more human voice?', 'Möchtest du eine menschlichere Stimme?'],
+  ['Telefonens röst kan låta robotaktig. Med en egen gratis Google-nyckel läser appen upp med en naturlig röst. Det tar ungefär 10 minuter att ordna, enklast på en dator.', 'The phone voice can sound robotic. With your own free Google key the app reads aloud with a natural voice. It takes about 10 minutes to set up, easiest on a computer.', 'Die Telefonstimme kann blechern klingen. Mit einem eigenen kostenlosen Google-Schlüssel liest die App mit natürlicher Stimme vor. Das Einrichten dauert etwa 10 Minuten, am einfachsten am Computer.'],
+  ['Visa hur', 'Show how', 'Zeig mir wie'],
+  ['Inte nu', 'Not now', 'Nicht jetzt'],
+  ['Nära dig', 'Near you', 'In deiner Nähe'],
+  ['Visa alla sevärdheter', 'Show all sights', 'Alle Sehenswürdigkeiten zeigen'],
+  ['Historiska platser', 'Historic places', 'Historische Orte'],
+  ['Lyssna', 'Listen', 'Anhören'],
+  ['Uppdatera', 'Refresh', 'Aktualisieren'],
+  ['Kartan kunde inte laddas.', 'The map could not be loaded.', 'Die Karte konnte nicht geladen werden.'],
+  ['Du är här', 'You are here', 'Du bist hier'],
+  ['Testar rösten', 'Testing the voice', 'Stimme wird getestet'],
+  ['Den här webbläsaren kan inte visa notiser. Reseguiden läser upp i stället.', 'This browser cannot show notifications. The travel guide reads aloud instead.', 'Dieser Browser kann keine Mitteilungen zeigen. Der Reiseführer liest stattdessen vor.'],
+  ['Notiser är avstängda för appen. Slå på dem under telefonens inställningar för Chrome eller appen, och välj sedan Notis igen.', 'Notifications are turned off for the app. Turn them on in the phone settings for Chrome or the app, then choose Notification again.', 'Mitteilungen sind für die App ausgeschaltet. Schalte sie in den Telefoneinstellungen für Chrome oder die App ein und wähle dann erneut Mitteilung.'],
+  ['Välj först vad du är intresserad av ovan. Annars säger reseguiden till om allt intressant.', 'First choose your interests above. Otherwise the travel guide alerts you about everything interesting.', 'Wähle oben zuerst deine Interessen. Sonst meldet der Reiseführer alles Interessante.'],
+  ['Ingen röst för ditt språk hittades', 'No voice for your language found', 'Keine Stimme für deine Sprache gefunden'],
+  ['Hej! Så här låter jag när jag berättar om platsen du är på.', 'Hi! This is how I sound when I tell you about places.', 'Hallo! So klinge ich, wenn ich dir von Orten erzähle.'],
+  ['Frågesport', 'Quiz', 'Quiz'],
+  ['Nya frågor', 'New questions', 'Neue Fragen'],
+  ['Nästa fråga', 'Next question', 'Nächste Frage'],
+  ['Se resultatet', 'See the result', 'Ergebnis ansehen'],
+  ['Byt tema', 'Change theme', 'Thema wechseln'],
+  ['Rätt!', 'Correct!', 'Richtig!'],
+  ['Hittar på frågor om trakten…', 'Making up questions about the area…', 'Fragen zur Gegend werden erstellt…'],
+  ['Jag vet för lite om platsen just nu. Tryck på Var är jag? först, eller välj ett annat tema.', 'I know too little about the place right now. Tap Where am I? first, or choose another theme.', 'Ich weiß gerade zu wenig über den Ort. Tippe zuerst auf Wo bin ich? oder wähle ein anderes Thema.'],
+  ['De här frågorna finns på ditt språk om du lägger in en AI-nyckel. Utan nyckel gäller frågorna platsen du är på.', 'These questions are available in your language if you add an AI key. Without a key the questions are about the place where you are.', 'Diese Fragen gibt es in deiner Sprache, wenn du einen KI-Schlüssel hinterlegst. Ohne Schlüssel geht es um den Ort, an dem du bist.'],
+  ['Stad', 'City', 'Stadt'],
+  ['Ort', 'Town', 'Ort'],
+  ['Galleri', 'Gallery', 'Galerie'],
+  ['Akvarium', 'Aquarium', 'Aquarium'],
+  ['Nationalpark', 'National park', 'Nationalpark'],
+  ['Friluftsmuseum', 'Open-air museum', 'Freilichtmuseum'],
+  ['Konstmuseum', 'Art museum', 'Kunstmuseum'],
+  ['Fornborg', 'Hillfort', 'Wallburg'],
+  ['Borgruin', 'Castle ruin', 'Burgruine'],
+  ['Slagfält', 'Battlefield', 'Schlachtfeld'],
+  ['Minnessten', 'Memorial stone', 'Gedenkstein'],
+  ['Kvarn', 'Mill', 'Mühle'],
+  ['Torn', 'Tower', 'Turm'],
+  ['Historisk byggnad', 'Historic building', 'Historisches Gebäude'],
+  ['Bageri', 'Bakery', 'Bäckerei'],
+  ['Först', 'First', 'Zuerst'],
+  ['Sedan', 'Then', 'Dann'],
+  ['norr', 'north', 'Norden'],
+  ['nordost', 'northeast', 'Nordosten'],
+  ['öster', 'east', 'Osten'],
+  ['sydost', 'southeast', 'Südosten'],
+  ['söder', 'south', 'Süden'],
+  ['sydväst', 'southwest', 'Südwesten'],
+  ['väster', 'west', 'Westen'],
+  ['nordväst', 'northwest', 'Nordwesten'],
+  ['ett förslag på en utflykt med bil', 'a suggested outing by car', 'ein Vorschlag für einen Ausflug mit dem Auto'],
+  ['ett förslag på en promenad', 'a suggested walk', 'ein Vorschlag für einen Spaziergang'],
 ];
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
@@ -426,7 +616,7 @@ const PATTERNS = [
   [/^Dölj stämplarna$/, 'Hide the stamps', 'Stempel ausblenden'],
   [/^🐞 (\d+) nya? felrapporte?r?$/, '🐞 $1 new report(s)', '🐞 $1 neue Meldung(en)'],
   [/^Nästa:$/, 'Next:', 'Nächster:'],
-  [/^åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)$/, (m, d) => `to the ${({ norr: 'north', nordost: 'northeast', öster: 'east', sydost: 'southeast', söder: 'south', sydväst: 'southwest', väster: 'west', nordväst: 'northwest' })[d]}`, (m, d) => `Richtung ${({ norr: 'Norden', nordost: 'Nordosten', öster: 'Osten', sydost: 'Südosten', söder: 'Süden', sydväst: 'Südwesten', väster: 'Westen', nordväst: 'Nordwesten' })[d]}`],
+  [/^åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)$/, 'to the $1', 'Richtung $1'],
   [/^Jag hörde: (.*)$/, 'I heard: $1', 'Ich habe gehört: $1'],
   [/^om ca (.+)$/, 'in about $1', 'in ca. $1'],
   [/^(\d+) min bilväg$/, '$1 min drive', '$1 Min. Fahrt'],
@@ -437,18 +627,38 @@ const PATTERNS = [
   [/^(.+) bort$/, '$1 away', '$1 entfernt'],
   [/^Öppet (.+)$/, 'Open $1', 'Geöffnet $1'],
   [/^pågår till (.+)$/, 'until $1', 'bis $1'],
-  [/^i dag(.*)$/, 'today$1', 'heute$1'],
-  [/ kl (\d\d:\d\d)/, ' at $1', ' um $1'],
+  [/^(.+)s historia$/, 'History of $1', 'Geschichte von $1'],
+  [/^Om ((?!du |de )[^.]{1,60})$/, 'About $1', 'Über $1'],
+  [/^Öppet: (.+)$/, 'Open: $1', 'Geöffnet: $1'],
+  [/^\(([\d\s]+) omdömen\)$/, '($1 reviews)', '($1 Bewertungen)'],
+  [/^invånare \((\d{4})\)$/, 'inhabitants ($1)', 'Einwohner ($1)'],
+  [/^(\d+) tim (\d+) min$/, '$1 hr $2 min', '$1 Std. $2 Min.'],
+  [/^([\d\s]+) km till (.+)$/, '$1 km to $2', '$1 km nach $2'],
+  [/^Fråga (\d+) av (\d+)$/, 'Question $1 of $2', 'Frage $1 von $2'],
+  [/^(\d+) av (\d+) rätt$/, '$1 of $2 correct', '$1 von $2 richtig'],
+  [/^(\d+) rätt$/, '$1 correct', '$1 richtig'],
+  [/^Visa alla (\d+) dagar$/, 'Show all $1 days', 'Alle $1 Tage zeigen'],
+  [/^Dela med (.+)$/, 'Share with $1', 'Teilen mit $1'],
+  [/^Lägg till (.+)$/, 'Add $1', '$1 hinzufügen'],
+  [/^Vägbeskrivning till (.+) i Google Maps$/, 'Directions to $1 in Google Maps', 'Route zu $1 in Google Maps'],
+  [/^Hör mer om (.+)$/, 'Hear more about $1', 'Mehr hören über $1'],
+  [/^Ur$/, 'From', 'Aus'],
+  [/^från (.+)$/, 'from $1', 'von $1'],
+  [/^(\d+)00-talet$/, '$100s', '{c1}. Jh.'],
+  [/^(\d+)-talet$/, '$1s', '$1er Jahre'],
+  [/^(\d+) f\.Kr\.$/, '$1 BC', '$1 v. Chr.'],
+  [/^i dag(.*)$/i, 'today$1', 'heute$1'],
+  [/(^| )kl (\d\d:\d\d)/, '$1at $2', '$1um $2'],
   [/^Gäller: (.+)$/, 'About: $1', 'Betrifft: $1'],
   [/^(\d+) sevärdheter$/, '$1 sights', '$1 Sehenswürdigkeiten'],
 ];
 
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
-const DIRS = { norr: ['north', 'Norden'], nordost: ['northeast', 'Nordosten'], öster: ['east', 'Osten'], sydost: ['southeast', 'Südosten'], söder: ['south', 'Süden'], sydväst: ['southwest', 'Südwesten'], väster: ['west', 'Westen'], nordväst: ['northwest', 'Nordwesten'] };
 const SPOKEN = [
   [/Om du kör (\d+) timmar om dagen behöver du sova (\d+) (?:natt|nätter) på vägen\. Förslag finns under Sova\./g, 'If you drive $1 hours a day you need $2 overnight stay(s) on the way. You will find suggestions under Sleep.', 'Wenn du $1 Stunden am Tag fährst, brauchst du unterwegs $2 Übernachtungen. Vorschläge findest du unter Schlafen.'],
-  [/([\d,]+) (meter|kilometer) åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)/g, (m, n, u, d, lang) => (lang === 'de' ? `${n} ${u === 'meter' ? 'Meter' : 'Kilometer'} Richtung ${DIRS[d][1]}` : `${n.replace(',', '.')} ${u === 'meter' ? 'metres' : 'kilometres'} to the ${DIRS[d][0]}`)],
-  [/Åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst), /g, (m, d, lang) => (lang === 'de' ? `Richtung ${DIRS[d][1]}, ` : `To the ${DIRS[d][0]}, `)],
+  [/([\d,]+) meter åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)/g, '$1 metres to the {2}', '$1 Meter Richtung {2}'],
+  [/([\d,]+) kilometer åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)/g, '$1 kilometres to the {2}', '$1 Kilometer Richtung {2}'],
+  [/Åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst), /g, 'To the {1}, ', 'Richtung {1}, '],
   [/ligger troligen ([^.]+)\./g, 'is probably $1.', 'liegt wahrscheinlich $1.'],
   [/, ([\d,]+ (?:meter|kilometer|metres|kilometres|Meter|Kilometer)) bort, /g, ', $1 away, ', ', $1 entfernt, '],
   [/Grattis! Du har fått märket ([^.]+)\./g, 'Congratulations! You earned the badge $1.', 'Glückwunsch! Du hast das Abzeichen $1 bekommen.'],
@@ -475,7 +685,7 @@ const SPOKEN = [
   [/I (.+?) bor ungefär ([\d\s ]+) personer, enligt siffror från (\d{4})\./g, 'About $2 people live in $1, according to figures from $3.', 'In $1 leben etwa $2 Menschen, laut Zahlen von $3.'],
   [/I (.+?) bor ungefär ([\d\s ]+) personer\./g, 'About $2 people live in $1.', 'In $1 leben etwa $2 Menschen.'],
   [/Precis där du står: /g, 'Right where you are: ', 'Genau dort, wo du stehst: '],
-  [/I närheten finns (.+?)\./g, (m, a, lang) => (lang === 'de' ? `In der Nähe gibt es ${a.replace(/ och /g, ' und ')}.` : `Nearby you will find ${a.replace(/ och /g, ' and ')}.`)],
+  [/I närheten finns (.+?)\./g, 'Nearby you will find {1}.', 'In der Nähe gibt es {1}.'],
   [/Visste du det här om (.+?)\? /g, 'Did you know this about $1? ', 'Wusstest du das über $1? '],
   [/Historiska händelser i närheten\. /g, 'Historic events nearby. ', 'Historische Ereignisse in der Nähe. '],
   [/En historisk händelse i närheten\. /g, 'A historic event nearby. ', 'Ein historisches Ereignis in der Nähe. '],
@@ -495,47 +705,163 @@ const SPOKEN = [
   [/Det ligger (.+?)\./g, 'It is $1.', 'Es ist $1.'],
   [/Det var allt jag vet om (.+?)\. Tryck på Åk dit om du vill åka dit\./g, 'That is all I know about $1. Tap Go there if you want to go.', 'Das ist alles, was ich über $1 weiß. Tippe auf Hinfahren, wenn du hin willst.'],
   [/Jag hittade inte mer om (.+?)\./g, 'I found nothing more about $1.', 'Ich habe nichts weiter über $1 gefunden.'],
-  [/Reseguiden är på\. Jag berättar när du närmar dig något intressant(, även längs din rutt)?\. Låt appen vara öppen med skärmen tänd\./g, (m, a, lang) => (lang === 'de' ? `Der Reiseführer ist an. Ich erzähle, wenn du dich etwas Interessantem näherst${a ? ', auch entlang deiner Route' : ''}. Lass die App mit eingeschaltetem Bildschirm offen.` : `The travel guide is on. I will tell you when you approach something interesting${a ? ', also along your route' : ''}. Keep the app open with the screen on.`)],
+  [/Reseguiden är på\. Jag [^.]*?, även längs din rutt\. Låt appen vara öppen med skärmen tänd\./g, 'The travel guide is on. I will tell you when you approach something interesting, also along your route. Keep the app open with the screen on.', 'Der Reiseführer ist an. Ich erzähle, wenn du dich etwas Interessantem näherst, auch entlang deiner Route. Lass die App mit eingeschaltetem Bildschirm offen.'],
+  [/Reseguiden är på\. Jag [^.]*?\. Låt appen vara öppen med skärmen tänd\./g, 'The travel guide is on. I will tell you when you approach something interesting. Keep the app open with the screen on.', 'Der Reiseführer ist an. Ich erzähle, wenn du dich etwas Interessantem näherst. Lass die App mit eingeschaltetem Bildschirm offen.'],
+  [/Reseguiden är redan på\./g, 'The travel guide is already on.', 'Der Reiseführer ist schon an.'],
+  [/En sevärdhet i närheten: (.+?)\. (?=Tryck)/g, 'One sight nearby: {1}. ', 'Eine Sehenswürdigkeit in der Nähe: {1}. '],
+  [/(\d+) sevärdheter i närheten: (.+?)\. (?=Tryck)/g, '$1 sights nearby: {2}. ', '$1 Sehenswürdigkeiten in der Nähe: {2}. '],
+  [/(\d+) sevärdheter i närheten, bland annat (.+?)\. (?=Tryck)/g, '$1 sights nearby, including {2}. ', '$1 Sehenswürdigkeiten in der Nähe, darunter {2}. '],
+  [/Det finns en historisk händelse i närheten\./g, 'There is one historic event nearby.', 'In der Nähe gab es ein historisches Ereignis.'],
+  [/Det finns (\d+) historiska händelser i närheten\./g, 'There are $1 historic events nearby.', 'In der Nähe gab es $1 historische Ereignisse.'],
+  [/Tryck på en för att höra mer, eller välj Läs upp allt\./g, 'Tap one to hear more, or choose Read everything.', 'Tippe auf eines, um mehr zu hören, oder wähle Alles vorlesen.'],
+  [/Tryck på en för att höra mer\./g, 'Tap one to hear more.', 'Tippe auf eine, um mehr zu hören.'],
+  [/Tryck på något i listan för att höra mer\./g, 'Tap something in the list to hear more.', 'Tippe auf etwas in der Liste, um mehr zu hören.'],
+  [/Några historiska händelser i närheten\. /g, 'Some historic events nearby. ', 'Einige historische Ereignisse in der Nähe. '],
+  [/Här är matställen nära dig\. /g, 'Here are places to eat near you. ', 'Hier sind Restaurants in deiner Nähe. '],
+  [/Här är matställen om ungefär (\d+) minuter\. /g, 'Here are places to eat in about $1 minutes. ', 'Hier sind Restaurants in etwa $1 Minuten. '],
+  [/Mitt bästa förslag är /g, 'My best suggestion is ', 'Mein bester Vorschlag ist '],
+  [/\. Annars /g, '. Otherwise ', '. Sonst '],
+  [/\. Eller /g, '. Or ', '. Oder '],
+  [/, betyg ([\d,]+)/g, ', rating $1', ', Bewertung $1'],
+  [/, om cirka (\d+) minuter\./g, ', in about $1 minutes.', ', in etwa $1 Minuten.'],
+  [/ Längs vägen finns bland annat (.+?)\. (?=Tryck)/g, ' Along the way you will find {1}. ', ' Unterwegs gibt es zum Beispiel {1}. '],
+  [/ direkt i början/g, ' right at the start', ' gleich am Anfang'],
+  [/, efter cirka ([^,.]+)/g, ', after about {1}', ', nach etwa {1}'],
+  [/Resan till (.+?) är (\d+) kilometer och tar ungefär ([^.]+)\./g, 'The trip to $1 is $2 kilometres and takes about {3}.', 'Die Reise nach $1 ist $2 Kilometer lang und dauert etwa {3}.'],
+  [/Tryck på plus Stopp för att lägga till ett stopp\./g, 'Tap plus Stop to add a stop.', 'Tippe auf plus Stopp, um einen Stopp hinzuzufügen.'],
+  [/Här är ett förslag på en utflykt med bil( för hela familjen)?\. /g, 'Here is a suggested outing by car. ', 'Hier ist ein Vorschlag für einen Ausflug mit dem Auto. '],
+  [/Här är ett förslag på en promenad( för hela familjen)?\. /g, 'Here is a suggested walk. ', 'Hier ist ein Vorschlag für einen Spaziergang. '],
+  [/Ni är tillbaka ungefär klockan ([\d:]+)\./g, 'You will be back at about $1.', 'Ihr seid gegen $1 Uhr zurück.'],
+  [/Tryck på Öppna i Google Maps för att köra\./g, 'Tap Open in Google Maps to go.', 'Tippe auf In Google Maps öffnen, um loszufahren.'],
+  [/Sedan äter ni på (.+?)\. /g, 'Then you eat at $1. ', 'Dann esst ihr bei $1. '],
+  [/(^|\. )Först /g, '$1First ', '$1Zuerst '],
+  [/\. Sedan /g, '. Then ', '. Dann '],
+  [/Här är ([^.]+?), ([^.]+)\. Dags för en paus\./g, 'Here is $1, {2}. Time for a break.', 'Hier ist $1, {2}. Zeit für eine Pause.'],
+  [/Åt samma håll finns också (.+?)\.$/g, 'In the same direction you also have {1}.', 'In derselben Richtung liegen auch {1}.'],
+  [/Du pekar mot ([a-zåäö]+)\. Jag hittar inget känt åt det hållet( inom 4 km)?\./g, 'You are pointing {1}. I find nothing well known in that direction.', 'Du zeigst nach {1}. In dieser Richtung finde ich nichts Bekanntes.'],
+  [/Klart\. Resan till (.+?) är nedladdad, med (\d+) orter och (\d+) platser\. Reseguiden kan berätta även där täckningen är dålig\./g, 'Done. The trip to $1 is downloaded, with $2 towns and $3 places. The travel guide works even where coverage is poor.', 'Fertig. Die Reise nach $1 ist heruntergeladen, mit $2 Orten und $3 Plätzen. Der Reiseführer funktioniert auch bei schlechtem Empfang.'],
+  [/Texten visas på skärmen\./g, 'The text is shown on the screen.', 'Der Text steht auf dem Bildschirm.'],
+  [/Översatt från engelska\./g, 'Translated from English.', 'Aus dem Englischen übersetzt.'],
+  [/Det finns ingen artikel på ditt språk om det här\./g, 'There is no article about this in your language.', 'Dazu gibt es keinen Artikel in deiner Sprache.'],
+  [/Det finns bara en engelsk artikel om det här\./g, 'There is only an English article about this.', 'Dazu gibt es nur einen englischen Artikel.'],
+  [/Frågesport om (.+?)! Första frågan\. /g, 'Quiz time! First question. ', 'Quiz! Erste Frage. '],
+  [/Fråga (\d+)\. /g, 'Question $1. ', 'Frage $1. '],
+  [/Tyvärr, rätt svar är ([^,]+), (.+?)\. /g, 'Sorry, the right answer is $1, {2}. ', 'Leider nein, richtig ist $1, {2}. '],
+  [/^Rätt! /g, 'Correct! ', 'Richtig! '],
+  [/Slut! Ni fick (\d+) av (\d+) rätt\./g, 'Finished! You got $1 of $2 right.', 'Fertig! Ihr habt $1 von $2 richtig.'],
+  [/Alla rätt, snyggt!/g, 'All correct, well done!', 'Alles richtig, super!'],
+  [/Ungefär hur många bor i (.+?)\?/g, 'About how many people live in $1?', 'Wie viele Menschen leben ungefähr in $1?'],
+  [/Ungefär när grundades (.+?)\?/g, 'Roughly when was $1 founded?', 'Wann ungefähr wurde $1 gegründet?'],
+  [/Under vilket århundrade grundades (.+?)\?/g, 'In which century was $1 founded?', 'In welchem Jahrhundert wurde $1 gegründet?'],
+  [/Vilket län är ni i just nu\?/g, 'Which county are you in right now?', 'In welcher Provinz seid ihr gerade?'],
+  [/^Ni är i (.+)\.$/g, 'You are in $1.', 'Ihr seid in $1.'],
+  [/Vilket år hände det här: (.+?)\?/g, 'In which year did this happen: $1?', 'In welchem Jahr geschah das: $1?'],
+  [/^(Fråga \d+\. )?Vad är (.+?)\?/g, 'What is $2?', 'Was ist $2?'],
+  [/Hur långt är det fågelvägen till (.+?)\?/g, 'How far is it to $1 as the crow flies?', 'Wie weit ist es Luftlinie bis $1?'],
+  [/Det är ungefär (\d+) kilometer fågelvägen till (.+)\./g, 'It is about $1 kilometres to $2 as the crow flies.', 'Es sind etwa $1 Kilometer Luftlinie bis $2.'],
+  [/([^.!?]+?) hade ([\d\s ]+) invånare( år (\d{4}))?\./g, '$1 had $2 inhabitants.', '$1 hatte $2 Einwohner.'],
+  [/([^.!?]+?) grundades (på )?([^.]+)\./g, '$1 was founded: {3}.', '$1 wurde gegründet: {3}.'],
+  [/([^.!?]+?) blev kommun i nuvarande form (på )?([^.]+)\./g, '$1 became a municipality in its current form: {3}.', '$1 wurde in der heutigen Form Gemeinde: {3}.'],
+  [/Ett fotografi från år (\d+): /g, 'A photograph from $1: ', 'Ein Foto von $1: '],
+  [/(^|\. )År ([^.:]{1,8})\. /g, '$1$2. ', '$1$2. '],
   [/Jag uppfattade inte det\. Säg till exempel ja, berätta mer eller var är jag\./g, 'I did not catch that. Say for example yes, tell me more or where am I.', 'Das habe ich nicht verstanden. Sag zum Beispiel ja, mehr oder wo bin ich.'],
   [/Här är sevärdheter i närheten\. /g, 'Here are sights nearby. ', 'Hier sind Sehenswürdigkeiten in der Nähe. '],
   [/, (\S+) kilometer bort\./g, ', $1 kilometres away.', ', $1 Kilometer entfernt.'],
   [/, (\S+) meter bort\./g, ', $1 metres away.', ', $1 Meter entfernt.'],
   [/Jag hittade inga sevärdheter i närheten\./g, 'I found no sights nearby.', 'Ich habe keine Sehenswürdigkeiten in der Nähe gefunden.'],
   [/På gång i närheten: /g, 'Happening nearby: ', 'In der Nähe los: '],
+  [/(\d+) timm(?:e|ar) och (\d+) minuter/g, '$1 hours and $2 minutes', '$1 Stunden und $2 Minuten'],
+  [/(\d+) timm(?:e|ar)\b/g, '$1 hours', '$1 Stunden'],
+  [/(\d+) minuter\b/g, '$1 minutes', '$1 Minuten'],
+  [/(\d+)00-talet/g, 'the $100s', '{c1}. Jahrhundert'],
+  [/(\d+)-talet/g, 'the $1s', '$1er Jahre'],
+  [/(\d+) f\.Kr\./g, '$1 BC', '$1 v. Chr.'],
   [/(\d) meter\b/g, '$1 metres', '$1 Meter'],
   [/(\d) kilometer\b/g, '$1 kilometres', '$1 Kilometer'],
   [/Jag hittade inga evenemang i närheten just nu\./g, 'I found no events nearby right now.', 'Ich habe gerade keine Veranstaltungen in der Nähe gefunden.'],
 ];
 
+// Språken i appen. ui = namnet i listan, speech = uppläsning och taligenkänning, tts = Googles röster (om annan kod),
+// google = koden för Google Translate, wikidata = etiketter, ai = språkets namn i frågor till AI:n.
+// Svenska, engelska och tyska finns i den här filen. De andra ligger i lang/ och hämtas bara när de används.
+export const LANGS = {
+  sv: { ui: 'Svenska', speech: 'sv-SE', ai: 'svenska' },
+  en: { ui: 'English', speech: 'en-GB', ai: 'engelska', and: ' and ', point: true },
+  de: { ui: 'Deutsch', speech: 'de-DE', ai: 'tyska', and: ' und ' },
+  es: { ui: 'Español', speech: 'es-ES', ai: 'spanska', and: ' y ', pack: true },
+  pl: { ui: 'Polski', speech: 'pl-PL', ai: 'polska', and: ' i ', pack: true },
+  zh: { ui: '中文（简体）', speech: 'zh-CN', tts: 'cmn-CN', google: 'zh-CN', wikidata: ['zh-hans', 'zh-cn', 'zh'], ai: 'förenklad kinesiska', and: '和', point: true, pack: true },
+};
+const PACK_VERSION = 1; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
-export const UI_LANGS = { sv: 'Svenska', en: 'English', de: 'Deutsch' };
 
+// Innehållet i en språkfil: rows (svenska → språket), templates (engelska mönstret → språket),
+// words (ord som känner igen slott, kyrkor m.m. i titlar) och hear (det man säger → svenska kommandon).
+let pack = {};
 let current = 'sv';
-let fallback = null; // (texter, språk) => Promise<översättningar>, via Google om nyckel finns
+let fallback = null; // (texter, språk) => Promise<översättningar>, via Google
+let hasKey = () => false; // fallback används bara när användaren har en Google-nyckel
 const cache = new Map();
-export function setLang(l, fb) { current = UI_LANGS[l] ? l : 'sv'; fallback = fb || null; document.documentElement.lang = current; }
+// Hämtar språkfilen om språket har en. Går det inte visas appen på engelska.
+export async function loadLang(l) {
+  pack = {};
+  if (!LANGS[l]?.pack && l !== 'de') return;
+  try { pack = (await import(`./lang/${l}.js?v=${PACK_VERSION}`)).default; } catch (e) { console.warn('Språkfil', e); return; }
+  if (pack.rows) dict[l] = new Map(Object.entries(pack.rows));
+}
+export function setLang(l, fb, keyed) {
+  current = LANGS[l] ? l : 'sv'; fallback = fb || null; hasKey = fallback && keyed ? keyed : () => false;
+  document.documentElement.lang = current;
+  document.documentElement.dir = LANGS[current].rtl ? 'rtl' : 'ltr';
+}
 export const lang = () => current;
+export const words = (k) => pack.words?.[k] || '';
 
-// Översätt en enskild sträng (det som syns på skärmen).
-export function t(s) {
+// Gör om det man säger eller skriver till de svenska ord som appen känner igen, t.ex. "tak" till "ja".
+export function hear(text) {
+  if (!pack.hear) return text;
+  let out = ` ${text.toLowerCase()} `;
+  for (const [alts, sv] of pack.hear) {
+    // Språk utan mellanslag mellan orden matchas var som helst. Annars hela ord, och * betyder ordets början.
+    if (pack.noSpaces) out = out.replace(new RegExp(alts, 'gu'), ` ${sv} `);
+    else out = out.replace(new RegExp(`(^|[^\\p{L}])(?:${alts.replace(/\*/g, '\\p{L}*')})(?=[^\\p{L}]|$)`, 'gu'), `$1${sv}`);
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+const template = (row) => (current === 'de' ? row[2] : pack.templates?.[row[1]] ?? row[1]);
+const lookup = (s) => dict[current]?.get(s);
+const ROMAN = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+const roman = (n) => { let r = ''; for (const [v, c] of ROMAN) while (n >= v) { r += c; n -= v; } return r; };
+// Platstyper står med liten bokstav i meningar ("Brahehus, ruin"). Tyska substantiv behåller den stora.
+const kindWord = (s) => { const x = lookup(s[0].toUpperCase() + s.slice(1)); return x && current !== 'de' ? x[0].toLowerCase() + x.slice(1) : x; };
+// En infogad del: ord som finns i ordlistan översätts, annars byts bara "och".
+function part(s) {
+  if (s == null) return '';
+  return lookup(s) ?? kindWord(s) ?? s.replace(/ och /g, LANGS[current].and);
+}
+// $1 = texten som den är, {1} = översatt, {c1} = århundrade (12 av "1100-talet"), {r1} = århundrade med romerska siffror.
+const fill = (tpl, m, sub) => tpl.replace(/\{(\d)\}|\{c(\d)\}|\{r(\d)\}|\$(\d)/g, (_, p, c, r, d) => (p ? part(m[p]) : c ? Number(m[c]) + 1 : r ? roman(Number(m[r]) + 1) : sub(m[d] ?? '')));
+
+// Översätt en enskild sträng (det som syns på skärmen). final = visa engelska om språket saknar texten.
+export function t(s, final = !hasKey()) {
   if (current === 'sv' || !s) return s;
   const trimmed = s.trim();
   if (!trimmed) return s;
-  const d = dict[current];
-  const hit = d.get(trimmed);
-  if (hit != null) return s.replace(trimmed, hit);
+  if (trimmed.startsWith('· ')) return s.replace(trimmed, () => `· ${t(trimmed.slice(2), final)}`);
+  const hit = lookup(trimmed);
+  if (hit != null) return s.replace(trimmed, () => hit);
   // Sammansatta metarader: "Kyrka · 1,2 km bort · om ca 5 min"
-  if (trimmed.includes(' · ')) return s.replace(trimmed, trimmed.split(' · ').map((p) => t(p)).join(' · '));
+  if (trimmed.includes(' · ')) return s.replace(trimmed, () => trimmed.split(' · ').map((p) => t(p, final)).join(' · '));
   for (const row of PATTERNS) {
-    const re = row[0];
-    if (!re.test(trimmed)) continue;
-    const rep = current === 'en' ? row[1] : row[2];
-    return s.replace(trimmed, trimmed.replace(re, (...m) => (typeof rep === 'function' ? rep(...m) : rep.replace(/\$(\d)/g, (_, i) => t(m[Number(i)])))));
+    const m = trimmed.match(row[0]);
+    if (m) return s.replace(trimmed, () => trimmed.replace(m[0], () => fill(template(row), m, (x) => t(x, final))));
   }
   const c = cache.get(`${current}:${trimmed}`);
-  if (c) return s.replace(trimmed, c);
-  if (trimmed.length > 15) { const sp = applySpoken(trimmed); if (sp !== trimmed) return s.replace(trimmed, sp); }
+  if (c) return s.replace(trimmed, () => c);
+  if (trimmed.length > 15) { const sp = applySpoken(trimmed); if (sp !== trimmed) return s.replace(trimmed, () => sp); }
+  if (final && dict.en.has(trimmed)) return s.replace(trimmed, () => dict.en.get(trimmed));
   return s;
 }
 
@@ -543,7 +869,7 @@ const SV_HINT = /[åäöÅÄÖ]|\b(och|är|det|att|för|som|med|till|från|inte|
 const pending = new Set();
 let pendingTimer = 0;
 function queueFallback(text) {
-  if (!fallback || cache.has(`${current}:${text}`) || text.length < 3 || !SV_HINT.test(text)) return;
+  if (!hasKey() || cache.has(`${current}:${text}`) || text.length < 3 || !SV_HINT.test(text)) return;
   pending.add(text);
   clearTimeout(pendingTimer);
   pendingTimer = setTimeout(async () => {
@@ -553,7 +879,10 @@ function queueFallback(text) {
       const out = await fallback(list, current);
       list.forEach((x, i) => out[i] && cache.set(`${current}:${x}`, out[i]));
       translateTree(document.body);
-    } catch { /* visa svenska */ }
+    } catch {
+      list.forEach((x) => dict.en.has(x) && cache.set(`${current}:${x}`, dict.en.get(x)));
+      translateTree(document.body);
+    }
   }, 300);
 }
 
@@ -571,7 +900,7 @@ export function translateTree(root) {
     else if (n.nodeType === 1) {
       for (const a of ATTRS) {
         const v = n.getAttribute(a);
-        if (v) { const tv = t(v); if (tv !== v) n.setAttribute(a, tv); }
+        if (v) { const tv = t(v, true); if (tv !== v) n.setAttribute(a, tv); }
       }
     }
   } while ((n = w.nextNode()));
@@ -581,9 +910,13 @@ function translateText(node) {
   if (!p || p.closest(SKIP)) return;
   const v = node.nodeValue;
   if (done.has(v)) return;
-  const tv = t(v);
+  let tv = t(v);
+  // Saknas texten i ordlistan: Google om det finns en nyckel, annars engelska.
+  const ask = tv === v && hasKey() && v.trim().length > 2 && SV_HINT.test(v) && !p.closest('.answer,.more-box,.item-main p,.belongs-src');
+  if (tv === v && !ask) tv = t(v, true);
+  if (LANGS[current].point) tv = tv.replace(/(\d),(\d)(?= (?:km|m)\b)/g, '$1.$2');
   if (tv !== v) { done.add(tv); node.nodeValue = tv; }
-  else if (fallback && v.trim().length > 2 && !p.closest('.answer,.more-box,.item-main p,.belongs-src')) queueFallback(v.trim());
+  else if (ask) queueFallback(v.trim());
 }
 
 let observer = null;
@@ -593,7 +926,7 @@ export function watchDom() {
   observer = new MutationObserver((muts) => {
     for (const m of muts) {
       if (m.type === 'characterData') translateText(m.target);
-      else if (m.type === 'attributes') { const v = m.target.getAttribute(m.attributeName); const tv = v && t(v); if (tv && tv !== v) m.target.setAttribute(m.attributeName, tv); }
+      else if (m.type === 'attributes') { const v = m.target.getAttribute(m.attributeName); const tv = v && t(v, true); if (tv && tv !== v) m.target.setAttribute(m.attributeName, tv); }
       else m.addedNodes.forEach((n) => translateTree(n));
     }
   });
@@ -602,10 +935,15 @@ export function watchDom() {
 
 export function applySpoken(text) {
   let out = text;
-  for (const [re, en, de] of SPOKEN) {
-    const rep = current === 'en' ? en : (de ?? en);
-    out = out.replace(re, typeof rep === 'function' ? (...m) => rep(...m.slice(0, -2), current) : rep);
+  // Kinesisk interpunktion görs om till vanlig medan meningarna byts, så att nästa mönster känner igen sig.
+  const plain = pack.noSpaces ? (x) => x.replace(/。/g, '. ').replace(/，/g, ', ') : (x) => x;
+  for (const row of SPOKEN) out = out.replace(row[0], (...m) => fill(plain(template(row)), m, (x) => x));
+  out = out.replace(/, ([a-zåäö]+)(?=[.,])/g, (m, w) => { const k = kindWord(w); return k ? `, ${k}` : m; });
+  if (pack.noSpaces) {
+    const full = { '.': '。', ',': '，', '?': '？', '!': '！' };
+    out = out.replace(/([\p{Script=Han}”）])([.,?!])\s*/gu, (_, a, b) => a + full[b]).replace(/([.,])\s+(?=[\p{Script=Han}“])/gu, (_, a) => full[a]).replace(/([。，？！])\s+/g, '$1').trimEnd();
   }
+  if (LANGS[current].point) out = out.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
   return out;
 }
 
@@ -613,9 +951,9 @@ export function applySpoken(text) {
 export async function tSpoken(text) {
   if (current === 'sv' || !text) return text;
   let out = applySpoken(text);
-  if (fallback && SV_HINT.test(out)) {
+  if (hasKey() && SV_HINT.test(out)) {
     // Översätt bara de meningar som fortfarande ser svenska ut.
-    const parts = out.match(/[^.!?]+[.!?]*\s*/g) || [out];
+    const parts = out.match(/[^.!?。！？।؟]+[.!?。！？।؟]*\s*/g) || [out];
     const sv = parts.filter((p) => /[åäöÅÄÖ]|\b(och|är|det|att|för|som|med|till|från|inte|finns|har|du|jag)\b/.test(p));
     if (sv.length) {
       try {
