@@ -2,6 +2,7 @@
 //   tours/{id}               skaparens egen version, med alla steg. shared = alla med länken kan läsa
 //   tours/{id}/media/{m}     bild ({steg}_img) och inspelad röst ({steg}_aud) som data-URL, högst ca 700 kB var
 //   market/{id}              granskad tur: det öppna kortet med betyg
+//   purchases/{uid}_{id}    köpt tur (skrivs bara av servern)
 //   market/{id}/content/main stegen, market/{id}/media/{m} bild och ljud, market/{id}/reviews/{uid} recensioner
 // Skaparen kan alltså ändra sin tur utan att den publicerade versionen påverkas förrän den har granskats igen.
 
@@ -136,3 +137,32 @@ async function changeReview(id, who, next) {
 }
 export const saveReview = (id, stars, text) => changeReview(id, uid(), { stars, text: String(text).slice(0, 1000), byName: publicName(), at: Date.now() });
 export const deleteReview = (id, who = uid()) => changeReview(id, who, null);
+
+// ---------- Köp (servern i firebase/functions) ----------
+
+// Finns inte dokumentet är försäljningen avstängd.
+export async function salesConfig() {
+  const { db: d, f } = await db();
+  const s = await f.getDoc(f.doc(d, 'config', 'sales'));
+  return s.exists() ? s.data() : {};
+}
+export async function getPurchase(id) {
+  const { db: d, f } = await db();
+  // En läsning av ett köp som inte finns nekas av reglerna, därför en sökning.
+  const s = await f.getDocs(f.query(f.collection(d, 'purchases'), f.where('buyer', '==', uid()), f.where('tour', '==', id)));
+  return s.docs[0]?.data() || null;
+}
+export async function myPurchases() {
+  const { db: d, f } = await db();
+  const s = await f.getDocs(f.query(f.collection(d, 'purchases'), f.where('buyer', '==', uid())));
+  return s.docs.map((x) => x.data()).sort((a, b) => b.at - a.at);
+}
+export async function isSeller() {
+  const { db: d, f } = await db();
+  return (await f.getDoc(f.doc(d, 'creators', uid()))).exists();
+}
+export const buyTour = (tour) => cloud.callServer('buyTour', { tour });
+export const unlockTour = (tour) => cloud.callServer('openTour', { tour });
+export const regretTour = (tour) => cloud.callServer('regretTour', { tour });
+export const connectSeller = (country) => cloud.callServer('connectSeller', { country });
+export const sellerEarnings = () => cloud.callServer('sellerEarnings');

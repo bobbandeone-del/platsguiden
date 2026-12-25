@@ -51,3 +51,5 @@ För att installera på mobilen behöver appen ligga på en https-adress (t.ex. 
 ## Turer
 
 Användare skapar egna turer och spel (Resa › Turer). Koden ligger i `tours.js` (vyer), `tours-cloud.js` (Firestore) och `tours.css`. Datamodellen och behörigheterna beskrivs i `tours-cloud.js` och `firebase/firestore.rules`. Reglerna måste publiceras i Firebase-konsolen när filen ändras.
+
+Turer kan också kosta pengar. Köp och utbetalning sköts av servern i `firebase/functions`, och är avstängt tills det slås på (se `firebase/README.md`).
