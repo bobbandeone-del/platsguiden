@@ -3998,7 +3998,8 @@ async function guideTexts(wl, items) {
   if (!need.length) return;
   const res = await wikiApi(wl, { action: 'query', titles: need.map((x) => x.title).join('|'), prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '3', exlimit: '20' });
   const got = new Map((res.query?.pages || []).map((p) => [p.title, p.extract || '']));
-  need.forEach((x) => { x.text = got.get(x.title) || ''; });
+  // Hänvisningar som "För teatern i Göteborg, se Folkteatern" ska inte läsas upp.
+  need.forEach((x) => { x.text = (got.get(x.title) || '').replace(/^(?:(?:För|For) [^\n]*(?:, se |, see )[^\n]*\n+)+/, ''); });
 }
 async function guideNearby(wl, lat, lon, cfg, wanted) {
   const km = Math.min(cfg.km, 10);
