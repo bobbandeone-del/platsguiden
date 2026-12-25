@@ -211,7 +211,7 @@ function found() {
 const cardHtml = (t, d, badge = '') => `<button type="button" class="tur-card" data-tur="open" data-id="${esc(t.id)}">
     ${/^data:image\//.test(t.thumb || '') ? `<img src="${esc(t.thumb)}" alt="">` : `<span class="tur-ph" aria-hidden="true">${t.types.includes('spel') ? '🧩' : '🎧'}</span>`}
     <span class="tur-txt"><b class="no-i18n">${esc(t.title || '…')}</b><span class="meta">${metaRow(t)}</span>
-    <span class="meta">${badge}${t.types.map((k) => `<span class="badge">${typeLabel(k)}</span>`).join('')}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : ''}${d != null ? `<span>${x.fmtDist(d)}</span>` : ''}</span></span></button>`;
+    <span class="meta">${badge}${t.types.map((k) => `<span class="badge">${typeLabel(k)}</span>`).join('')}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : t.src === 'market' ? '<span>Inget betyg än</span>' : ''}${d != null ? `<span>${x.fmtDist(d)}</span>` : ''}</span></span></button>`;
 function listHtml() {
   const l = found();
   if (l.length) return l.map(({ t, d }) => cardHtml(t, d)).join('');
@@ -223,17 +223,25 @@ function redrawList() { const el = $('#tur-list'); if (el) el.innerHTML = listHt
 const STATE = { pending: 'Granskas', approved: 'Publicerad', rejected: 'Behöver ändras', blocked: 'Stoppad' };
 const stateBadge = (t) => `<span class="badge tur-${t.review === 'none' ? 'draft' : t.review}">${STATE[t.review] || (t.shared ? 'Delad med länk' : 'Utkast')}</span>`;
 
+// Vägen till att skapa eget: samma knapp på startsidan och i Turer. Rutan med valen finns i index.html (#create).
+const CREATE_CTA = '<button type="button" class="create-cta" data-create="open"><span class="create-ic" aria-hidden="true">+</span><span><b>Skapa eget</b><span class="meta">Gör en egen tur, ett spel eller lägg till en plats.</span></span></button>';
+export function create(kind) {
+  const t = newTour();
+  // Ett spel börjar med en fråga på första stoppet, så att man ser hur det fungerar.
+  if (kind === 'game') { t.types = ['spel']; t.steps[0].ch = { type: 'quiz', q: '', pts: 10, hint: '', options: ['', '', '', ''], correct: 0 }; }
+  putMine(t, false); T.tab = 'mina'; showResa(); openEditor(t.id);
+}
 function viewList() {
   const mine = getAll();
   let h = '';
   if (P) h += `<div class="card tur-resume"><h2 class="no-i18n">${esc(P.tour.title)}</h2><p class="meta">Du är mitt i den här turen.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta turen</button></div></div>`;
   h += `<div class="segmented two" role="tablist">${[['hitta', 'Hitta turer'], ['mina', 'Mina turer']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${T.tab === k}" data-tur="tab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  h += CREATE_CTA;
   if (T.tab === 'hitta') {
     if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
     return `${h}<div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller tur, t.ex. Gdansk" aria-label="Sök stad eller tur" value="${esc(T.q)}">
       <div class="chips">${chip('Alla', !T.filter, 'data-tur="filter" data-v=""')}${TYPES.map(([k, l]) => chip(l, T.filter === k, `data-tur="filter" data-v="${k}"`)).join('')}</div>
-      <div id="tur-list">${listHtml()}</div></div>
-      <div class="card"><h2>Skapa en egen tur</h2><p>Berätta om din stad, gör en skattjakt för barnen eller planera svensexan. Du lägger till ett stopp i taget.</p><button type="button" class="primary" data-tur="new">Skapa en tur</button></div>`;
+      <div id="tur-list">${listHtml()}</div></div>`;
   }
   if (user() && (!T.mineAt || synced !== user().uid) && !T.mineBusy) setTimeout(loadMineTab);
   h += `<div class="card"><div class="card-head"><h2>Mina turer</h2><button type="button" class="link inline" data-tur="new">+ Ny tur</button></div>
@@ -275,7 +283,8 @@ function viewDetail() {
   const steps = t.steps || [];
   let h = `${back('list')}<div class="card tur-detail">${cover ? `<img class="tur-cover" data-tmedia="${esc(cover.id)}" alt="" hidden>` : ''}
     <h1 class="no-i18n">${esc(t.title || '…')}</h1><p class="meta">${metaRow(t)}</p>
-    <p class="meta">${mine ? stateBadge(t) : ''}${t.types.map((k) => `<span class="badge">${typeLabel(k)}</span>`).join('')}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : ''}</p>
+    <p class="meta">${mine ? stateBadge(t) : ''}${t.types.map((k) => `<span class="badge">${typeLabel(k)}</span>`).join('')}</p>
+    ${t.src === 'market' ? `<p class="tur-rate-row"><span class="tur-stars">${t.ratingCount ? stars(t.ratingSum, t.ratingCount) : '☆☆☆☆☆'}</span><button type="button" class="link inline" data-tur="to-reviews">${canRate(t) ? 'Betygsätt' : 'Visa betyg'}</button></p>` : ''}
     <p class="no-i18n tur-pre">${esc(t.desc)}</p>
     ${mine ? '' : `<p class="meta"><span>Skapad av</span> <b class="no-i18n">${esc(t.ownerName || 'Okänd')}</b></p>`}
     ${t.lang !== x.state.lang ? `<p class="meta"><span>Turen är på ${langName(t.lang)}.</span>${x.gkey() ? ' <span>Den översätts när du går den.</span>' : ''}</p>` : ''}
@@ -319,15 +328,16 @@ function inspectPanel(t) {
     ${T.reject ? noteForm('reject', 'Vad behöver ändras? Skaparen ser texten.', 'Skicka tillbaka') : '<div class="tur-row"><button type="button" class="link inline" data-tur="ask-reject">Skicka tillbaka</button><button type="button" class="primary small" data-tur="approve">Godkänn och publicera</button></div>'}</div>`;
 }
 const nameField = () => `<label class="tur-name">Ditt namn som andra ser<input class="tur-in" data-turbox="name" maxlength="60" autocomplete="nickname" placeholder="T.ex. ett förnamn eller smeknamn" value="${esc(store.publicName())}"></label>`;
+const canRate = (t) => t.src === 'market' && !t.inspect && t.owner !== user()?.uid;
 const starPick = (n) => `<div class="tur-pick" role="radiogroup" aria-label="Betyg">${[1, 2, 3, 4, 5].map((i) => `<button type="button" role="radio" aria-checked="${n === i}" aria-label="${i}" class="${i <= n ? 'on' : ''}" data-tur="star" data-v="${i}">★</button>`).join('')}</div>`;
 function reviewForm(t) {
-  const isMine = user() && t.owner === user().uid;
-  if (isMine) return '';
-  if (!user()) return '<p class="meta">Logga in för att ge betyg.</p><button type="button" class="link" data-acct="open">Logga in</button>';
+  if (!canRate(t)) return '';
+  // Stjärnorna syns även utan konto. Valet ligger kvar medan man loggar in.
+  if (!user()) return `<p>Vad tyckte du om turen?</p>${starPick(T.rating?.stars || 0)}<p class="meta">${T.rating?.stars ? 'Logga in och skicka sedan ditt betyg. Det är gratis.' : 'Tryck på en stjärna. Du loggar in innan betyget sparas.'}</p>${T.rating?.stars ? '<button type="button" class="primary" data-acct="open">Logga in</button>' : ''}`;
   const old = T.reviews?.find((r) => r.uid === user().uid);
   if (T.rating == null && old) return '<button type="button" class="link" data-tur="rate-edit">Ändra ditt betyg</button><button type="button" class="link" data-tur="rate-del">Ta bort ditt betyg</button>';
   const r = T.rating || { stars: 0, text: '' };
-  return `<form data-turform="review" class="own-form">${starPick(r.stars)}<textarea name="text" rows="3" maxlength="1000" placeholder="Hur var turen? (valfritt)" data-turbox="rtext">${esc(r.text)}</textarea>${nameField()}<button class="primary small">Skicka betyg</button></form>`;
+  return `<form data-turform="review" class="own-form"><p>Vad tyckte du om turen?</p>${starPick(r.stars)}<textarea name="text" rows="3" maxlength="1000" placeholder="Hur var turen? (valfritt)" data-turbox="rtext">${esc(r.text)}</textarea>${nameField()}<button class="primary small">Skicka betyg</button></form>`;
 }
 function reviewsPanel(t) {
   return `<div class="card" id="tur-reviews"><h2>Betyg och recensioner</h2>${reviewForm(t)}
@@ -660,10 +670,9 @@ function challengeHtml(s, tr) {
 function endHtml(t) {
   const max = t.steps.reduce((a, s) => a + (s.ch ? s.ch.pts : 0), 0);
   const teams = P.teams.slice().sort((a, b) => b.pts - a.pts);
-  const canRate = t.src === 'market' && !t.inspect && t.owner !== user()?.uid;
   return `<div class="card tur-end"><p class="eyebrow">I mål</p><h1 class="no-i18n">${esc(t.title)}</h1>
       ${teams.length ? `<ol class="no-i18n">${teams.map((a) => `<li><b>${esc(a.name)}</b> ${a.pts}</li>`).join('')}</ol>` : max ? `<p class="tur-total">${total()} av ${max} poäng</p>` : '<p>Du har gått hela turen. Bra jobbat!</p>'}
-      ${canRate ? '<button type="button" class="primary" data-tur="rate">Ge turen betyg</button>' : ''}<button type="button" class="${canRate ? 'link' : 'primary'}" data-tur="finish">Klar</button></div>`;
+      ${canRate(t) ? `<div class="tur-end-rate"><p>Vad tyckte du om turen?</p>${starPick(0)}<p class="meta">Tryck på en stjärna för att sätta betyg.</p></div>` : ''}<button type="button" class="${canRate(t) ? 'link' : 'primary'}" data-tur="finish">Klar</button></div>`;
 }
 
 // ---------- Karta ----------
@@ -727,7 +736,8 @@ export const busy = () => (T.screen === 'edit' && !!E) || !!recorder || (!!P && 
 export function homeCard() {
   const near = T.market.map((t) => ({ t, d: distTo(t) })).filter((a) => a.d != null && a.d < 30).sort((a, b) => a.d - b.d).slice(0, 2);
   return `<div class="card"><div class="card-head"><h2>Turer & äventyr</h2><button type="button" class="link inline" data-tur="home">Visa alla</button></div>
-    ${near.length ? near.map(({ t, d }) => cardHtml(t, d)).join('') : '<p class="meta">Gå en tur eller ett spel som någon annan har skapat, eller gör en egen om din stad.</p>'}</div>`;
+    ${near.length ? near.map(({ t, d }) => cardHtml(t, d)).join('') : '<p class="meta">Gå en tur eller ett spel som någon annan har skapat, eller gör en egen om din stad.</p>'}
+    ${CREATE_CTA}</div>`;
 }
 export const reportInfo = () => (T.open?.title ? { what: `Tur: ${T.open.title}`.slice(0, 190), place: `?tur=${T.open.id}` } : null);
 export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') draw(); }
@@ -803,7 +813,7 @@ const actions = {
   'ask-reject': () => { T.reject = true; draw(); }, 'ask-block': () => { T.reject = true; draw(); }, 'no-reject': () => { T.reject = false; draw(); },
   approve: (b) => run(b, async () => { const t = T.open; try { await store.approveTour(t, cardOf(t)); } catch (e) { if (e.code !== 'changed') throw e; T.pending = null; x.toast('Skaparen har ändrat turen. Öppna den igen.'); return go('list', { tab: 'mina', mineAt: 0 }); } T.loadedAt = 0; T.pending = null; x.toast('Turen är publicerad.'); go('list', { tab: 'mina', mineAt: 0 }); }),
   // Betyg
-  star: (b) => { T.rating = { text: $('[data-turbox="rtext"]')?.value || '', stars: Number(b.dataset.v) }; draw(); },
+  star: (b) => { if (T.screen === 'play') return rateFromEnd(Number(b.dataset.v)); T.rating = { text: $('[data-turbox="rtext"]')?.value || '', stars: Number(b.dataset.v) }; draw(); },
   'rate-edit': () => { const r = T.reviews.find((a) => a.uid === user().uid); T.rating = { stars: r.stars, text: r.text }; draw(); },
   'rate-del': (b) => { if (x.confirmDelete(b)) return run(b, () => afterReview(store.deleteReview(T.open.id))); },
   'rm-review': (b) => { if (x.confirmDelete(b)) return run(b, () => afterReview(store.deleteReview(T.open.id, b.dataset.u))); },
@@ -819,8 +829,15 @@ const actions = {
   'give-up': () => score(P.tour.steps[P.i], 0, false),
   mission: () => { const s = P.tour.steps[P.i]; score(s, ptsOf(s), true); },
   finish: () => { stopPlay(); go('list'); },
-  rate: () => { const id = P.tour.id; stopPlay(); T.tab = 'hitta'; openTour(id).then(() => $('#tur-reviews')?.scrollIntoView({ block: 'start' })); },
+  'to-reviews': () => $('#tur-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
 };
+// Stjärnan man trycker på i mål följer med till formuläret på turens sida.
+function rateFromEnd(n) {
+  const id = P.tour.id; stopPlay(); T.tab = 'hitta';
+  const done = openTour(id);
+  T.rating = { stars: n, text: '' };
+  done.then(() => { if (T.open?.id === id) $('#tur-reviews')?.scrollIntoView({ block: 'start' }); });
+}
 async function afterReview(p) {
   const r = await p, id = T.open.id;
   if (r) { Object.assign(T.open, r); const m = T.market.find((t) => t.id === id); if (m) Object.assign(m, r); }

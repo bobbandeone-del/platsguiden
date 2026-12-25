@@ -560,3 +560,15 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .tour-note { background: color-mix(in srgb, var(--warm) 18%, transparent); border-radius: 14px; padding: 10px 14px; font-size: 14.5px; }
 /* Boenden efter en provning: "Sov här" lägger till i en resa och hör bara hemma där. */
 .tour-stays [data-sleep="here"] { display: none; }
+
+/* Skapa eget */
+#btn-create { background: var(--accent); color: var(--accent-ink); }
+#btn-create b { font-size: 24px; line-height: 1; font-weight: 700; }
+.create-cta, .create-opt { display: flex; align-items: center; gap: 14px; width: 100%; text-align: start; padding: 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+.create-cta { margin: 0 0 14px; }
+.card .create-cta { margin: 12px 0 0; background: var(--accent-soft); border-color: transparent; }
+.create-opt { margin-top: 12px; background: var(--surface-2); }
+.create-cta b, .create-opt b { display: block; font-size: 17px; }
+.create-cta .meta, .create-opt .meta { display: block; margin-top: 2px; }
+.create-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--accent-soft); font-size: 23px; flex: 0 0 auto; }
+.create-cta .create-ic { background: var(--accent); color: var(--accent-ink); font-size: 26px; font-weight: 700; }

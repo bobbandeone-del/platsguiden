@@ -66,3 +66,8 @@
 }
 .tur-name { display: block; font-weight: 700; margin: 10px 0 12px; }
 .tur-name .tur-in { margin-top: 6px; font-weight: 400; }
+.tur-rate-row { display: flex; align-items: center; gap: 12px; margin: 6px 0 !important; }
+.tur-rate-row .tur-stars { font-size: 19px; margin: 0; }
+.tur-end-rate { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.tur-end-rate .tur-pick { margin: 4px 0; }
+.tur-txt .meta > span:not(.badge) { margin-inline-end: 8px; }
