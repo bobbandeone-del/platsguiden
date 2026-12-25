@@ -5,8 +5,8 @@
 
 import * as cloud from './cloud.js?v=9';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=1';
-import * as i18n from './i18n.js?v=14';
+import * as tours from './tours.js?v=3';
+import * as i18n from './i18n.js?v=15';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=2';
 // Talspråk för röst och taligenkänning.
@@ -3442,6 +3442,7 @@ async function shareDiary() {
 // ---------- Egna platser (bara i telefonen) ----------
 
 let ownForm = false;
+const openCreate = () => $('#create').showModal();
 const getOwn = () => JSON.parse(localStorage.getItem('own-pois') || '[]');
 const saveOwn = (list) => localStorage.setItem('own-pois', JSON.stringify(list));
 // Platser från grupper du är med i och granskade platser från andra (hämtas när du är inloggad).
@@ -4242,6 +4243,7 @@ function renderHomeContent() {
   const ca = state.cityArticle;
   if (ca) html += card(`Om ${ca.title}`, `<p>${esc(firstSentences(ca.intro, 4))}</p>${sourceLink(ca)}${foreignArticle(ca) ? `<p class="meta">${foreignArticle(ca)}</p>` : ''}`);
   else if (state.loading) html += skeleton('Om platsen');
+  html += tours.homeCard();
   html += landCard();
   html += bookingsCard();
   html += happeningsCard(4);
@@ -4251,7 +4253,6 @@ function renderHomeContent() {
   if (ff) html += card('Visste du?', `<p>${esc(ff.s)}</p><p class="meta">Ur <a href="${esc(ff.p.url)}" target="_blank" rel="noopener">${esc(ff.p.title)}</a></p>`);
   const sights = sightsForView();
   if (sights.length) html += card('Nära dig', sights.slice(0, 3).map(sightItem).join('') + `<button class="link" data-view="sevart">Visa alla sevärdheter</button>`);
-  html += tours.homeCard();
   return html + renderMine();
 }
 
@@ -4924,6 +4925,7 @@ function init() {
       if (hi.dataset.hint === 'voice') { refreshSettingsFields(); $('#settings').showModal(); setTimeout(() => $('#tts-provider')?.scrollIntoView({ block: 'center' }), 100); }
       return render();
     }
+    if (e.target.closest('[data-create="open"]')) return openCreate();
     const ow = e.target.closest('[data-own]');
     if (ow) {
       const a = ow.dataset.own;
@@ -5079,6 +5081,14 @@ function init() {
   $('#welcome-interests').addEventListener('click', (e) => { const b = e.target.closest('[data-interest]'); if (b) toggleInterest(b.dataset.interest); });
   renderInterests();
   $('#btn-intro').addEventListener('click', () => { $('#settings').close(); renderInterests(); $('#welcome').hidden = false; });
+  $('#btn-create').addEventListener('click', openCreate);
+  $('#create').addEventListener('click', (e) => {
+    const k = e.target.closest('[data-create]')?.dataset.create;
+    if (!k) return;
+    $('#create').close();
+    if (k === 'tour' || k === 'game') return tours.create(k);
+    if (k === 'place') { ownForm = true; setView('har'); render(); $('#own-form')?.scrollIntoView({ block: 'center' }); $('#own-name')?.focus({ preventScroll: true }); }
+  });
   $('#btn-help').addEventListener('click', () => $('#help').showModal());
   $('#help-close').addEventListener('click', () => $('#help').close());
   initReports();

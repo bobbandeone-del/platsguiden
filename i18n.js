@@ -2,6 +2,27 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska, eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  // Skapa eget och betyg
+  ['Skapa eget', 'Create your own', 'Selbst erstellen'],
+  ['Gör en egen tur, ett spel eller lägg till en plats.', 'Make your own tour or game, or add a place.', 'Mach eine eigene Tour, ein Spiel oder füge einen Ort hinzu.'],
+  ['Vad vill du skapa?', 'What do you want to create?', 'Was möchtest du erstellen?'],
+  ['Det är gratis. Bara du ser det tills du väljer att dela.', 'It is free. Only you see it until you choose to share.', 'Es ist kostenlos. Nur du siehst es, bis du es teilst.'],
+  ['En tur', 'A tour', 'Eine Tour'],
+  ['Flera stopp på kartan. Du skriver eller spelar in en berättelse vid varje stopp.', 'Several stops on the map. You write or record a story at each stop.', 'Mehrere Stopps auf der Karte. An jedem Stopp schreibst du eine Geschichte oder nimmst sie auf.'],
+  ['Ett spel', 'A game', 'Ein Spiel'],
+  ['Som en tur, men med frågor, uppdrag och poäng. Bra för barnkalas, svensexan eller en skattjakt.', 'Like a tour, but with questions, missions and points. Good for a children\'s party, a stag do or a treasure hunt.', 'Wie eine Tour, aber mit Fragen, Aufgaben und Punkten. Gut für Kindergeburtstag, Junggesellenabschied oder Schatzsuche.'],
+  ['En plats', 'A place', 'Ein Ort'],
+  ['Ett ställe som saknas i appen. Berättelsen läses upp när du är i närheten.', 'A spot that is missing in the app. The story is read aloud when you are nearby.', 'Ein Ort, der in der App fehlt. Die Geschichte wird vorgelesen, wenn du in der Nähe bist.'],
+  ['Gör en tur eller ett spel om din stad med knappen + högst upp, och dela med vänner.', 'Make a tour or a game about your town with the + button at the top, and share it with friends.', 'Mach mit der +-Taste oben eine Tour oder ein Spiel über deine Stadt und teile es mit Freunden.'],
+  ['+ Skapa eget', '+ Create your own', '+ Selbst erstellen'],
+  ['Högst upp i appen. Välj om du vill göra en tur, ett spel eller lägga till en egen plats. Appen leder dig steg för steg.', 'At the top of the app. Choose whether to make a tour, a game or add your own place. The app guides you step by step.', 'Oben in der App. Wähle, ob du eine Tour oder ein Spiel machen oder einen eigenen Ort hinzufügen möchtest. Die App führt dich Schritt für Schritt.'],
+  ['Inget betyg än', 'No ratings yet', 'Noch keine Bewertung'],
+  ['Betygsätt', 'Rate', 'Bewerten'],
+  ['Visa betyg', 'Show ratings', 'Bewertungen zeigen'],
+  ['Vad tyckte du om turen?', 'What did you think of the tour?', 'Wie fandest du die Tour?'],
+  ['Tryck på en stjärna för att sätta betyg.', 'Tap a star to rate.', 'Tippe auf einen Stern, um zu bewerten.'],
+  ['Tryck på en stjärna. Du loggar in innan betyget sparas.', 'Tap a star. You sign in before your rating is saved.', 'Tippe auf einen Stern. Du meldest dich an, bevor die Bewertung gespeichert wird.'],
+  ['Logga in och skicka sedan ditt betyg. Det är gratis.', 'Sign in and then send your rating. It is free.', 'Melde dich an und sende dann deine Bewertung. Es ist kostenlos.'],
   // Turer (tours.js)
   ['Turer', 'Tours', 'Touren'],
   ['Upptäck', 'Discover', 'Entdecken'],
@@ -24,9 +45,6 @@ const ROWS = [
   ['Mina turer', 'My tours', 'Meine Touren'],
   ['Sök stad eller tur, t.ex. Gdansk', 'Search city or tour, e.g. Gdansk', 'Stadt oder Tour suchen, z. B. Danzig'],
   ['Sök stad eller tur', 'Search city or tour', 'Stadt oder Tour suchen'],
-  ['Skapa en egen tur', 'Create your own tour', 'Eigene Tour erstellen'],
-  ['Berätta om din stad, gör en skattjakt för barnen eller planera svensexan. Du lägger till ett stopp i taget.', 'Tell people about your town, make a treasure hunt for the kids or plan a bachelor party. You add one stop at a time.', 'Erzähl von deiner Stadt, mach eine Schatzsuche für Kinder oder plane einen Junggesellenabschied. Du fügst einen Stopp nach dem anderen hinzu.'],
-  ['Skapa en tur', 'Create a tour', 'Tour erstellen'],
   ['Ingen tur passar sökningen.', 'No tour matches your search.', 'Keine Tour passt zur Suche.'],
   ['Här finns inga publicerade turer än. Bli först: skapa en tur om en plats du kan mycket om.', 'There are no published tours yet. Be the first: create a tour about a place you know well.', 'Hier gibt es noch keine veröffentlichten Touren. Sei die erste Person: Erstelle eine Tour über einen Ort, den du gut kennst.'],
   ['Kunde inte hämta turerna. Kontrollera nätet och försök igen.', 'Could not load the tours. Check your connection and try again.', 'Die Touren konnten nicht geladen werden. Prüfe die Verbindung und versuch es noch einmal.'],
@@ -78,7 +96,6 @@ const ROWS = [
   ['Visa den igen', 'Show it again', 'Wieder anzeigen'],
   ['Ta bort turen', 'Delete the tour', 'Tour löschen'],
   ['Betyg', 'Rating', 'Bewertung'],
-  ['Logga in för att ge betyg.', 'Sign in to rate.', 'Melde dich an, um zu bewerten.'],
   ['Ändra ditt betyg', 'Change your rating', 'Bewertung ändern'],
   ['Ta bort ditt betyg', 'Remove your rating', 'Bewertung löschen'],
   ['Hur var turen? (valfritt)', 'How was the tour? (optional)', 'Wie war die Tour? (optional)'],
@@ -171,7 +188,6 @@ const ROWS = [
   ['Inte riktigt. Försök igen.', 'Not quite. Try again.', 'Nicht ganz. Versuch es noch einmal.'],
   ['I mål', 'Finish', 'Im Ziel'],
   ['Du har gått hela turen. Bra jobbat!', 'You have completed the whole tour. Well done!', 'Du hast die ganze Tour geschafft. Gut gemacht!'],
-  ['Ge turen betyg', 'Rate the tour', 'Tour bewerten'],
   ['Du har inte behörighet till det.', 'You do not have permission to do that.', 'Dazu hast du keine Berechtigung.'],
   ['Det gick inte. Kontrollera nätet och försök igen.', 'That did not work. Check your connection and try again.', 'Das hat nicht geklappt. Prüfe die Verbindung und versuch es noch einmal.'],
   ['Länken är kopierad.', 'The link is copied.', 'Der Link ist kopiert.'],
@@ -1084,7 +1100,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 7; // höj när en fil i lang/ ändras
+const PACK_VERSION = 8; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

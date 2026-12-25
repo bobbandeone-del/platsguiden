@@ -1,0 +1,787 @@
+[
+ {
+  "id": "startgamlastan",
+  "title": "Gamla stan på en timme",
+  "desc": "Från torget där blodbadet ägde rum till stadens smalaste gränd. Sex stopp med berättelser och frågor. Lätt promenad med trappor i en av gränderna.",
+  "types": [
+   "guide",
+   "kul"
+  ],
+  "city": "Stockholm",
+  "country": "Sverige",
+  "steps": [
+   {
+    "id": "s1",
+    "name": "Stortorget",
+    "lat": 59.325,
+    "lon": 18.07056,
+    "story": "Du står på Stockholms äldsta torg. I november 1520 ägde Stockholms blodbad rum här. Den danske kungen Kristian den andre lät avrätta uppemot hundra personer, bland dem biskopar och adelsmän.\n\nTitta mot hörnet vid Skomakargatan. Där sitter en kanonkula inmurad i väggen. Sägnen säger att den sköts mot Kristian när Gustav Vasa belägrade staden. Sanningen är att en möbelhandlare lät mura in den när han byggde sitt hus 1795.\n\nMitt på torget står Stortorgsbrunnen, ritad av Erik Palmstedt 1778.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Hur hamnade kanonkulan i husväggen?",
+     "hint": "Sägnen och sanningen är inte samma sak.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Den sköts dit av Gustav Vasa",
+      "En möbelhandlare murade in den",
+      "Den föll från en vagn"
+     ]
+    }
+   },
+   {
+    "id": "s2",
+    "name": "Storkyrkan",
+    "lat": 59.32583,
+    "lon": 18.07028,
+    "story": "Storkyrkan är Stockholms domkyrka. Enligt traditionen byggdes den första kyrkan här 1264, tack vare gåvor från Birger jarl. Här har kungar krönts sedan 1300-talet, och här firades mässan på svenska för första gången.\n\nInne i kyrkan finns två berömda konstverk: Bernt Notkes medeltida skulptur Sankt Göran och draken, och Vädersolstavlan. Det kan kosta inträde att gå in.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "text",
+     "q": "Vilket djur slåss Sankt Göran mot?",
+     "hint": "Det sprutar eld i sagorna.",
+     "answer": "draken, en drake, drake",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s3",
+    "name": "Järnpojken",
+    "lat": 59.32556,
+    "lon": 18.07222,
+    "story": "Gå in på den lilla gården bakom Finska kyrkan, Bollhustäppan. Där sitter Järnpojken, som också kallas Pojke som tittar på månen. Han är bara femton centimeter hög och känd som Sveriges minsta offentliga monument.\n\nKonstnären heter Liss Eriksson och skulpturen kom på plats 1967. Många klappar pojken på huvudet för att få tur, och på vintern brukar någon ha stickat en mössa åt honom.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Hitta Järnpojken och klappa honom på huvudet. Vad har han på sig i dag?",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s4",
+    "name": "Tyska kyrkan",
+    "lat": 59.32412,
+    "lon": 18.07169,
+    "story": "Kyrkan heter egentligen Sankta Gertrud, efter de resandes skyddshelgon. På medeltiden hade de tyska köpmännen sitt gilleshus på samma plats, och ännu i dag hålls de flesta gudstjänsterna på tyska.\n\nDet gamla tornet brann ner i oktober 1878. Det nya är 96 meter högt, och tuppen i toppen är Gamla stans högsta punkt.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vem är Sankta Gertrud skyddshelgon för?",
+     "hint": "Du är kanske en själv i dag.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Bagare",
+      "Resande",
+      "Smeder"
+     ]
+    }
+   },
+   {
+    "id": "s5",
+    "name": "Mårten Trotzigs gränd",
+    "lat": 59.32289,
+    "lon": 18.07267,
+    "story": "Det här är Stockholms smalaste gränd, bara 90 centimeter bred. Den har 36 trappsteg och går från Prästgatan ner till Västerlånggatan.\n\nMårten Trotzig var en tysk köpman som kom till Sverige 1581 och köpte hus vid gränden. På 1800-talet stängdes den med plank i båda ändar, och den öppnades inte igen förrän 1945.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Hur många trappsteg har gränden?",
+     "hint": "Gå och räkna!",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "16",
+      "36",
+      "56"
+     ]
+    }
+   },
+   {
+    "id": "s6",
+    "name": "Järntorget",
+    "lat": 59.32274,
+    "lon": 18.07307,
+    "story": "Järntorget är Stockholms näst äldsta torg. Här vägdes och såldes järnet, som var landets viktigaste exportvara. Stadens våg stod här ända till 1662.\n\nLeta efter mannen i basker och solglasögon med noter i handen. Det är Evert Taube, skulpterad av Karl-Göte Bejemark och på plats sedan 1985. Han ser ut att vara på väg till sitt stamställe Den Gyldene Freden, ett kvarter bort.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Ta en bild tillsammans med Evert Taube.",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "startdrottning",
+  "title": "Drottningholm: slott, teater och park",
+  "desc": "En promenad genom Sveriges första världsarv: slottet, 1700-talsteatern, barockparken och Kina slott. Parken går att promenera i. Husen har egna öppettider och inträden.",
+  "types": [
+   "guide"
+  ],
+  "city": "Drottningholm",
+  "country": "Sverige",
+  "steps": [
+   {
+    "id": "s1",
+    "name": "Drottningholms slott",
+    "lat": 59.32167,
+    "lon": 17.88694,
+    "story": "Välkommen till Drottningholm på Lovön. Änkedrottning Hedvig Eleonora köpte slottet 1661, och i slutet av samma år brann det ner. Året därpå började hon bygga det slott du ser nu, med Nicodemus Tessin den äldre som arkitekt. Hans son tog sedan över.\n\n1991 blev slottsområdet Sveriges första världsarv på Unescos lista. Slottskyrkan ligger i det norra tornet.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad hände samma år som Hedvig Eleonora köpte slottet?",
+     "hint": "Det var därför hon behövde bygga nytt.",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": [
+      "Det brann ner",
+      "Hon gifte sig där",
+      "Det blev museum"
+     ]
+    }
+   },
+   {
+    "id": "s2",
+    "name": "Slottsteatern",
+    "lat": 59.32307,
+    "lon": 17.88509,
+    "story": "Det här är världens bäst bevarade 1700-talsteater. Den förra teatern på platsen brann ner mitt under en föreställning den 25 augusti 1762. Skådespelaren Marie Baptiste rusade ut på scenen och slog larm.\n\nMaskineriet under scenen kan byta dekor inför öppen ridå. Det finns falluckor, rörliga vågor och apparater som låter som vind och åska. På sommaren spelas opera här.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad kan teaterns gamla maskiner låta som?",
+     "hint": "Tänk oväder.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Fågelsång",
+      "Vind och åska",
+      "Kyrkklockor"
+     ]
+    }
+   },
+   {
+    "id": "s3",
+    "name": "Barockträdgården",
+    "lat": 59.32046,
+    "lon": 17.88036,
+    "story": "Du är i den franska barockträdgården, ritad av Nicodemus Tessin den yngre. Allt är rakt, klippt och symmetriskt, precis som modet krävde.\n\nBronsskulpturerna är gjorda av Adriaen de Vries, en av de främsta skulptörerna i norra Europa under renässansen. Många av dem togs som krigsbyte på 1600-talet, i Prag och i Danmark.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Ställ dig mitt i gången och se om vänster och höger sida är spegelbilder av varandra.",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s4",
+    "name": "Kina slott",
+    "lat": 59.31714,
+    "lon": 17.87888,
+    "story": "Den 24 juli 1753 fick drottning Lovisa Ulrika en överraskning på sin födelsedag. Kung Adolf Fredrik hade i hemlighet låtit bygga en paviljong i kinesisk stil.\n\nSlottet du ser nu ersatte paviljongen och stod klart 1769. Arkitekten hette Carl Fredrik Adelcrantz. Det visar mest hur Europa drömde om Kina på den tiden.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad var det första Kina slott?",
+     "hint": "Det var en överraskning i juli.",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": [
+      "En födelsedagspresent",
+      "Ett tehus för handelsmän",
+      "En gåva från Kinas kejsare"
+     ]
+    }
+   },
+   {
+    "id": "s5",
+    "name": "Engelska parken",
+    "lat": 59.32318,
+    "lon": 17.87737,
+    "story": "Känn skillnaden mot barockträdgården. Här slingrar sig stigarna, och träden får växa fritt. Det var Gustav den tredje som lät anlägga den engelska parken, med Fredrik Magnus Piper som arkitekt.\n\nTanken var att naturen skulle se orörd ut, fast varje utsikt är planerad. Avsluta gärna med en stund på en bänk innan du går tillbaka mot slottet.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vem lät anlägga den engelska parken?",
+     "hint": "Han älskade också teater.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Karl den tolfte",
+      "Gustav den tredje",
+      "Oscar den andre"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "startgdansk",
+  "title": "Gdansk i Neptunus spår",
+  "desc": "Klassisk promenad genom Huvudstaden, från Gyllene porten till den medeltida kranen vid floden. Sex stopp med berättelser och frågor.",
+  "types": [
+   "guide",
+   "kul"
+  ],
+  "city": "Gdansk",
+  "country": "Polen",
+  "steps": [
+   {
+    "id": "s1",
+    "name": "Gyllene porten",
+    "lat": 54.34972,
+    "lon": 18.64806,
+    "story": "Här börjar den gamla kungavägen genom Gdansk. Gyllene porten byggdes 1612 till 1614 efter ritningar av Abraham van den Blocke, och ersatte en gotisk port från 1200-talet.\n\nFigurerna på taket visar en god medborgares egenskaper, bland annat fred, frihet, rikedom och ryktbarhet. På porten står det på latin att små stater växer genom enighet, och att stora faller genom oenighet.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad får små stater att växa, enligt texten på porten?",
+     "hint": "Motsatsen till bråk.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Guld",
+      "Enighet",
+      "Höga murar"
+     ]
+    }
+   },
+   {
+    "id": "s2",
+    "name": "Rådhuset",
+    "lat": 54.34889,
+    "lon": 18.65264,
+    "story": "Du ser rådhusets smala torn på långt håll. Huset är i dag museum över stadens historia.\n\nGatan framför dig vidgar sig till Långa torget, Długi Targ. Här bodde de rikaste köpmännen, och här red de polska kungarna in när de besökte staden. En stor del av Gdansk förstördes i andra världskriget och byggdes sedan upp igen, hus för hus.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Leta upp den finaste husfasaden på gatan och berätta varför du valde den.",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s3",
+    "name": "Neptunusfontänen",
+    "lat": 54.34855,
+    "lon": 18.65323,
+    "story": "Havsguden Neptunus är Gdansks mest kända invånare. Statyn göts i brons 1615, men fontänen kunde inte tas i bruk förrän 1633. Ombyggnader, problem med vattentrycket och krig mellan Polen och Sverige kom emellan.\n\nUnder andra världskriget flyttades fontänen från staden. Den 22 juli 1957 började vattnet rinna igen.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vilket land krigade Polen mot när fontänen försenades?",
+     "hint": "Du kanske kommer därifrån.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Danmark",
+      "Sverige",
+      "Frankrike"
+     ]
+    }
+   },
+   {
+    "id": "s4",
+    "name": "Artushovet",
+    "lat": 54.34889,
+    "lon": 18.65361,
+    "story": "Bakom Neptunus ligger Artushovet, uppkallat efter kung Artur och riddarna kring runda bordet. Det var inga riddare som höll till här, utan stadens köpmän och skeppsredare. De satt i brödraskap som kallades bänkar, och varje bänk hade sin egen krets.\n\nDen ljusa fasaden är från 1617 och ritad av samme van den Blocke som ritade Gyllene porten. I dag är huset museum.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "text",
+     "q": "Vilken sagokung har huset fått sitt namn efter?",
+     "hint": "Han hade ett runt bord.",
+     "answer": "Artur, kung Artur, Arthur, king Arthur, Artus",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s5",
+    "name": "Mariakyrkan",
+    "lat": 54.34975,
+    "lon": 18.65369,
+    "story": "Mariakyrkan är en av världens största tegelkyrkor, drygt 105 meter lång. Den blev klar 1502 och kallas stadens krona.\n\nInne finns ett astronomiskt ur från 1460-talet, byggt av Hans Düringer. När kyrkan brann i slutet av andra världskriget blev det så hett att en del av teglet smälte. Uret är återskapat efter kriget.\n\nPå andra sidan kyrkan börjar Mariacka, en vacker gata som leder ner mot floden.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad är kyrkan byggd av?",
+     "hint": "Titta på färgen.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Marmor",
+      "Tegel",
+      "Trä"
+     ]
+    }
+   },
+   {
+    "id": "s6",
+    "name": "Kranen",
+    "lat": 54.35056,
+    "lon": 18.6575,
+    "story": "Den stora mörka byggnaden vid floden Motława heter Żuraw och är en hamnkran från medeltiden. Den stod färdig 1444, efter att en äldre kran hade brunnit ner.\n\nKranen lyfte tunga laster till och från fartygen och var samtidigt en stadsport mot floden. Här slutar turen. Fortsätt gärna längs kajen.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad var kranen mer än en kran?",
+     "hint": "Titta på öppningen i mitten.",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": [
+      "En stadsport",
+      "En kyrka",
+      "Ett fängelse"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "startgoteborg",
+  "title": "Göteborg från kungen till kronan",
+  "desc": "Från torget där kungen pekar ut staden, förbi Feskekörka och Haga, upp till Skansen Kronan. Fem stopp. Sista biten går brant uppför.",
+  "types": [
+   "guide",
+   "kul"
+  ],
+  "city": "Göteborg",
+  "country": "Sverige",
+  "steps": [
+   {
+    "id": "s1",
+    "name": "Gustaf Adolfs torg",
+    "lat": 57.70711,
+    "lon": 11.96681,
+    "story": "Mitt på torget står Göteborgs grundare, kung Gustav den andre Adolf, och pekar. Han ska ha sagt: Här ska staden ligga!\n\nStatyn är gjord av Bengt Erland Fogelberg och avtäcktes 1854. Den är Göteborgs äldsta offentliga konstverk. Runt torget ligger Rådhuset, Börsen och Stadshuset, så här har staden styrts i flera hundra år.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Ställ dig som kungen och peka ut platsen där du vill ha din egen stad.",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s2",
+    "name": "Kronhuset",
+    "lat": 57.70786,
+    "lon": 11.96365,
+    "story": "Det stora röda tegelhuset byggdes 1643 till 1654 som förråd för kanoner, vapen och spannmål. Det är ett av stadens äldsta hus.\n\nI januari 1660 samlade Karl den tionde Gustav riksdagen här. Kungen dog hastigt under mötet, och hans fyraårige son blev kung. I de gula husen runt gården, Kronhusbodarna, har hantverkare haft sina verkstäder.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Hur gammal var prinsen som blev kung 1660?",
+     "hint": "Han hade nog hellre lekt.",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": [
+      "4 år",
+      "14 år",
+      "24 år"
+     ]
+    }
+   },
+   {
+    "id": "s3",
+    "name": "Feskekörka",
+    "lat": 57.701,
+    "lon": 11.9578,
+    "story": "Det ser ut som en kyrka, men här säljs fisk. Feskekörka invigdes den 1 november 1874 och ritades av stadsarkitekten Victor von Gegerfelt. Han hämtade idéer från norska stavkyrkor och gotiska stenkyrkor.\n\nInne finns inga pelare, så att det skulle bli gott om plats för fiskhandlarna. Namnet är ett göteborgsskämt som blev kvar. Huset öppnade igen 2024 efter en lång renovering.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad såldes i Feskekörka när den öppnade?",
+     "hint": "Säg namnet högt.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Ljus",
+      "Fisk",
+      "Biblar"
+     ]
+    }
+   },
+   {
+    "id": "s4",
+    "name": "Haga Nygata",
+    "lat": 57.69866,
+    "lon": 11.95524,
+    "story": "Haga är Göteborgs gamla förstad. Drottning Kristina bestämde 1647 att den skulle anläggas. Många av husen är landshövdingehus, där bottenvåningen är av sten och de två övre av trä.\n\nPå 1960- och 70-talen skulle mycket rivas. Folk protesterade och ockuperade hus, och en del av trähusen räddades. I dag är gatan full av kaféer och små butiker.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad är nedersta våningen i ett landshövdingehus byggd av?",
+     "hint": "Knacka på väggen.",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": [
+      "Sten",
+      "Trä",
+      "Glas"
+     ]
+    }
+   },
+   {
+    "id": "s5",
+    "name": "Skansen Kronan",
+    "lat": 57.69601,
+    "lon": 11.95534,
+    "story": "Bra kämpat uppför backen! Fästningen byggdes 1687 till 1689 efter ritningar av Erik Dahlbergh. Murarna är sju meter tjocka.\n\nPå taket sitter en förgylld krona. Den från 1899 var så stor att fjorton personer rymdes i den. 1854 var skansen fängelse, med nästan tvåhundra fångar från Karlstens fästning. Vänd dig om och njut av utsikten över staden.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Hur tjocka är murarna?",
+     "hint": "Tjockare än du tror.",
+     "answer": "",
+     "pts": 10,
+     "correct": 2,
+     "options": [
+      "1 meter",
+      "3 meter",
+      "7 meter"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "startpubsthlm",
+  "title": "Stockholms klassiska krogar",
+  "desc": "En pubrunda från 1700-talets Gamla stan till ölhallarna på Söder. Fem klassiska ställen med historier till varje glas. Kolla öppettiderna innan ni går, ta er tid och drick vatten emellan. Rundan är lika rolig utan alkohol.",
+  "types": [
+   "upplevelse",
+   "kul"
+  ],
+  "city": "Stockholm",
+  "country": "Sverige",
+  "steps": [
+   {
+    "id": "s1",
+    "name": "Den Gyldene Freden",
+    "lat": 59.32313,
+    "lon": 18.0738,
+    "story": "Ni börjar på en av världens äldsta restauranger som har legat på samma plats hela tiden. Den Gyldene Freden öppnade 1722.\n\nKonstnären Anders Zorn köpte huset 1919, rustade upp det och testamenterade det till Svenska Akademien, som fortfarande äger det. Evert Taube hade sitt eget bord här. Bellman har också varit gäst.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vem äger Den Gyldene Freden?",
+     "hint": "De delar också ut ett känt pris.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Kungen",
+      "Svenska Akademien",
+      "Stockholms stad"
+     ]
+    }
+   },
+   {
+    "id": "s2",
+    "name": "Zum Franziskaner",
+    "lat": 59.3224,
+    "lon": 18.07415,
+    "story": "Nere vid Skeppsbron ligger Zum Franziskaner, som öppnade 1889 och har funnits på den här adressen sedan 1910. Titta på den gamla inredningen.\n\nMaten är svensk och tysk husmanskost, till exempel wienerschnitzel och kåldolmar. Ölen kommer mest från små, fristående bryggerier.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Fråga personalen vilken öl eller alkoholfri dryck de själva skulle välja, och prova den.",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s3",
+    "name": "Akkurat",
+    "lat": 59.31981,
+    "lon": 18.06885,
+    "story": "Nu är ni på Söder. Akkurat på Hornsgatan har funnits sedan 1990-talet och är känt för sitt stora utbud av öl och maltwhisky. Musslorna är en klassiker på menyn.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Skåla med någon ni inte kände innan ni kom hit.",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s4",
+    "name": "Kvarnen",
+    "lat": 59.31483,
+    "lon": 18.07423,
+    "story": "Kvarnen öppnade omkring 1908 och hette då Grå Kvarn. 1955 blev den bayersk ölhall och fick sitt nuvarande namn. På 1920- till 40-talen kostade en hel måltid 60 öre.\n\nHär serveras svensk husmanskost, och köttbullarna rullas för hand. När Hammarby spelar match brukar det vara fullt med grönvita halsdukar.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad kostade en hel måltid på Kvarnen på 1920-talet?",
+     "hint": "Mindre än en krona.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "6 öre",
+      "60 öre",
+      "6 kronor"
+     ]
+    }
+   },
+   {
+    "id": "s5",
+    "name": "Pelikan",
+    "lat": 59.31057,
+    "lon": 18.07617,
+    "story": "Sista stoppet är Pelikan på Blekingegatan. Det öppnade 1904 under namnet Port Arthur och serverade enkel mat och dryck till arbetarna på Söder. I slutet av 1960-talet fick det namnet Pelikan.\n\nSalen har kvar mycket av känslan från början av 1900-talet. Tack för i kväll, och ta er hem tryggt!",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "text",
+     "q": "Vad hette Pelikan när det öppnade?",
+     "hint": "Det låter som en hamn.",
+     "answer": "Port Arthur, Port Artur",
+     "pts": 20,
+     "correct": 0,
+     "options": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "startmatgbg",
+  "title": "Smaka på Göteborg",
+  "desc": "En liten matrunda på tre stopp: saluhallen, fiskkyrkan och Hagas jättebullar. Kom hungrig, och kolla öppettiderna innan du går.",
+  "types": [
+   "upplevelse"
+  ],
+  "city": "Göteborg",
+  "country": "Sverige",
+  "steps": [
+   {
+    "id": "s1",
+    "name": "Stora Saluhallen",
+    "lat": 57.70356,
+    "lon": 11.96787,
+    "story": "Stora Saluhallen vid Kungstorget byggdes 1888 till 1889 efter ritningar av Hans Hedlund. Från början fanns här 89 stånd.\n\nGå ett varv innan du bestämmer dig. Välj något litet att smaka på, till exempel en ost, en korv eller något bakat.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Köp en smakbit av något du aldrig har ätit förut.",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s2",
+    "name": "Feskekörka",
+    "lat": 57.701,
+    "lon": 11.9578,
+    "story": "I Feskekörka har det sålts fisk sedan 1874. Här finns både fiskdiskar och restauranger. Vill du äta västkustskt väljer du räkor, ostron eller en räkmacka.\n\nHummern kallas havets svarta guld. På västkusten börjar hummerfisket den första måndagen efter den 20 september.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad kallas hummern på västkusten?",
+     "hint": "En dyr metall.",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": [
+      "Havets svarta guld",
+      "Klippans kung",
+      "Sjöns röda ros"
+     ]
+    }
+   },
+   {
+    "id": "s3",
+    "name": "Café Husaren",
+    "lat": 57.69838,
+    "lon": 11.95975,
+    "story": "Dags för fika! Café Husaren på Haga Nygata är känt för Hagabullen, en kanelbulle som är stor som en tallrik. Dela gärna.\n\nTitta upp. Taket av glas och stuckatur är från 1896. Genom åren har här legat en skoaffär, en bank, en hattaffär och ett apotek.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vilken av de här verksamheterna har inte legat i huset?",
+     "hint": "Berättelsen nämner två av dem.",
+     "answer": "",
+     "pts": 10,
+     "correct": 2,
+     "options": [
+      "Hattaffär",
+      "Apotek",
+      "Biograf"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "startmatgdansk",
+  "title": "Gdansk: pierogi, guldlikör och öl",
+  "desc": "Ät dig genom Gdansk: saluhallen, piroger, likören med guldflagor och ett bryggeri i ett gammalt spannmålsmagasin vid vattnet. Fyra stopp. Kolla öppettiderna innan du går.",
+  "types": [
+   "upplevelse",
+   "kul"
+  ],
+  "city": "Gdansk",
+  "country": "Polen",
+  "steps": [
+   {
+    "id": "s1",
+    "name": "Pierogarnia Mandu",
+    "lat": 54.35375,
+    "lon": 18.64672,
+    "story": "Börja med Polens nationalrätt. Pierogi är små degknyten som kokas eller steks. På Mandu finns både klassiska och ovanliga fyllningar, veganska sorter och söta piroger till efterrätt.\n\nBeställ ett par sorter och dela, så orkar ni med resten av rundan.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Smaka på en fyllning som du aldrig har provat.",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s2",
+    "name": "Hala Targowa",
+    "lat": 54.35277,
+    "lon": 18.65203,
+    "story": "Den gamla saluhallen öppnade igen i augusti 2026 efter en stor renovering. Här finns matstånd, butiker och restauranger.\n\nGlöm inte källaren. Under hallen har arkeologer hittat rester av en kyrka från 1100-talet.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad har man hittat under saluhallen?",
+     "hint": "Den är från 1100-talet.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Ett vikingaskepp",
+      "Rester av en kyrka",
+      "En guldgruva"
+     ]
+    }
+   },
+   {
+    "id": "s3",
+    "name": "Goldwasser",
+    "lat": 54.35012,
+    "lon": 18.65713,
+    "story": "Vid kajen Długie Pobrzeże ligger restaurangen Goldwasser, med samma namn som stadens berömda likör. I den flyter små flagor av äkta guld. Drycken började tillverkas av holländaren Ambrosius Vermeulen, som blev borgare i Gdansk 1598.\n\nEn sägen berättar att folk kastade guldmynt i Neptunusfontänen, och att Neptunus slog sönder dem till flagor med sin treudd.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad flyter i likören?",
+     "hint": "Det hörs på namnet.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Silverkulor",
+      "Guldflagor",
+      "Bärnsten"
+     ]
+    }
+   },
+   {
+    "id": "s4",
+    "name": "Brovarnia",
+    "lat": 54.34917,
+    "lon": 18.66048,
+    "story": "Gå över till andra sidan vattnet. Brovarnia ligger i ett gammalt spannmålsmagasin på Szafarnia och brygger sin egen öl på plats. Den mörka ölen har vunnit pris.\n\nPå menyn finns rejäl polsk mat, till exempel fläsklägg och anka på Gdanskvis. Smacznego, som man säger här: smaklig måltid!",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "text",
+     "q": "Vad säger man på polska i stället för smaklig måltid?",
+     "hint": "Lyssna på slutet av berättelsen en gång till.",
+     "answer": "Smacznego",
+     "pts": 20,
+     "correct": 0,
+     "options": []
+    }
+   }
+  ]
+ }
+]
