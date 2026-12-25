@@ -208,7 +208,7 @@ export function renderLand() {
   } else if (e.loading || waiting) html += d.skeleton('Letar efter det typiska…');
   else if (e.error) html += d.card('', `<p>${esc(e.error)}</p><button type="button" class="link" data-land="retry">Försök igen</button>`);
   else html += d.card('', '<p>Jag hittade inget här än. Prova en annan kategori.</p>');
-  html += `<p class="meta land-src">${e.written && d.state.lang === 'sv' ? 'Korta texter av Platsguiden. Bilder och Hör mer från Wikipedia.' : 'Texter och bilder från Wikipedia och Wikidata.'}</p>`;
+  html += `<p class="meta land-src">${e.written && d.state.lang === 'sv' ? 'Korta texter av Storiway. Bilder och Hör mer från Wikipedia.' : 'Texter och bilder från Wikipedia och Wikidata.'}</p>`;
   return html;
 }
 

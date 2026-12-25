@@ -1,6 +1,6 @@
 {
-  "name": "Platsguiden",
-  "short_name": "Platsguiden",
+  "name": "Storiway",
+  "short_name": "Storiway",
   "description": "Berättar om platsen där du är: historia, befolkning, händelser och sevärdheter.",
   "lang": "sv",
   "start_url": "./",
