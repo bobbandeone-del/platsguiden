@@ -14,8 +14,10 @@
   --shadow: 0 1px 2px rgba(16,26,30,.04), 0 8px 24px rgba(16,26,30,.06);
   --radius: 22px;
   --nav-h: 68px;
+  --app-h: 100vh;
   color-scheme: light dark;
 }
+@supports (height: 100svh) { :root { --app-h: 100svh; } }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0a1013;
@@ -44,7 +46,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
 h1, h2, h3 { letter-spacing: -0.02em; }
 
-.app { height: 100dvh; display: flex; flex-direction: column; max-width: 680px; margin: 0 auto; position: relative; }
+.app { height: var(--app-h); display: flex; flex-direction: column; max-width: 680px; margin: 0 auto; position: relative; }
 
 /* Toppen */
 .bar { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 18px 6px; }
@@ -226,7 +228,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 
 /* Välkomst */
 .welcome {
-  position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+  position: fixed; inset: 0 0 auto; height: var(--app-h); z-index: 20; display: flex; flex-direction: column;
   padding: calc(30px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));
   color: #fff; overflow-y: auto;
   background:
@@ -433,7 +435,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .hero #guide-wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
 .hero #guide-wrap .guide-toggle { margin: 0; }
 .drive-open { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 999px; background: rgba(255,255,255,.92); color: #0f3c47; font-weight: 800; font-size: 14px; border: 0; }
-.drive { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; gap: 14px; background: #0b1518; color: #eef3f4;
+.drive { position: fixed; inset: 0 0 auto; height: var(--app-h); z-index: 30; display: flex; flex-direction: column; gap: 14px; background: #0b1518; color: #eef3f4;
   padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
 .drive[hidden] { display: none; }
 .drive-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
@@ -540,3 +542,21 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .timeline .book { margin-top: 8px; }
 .booking { padding: 12px 0; border-top: 1px solid var(--line); }
 .booking .trip-buttons { flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 14px; margin-top: 8px; padding: 0; }
+
+/* Upplev landet */
+.land-card .eyebrow, .view-head .eyebrow { margin: 0; }
+.land-card h2 { font-size: 22px; margin: 2px 0 6px; }
+.land-picks { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.badge.now { background: var(--warm); color: #2b1a00; }
+.land-back { padding: 6px 0; }
+.land-pick { display: flex; align-items: center; gap: 10px; margin: 0 2px 14px; }
+.land-pick select { flex: 1; min-width: 0; font: inherit; padding: 11px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.land-progress { margin: 0 2px 14px; }
+.land-bar { height: 8px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; margin-bottom: 4px; }
+.land-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.land-item .chip { box-shadow: none; }
+.land-item .meta .meta { margin-inline-end: 6px; }
+.land-src { text-align: center; }
+.tour-note { background: color-mix(in srgb, var(--warm) 18%, transparent); border-radius: 14px; padding: 10px 14px; font-size: 14.5px; }
+/* Boenden efter en provning: "Sov här" lägger till i en resa och hör bara hemma där. */
+.tour-stays [data-sleep="here"] { display: none; }
