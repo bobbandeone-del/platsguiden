@@ -296,7 +296,7 @@ const ROWS = [
   ['Biljett och tider finns i bekräftelsen från den du bokade hos.', 'Your ticket and times are in the confirmation from the company you booked with.', 'Ticket und Zeiten stehen in der Bestätigung des Anbieters, bei dem du gebucht hast.'],
   ['Sparat. Boka när ni har stannat.', 'Saved. Book when you have stopped.', 'Gemerkt. Bucht, wenn ihr angehalten habt.'],
   ['Knappar märkta', 'Buttons marked', 'Tasten mit der Kennzeichnung'],
-  ['går till en partner, till exempel för biljetter. Bokar du där får Platsguiden provision. Det påverkar aldrig vad guiden berättar eller i vilken ordning platser visas. När du kör sparas bokningen till senare.', 'lead to a partner, for example for tickets. If you book there, Platsguiden earns a commission. It never affects what the guide tells you or the order places are shown in. While you drive, the booking is saved for later.', 'führen zu einem Partner, zum Beispiel für Tickets. Buchst du dort, erhält Platsguiden eine Provision. Das beeinflusst nie, was der Reiseführer erzählt oder in welcher Reihenfolge Orte erscheinen. Während der Fahrt wird die Buchung für später gemerkt.'],
+  ['går till en partner, till exempel för biljetter. Bokar du där får Storiway provision. Det påverkar aldrig vad guiden berättar eller i vilken ordning platser visas. När du kör sparas bokningen till senare.', 'lead to a partner, for example for tickets. If you book there, Storiway earns a commission. It never affects what the guide tells you or the order places are shown in. While you drive, the booking is saved for later.', 'führen zu einem Partner, zum Beispiel für Tickets. Buchst du dort, erhält Storiway eine Provision. Das beeinflusst nie, was der Reiseführer erzählt oder in welcher Reihenfolge Orte erscheinen. Während der Fahrt wird die Buchung für später gemerkt.'],
   ['+ Anteckning', '+ Note', '+ Notiz'],
   ['+ Lägg till', '+ Add', '+ Hinzufügen'],
   ['+ Lägg till stopp', '+ Add stop', '+ Stopp hinzufügen'],
@@ -502,9 +502,9 @@ const ROWS = [
   ['Planera', 'Plan', 'Planen'],
   ['Planera resan', 'Plan the trip', 'Reise planen'],
   ['Platserna du besöker hamnar här av sig själva. Lägg till egna anteckningar och bilder, och dela dagboken när resan är slut.', 'The places you visit end up here automatically. Add your own notes and photos, and share the diary when the trip is over.', 'Besuchte Orte landen automatisch hier. Füge eigene Notizen und Fotos hinzu und teile das Tagebuch nach der Reise.'],
-  ['Platsguiden berättar om platsen där du är, med hjälp av din position, Wikipedia, Wikidata och OpenStreetMap.', 'Platsguiden tells you about the place where you are, using your location, Wikipedia, Wikidata and OpenStreetMap.', 'Platsguiden erzählt dir vom Ort, an dem du bist – mithilfe deines Standorts, Wikipedia, Wikidata und OpenStreetMap.'],
-  ['Platsguiden fungerar direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:', 'Platsguiden works right away, free and without an account. With two keys of your own it gets much better:', 'Platsguiden funktioniert sofort, kostenlos und ohne Konto. Mit zwei eigenen Schlüsseln wird sie viel besser:'],
-  ['Platsguiden är din reseguide i bilen och på promenaden. Ett tryck räcker, sedan berättar den.', 'Platsguiden is your travel guide in the car and on walks. One tap and it starts telling.', 'Platsguiden ist dein Reiseführer im Auto und beim Spaziergang. Ein Tipp genügt, dann erzählt sie.'],
+  ['Storiway berättar om platsen där du är, med hjälp av din position, Wikipedia, Wikidata och OpenStreetMap.', 'Storiway tells you about the place where you are, using your location, Wikipedia, Wikidata and OpenStreetMap.', 'Storiway erzählt dir vom Ort, an dem du bist – mithilfe deines Standorts, Wikipedia, Wikidata und OpenStreetMap.'],
+  ['Storiway fungerar direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:', 'Storiway works right away, free and without an account. With two keys of your own it gets much better:', 'Storiway funktioniert sofort, kostenlos und ohne Konto. Mit zwei eigenen Schlüsseln wird sie viel besser:'],
+  ['Storiway är din reseguide i bilen och på promenaden. Ett tryck räcker, sedan berättar den.', 'Storiway is your travel guide in the car and on walks. One tap and it starts telling.', 'Storiway ist dein Reiseführer im Auto und beim Spaziergang. Ein Tipp genügt, dann erzählt sie.'],
   ['Prata med appen', 'Talk to the app', 'Mit der App sprechen'],
   ['Prova nu: var är jag?', 'Try now: where am I?', 'Jetzt testen: Wo bin ich?'],
   ['På gång i närheten', 'Happening nearby', 'Veranstaltungen in der Nähe'],
@@ -869,7 +869,7 @@ const PATTERNS = [
   [/^Dag (\d+)$/, 'Day $1', 'Tag $1'],
   [/^Turer och aktiviteter i (.+)$/, 'Tours and activities in $1', 'Touren und Aktivitäten in $1'],
   [/^Turer i (.+)$/, 'Tours in $1', 'Touren in $1'],
-  [/^Guidade turer och biljetter hos (.+?)\. Bokar du där får Platsguiden provision\.$/, 'Guided tours and tickets at $1. If you book there, Platsguiden earns a commission.', 'Geführte Touren und Tickets bei $1. Buchst du dort, erhält Platsguiden eine Provision.'],
+  [/^Guidade turer och biljetter hos (.+?)\. Bokar du där får Storiway provision\.$/, 'Guided tours and tickets at $1. If you book there, Storiway earns a commission.', 'Geführte Touren und Tickets bei $1. Buchst du dort, erhält Storiway eine Provision.'],
   [/^(\d+) av (\d+) märken$/, '$1 of $2 badges', '$1 von $2 Abzeichen'],
   [/^(\d+) av (\d+)$/, '$1 of $2', '$1 von $2'],
   [/^Stopp (\d+) av (\d+)$/, 'Stop $1 of $2', 'Stopp $1 von $2'],
@@ -1084,7 +1084,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 5; // höj när en fil i lang/ ändras
+const PACK_VERSION = 7; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
