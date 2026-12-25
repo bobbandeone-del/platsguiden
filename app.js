@@ -92,10 +92,13 @@ async function cacheGet(key, ttl = API_TTL) {
 async function cachePut(key, data) {
   try { await (await caches.open(API_CACHE)).put(key, new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json', 'x-saved': String(Date.now()) } })); } catch { /* fullt eller ej stöd */ }
 }
+// Wikipedia svarar ibland "för mycket att göra" med status 200. Det är ett fel och får inte sparas som ett tomt svar.
+const busyAnswer = (d) => /busy|ratelimit|maxlag|readonly|internal_api_error|timeout/i.test(d?.error?.code || '');
 async function getJSON(url, opts = {}, timeoutMs = 20000) {
   const cacheable = 'caches' in window && !opts.method && CACHEABLE.test(url);
-  if (cacheable) { const hit = await cacheGet(url); if (hit !== undefined) return hit; }
+  if (cacheable) { const hit = await cacheGet(url); if (hit !== undefined && !busyAnswer(hit)) return hit; }
   const data = await fetchJSON(url, opts, timeoutMs);
+  if (busyAnswer(data)) throw new Error(`Wiki: ${data.error.code}`);
   if (cacheable) cachePut(url, data);
   return data;
 }
@@ -890,6 +893,7 @@ function deviceSpeak(text, label = 'Läser upp') {
     u.lang = lang;
     if (voice) u.voice = voice;
     u.rate = 1;
+    u.onstart = u.onboundary = voiceAlive;
     if (i === chunks.length - 1) u.onend = hidePlayer;
     u.onerror = (e) => {
       if (e.error === 'interrupted' || e.error === 'canceled') return;
@@ -917,7 +921,9 @@ function deviceSpeakMore(text) {
   const u = new SpeechSynthesisUtterance(text.replace(/\s+/g, ' ').trim());
   u.lang = lang;
   if (voice) u.voice = voice;
+  u.onstart = u.onboundary = voiceAlive;
   u.onend = hidePlayer;
+  voiceAlive();
   $('#player').hidden = false;
   keepUtterance(u);
   synth.speak(u);
@@ -929,7 +935,15 @@ function eventsSentence(max = 2) {
   const parts = ev.map((e) => `År ${fmtEventDate(e.date)}: ${e.label}, ${fmtDist(e.dist).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån`);
   return `${ev.length > 1 ? 'Historiska händelser' : 'En historisk händelse'} i närheten. ${parts.join('. ')}.`;
 }
-function showPlayer(label) { $('#player-label').textContent = label; $('#player').hidden = false; updateDrive(); }
+// När rösten senast gav livstecken. Telefonen tappar ibland "klart"-signalen, till exempel när en annan app tar över ljudet,
+// och då skulle appen annars tro att den pratar för alltid.
+let voiceAt = 0;
+function voiceAlive() { voiceAt = Date.now(); }
+function voiceStuck() {
+  const quiet = Date.now() - voiceAt;
+  return isSpeaking() && !tours.busy() && quiet > (synth?.speaking ? 150000 : 45000);
+}
+function showPlayer(label) { voiceAlive(); $('#player-label').textContent = label; $('#player').hidden = false; updateDrive(); }
 function hidePlayer() { $('#player').hidden = true; updateDrive(); if (voice.pending) { const k = voice.pending; voice.pending = null; setTimeout(() => listenCommand(k), 350); } }
 
 // ---------- Naturlig röst (Microsoft Azure) ----------
@@ -938,6 +952,7 @@ function hidePlayer() { $('#player').hidden = true; updateDrive(); if (voice.pen
 
 const audio = new Audio();
 audio.preload = 'auto';
+audio.addEventListener('timeupdate', () => voiceAlive());
 let cloudQueue = [];   // [{ promise: Promise<url> }]
 let cloudPlaying = false;
 let cloudGen = 0;
@@ -981,6 +996,7 @@ async function googleFetch(text) {
   const languageCode = ttsLang();
   const r = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(gkey)}`, {
     method: 'POST',
+    signal: AbortSignal.timeout?.(12000),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ input: { text }, voice: gvoice ? { languageCode, name: gvoice } : { languageCode }, audioConfig: { audioEncoding: 'MP3' } }),
   });
@@ -1024,6 +1040,7 @@ async function cloudFetch(text) {
   const ssml = `<speak version="1.0" xml:lang="${lang}"><voice name="${voice}">${ssmlEscape(text)}</voice></speak>`;
   const r = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
     method: 'POST',
+    signal: AbortSignal.timeout?.(12000),
     headers: { 'Ocp-Apim-Subscription-Key': key, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3' },
     body: ssml,
   });
@@ -1119,7 +1136,7 @@ function setupMic() {
 // Efter att reseguiden föreslagit en plats lyssnar appen några sekunder: "ja" navigerar dit,
 // "berätta mer" läser mer, "nej" eller "tyst" avbryter. I körläget finns också en mikrofonknapp.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const voice = { pending: null, rec: null };
+const voice = { pending: null, rec: null, at: 0 };
 const voiceReplyOn = () => !!SR && localStorage.getItem('voice-reply') !== 'off';
 // Frågan om mikrofonen ska komma när man trycker, inte mitt i ett röstsvar under körning.
 let micAsked = false;
@@ -1145,6 +1162,7 @@ function listenCommand(kind = 'free') {
   if (!SR || voice.rec) return;
   const rec = new SR();
   voice.rec = rec;
+  voice.at = Date.now();
   rec.lang = speechLang();
   rec.interimResults = false;
   rec.maxAlternatives = 3;
@@ -3703,7 +3721,10 @@ function refreshSettingsFields() {
 
 // ---------- Reseguide: berättar själv medan du kör ----------
 
-const guide = { on: false, watch: null, lock: null, last: null, lastTownCheck: null, town: null, told: new Set(), lastSpoke: 0, busy: false };
+const guide = { on: false, watch: null, lock: null, last: null, lastTownCheck: null, town: null, told: new Set(), quietAt: 0, retryAt: 0, busy: false, fixAt: 0, tick: null, lastCat: '', pools: {} };
+const GUIDE_STEP_KM = 0.3;    // så långt ska bilen ha rört sig innan guiden letar igen
+const GUIDE_PAUSE_MS = 20000; // tystnad efter en berättelse
+const GUIDE_POOL = 500;       // så många artiklar ryms i en sökning
 // Smartare guide: kommer ihåg vad den redan har berättat (30 dagar) och lär sig vad du gillar.
 // Ett nej eller att du hoppar över sänker sådana platser, ja och "berätta mer" höjer dem.
 const TOLD_DAYS = 30;
@@ -3730,6 +3751,23 @@ const GUIDE_CATS = [
   ['industri', /(kvarn|bruk\b|bruket|gruva|mill|mine)/i, 1],
 ];
 function guideCat(text) { const c = GUIDE_CATS.find(([, re]) => re.test(text)); return c ? { cat: c[0], base: c[2] } : { cat: 'annat', base: 0.8 }; }
+// Sådant som är intressant i städer men inte ger samlarmärken.
+const GUIDE_MORE = [
+  ['handelse', /(\bmordet på|terror|bombd|attentat|upplopp|kravall|assassination|bombing|\briot)/i, 2.5],
+  ['byggnad', /(palats|konserthus|opera|teater|observatori|skyskrap|rådhus|stadshus|stadsbibliotek|byggnadsminne|theatre|concert hall|city hall|skyscraper)/i, 1.6],
+  ['plats', /(torg\b|\btorg|park\b|parken\b|arena|stadion|staty|skulptur|fontän|\bbro\b|square|stadium|statue|fountain|bridge)/i, 1.2],
+];
+// Artiklar som har en position men inte är något att titta på: förvaltning, skolor, företag, stadsdelar.
+const GUIDE_DULL = /(tingslag|domsag|församling\b|distrikt\b|kontrakt\b|\bpastorat|valkrets|ambassad|station\b|skolan?\b|skolor\b|gymnasi|universitet|institut|sjukhus|klinik|företag|bolag|förlag|tidning|förening|förbund|organisation|myndighet|stiftelse|handelskammare|kommun\b|stadskommun|stadsdel|huvudstad|tätort|småort|socken\b|\bort\b|bostadsområde|informellt område|motorväg|tunneln?\b|köpcentrum|studios?\b|parish|district|embassy|school|university|hospital|company|municipality|suburb|neighbou?rhood|village)/i;
+// "skulptur i Solna kommun" är en skulptur, så bara orden före platsangivelsen räknas.
+const kindOf = (desc) => String(desc || '').split(/ (?:i|på|vid|in|at|of|utanför|från|som) /)[0];
+const guideDull = (x) => GUIDE_DULL.test(x.title) || GUIDE_DULL.test(kindOf(x.desc));
+function guideKind(text) {
+  const c = guideCat(text);
+  if (c.cat !== 'annat') return c;
+  const m = GUIDE_MORE.find(([, re]) => re.test(text));
+  return m ? { cat: m[0], base: m[2] } : c;
+}
 const taste = JSON.parse(localStorage.getItem('guide-taste') || '{}');
 function tasteFeedback(o, delta) {
   if (!o) return;
@@ -3778,7 +3816,7 @@ function showOffer(o) {
   el.hidden = false;
   updateDrive();
   clearTimeout(offerTimer);
-  offerTimer = setTimeout(() => { tasteFeedback(guide.offer, -0.25); hideOffer(); }, 120000); // obesvarat räknas som ett litet nej
+  offerTimer = setTimeout(hideOffer, 120000); // obesvarat säger inget om smaken: den som kör svarar sällan
 }
 function hideOffer() { const el = $('#offer'); if (el) el.hidden = true; guide.offer = null; clearTimeout(offerTimer); updateDrive(); }
 function goOffer(byVoice = false) {
@@ -3834,7 +3872,13 @@ async function toggleGuide() {
   unlockSpeech();
   prepareMic();
   try { guide.lock = await navigator.wakeLock?.request('screen'); } catch { /* inte alla telefoner */ }
-  guide.watch = navigator.geolocation.watchPosition((p) => { noteSpeed(p.coords); onGuidePos(p.coords.latitude, p.coords.longitude); }, () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
+  Object.assign(guide, { last: null, retryAt: 0, quietAt: 0 });
+  watchGuide();
+  guide.tick = setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    if (voiceStuck()) stopSpeaking();
+    if (Date.now() - guide.fixAt > 60000) watchGuide(); // positionen har slutat komma
+  }, 15000);
   const cfg = guideCfg();
   if (cfg.mode !== 'speak' && (await askNotify()) !== 'granted') localStorage.setItem('guide-mode', 'speak');
   const how = guideCfg().mode === 'notify' ? 'skickar en notis' : guideCfg().mode === 'both' ? 'säger till och skickar en notis' : 'berättar';
@@ -3842,8 +3886,14 @@ async function toggleGuide() {
   speak(`Reseguiden är på. Jag ${how} när du närmar dig ${what}${trip.sights?.length ? ', även längs din rutt' : ''}. Låt appen vara öppen med skärmen tänd.`, 'Reseguide');
   render();
 }
+function watchGuide() {
+  if (guide.watch != null) navigator.geolocation.clearWatch(guide.watch);
+  guide.fixAt = Date.now();
+  guide.watch = navigator.geolocation.watchPosition((p) => { guide.fixAt = Date.now(); noteSpeed(p.coords); onGuidePos(p.coords.latitude, p.coords.longitude); }, () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
+}
 function stopGuide() {
   guide.on = false;
+  clearInterval(guide.tick);
   if (guide.watch != null) navigator.geolocation.clearWatch(guide.watch);
   guide.watch = null;
   guide.lock?.release?.().catch(() => {});
@@ -3851,6 +3901,7 @@ function stopGuide() {
   render();
 }
 document.addEventListener('visibilitychange', async () => {
+  if (guide.on && document.visibilityState === 'visible') watchGuide(); // telefonen kan ha stängt av positionen i bakgrunden
   if (guide.on && document.visibilityState === 'visible' && !guide.lock) { try { guide.lock = await navigator.wakeLock?.request('screen'); } catch { /* ok */ } }
   if (document.visibilityState === 'hidden') guide.lock = null;
 });
@@ -3858,15 +3909,19 @@ const isSpeaking = () => !$('#player').hidden;
 async function onGuidePos(lat, lon) {
   if (!guide.on || guide.busy) return;
   collectNearby(lat, lon, (trip.sights || []).map((x) => ({ name: x.name, lat: x.lat, lon: x.lon, kind: x.kind })));
-  if (guide.last && distKm(guide.last.lat, guide.last.lon, lat, lon) < 0.7) return;
-  guide.last = { lat, lon };
-  if (isSpeaking() || Date.now() - guide.lastSpoke < 45000) return;
+  const now = Date.now();
+  // Medan appen pratar eller lyssnar väntar guiden, men sträckan räknas inte som genomsökt.
+  if (voice.rec && now - voice.at > 20000) voice.rec = null; // telefonen sa aldrig att den slutat lyssna
+  if (isSpeaking() || voice.rec) { guide.quietAt = now; return; }
+  if (now - guide.quietAt < GUIDE_PAUSE_MS || now < guide.retryAt) return;
+  if (guide.last && distKm(guide.last.lat, guide.last.lon, lat, lon) < GUIDE_STEP_KM) return;
   guide.busy = true;
   try {
     const r = await guideNext(lat, lon);
+    guide.last = { lat, lon };
     const text = typeof r === 'string' ? r : r?.text;
-    if (text && guide.on) { guide.lastSpoke = Date.now(); guideSay(text, r?.title || 'Platsguiden', r?.at); }
-  } catch { /* försök igen vid nästa position */ } finally { guide.busy = false; }
+    if (text && guide.on && !isSpeaking()) { guide.quietAt = Date.now(); guideSay(text, r?.title || 'Platsguiden', r?.at); }
+  } catch { guide.retryAt = Date.now() + 10000; } finally { guide.busy = false; } // nätet svarade inte: nytt försök strax
 }
 const spokenDist = (d) => (d < 0.4 ? 'alldeles i närheten' : `${fmtDist(d).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån`);
 async function guideNext(lat, lon) {
@@ -3896,8 +3951,8 @@ async function guideOnline(lat, lon, cfg, wanted) {
   // 3. Ny ort (inte när du bara vill höra om dina intressen)
   if (!cfg.only && (!guide.lastTownCheck || distKm(guide.lastTownCheck.lat, guide.lastTownCheck.lon, lat, lon) > 2.5)) {
     guide.lastTownCheck = { lat, lon };
-    const r = await nominatim(`reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=12&addressdetails=1`);
-    const a = r.address || {};
+    let a = {};
+    try { a = (await nominatim(`reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=12&addressdetails=1`)).address || {}; } catch { /* orten är inte viktigast */ }
     const town = a.city || a.town || a.village;
     if (town && town !== guide.town) {
       const first = guide.town == null;
@@ -3919,24 +3974,59 @@ async function guideOnline(lat, lon, cfg, wanted) {
   }
   return '';
 }
+// Alla artiklar runt bilen, med plats och längd men utan text. I en stad ligger hundratals inom någon kilometer,
+// så listan hämtas brett en gång och räcker sedan en bra bit av vägen, även om nätet försvinner.
+async function guidePool(wl, lat, lon, km) {
+  const old = guide.pools[wl];
+  const usable = old && old.km === km ? old.reach - distKm(old.lat, old.lon, lat, lon) : 0;
+  if (old && usable > old.reach * 0.5) return old;
+  try {
+    const res = await wikiApi(wl, { action: 'query', generator: 'geosearch', ggscoord: `${lat.toFixed(4)}|${lon.toFixed(4)}`, ggsradius: String(Math.round(km * 1000)), ggslimit: String(GUIDE_POOL), prop: 'coordinates|description|info', colimit: 'max' });
+    const list = (res.query?.pages || []).filter((p) => p.coordinates?.[0])
+      .map((p) => ({ title: p.title, desc: p.description || '', len: p.length || 0, lat: p.coordinates[0].lat, lon: p.coordinates[0].lon }));
+    // Blev listan full når den bara så långt som till den artikel som ligger längst bort.
+    const reach = list.length >= GUIDE_POOL * 0.9 ? Math.max(...list.map((x) => distKm(lat, lon, x.lat, x.lon))) : km;
+    guide.pools[wl] = { lat, lon, km, reach, list };
+    return guide.pools[wl];
+  } catch (e) {
+    if (usable > 0) return old;
+    throw e;
+  }
+}
+async function guideTexts(wl, items) {
+  const need = items.filter((x) => x.text == null).slice(0, 20);
+  if (!need.length) return;
+  const res = await wikiApi(wl, { action: 'query', titles: need.map((x) => x.title).join('|'), prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '3', exlimit: '20' });
+  const got = new Map((res.query?.pages || []).map((p) => [p.title, p.extract || '']));
+  need.forEach((x) => { x.text = got.get(x.title) || ''; });
+}
 async function guideNearby(wl, lat, lon, cfg, wanted) {
-  const res = await wikiApi(wl, { action: 'query', generator: 'geosearch', ggscoord: `${lat}|${lon}`, ggsradius: String(Math.round(Math.min(cfg.km, 10) * 1000)), ggslimit: '30', prop: 'coordinates|description|extracts', exintro: '1', explaintext: '1', exsentences: '3', exlimit: '20' });
-  const cand = (res.query?.pages || [])
-    .filter((pg) => !guide.told.has(pg.title) && pg.coordinates?.[0] && GUIDE_WORTHY.test(`${pg.title} ${pg.description || ''} ${(pg.extract || '').slice(0, 200)}`)
-      && wanted({ name: pg.title, description: `${pg.description || ''} ${(pg.extract || '').slice(0, 200)}` }))
-    .map((pg) => {
-      const d = distKm(lat, lon, pg.coordinates[0].lat, pg.coordinates[0].lon);
-      const { cat, base } = guideCat(`${pg.title} ${pg.description || ''} ${(pg.extract || '').slice(0, 200)}`);
-      // Poäng: typ av plats, hur mycket som finns skrivet, dina intressen, vad du har gillat förut, minus avståndet.
-      const sc = base + Math.min((pg.extract || '').length / 400, 1.5) + interestBoost({ name: pg.title, description: pg.description, kind: '' }) * 1.5 + (taste[cat] || 0) - (d / Math.max(cfg.km, 1)) * 2;
-      return { pg, d, cat, sc };
-    })
-    .sort((a, b) => b.sc - a.sc);
-  const best = cand[0];
-  if (!best || best.sc < 0) return '';
-  const { title } = best.pg;
+  const km = Math.min(cfg.km, 10);
+  const pool = await guidePool(wl, lat, lon, km);
+  const near = Math.max(Math.min(km, pool.reach), 0.5);
+  // Poäng: typ av plats, hur mycket som finns skrivet, dina intressen, vad du har gillat förut, minus avståndet.
+  // Smaken påverkar bara ordningen, så att några nej aldrig gör guiden tyst.
+  const rate = (x) => {
+    const text = `${x.title} ${kindOf(x.desc)} ${(x.text || '').slice(0, 200)}`;
+    const d = distKm(lat, lon, x.lat, x.lon);
+    const { cat, base } = guideKind(text);
+    const known = Math.max(0, Math.min(3, Math.log2(Math.max(x.len, 1) / 4000)));
+    const worth = base + known * 0.8 + interestBoost({ name: x.title, description: x.desc, kind: '' }) * 1.5 - (d / near) * 2;
+    const ok = GUIDE_WORTHY.test(text) || cat !== 'annat' || x.len >= 8000;
+    return { x, d, cat, ok, worth, sc: worth + (taste[cat] || 0) * 0.4 - (cat === guide.lastCat ? 0.6 : 0) };
+  };
+  const rank = (list) => list.map(rate).sort((a, b) => b.sc - a.sc);
+  const fresh = pool.list.filter((x) => !guide.told.has(x.title) && !guide.told.has('r' + x.title) && !guideDull(x) && distKm(lat, lon, x.lat, x.lon) <= km);
+  const wants = (x) => wanted({ name: x.title, description: `${x.desc} ${(x.text || '').slice(0, 200)}` });
+  // Det bästa som redan syns på titeln först, sedan resten, så att texter bara hämtas för de tjugo mest lovande.
+  const top = rank(fresh).sort((a, b) => (b.ok && wants(b.x)) - (a.ok && wants(a.x)) || b.sc - a.sc).slice(0, 20).map((c) => c.x);
+  await guideTexts(wl, top);
+  const best = rank(top).find((c) => c.ok && c.worth >= 0 && wants(c.x) && (c.x.text || c.x.desc));
+  if (!best) return '';
+  guide.lastCat = best.cat;
+  const { title } = best.x;
   guide.told.add(title);
-  let about = cleanIntro(best.pg.extract || ''), name = title;
+  let about = cleanIntro(best.x.text || capFirst(best.x.desc)), name = title;
   if (wl !== state.lang) {
     // Utan Google-nyckel läses bara namnet, eftersom den engelska texten inte passar rösten.
     let done = false;
@@ -3944,7 +4034,7 @@ async function guideNearby(wl, lat, lon, cfg, wanted) {
     about = done ? `${about} Översatt från engelska.` : 'Det finns bara en engelsk artikel om det här.';
     guide.told.add(name);
   }
-  return { title: name, at: { name, cat: best.cat, lat: best.pg.coordinates[0].lat, lon: best.pg.coordinates[0].lon, wiki: wikiUrl(wl, title) }, text: `${name}, ${spokenDist(best.d)}. ${about}` };
+  return { title: name, at: { name, cat: best.cat, lat: best.x.lat, lon: best.x.lon, wiki: wikiUrl(wl, title) }, text: `${name}, ${spokenDist(best.d)}. ${about}` };
 }
 
 // ---------- Rapportera fel ----------
