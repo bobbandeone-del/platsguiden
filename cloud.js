@@ -33,6 +33,7 @@ let loading = null;
 export const account = { user: null, admin: false, ready: false, groups: [], error: '', vault: 'none' }; // vault: none | locked | open
 let onChange = () => {};
 
+export { load as connect };
 async function load() {
   if (fb) return fb;
   if (!loading) loading = (async () => {

@@ -1,0 +1,138 @@
+// Turer i Firebase (se firebase/firestore.rules).
+//   tours/{id}               skaparens egen version, med alla steg. shared = alla med länken kan läsa
+//   tours/{id}/media/{m}     bild ({steg}_img) och inspelad röst ({steg}_aud) som data-URL, högst ca 700 kB var
+//   market/{id}              granskad tur: det öppna kortet med betyg
+//   market/{id}/content/main stegen, market/{id}/media/{m} bild och ljud, market/{id}/reviews/{uid} recensioner
+// Skaparen kan alltså ändra sin tur utan att den publicerade versionen påverkas förrän den har granskats igen.
+
+let cloud = null;
+export function useCloud(c) { cloud = c; }
+const uid = () => cloud.account.user?.uid || '';
+const db = () => cloud.connect();
+// Namnet som andra ser. E-postadressen används aldrig, inte ens början av den.
+export const publicName = () => (localStorage.getItem('own-name') || cloud.account.user?.name || '').trim().slice(0, 60);
+
+const TOUR_FIELDS = ['title', 'desc', 'types', 'mode', 'secret', 'lang', 'city', 'country', 'steps', 'price', 'shared', 'review', 'thumb', 'updatedAt'];
+export const mediaId = (step, kind) => `${step}_${kind}`;
+
+// Sparar turen. media: [{ id, data }] som är nya, remove: [id] som ska bort.
+export async function saveTour(t, { media = [], remove = [] } = {}) {
+  const { db: d, f } = await db();
+  const ref = f.doc(d, 'tours', t.id);
+  const cur = await f.getDoc(ref);
+  const doc = Object.fromEntries(TOUR_FIELDS.map((k) => [k, t[k]]));
+  Object.assign(doc, { owner: uid(), ownerName: publicName(), note: cur.exists() ? cur.data().note || '' : '' });
+  // Granskarens beslut får inte skrivas över av en telefon med äldre uppgifter.
+  if (cur.exists() && (cur.data().review === 'blocked' || !['none', 'pending'].includes(doc.review))) doc.review = cur.data().review;
+  await f.setDoc(ref, doc);
+  for (const m of media) await f.setDoc(f.doc(d, 'tours', t.id, 'media', m.id), { data: m.data, at: Date.now() });
+  for (const id of remove) await f.deleteDoc(f.doc(d, 'tours', t.id, 'media', id));
+}
+export async function myTours() {
+  const { db: d, f } = await db();
+  const s = await f.getDocs(f.query(f.collection(d, 'tours'), f.where('owner', '==', uid())));
+  return s.docs.map((x) => ({ ...x.data(), id: x.id }));
+}
+export async function deleteTour(id) {
+  const { db: d, f } = await db();
+  const m = await f.getDocs(f.collection(d, 'tours', id, 'media'));
+  for (const x of m.docs) await f.deleteDoc(x.ref);
+  const pub = await f.getDoc(f.doc(d, 'market', id));
+  if (pub.exists() && pub.data().status === 'live' && pub.data().owner === uid()) await f.updateDoc(pub.ref, { status: 'hidden' });
+  await f.deleteDoc(f.doc(d, 'tours', id));
+}
+export async function getMedia(where, id, mid) {
+  const { db: d, f } = await db();
+  const s = await f.getDoc(f.doc(d, where, id, 'media', mid));
+  return s.exists() ? s.data().data : null;
+}
+
+// ---------- Publicerade turer ----------
+
+export async function listMarket() {
+  const { db: d, f } = await db();
+  const s = await f.getDocs(f.query(f.collection(d, 'market'), f.where('status', '==', 'live'), f.limit(500)));
+  return s.docs.map((x) => ({ ...x.data(), id: x.id, src: 'market' }));
+}
+// Öppna en tur från en länk: först den granskade, annars skaparens delade version.
+export async function fetchTour(id) {
+  const { db: d, f } = await db();
+  const get = async (col) => { try { const s = await f.getDoc(f.doc(d, col, id)); return s.exists() ? { ...s.data(), id, src: col } : null; } catch (e) { if (e.code === 'permission-denied') return null; throw e; } };
+  const m = await get('market');
+  if (m && m.status === 'live') return m;
+  return await get('tours') || m;
+}
+export async function marketSteps(id) {
+  const { db: d, f } = await db();
+  const s = await f.getDoc(f.doc(d, 'market', id, 'content', 'main'));
+  return s.exists() ? s.data().steps : [];
+}
+export async function setMarketStatus(id, status) {
+  const { db: d, f } = await db();
+  await f.updateDoc(f.doc(d, 'market', id), { status });
+}
+export async function marketStatus(id) {
+  const { db: d, f } = await db();
+  try { const s = await f.getDoc(f.doc(d, 'market', id)); return s.exists() ? s.data().status : ''; } catch { return 'blocked'; }
+}
+
+// ---------- Granskning ----------
+
+export async function pendingTours() {
+  const { db: d, f } = await db();
+  const s = await f.getDocs(f.query(f.collection(d, 'tours'), f.where('review', '==', 'pending'), f.limit(100)));
+  return s.docs.map((x) => ({ ...x.data(), id: x.id, src: 'tours' }));
+}
+// card = det öppna kortet. Avbryts om skaparen har ändrat turen sedan granskaren öppnade den.
+export async function approveTour(t, card) {
+  const { db: d, f } = await db();
+  const src = f.doc(d, 'tours', t.id), dst = f.doc(d, 'market', t.id);
+  const same = async (get) => { const s = await get(src); if (!s.exists() || s.data().updatedAt !== t.updatedAt || s.data().review !== 'pending') throw Object.assign(new Error('changed'), { code: 'changed' }); };
+  await same(f.getDoc);
+  const keep = new Set();
+  const media = await f.getDocs(f.collection(d, 'tours', t.id, 'media'));
+  for (const m of media.docs) { keep.add(m.id); await f.setDoc(f.doc(d, 'market', t.id, 'media', m.id), m.data()); }
+  await f.runTransaction(d, async (tx) => {
+    await same((r) => tx.get(r));
+    const old = await tx.get(dst);
+    const o = old.exists() ? old.data() : {};
+    tx.set(dst, { ...card, owner: t.owner, ownerName: t.ownerName || '', status: 'live', at: o.at || Date.now(), updatedAt: Date.now(), ratingSum: o.ratingSum || 0, ratingCount: o.ratingCount || 0 });
+    tx.set(f.doc(d, 'market', t.id, 'content', 'main'), { steps: t.steps });
+    tx.update(src, { review: 'approved', note: '', reviewedAt: Date.now() });
+  });
+  const old = await f.getDocs(f.collection(d, 'market', t.id, 'media'));
+  for (const m of old.docs) if (!keep.has(m.id)) await f.deleteDoc(m.ref);
+}
+export async function rejectTour(id, note) {
+  const { db: d, f } = await db();
+  await f.updateDoc(f.doc(d, 'tours', id), { review: 'rejected', note: String(note).slice(0, 500), reviewedAt: Date.now() });
+}
+export async function blockTour(id, note) {
+  await setMarketStatus(id, 'blocked');
+  const { db: d, f } = await db();
+  await f.updateDoc(f.doc(d, 'tours', id), { review: 'blocked', note: String(note).slice(0, 500), reviewedAt: Date.now() }).catch(() => {}); // skaparen kan ha tagit bort sin version
+}
+
+// ---------- Betyg ----------
+
+export async function listReviews(id) {
+  const { db: d, f } = await db();
+  const s = await f.getDocs(f.query(f.collection(d, 'market', id, 'reviews'), f.orderBy('at', 'desc'), f.limit(50)));
+  return s.docs.map((x) => ({ ...x.data(), uid: x.id }));
+}
+// Recensionen och summan på kortet skrivs i samma transaktion; reglerna kontrollerar att de stämmer.
+async function changeReview(id, who, next) {
+  const { db: d, f } = await db();
+  const card = f.doc(d, 'market', id), ref = f.doc(d, 'market', id, 'reviews', who);
+  return f.runTransaction(d, async (tx) => {
+    const [c, r] = [await tx.get(card), await tx.get(ref)];
+    if (!next && !r.exists()) return null;
+    const sum = c.data().ratingSum - (r.exists() ? r.data().stars : 0) + (next ? next.stars : 0);
+    const count = c.data().ratingCount - (r.exists() ? 1 : 0) + (next ? 1 : 0);
+    if (next) tx.set(ref, next); else tx.delete(ref);
+    tx.update(card, { ratingSum: sum, ratingCount: count });
+    return { ratingSum: sum, ratingCount: count };
+  });
+}
+export const saveReview = (id, stars, text) => changeReview(id, uid(), { stars, text: String(text).slice(0, 1000), byName: publicName(), at: Date.now() });
+export const deleteReview = (id, who = uid()) => changeReview(id, who, null);
