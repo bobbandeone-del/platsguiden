@@ -34,16 +34,6 @@ export const account = { user: null, admin: false, ready: false, groups: [], err
 let onChange = () => {};
 
 export { load as connect };
-let server = 'https://europe-north1-platsguiden.cloudfunctions.net';
-// Anropar en funktion på servern (firebase/functions) som den inloggade. Felets reason är en kort orsak.
-export async function callServer(name, data = {}) {
-  const { auth } = await load();
-  const token = await auth.currentUser?.getIdToken();
-  const r = await fetch(`${server}/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ data }) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw Object.assign(new Error(j.error?.message || `HTTP ${r.status}`), { reason: j.error?.message || '' });
-  return j.result;
-}
 async function load() {
   if (fb) return fb;
   if (!loading) loading = (async () => {
@@ -58,7 +48,6 @@ async function load() {
     if (localStorage.getItem('fb-emu') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
       a.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
       f.connectFirestoreEmulator(db, '127.0.0.1', 8085);
-      server = 'http://127.0.0.1:5001/platsguiden/europe-north1';
     }
     fb = { app, auth, db, a, f };
     return fb;

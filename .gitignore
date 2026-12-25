@@ -1,4 +1,0 @@
-firebase/functions/node_modules/
-firebase/functions/.secret.local
-firebase/functions/.env.local
-*-debug.log

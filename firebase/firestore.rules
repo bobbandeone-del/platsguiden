@@ -67,15 +67,11 @@ service cloud.firestore {
       return d.title is string && d.title.size() > 0 && d.title.size() <= 120
         && d.desc is string && d.desc.size() <= 3000
         && d.steps is list && d.steps.size() <= 40
-        && d.shared is bool && d.price is int && (d.price == 0 || (d.price >= 29 && d.price <= 499))
-        // en tur som kostar något kan inte delas gratis med länk
-        && (d.price == 0 || d.shared == false);
+        && d.shared is bool && d.price is int && d.price >= 0;
     }
     function tourDoc(t) { return get(/databases/$(database)/documents/tours/$(t)).data; }
     function marketDoc(t) { return get(/databases/$(database)/documents/market/$(t)).data; }
     function hasBought(t) { return signedIn() && exists(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + t)); }
-    // Stegen går att läsa när köparen har öppnat turen. Fram till dess går köpet att ångra.
-    function hasOpened(t) { return hasBought(t) && get(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + t)).data.started == true; }
 
     // Skaparens egen version. Bara skaparen skriver; den som har länken kan läsa om turen är delad.
     match /tours/{t} {
@@ -102,7 +98,7 @@ service cloud.firestore {
 
     // Granskade turer. Kortet är öppet; stegen (content, media) kräver köp om turen kostar något.
     function canPlay(t) {
-      return isAdmin() || hasOpened(t) || (marketDoc(t).price == 0 && marketDoc(t).status == 'live')
+      return isAdmin() || hasBought(t) || (marketDoc(t).price == 0 && marketDoc(t).status == 'live')
         || (signedIn() && marketDoc(t).owner == request.auth.uid);
     }
     function reviewPath(t) { return /databases/$(database)/documents/market/$(t)/reviews/$(request.auth.uid); }
@@ -153,16 +149,6 @@ service cloud.firestore {
     // Köp skrivs bara av servern när betalningen är klar
     match /purchases/{p} {
       allow read: if signedIn() && resource.data.buyer == request.auth.uid;
-      allow write: if false;
-    }
-    // Skaparens koppling till Stripe. Försäljningar och utbetalningar (sales, payouts) läser bara servern.
-    match /creators/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
-    }
-    // Om försäljningen är på. Ändras bara i konsolen.
-    match /config/{c} {
-      allow get: if true;
       allow write: if false;
     }
 
