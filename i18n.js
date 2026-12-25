@@ -23,6 +23,43 @@ const ROWS = [
   ['Tryck på en stjärna för att sätta betyg.', 'Tap a star to rate.', 'Tippe auf einen Stern, um zu bewerten.'],
   ['Tryck på en stjärna. Du loggar in innan betyget sparas.', 'Tap a star. You sign in before your rating is saved.', 'Tippe auf einen Stern. Du meldest dich an, bevor die Bewertung gespeichert wird.'],
   ['Logga in och skicka sedan ditt betyg. Det är gratis.', 'Sign in and then send your rating. It is free.', 'Melde dich an und sende dann deine Bewertung. Es ist kostenlos.'],
+  // Köpa och sälja turer (tours.js)
+  ['Du har köpt turen', 'You have bought the tour', 'Du hast die Tour gekauft'],
+  ['När du öppnar turen får du hela innehållet direkt, och då kan du inte längre ångra köpet.', 'When you open the tour you get all its content right away, and then you can no longer cancel the purchase.', 'Wenn du die Tour öffnest, bekommst du sofort den ganzen Inhalt und kannst den Kauf nicht mehr widerrufen.'],
+  ['Jag vill öppna turen nu och godkänner att ångerrätten upphör.', 'I want to open the tour now and accept that my right to cancel ends.', 'Ich möchte die Tour jetzt öffnen und stimme zu, dass mein Widerrufsrecht erlischt.'],
+  ['Öppna turen', 'Open the tour', 'Tour öffnen'],
+  ['Ångra köpet', 'Cancel the purchase', 'Kauf widerrufen'],
+  ['Betalningen behandlas', 'Payment is being processed', 'Zahlung wird bearbeitet'],
+  ['Turen låses upp här om en liten stund.', 'The tour unlocks here in a moment.', 'Die Tour wird hier gleich freigeschaltet.'],
+  ['Turen går inte att köpa just nu.', 'The tour cannot be bought right now.', 'Die Tour kann gerade nicht gekauft werden.'],
+  ['Priset är med moms. Du betalar på Stripes säkra sida.', 'The price includes VAT. You pay on Stripe\'s secure page.', 'Der Preis enthält die Mehrwertsteuer. Du zahlst auf der sicheren Seite von Stripe.'],
+  ['Du kan ångra köpet i 14 dagar så länge du inte har öppnat turen.', 'You can cancel the purchase within 14 days as long as you have not opened the tour.', 'Du kannst den Kauf 14 Tage lang widerrufen, solange du die Tour nicht geöffnet hast.'],
+  ['Säljare:', 'Seller:', 'Verkäufer:'],
+  ['Land där du bor eller har ditt företag', 'Country where you live or have your business', 'Land, in dem du wohnst oder dein Unternehmen hast'],
+  ['Koppla utbetalning', 'Set up payouts', 'Auszahlung einrichten'],
+  ['Kunde inte hämta uppgifterna. Kontrollera nätet.', 'Could not load the details. Check your connection.', 'Die Angaben konnten nicht geladen werden. Prüfe die Verbindung.'],
+  ['Öppna utbetalningskontot', 'Open the payout account', 'Auszahlungskonto öffnen'],
+  ['Stripe behöver fler uppgifter innan du kan ta betalt.', 'Stripe needs more details before you can get paid.', 'Stripe braucht noch Angaben, bevor du Geld verlangen kannst.'],
+  ['Fortsätt hos Stripe', 'Continue at Stripe', 'Weiter bei Stripe'],
+  ['För att ta betalt kopplar du ett bankkonto hos Stripe, som sköter betalningarna. Appen ser aldrig dina bankuppgifter.', 'To get paid, connect a bank account at Stripe, which handles the payments. The app never sees your bank details.', 'Um Geld zu bekommen, verbindest du ein Bankkonto bei Stripe, das die Zahlungen abwickelt. Die App sieht deine Bankdaten nie.'],
+  ['Dina intäkter', 'Your earnings', 'Deine Einnahmen'],
+  ['På väg till dig', 'On its way to you', 'Unterwegs zu dir'],
+  ['Utbetalt', 'Paid out', 'Ausgezahlt'],
+  ['Sålda', 'Sold', 'Verkauft'],
+  ['Din del', 'Your share', 'Dein Anteil'],
+  ['Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. Köp från de senaste 15 dagarna kommer med nästa gång.', 'The money is paid out on the first of the month once you have earned at least 300 kr. Purchases from the last 15 days are included next time.', 'Das Geld wird am Ersten des Monats ausgezahlt, sobald du mindestens 300 kr verdient hast. Käufe der letzten 15 Tage kommen beim nächsten Mal dazu.'],
+  ['Köpta turer', 'Bought tours', 'Gekaufte Touren'],
+  ['Öppnad', 'Opened', 'Geöffnet'],
+  ['Inte öppnad än', 'Not opened yet', 'Noch nicht geöffnet'],
+  ['Turer som kostar något delas när de är publicerade.', 'Paid tours can be shared once they are published.', 'Kostenpflichtige Touren können geteilt werden, sobald sie veröffentlicht sind.'],
+  ['Försäljningen är inte öppen. Gör turen gratis för att publicera den.', 'Sales are not open. Make the tour free to publish it.', 'Der Verkauf ist nicht geöffnet. Mach die Tour kostenlos, um sie zu veröffentlichen.'],
+  ['Pris i kronor', 'Price in Swedish kronor', 'Preis in schwedischen Kronen'],
+  ['Gratis', 'Free', 'Kostenlos'],
+  ['Du har redan köpt turen.', 'You have already bought the tour.', 'Du hast die Tour schon gekauft.'],
+  ['Turen är redan öppnad, så köpet går inte att ångra.', 'The tour is already open, so the purchase cannot be cancelled.', 'Die Tour ist schon geöffnet, daher kann der Kauf nicht widerrufen werden.'],
+  ['Ångertiden på 14 dagar har gått ut.', 'The 14-day cancellation period has ended.', 'Die Widerrufsfrist von 14 Tagen ist abgelaufen.'],
+  ['Tryck igen för att ångra köpet', 'Tap again to cancel the purchase', 'Zum Widerrufen erneut tippen'],
+  ['Köpet är ångrat. Pengarna kommer tillbaka till ditt kort inom några dagar.', 'The purchase is cancelled. The money returns to your card within a few days.', 'Der Kauf ist widerrufen. Das Geld kommt in einigen Tagen auf deine Karte zurück.'],
   // Turer (tours.js)
   ['Turer', 'Tours', 'Touren'],
   ['Upptäck', 'Discover', 'Entdecken'],
@@ -875,6 +912,11 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^Köp och betala (\d+) kr$/, 'Buy and pay $1 kr', 'Kaufen und $1 kr zahlen'],
+  [/^Logga in för att köpa turen för (\d+) kr\.$/, 'Sign in to buy the tour for $1 kr.', 'Melde dich an, um die Tour für $1 kr zu kaufen.'],
+  [/^Du får (.+) för varje köp\.$/, 'You get $1 for each purchase.', 'Du bekommst $1 pro Kauf.'],
+  [/^Lämna tomt om turen är gratis\. Annars (\d+)–(\d+) kr med moms\. Du får 70 % av priset efter moms\.$/, 'Leave empty if the tour is free. Otherwise $1–$2 kr including VAT. You get 70% of the price after VAT.', 'Leer lassen, wenn die Tour kostenlos ist. Sonst $1–$2 kr inkl. MwSt. Du bekommst 70 % des Preises nach Steuern.'],
+  [/^Priset ska vara (\d+)–(\d+) kr\.$/, 'The price must be $1–$2 kr.', 'Der Preis muss $1–$2 kr betragen.'],
   [/^(\d+) av (\d+) provade$/, '$1 of $2 tried', '$1 von $2 probiert'],
   [/^Jag hittade inget om (.+) inom räckhåll\. Prova längre tid eller ett annat tema\.$/, 'I found nothing about $1 within reach. Try more time or another theme.', 'Ich habe nichts zu $1 in Reichweite gefunden. Versuche es mit mehr Zeit oder einem anderen Thema.'],
   [/^till (.+)$/, 'to $1', 'nach $1'],
@@ -1100,7 +1142,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 7; // höj när en fil i lang/ ändras
+const PACK_VERSION = 8; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

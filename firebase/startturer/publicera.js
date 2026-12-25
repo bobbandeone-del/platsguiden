@@ -1,7 +1,7 @@
 // Lägger upp turerna i start.json som granskade gratisturer. Körs i webbläsaren på appens sida, inloggad som granskare:
 //   const { publish } = await import('./firebase/startturer/publicera.js'); await publish('Namnet som visas som skapare');
 // Går att köra igen: betyg och status behålls, texterna byts ut.
-import * as cloud from '../../cloud.js?v=9';
+import * as cloud from '../../cloud.js?v=10';
 
 const OWNER = 'startturer'; // inget riktigt konto, så att alla kan sätta betyg
 const rad = (g) => (g * Math.PI) / 180;
