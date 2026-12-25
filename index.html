@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Platsguiden">
+  <meta name="apple-mobile-web-app-title" content="Storiway">
   <meta name="description" content="Tryck på en knapp och hör historien om platsen du är på, sevärdheter i närheten och var du kan äta längs vägen.">
-  <title>Platsguiden</title>
+  <title>Storiway</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -20,7 +20,7 @@
 <body>
   <div class="app">
     <header class="bar">
-      <div class="brand"><img src="icons/icon.svg" alt="" width="30" height="30"><span>Platsguiden</span></div>
+      <div class="brand"><img src="icons/icon.svg" alt="" width="30" height="30"><span>Storiway</span></div>
       <div class="bar-btns"><button id="btn-create" class="icon" aria-label="Skapa eget"><b aria-hidden="true">+</b></button><button id="btn-help" class="icon" aria-label="Så fungerar appen"><b aria-hidden="true">?</b></button>
       <button id="btn-settings" class="icon" aria-label="Inställningar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     </header>
@@ -63,7 +63,7 @@
     <div class="welcome-inner">
       <img class="logo" src="icons/icon.svg" alt="">
       <h1 id="welcome-title">Hör historien om platsen du är på.</h1>
-      <p class="lead">Platsguiden är din reseguide i bilen och på promenaden. Ett tryck räcker, sedan berättar den.</p>
+      <p class="lead">Storiway är din reseguide i bilen och på promenaden. Ett tryck räcker, sedan berättar den.</p>
       <ul>
         <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><div><b>Tryck på "Var är jag?"</b><span>Du får höra var du är, vad orten är känd för och vad som har hänt här.</span></div></li>
         <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg></span><div><b>Reseguide och körläge</b><span>Under resan berättar appen själv om sevärt på vägen. Ett tryck på "Åk dit" så navigerar Google Maps dit.</span></div></li>
@@ -86,7 +86,7 @@
     <label class="row"><span>Namn när du delar</span><input id="own-name-set" type="text" autocomplete="off" placeholder="Valfritt" aria-label="Ditt namn när du delar platser"></label>
     <details class="howto beta">
       <summary>Ny betatestare? Börja här</summary>
-      <p>Platsguiden fungerar direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:</p>
+      <p>Storiway fungerar direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:</p>
       <ul>
         <li><b>Google-nyckel</b>: naturlig röst, betyg på matställen och översättning av engelska texter. Gratiskvoten räcker för de flesta, så det kostar oftast 0 kr.</li>
         <li><b>AI-nyckel</b>: svar på frågor du ställer med rösten. Ungefär 1–2 öre per fråga.</li>
@@ -111,7 +111,7 @@
       <details class="howto">
         <summary>Så skaffar du en Google-nyckel (ca 5 min)</summary>
         <ol>
-          <li><b>Skapa ett projekt.</b> Gå till <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> och logga in med ditt Google-konto. Ge projektet ett namn, till exempel <i>Platsguiden</i>, och tryck <i>Create</i>.</li>
+          <li><b>Skapa ett projekt.</b> Gå till <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> och logga in med ditt Google-konto. Ge projektet ett namn, till exempel <i>Storiway</i>, och tryck <i>Create</i>.</li>
           <li><b>Lägg in ett betalkort.</b> Google kräver det, men varje månad ingår en gratiskvot som räcker långt för en person (ungefär en miljon tecken uppläsning). Du får en fråga om det i nästa steg om det behövs.</li>
           <li><b>Slå på tre tjänster.</b> Tryck på varje länk, se till att ditt projekt är valt högst upp och tryck <i>Enable</i>:
             <a href="https://console.cloud.google.com/apis/library/texttospeech.googleapis.com" target="_blank" rel="noopener">Text-to-Speech</a> (rösten),
@@ -163,7 +163,7 @@
     <p class="meta">Med en AI-nyckel gör appen om fakta om platsen till en berättelse i den stil du väljer, när du trycker <i>Var är jag?</i> eller <i>Hör mer</i>. AI:n får bara använda det appen har hämtat, så den hittar inte på.</p>
     <details class="howto"><summary>Så skaffar du en AI-nyckel (ca 3 min)</summary><ol>
       <li>Gå till <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> och logga in med samma Google-konto som ovan.</li>
-      <li>Tryck <i>Create API key</i> och välj ditt projekt (till exempel <i>Platsguiden</i>).</li>
+      <li>Tryck <i>Create API key</i> och välj ditt projekt (till exempel <i>Storiway</i>).</li>
       <li>AI-svaren kostar lite, så projektet behöver betalning påslagen. Står det att du behöver det, tryck <i>Set up billing</i> och följ stegen. Ett vanligt Gemini-abonnemang räknas inte här.</li>
       <li>Kopiera nyckeln och klistra in den i rutan ovan. Under rutan ser du direkt om den fungerar.</li>
     </ol>
@@ -230,7 +230,7 @@
 
   <dialog id="help" class="sheet help">
     <h2>Så fungerar appen</h2>
-    <p class="meta">Platsguiden berättar om platsen där du är, med hjälp av din position, Wikipedia, Wikidata och OpenStreetMap.</p>
+    <p class="meta">Storiway berättar om platsen där du är, med hjälp av din position, Wikipedia, Wikidata och OpenStreetMap.</p>
     <h3>Flikarna längst ner</h3>
     <dl>
       <dt>Här</dt><dd>Startsidan. Den stora knappen <b>Var är jag?</b> läser upp var du är, ortens fakta och något som hänt i trakten. Längre ner finns egna platser, grupper och din resedagbok.</dd>
@@ -247,7 +247,7 @@
       <dt>Reseguiden</dt><dd>Slå på den när du kör. Appen säger då själv till när du närmar dig något intressant och frågar om du vill åka dit. Skärmen behöver vara tänd.</dd>
       <dt>🚗 Körläge</dt><dd>En enkel skärm med fyra stora knappar: <b>Berätta</b>, <b>Reseguiden</b>, <b>Åk dit</b> och <b>Tyst</b>. Gjord för att vara lätt att använda i bilen.</dd>
       <dt>☆ Stjärnan</dt><dd>Sparar platsen bland dina favoriter.</dd>
-      <dt>Annons</dt><dd>Knappar märkta <b>Annons</b> går till en partner, till exempel för biljetter. Bokar du där får Platsguiden provision. Det påverkar aldrig vad guiden berättar eller i vilken ordning platser visas. När du kör sparas bokningen till senare.</dd>
+      <dt>Annons</dt><dd>Knappar märkta <b>Annons</b> går till en partner, till exempel för biljetter. Bokar du där får Storiway provision. Det påverkar aldrig vad guiden berättar eller i vilken ordning platser visas. När du kör sparas bokningen till senare.</dd>
       <dt>Rapportera fel</dt><dd>Finns i varje öppnat kort och här nedanför. Skicka en kort kommentar om något är fel, så rättar vi det.</dd>
     </dl>
     <h3>Inställningar (⚙)</h3>
@@ -275,6 +275,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=57" type="module"></script>
+  <script src="app.js?v=58" type="module"></script>
 </body>
 </html>

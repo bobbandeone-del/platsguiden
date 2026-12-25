@@ -1,4 +1,4 @@
-// Platsguiden – berättar om platsen där du är.
+// Storiway – berättar om platsen där du är.
 // Allt körs i webbläsaren och använder bara öppna, gratis källor:
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
@@ -6,8 +6,8 @@
 import * as cloud from './cloud.js?v=9';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=3';
-import * as i18n from './i18n.js?v=14';
-import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=1';
+import * as i18n from './i18n.js?v=15';
+import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=2';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
@@ -1396,7 +1396,7 @@ function aiContext() {
 async function askAI(question) {
   const key = aiKey();
   const body = {
-    systemInstruction: { parts: [{ text: `Du är Platsguiden, en reseguide som läses upp i bilen. Svara på ${aiLang()} i 2–5 meningar, i talspråk utan listor, rubriker eller markdown. Bygg svaret på underlaget om platsen. Om underlaget inte räcker får du använda allmän kunskap men säg då att du är osäker. Hitta aldrig på årtal eller namn.` }] },
+    systemInstruction: { parts: [{ text: `Du är Storiway, en reseguide som läses upp i bilen. Svara på ${aiLang()} i 2–5 meningar, i talspråk utan listor, rubriker eller markdown. Bygg svaret på underlaget om platsen. Om underlaget inte räcker får du använda allmän kunskap men säg då att du är osäker. Hitta aldrig på årtal eller namn.` }] },
     contents: [{ role: 'user', parts: [{ text: `Underlag om platsen där användaren är:\n${aiContext()}\n\nFråga: ${question}` }] }],
     generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
   };
@@ -1428,7 +1428,7 @@ async function aiStory(facts) {
   if (storyCache.has(k)) return storyCache.get(k);
   const words = len === 'lang' ? 'ungefär 200 ord' : 'ungefär 70 ord';
   const body = {
-    systemInstruction: { parts: [{ text: `Du är Platsguiden, en reseguide vars text läses upp i bilen. ${STORY_STYLES[style]} Skriv på ${aiLang()}, ${words}, i talspråk utan listor, rubriker eller markdown. Använd bara fakta som finns i underlaget. Hitta aldrig på årtal, namn eller händelser. Avstånd och riktningar får du ta med om de står i underlaget.` }] },
+    systemInstruction: { parts: [{ text: `Du är Storiway, en reseguide vars text läses upp i bilen. ${STORY_STYLES[style]} Skriv på ${aiLang()}, ${words}, i talspråk utan listor, rubriker eller markdown. Använd bara fakta som finns i underlaget. Hitta aldrig på årtal, namn eller händelser. Avstånd och riktningar får du ta med om de står i underlaget.` }] },
     contents: [{ role: 'user', parts: [{ text: `Underlag:\n${facts.slice(0, 8000)}` }] }],
     generationConfig: { temperature: 0.7, maxOutputTokens: len === 'lang' ? 700 : 300 },
   };
@@ -2117,7 +2117,7 @@ function toursCard() {
   const big = state.nearestTowns.find((t) => t.type === 'city' && t.dist < 50);
   const city = cityName() || big?.name;
   if (!city || !partnerOn('viator')) return '';
-  return card(`Turer och aktiviteter i ${city}`, `<p class="meta">Guidade turer och biljetter hos ${esc(PARTNERS.viator.name)}. Bokar du där får Platsguiden provision.</p>${bookBtn({ partner: 'viator', name: `Turer i ${city}`, query: city, place: 'stad', label: 'Sök turer' })}`);
+  return card(`Turer och aktiviteter i ${city}`, `<p class="meta">Guidade turer och biljetter hos ${esc(PARTNERS.viator.name)}. Bokar du där får Storiway provision.</p>${bookBtn({ partner: 'viator', name: `Turer i ${city}`, query: city, place: 'stad', label: 'Sök turer' })}`);
 }
 function bookingRow(b) {
   if (!bookData.has(bookKey(b))) bookData.set(bookKey(b), b);
@@ -3432,7 +3432,7 @@ async function shareDiary() {
       body += '</div>';
     }
   }
-  const html = `<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resedagbok</title><style>body{font-family:system-ui,sans-serif;max-width:680px;margin:0 auto;padding:20px;color:#1d2b30;line-height:1.5}h1{color:#1f4e5f}h2{margin-top:28px;border-bottom:1px solid #ddd;padding-bottom:4px;text-transform:capitalize}.v{color:#667;font-size:.9em;margin:4px 0}.n{background:#f4f1ea;border-radius:14px;padding:10px 14px;margin:10px 0}img{width:100%;border-radius:12px;margin:6px 0}</style></head><body><h1>Resedagbok</h1>${body}<p class="v">Skapad med Platsguiden.</p></body></html>`;
+  const html = `<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resedagbok</title><style>body{font-family:system-ui,sans-serif;max-width:680px;margin:0 auto;padding:20px;color:#1d2b30;line-height:1.5}h1{color:#1f4e5f}h2{margin-top:28px;border-bottom:1px solid #ddd;padding-bottom:4px;text-transform:capitalize}.v{color:#667;font-size:.9em;margin:4px 0}.n{background:#f4f1ea;border-radius:14px;padding:10px 14px;margin:10px 0}img{width:100%;border-radius:12px;margin:6px 0}</style></head><body><h1>Resedagbok</h1>${body}<p class="v">Skapad med Storiway.</p></body></html>`;
   const file = new File([html], `resedagbok-${new Date().toISOString().slice(0, 10)}.html`, { type: 'text/html' });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Resedagbok' }); return; } catch { /* avbrutet */ } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
@@ -3535,8 +3535,8 @@ async function groupAction(a, gid) {
   try {
     if (a === 'invite' && g) {
       const url = cloud.inviteUrl(gid);
-      const text = `Gå med i ${g.name} i Platsguiden: ${url}`;
-      if (navigator.share) { try { await navigator.share({ title: 'Platsguiden', text: `Gå med i ${g.name} i Platsguiden`, url }); return; } catch { /* avbrutet */ } }
+      const text = `Gå med i ${g.name} i Storiway: ${url}`;
+      if (navigator.share) { try { await navigator.share({ title: 'Storiway', text: `Gå med i ${g.name} i Storiway`, url }); return; } catch { /* avbrutet */ } }
       try { await navigator.clipboard.writeText(text); speak('Länken är kopierad. Skicka den till dem du vill bjuda in.', 'Inbjudan'); } catch { window.prompt('Kopiera länken och skicka den:', url); }
     }
     if (a === 'leave' && g) { await cloud.leaveGroup(gid); render(); }
@@ -3564,9 +3564,9 @@ function alertInline(t) { const f = $('#own-form'); if (f) { let m = f.querySele
 // Dela: en fil som man skickar till vänner (SMS, mejl …). De hämtar in den i sin app. Ingen server behövs.
 async function exportOwn() {
   const data = { app: 'platsguiden', v: 1, from: localStorage.getItem('own-name') || '', places: getOwn().filter((o) => !o.shared).map(({ name, desc, lat, lon }) => ({ name, desc, lat, lon })) };
-  const file = new File([JSON.stringify(data, null, 1)], 'mina-platser.platsguiden.json', { type: 'application/json' });
+  const file = new File([JSON.stringify(data, null, 1)], 'mina-platser.storiway.json', { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Mina platser i Platsguiden', text: 'Öppna Platsguiden, gå till Här › Egna platser › Hämta delade platser och välj filen.' }); return; } catch { /* avbrutet */ }
+    try { await navigator.share({ files: [file], title: 'Mina platser i Storiway', text: 'Öppna Storiway, gå till Här › Egna platser › Hämta delade platser och välj filen.' }); return; } catch { /* avbrutet */ }
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file); a.download = file.name; a.click();
@@ -3589,7 +3589,7 @@ function importOwn() {
       }
       saveOwn(list); render();
       speak(n ? `Jag hämtade ${n} ${n === 1 ? 'plats' : 'platser'}.` : 'Det fanns inga nya platser i filen.', 'Hämtat');
-    } catch { speak('Filen gick inte att läsa. Den ska komma från Platsguiden.', 'Fel'); }
+    } catch { speak('Filen gick inte att läsa. Den ska komma från Storiway.', 'Fel'); }
   });
   inp.click();
 }
@@ -3921,7 +3921,7 @@ async function onGuidePos(lat, lon) {
     const r = await guideNext(lat, lon);
     guide.last = { lat, lon };
     const text = typeof r === 'string' ? r : r?.text;
-    if (text && guide.on && !isSpeaking()) { guide.quietAt = Date.now(); guideSay(text, r?.title || 'Platsguiden', r?.at); }
+    if (text && guide.on && !isSpeaking()) { guide.quietAt = Date.now(); guideSay(text, r?.title || 'Storiway', r?.at); }
   } catch { guide.retryAt = Date.now() + 10000; } finally { guide.busy = false; } // nätet svarade inte: nytt försök strax
 }
 const spokenDist = (d) => (d < 0.4 ? 'alldeles i närheten' : `${fmtDist(d).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån`);
@@ -4439,7 +4439,7 @@ async function lookPhoto(file) {
       .map((c) => `- ${c.name} (${c.kind || 'plats'}), ${fmtDist(c.d)} åt ${compassWord(c.b)}${c.about ? `: ${firstSentences(cleanIntro(c.about), 1)}` : ''}`).join('\n');
     const where = [state.settlement?.name, ...(state.admin || [])].filter(Boolean).join(', ');
     const body = {
-      systemInstruction: { parts: [{ text: `Du är Platsguiden. Användaren har fotat något och undrar vad det är. Svara på ${aiLang()} i 2–4 meningar, i talspråk utan listor eller markdown. Börja med vad det troligen är. Välj helst bland platserna i listan om bilden passar; annars beskriv vad du ser och säg att du är osäker. Hitta aldrig på namn eller årtal.` }] },
+      systemInstruction: { parts: [{ text: `Du är Storiway. Användaren har fotat något och undrar vad det är. Svara på ${aiLang()} i 2–4 meningar, i talspråk utan listor eller markdown. Börja med vad det troligen är. Välj helst bland platserna i listan om bilden passar; annars beskriv vad du ser och säg att du är osäker. Hitta aldrig på namn eller årtal.` }] },
       contents: [{ role: 'user', parts: [
         { text: `Användaren står i ${where || 'okänd ort'}${heading != null ? ` och kameran pekar mot ${compassWord(heading)}` : ''}.\nKända platser i närheten:\n${cands || '(inga)'}\n\nVad är det på bilden?` },
         { inline_data: { mime_type: 'image/jpeg', data: b64 } },

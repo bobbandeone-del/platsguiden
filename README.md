@@ -1,4 +1,4 @@
-# Platsguiden (första version)
+# Storiway (första version)
 
 En PWA på svenska som utgår från var du är och berättar om platsen.
 
