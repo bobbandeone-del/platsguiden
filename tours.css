@@ -71,3 +71,9 @@
 .tur-end-rate { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
 .tur-end-rate .tur-pick { margin: 4px 0; }
 .tur-txt .meta > span:not(.badge) { margin-inline-end: 8px; }
+.tur-money { display: flex; gap: 28px; }
+.tur-money p { margin: 0 0 8px; }
+.tur-money b { display: block; font-size: 22px; }
+.tur-table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; }
+.tur-table th, .tur-table td { padding: 8px 0; text-align: end; border-bottom: 1px solid var(--line); }
+.tur-table th:first-child, .tur-table td:first-child { text-align: start; }

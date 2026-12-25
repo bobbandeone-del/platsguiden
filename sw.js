@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v62';
+const SHELL = 'platsguiden-shell-v63';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'styles.css?v=39', 'tours.css?v=3', 'tours.js?v=3', 'tours-cloud.js?v=1', 'app.js?v=58', 'i18n.js?v=15', 'land.js?v=2', 'lands.js?v=1', 'partners.js?v=2', 'cloud.js?v=9', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+const FILES = ['./', 'index.html', 'styles.css?v=39', 'tours.css?v=4', 'tours.js?v=4', 'tours-cloud.js?v=2', 'app.js?v=59', 'i18n.js?v=16', 'land.js?v=2', 'lands.js?v=1', 'partners.js?v=2', 'cloud.js?v=10', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -16,7 +16,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // Konto och delning (Firebase) ska alltid gå direkt mot nätet.
-  if (/(^|\.)(firestore|identitytoolkit|securetoken)\.googleapis\.com$|firebaseapp\.com$|apis\.google\.com$/.test(url.hostname)) return;
+  if (/(^|\.)(firestore|identitytoolkit|securetoken)\.googleapis\.com$|cloudfunctions\.net$|firebaseapp\.com$|apis\.google\.com$/.test(url.hostname)) return;
   if (req.mode === 'navigate') {
     // Själva sidan: alltid nätet först, så att nya versioner syns direkt. Sparad kopia om du är offline.
     e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => { const c = res.clone(); caches.open(SHELL).then((ca) => ca.put('./', c)); return res; }).catch(() => caches.match('./')));
