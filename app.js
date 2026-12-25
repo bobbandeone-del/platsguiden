@@ -4116,10 +4116,12 @@ function reportsCard() {
 }
 
 // ---------- Körläge: en avskalad skärm med några få stora knappar ----------
+// Läget sparas i sessionStorage: det överlever en omladdning (t.ex. en uppdatering under körning), men när
+// appen har stängts och öppnas på nytt visas startsidan.
 const drive = { on: false, said: '', lock: null };
 async function openDrive() {
   drive.on = true;
-  localStorage.setItem('drive', '1');
+  sessionStorage.setItem('drive', '1');
   unlockSpeech();
   prepareMic();
   $('#drive').hidden = false;
@@ -4128,7 +4130,7 @@ async function openDrive() {
 }
 function closeDrive() {
   drive.on = false;
-  localStorage.removeItem('drive');
+  sessionStorage.removeItem('drive');
   $('#drive').hidden = true;
   if (!guide.on) { drive.lock?.release?.().catch(() => {}); }
   drive.lock = null;
@@ -4847,7 +4849,8 @@ function init() {
     if (e.data?.type === 'speak' && e.data.text) { unlockSpeech(); speak(e.data.text, 'Reseguide'); }
   });
   $('#offer-go')?.addEventListener('click', goOffer);
-  if (localStorage.getItem('drive') === '1') openDrive();
+  localStorage.removeItem('drive'); // sparades här i äldre versioner
+  if (sessionStorage.getItem('drive') === '1') openDrive();
   $('#offer-no')?.addEventListener('click', () => { tasteFeedback(guide.offer, -1); hideOffer(); });
   const storySel = () => { $('#story-style').value = storyCfg().style; $('#story-len').value = storyCfg().len; };
   storySel();
