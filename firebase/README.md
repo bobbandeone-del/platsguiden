@@ -10,7 +10,7 @@ Försäljningen är avstängd så länge dokumentet `config/sales` inte finns i 
 
 ## Slå på försäljningen
 
-Gör allt i Stripes testläge först. Har appen flyttat till storiway.com: byt `appUrl` och lägg till adressen i `origins` i `functions/index.js` innan steg 3. Tillåt inte adressen förrän domänen är vår.
+Gör allt i Stripes testläge först. Har appen fått en ny adress: byt `appUrl` och lägg till adressen i `origins` i `functions/index.js` innan steg 3. Tillåt bara adresser som är våra.
 
 1. Skapa ett Stripe-konto för företaget och slå på Connect som marknadsplats. Ställ Stripes egna utbetalningar till företaget på manuella, annars kan pengarna till skaparna ta slut på kontot innan de skickas.
 2. Lägg `STRIPE_KEY` (hemlig nyckel) i Google Secret Manager. Skriv aldrig in den i koden.
