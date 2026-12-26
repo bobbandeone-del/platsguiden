@@ -5,8 +5,8 @@
 
 import * as cloud from './cloud.js?v=11';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=4';
-import * as i18n from './i18n.js?v=18';
+import * as tours from './tours.js?v=5';
+import * as i18n from './i18n.js?v=19';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=3';
 // Talspråk för röst och taligenkänning.
@@ -5378,7 +5378,7 @@ function init() {
     const k = e.target.closest('[data-create]')?.dataset.create;
     if (!k) return;
     $('#create').close();
-    if (k === 'tour' || k === 'game') return tours.create(k);
+    if (['tour', 'game', 'mystery'].includes(k)) return tours.create(k);
     if (k === 'place') { ownForm = true; setView('har'); render(); $('#own-form')?.scrollIntoView({ block: 'center' }); $('#own-name')?.focus({ preventScroll: true }); }
   });
   $('#btn-help').addEventListener('click', () => $('#help').showModal());
