@@ -339,7 +339,7 @@ const ROWS = [
   ['AI-svaren kostar lite, så projektet behöver betalning påslagen. Står det att du behöver det, tryck', 'AI answers cost a little, so the project needs billing turned on. If it says you need it, tap', 'KI-Antworten kosten etwas, daher muss für das Projekt die Abrechnung aktiviert sein. Wenn das verlangt wird, tippe auf'],
   ['Allt intressant', 'Everything interesting', 'Alles Interessante'],
   ['Använd min position igen', 'Use my location again', 'Wieder meinen Standort verwenden'],
-  ['Appen behöver se din position. Den sparas inte och skickas bara till kart- och uppslagstjänsterna.', 'The app needs your location. It is not stored and is only sent to the map and reference services.', 'Die App braucht deinen Standort. Er wird nicht gespeichert und nur an die Karten- und Nachschlagedienste gesendet.'],
+  ['Appen behöver se din position och skickar den till kart- och uppslagstjänsterna. Orter du besöker sparas i resedagboken i telefonen, och i ditt konto om du är inloggad.', 'The app needs your location and sends it to the map and reference services. Towns you visit are saved in the travel diary on your phone, and in your account if you are signed in.', 'Die App braucht deinen Standort und sendet ihn an die Karten- und Nachschlagedienste. Orte, die du besuchst, werden im Reisetagebuch auf dem Handy gespeichert, und in deinem Konto, wenn du angemeldet bist.'],
   ['Appen måste vara öppen för att reseguiden ska fungera. Den håller skärmen tänd. Om du byter till en annan app, till exempel Google Maps, pausar telefonen den tills du kommer tillbaka.', 'The app must stay open for the travel guide to work. It keeps the screen on. If you switch to another app, such as Google Maps, the phone pauses it until you come back.', 'Die App muss geöffnet bleiben, damit der Reiseführer funktioniert. Sie hält den Bildschirm an. Wechselst du zu einer anderen App, etwa Google Maps, pausiert das Telefon sie, bis du zurückkommst.'],
   ['Automatiskt', 'Automatic', 'Automatisch'],
   ['Av (telefonens röst)', 'Off (phone voice)', 'Aus (Telefonstimme)'],
@@ -998,6 +998,7 @@ const SPOKEN = [
   [/Platsen hör till ([^.]+)\./g, 'This place belongs to $1.', 'Der Ort gehört zu $1.'],
   [/I (.+?) bor ungefär ([\d\s ]+) personer \((\d{4})\)\./g, 'About $2 people live in $1 ($3).', 'In $1 leben etwa $2 Menschen ($3).'],
   [/Du är inte inne i någon tätort, men i ([^.]+)\./g, 'You are not in a town, but in $1.', 'Du bist in keinem Ort, aber in $1.'],
+  [/Jag kunde inte slå upp adressen just nu\./g, 'I could not look up the address right now.', 'Ich konnte die Adresse gerade nicht nachschlagen.'],
   [/Du är inte inne i någon tätort\./g, 'You are not in a town.', 'Du bist in keinem Ort.'],
   [/Närmaste stad är ([^,]+), ([^ ]+) km bort\./g, 'The nearest city is $1, $2 km away.', 'Die nächste Stadt ist $1, $2 km entfernt.'],
   [/Närmaste ort är ([^,]+), ([^ ]+) (km|m) bort\./g, 'The nearest town is $1, $2 $3 away.', 'Der nächste Ort ist $1, $2 $3 entfernt.'],
@@ -1116,7 +1117,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 9; // höj när en fil i lang/ ändras
+const PACK_VERSION = 10; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
