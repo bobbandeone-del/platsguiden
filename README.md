@@ -24,6 +24,11 @@ Svenska är grundspråket i koden. `i18n.js` innehåller språklistan (`LANGS`),
 Ny text i appen: lägg en rad i `ROWS` i `i18n.js` och en rad under `rows` i varje fil i `lang/`, och höj `PACK_VERSION`.
 Saknas en text visas den på engelska. Nytt språk: en rad i `LANGS` och en fil i `lang/`.
 
+## Upplevelser: byggstenar och mallar
+`blocks.js` innehåller byggstenarna (berättelse, quizfråga, gåta, gissa siffran, rätt ordning, uppdrag, fotouppdrag) och startmallarna.
+Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förra. Ny byggsten eller mall: en ny rad i listan.
+Nya texter översätts som vanligt (se Språk).
+
 ## Upplev landet
 `lands.js` innehåller färdiga förslag per land (mat, dryck, traditioner, att göra, historia) med Wikidata-id. `land.js` visar dem och hämtar
 bilder och texter. Länder som saknas i `lands.js` får förslag från Wikidata. På andra språk än svenska visas Wikipedias texter.

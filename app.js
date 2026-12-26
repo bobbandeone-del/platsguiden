@@ -5,8 +5,8 @@
 
 import * as cloud from './cloud.js?v=11';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=4';
-import * as i18n from './i18n.js?v=18';
+import * as tours from './tours.js?v=5';
+import * as i18n from './i18n.js?v=19';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=3';
 // Talspråk för röst och taligenkänning.
@@ -3309,8 +3309,8 @@ function walkCard() {
 
 function renderTrip() {
   const r = trip.route;
-  const modeTabs = `<div class="segmented three" role="tablist">${[['resa', 'Resa till'], ['utflykt', 'Utflykt'], ['turer', 'Turer']].map(([k, l]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${l}</button>`).join('')}</div>`;
-  if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Turer & äventyr</h1></div></div>${modeTabs}${tours.render()}`;
+  const modeTabs = `<div class="segmented three" role="tablist">${[['resa', 'Resa till'], ['utflykt', 'Utflykt'], ['turer', 'Upplevelser']].map(([k, l]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${l}</button>`).join('')}</div>`;
+  if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Upplevelser</h1></div></div>${modeTabs}${tours.render()}`;
   if (trip.mode === 'utflykt') return `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Utflykt</h1></div></div>${modeTabs}${walkCard()}${renderOuting()}`;
   const stopRows = trip.stops.map((st, i) => `<div class="trip-row"><span class="dot stop${st.sleep ? ' sleep' : ''}"></span><span class="trip-name">${esc(st.name)}${st.sleep ? ' <span class="badge">Övernattning</span>' : ''}</span><button type="button" class="link inline" data-trip="rmstop" data-i="${i}">Ta bort</button></div>`).join('');
   let html = `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Resan</h1></div>${r && trip.sights ? listenBtn(tripNarration(), 'Läs upp') : ''}</div>${modeTabs}
@@ -3661,7 +3661,13 @@ async function shareDiary() {
 // ---------- Egna platser (bara i telefonen) ----------
 
 let ownForm = false;
-const openCreate = () => $('#create').showModal();
+const openCreate = () => { $('#create-list').innerHTML = tours.createList(); $('#create').showModal(); };
+// Valen i rutan bakom + och under Skapa: en egen plats, eller en mall i blocks.js.
+function startCreate(k) {
+  if (k === 'close') return;
+  if (k !== 'place') return tours.create(k);
+  ownForm = true; setView('har'); render(); $('#own-form')?.scrollIntoView({ block: 'center' }); $('#own-name')?.focus({ preventScroll: true });
+}
 const getOwn = () => JSON.parse(localStorage.getItem('own-pois') || '[]');
 const saveOwn = (list) => localStorage.setItem('own-pois', JSON.stringify(list));
 // Platser från grupper du är med i och granskade platser från andra (hämtas när du är inloggad).
@@ -5217,7 +5223,7 @@ function init() {
       if (hi.dataset.hint === 'voice') { refreshSettingsFields(); $('#settings').showModal(); setTimeout(() => $('#tts-provider')?.scrollIntoView({ block: 'center' }), 100); }
       return render();
     }
-    if (e.target.closest('[data-create="open"]')) return openCreate();
+    const mk = e.target.closest('[data-create]'); if (mk) return startCreate(mk.dataset.create);
     const ow = e.target.closest('[data-own]');
     if (ow) {
       const a = ow.dataset.own;
@@ -5378,8 +5384,7 @@ function init() {
     const k = e.target.closest('[data-create]')?.dataset.create;
     if (!k) return;
     $('#create').close();
-    if (k === 'tour' || k === 'game') return tours.create(k);
-    if (k === 'place') { ownForm = true; setView('har'); render(); $('#own-form')?.scrollIntoView({ block: 'center' }); $('#own-name')?.focus({ preventScroll: true }); }
+    startCreate(k);
   });
   $('#btn-help').addEventListener('click', () => $('#help').showModal());
   $('#help-close').addEventListener('click', () => $('#help').close());
@@ -5403,7 +5408,7 @@ function init() {
   $('#btn-gps').addEventListener('click', () => { state.manual = false; state.loadedAt = 0; $('#settings').close(); setView('har'); whereAmI(); });
 
   tours.initTours({ state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
-    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, langs: i18n.LANGS, gkey: () => cloudCfg().gkey });
+    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: () => !!cloudCfg().gkey, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
   setView('har');
