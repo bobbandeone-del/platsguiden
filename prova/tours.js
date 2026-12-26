@@ -3,18 +3,18 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=81';
-import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=81';
-import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=81';
-import * as net from './room-cloud.js?v=81';
-import * as room from './room.js?v=81';
-import { icon, row, iconChip } from './icons.js?v=81';
-import { initMake, viewMake, makeActions, makeForms } from './make.js?v=81';
-import { rolegame } from './rollspel.js?v=81';
-import * as invites from './tour-invite.js?v=81';
-import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=81';
-import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=81';
-import { mystery } from './mystery.js?v=81';
+import * as store from './tours-cloud.js?v=82';
+import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=82';
+import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=82';
+import * as net from './room-cloud.js?v=82';
+import * as room from './room.js?v=82';
+import { icon, row, iconChip } from './icons.js?v=82';
+import { initMake, viewMake, makeActions, makeForms } from './make.js?v=82';
+import { rolegame } from './rollspel.js?v=82';
+import * as invites from './tour-invite.js?v=82';
+import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=82';
+import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=82';
+import { mystery } from './mystery.js?v=82';
 
 let x = null; // hjälpfunktioner från app.js
 const $ = (s) => document.querySelector(s);
@@ -319,13 +319,15 @@ function create(kind) {
 const resumeCard = () => (P ? `<div class="card tur-resume"><h2 class="no-i18n">${esc(P.tour.title)}</h2><p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>` : '');
 function viewList() {
   if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
+  // Sällskapsspelen (games.js): överst under Spel, annars en rad bland de andra.
+  const party = row('ppl', 'Spela tillsammans', 'Snurra flaskan, Vem sa det? och fler sällskapsspel', 'data-games="open"');
   return `${resumeCard()}<input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller ämne" aria-label="Sök stad eller ämne" value="${esc(T.q)}">
     <div class="chips place-chips">${CATS.map(([k, ic, l]) => iconChip(ic, l, T.cat === k, `data-tur="cat" data-v="${k}"`)).join('')}</div>
     <details class="tur-more" data-fold="filter" ${T.type || T.theme || T.free ? 'open' : ''}><summary>Fler filter</summary>
       <div class="tur-filters"><label>Typ<select data-turbox="ftype"><option value="">Alla</option>${TYPES.map(([k, l]) => `<option value="${k}" ${T.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Tema<select data-turbox="ftheme"><option value="">Alla</option>${THEMES.map(([k, , l]) => `<option value="${k}" ${T.theme === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
       <div class="chips">${chip('Var som helst', T.free, 'data-tur="ffree"')}</div></details>
-    <div class="card" id="tur-list">${listHtml()}</div>
-    ${row('quiz', 'Bilfrågesport', 'Frågor som läses upp så att alla i bilen kan svara', 'data-view="fragesport"')}
+    ${T.cat === 'spel' ? party : ''}<div class="card" id="tur-list">${listHtml()}</div>
+    ${T.cat === 'spel' ? '' : party}${row('quiz', 'Bilfrågesport', 'Frågor som läses upp så att alla i bilen kan svara', 'data-view="fragesport"')}
     ${row('trip', 'Temaresor', 'Till exempel slott, film eller ölprovning', 'data-tripmode="utflykt"')}
     ${row('pen', 'Skapa en egen', '', 'data-make="1"')}`;
 }
