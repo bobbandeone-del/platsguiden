@@ -1,13 +1,17 @@
-// Servern för försäljning av turer (se sales.js). Startas inte av webbappen; läggs upp med "firebase deploy --only functions".
-// Hemligheterna ligger i Google Secret Manager och aldrig i koden: STRIPE_KEY och STRIPE_WEBHOOK.
+// Servern för försäljning av turer (sales.js) och för betald röst och AI (usage.js, ai.js). Startas inte av webbappen; läggs upp med "firebase deploy --only functions".
+// Hemligheterna ligger i Google Secret Manager och aldrig i koden: STRIPE_KEY, STRIPE_WEBHOOK och GEMINI_KEY.
 import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { defineSecret } from 'firebase-functions/params';
 import { error as logError } from 'firebase-functions/logger';
+import { GoogleAuth } from 'google-auth-library';
 import Stripe from 'stripe';
 import { makeSales, SalesError } from './sales.js';
+import { makeUsage, UsageError } from './usage.js';
+import { makeAI } from './ai.js';
 
 initializeApp();
 const KEY = defineSecret('STRIPE_KEY'), HOOK = defineSecret('STRIPE_WEBHOOK');
@@ -51,4 +55,41 @@ export const stripeEvents = onRequest({ region, secrets: [KEY, HOOK], maxInstanc
 
 export const payCreators = onSchedule({ schedule: '0 6 * * *', timeZone: 'Europe/Stockholm', region, secrets: [KEY], timeoutSeconds: 540, maxInstances: 1 }, async () => {
   await setup().sales.payout({ create: new Intl.DateTimeFormat('en', { day: 'numeric', timeZone: 'Europe/Stockholm' }).format(new Date()) === '1' });
+});
+
+// ---------- Betald röst och AI ----------
+
+const GEMINI = defineSecret('GEMINI_KEY');
+let paid = null;
+function setupPaid() {
+  if (paid) return paid;
+  const google = new GoogleAuth({ scopes: 'https://www.googleapis.com/auth/cloud-platform' });
+  const usage = makeUsage({ db: getFirestore() });
+  // Bara i test: en låtsas-Google på den egna datorn.
+  if (emulated && process.env.GOOGLE_FAKE_PORT) {
+    const fake = (url, o) => fetch(`http://127.0.0.1:${process.env.GOOGLE_FAKE_PORT}/${url}`, o);
+    return (paid = { usage, ai: makeAI({ usage, key: () => 'x', token: async () => 'x', project: 'x', fetch: fake }) });
+  }
+  paid = { usage, ai: makeAI({ usage, key: () => GEMINI.value(), token: () => google.getAccessToken(), project: process.env.GCLOUD_PROJECT }) };
+  return paid;
+}
+const paidCall = (secrets, fn) => onCall({ region, secrets, cors: origins, maxInstances: 5, timeoutSeconds: 60 }, async (r) => {
+  if (!r.auth) throw new HttpsError('unauthenticated', 'login');
+  try { return await fn(setupPaid(), { uid: r.auth.uid, verified: r.auth.token.email_verified === true }, r.data); } catch (e) {
+    if (e instanceof UsageError) throw new HttpsError(e.code, e.reason);
+    logError(e);
+    throw new HttpsError('internal', 'error');
+  }
+});
+
+export const aiText = paidCall([GEMINI], (s, u, d) => s.ai.generate(u, d));
+export const aiSpeak = paidCall([], (s, u, d) => s.ai.speak(u, d));
+export const aiTranslate = paidCall([], (s, u, d) => s.ai.translate(u, d));
+
+// Granskare kan ge en testare en period gratis: { email, plan: 'week' | 'month' | 'year' }.
+export const giveAccess = paidCall([], async (s, u, d) => {
+  if (!(await getFirestore().collection('admins').doc(u.uid).get()).exists) throw new UsageError('permission-denied', 'admin');
+  const to = await getAuth().getUserByEmail(String(d?.email || '')).catch(() => { throw new UsageError('not-found', 'user'); });
+  await s.usage.grant(to.uid, d.plan, `gift_${to.uid}_${Date.now()}`);
+  return { ok: true };
 });

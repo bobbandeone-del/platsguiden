@@ -36,13 +36,22 @@ let onChange = () => {};
 export { load as connect };
 let server = 'https://europe-north1-platsguiden.cloudfunctions.net';
 // Anropar en funktion på servern (firebase/functions) som den inloggade. Felets reason är en kort orsak.
-export async function callServer(name, data = {}) {
+export async function callServer(name, data = {}, ms = 30000) {
   const { auth } = await load();
   const token = await auth.currentUser?.getIdToken();
-  const r = await fetch(`${server}/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ data }) });
+  const r = await fetch(`${server}/${name}`, { method: 'POST', signal: AbortSignal.timeout?.(ms), headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ data }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw Object.assign(new Error(j.error?.message || `HTTP ${r.status}`), { reason: j.error?.message || '' });
   return j.result;
+}
+// Betald röst och AI: { on, paid, trial } för den inloggade. Finns inte config/premium är det avstängt för alla.
+export async function premiumAccess() {
+  if (!account.user) return { on: false };
+  const { db, f } = await load();
+  const c = (await f.getDoc(f.doc(db, 'config', 'premium'))).data() || {};
+  if (c.on !== true && c.test !== true) return { on: false };
+  const a = (await f.getDoc(f.doc(db, 'access', account.user.uid))).data() || {};
+  return { on: c.on === true || account.admin || a.paid?.until > Date.now(), paid: a.paid || null, trial: { used: 0, chars: 0, ...a.trial } };
 }
 async function load() {
   if (fb) return fb;
