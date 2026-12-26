@@ -325,6 +325,15 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .guide-toggle.on { background: #f0a53a; color: #2b1a00; border-color: #f0a53a; }
 .guide-toggle.on .led { background: #1f8a4c; box-shadow: 0 0 0 4px rgba(31,138,76,.25); animation: breathe 1.4s infinite; }
 .own-form { display: grid; gap: 8px; margin: 6px 0 10px; }
+.own-all { display: flex; gap: 10px; align-items: flex-start; padding: 4px 2px; }
+.own-all .meta { display: block; margin-top: 2px; }
+.own-form .own-all input { width: 20px; height: 20px; margin: 2px 0 0; padding: 0; flex: none; accent-color: var(--accent); }
+.badge.unproven { background: var(--warm); color: #2b1a00; }
+.place-rev { display: block; }
+.place-rev .item-actions { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px 14px; margin-top: 10px; }
+.item:not(.nofold):not(.open):has(> .item-actions) .item-main > .meta.place-src { display: none; }
+.rev-head { display: flex; align-items: center; gap: 8px; margin: 14px 0 2px; }
+.rev-note { font: inherit; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
 .own-form input, .own-form textarea { font: inherit; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); resize: vertical; }
 .primary.small { width: auto; padding: 10px 18px; margin: 0; }
 .meta.err { color: #b3402a; }
