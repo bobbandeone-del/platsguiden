@@ -3,18 +3,18 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=82';
-import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=82';
-import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=82';
-import * as net from './room-cloud.js?v=82';
-import * as room from './room.js?v=82';
-import { icon, row, iconChip } from './icons.js?v=82';
-import { initMake, viewMake, makeActions, makeForms } from './make.js?v=82';
-import { rolegame } from './rollspel.js?v=82';
-import * as invites from './tour-invite.js?v=82';
-import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=82';
-import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=82';
-import { mystery } from './mystery.js?v=82';
+import * as store from './tours-cloud.js?v=83';
+import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=83';
+import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=83';
+import * as net from './room-cloud.js?v=83';
+import * as room from './room.js?v=83';
+import { icon, row, iconChip } from './icons.js?v=83';
+import { initMake, viewMake, makeActions, makeForms } from './make.js?v=83';
+import { rolegame } from './rollspel.js?v=83';
+import * as invites from './tour-invite.js?v=83';
+import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=83';
+import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=83';
+import { mystery } from './mystery.js?v=83';
 
 let x = null; // hjälpfunktioner från app.js
 const $ = (s) => document.querySelector(s);
@@ -385,6 +385,7 @@ function viewDetail() {
     ${t.lang !== x.state.lang ? `<p class="meta"><span>Språk: ${langName(t.lang)}</span>${x.gkey() ? ' <span>Den översätts när du startar.</span>' : ''}</p>` : ''}
     ${t.games ? `<p class="meta"><span>Innehåller ${t.games} ${t.games === 1 ? 'utmaning' : 'utmaningar'} med poäng.</span></p>` : ''}
     ${closed ? '<p class="meta">🔒 <span>Bara du och andra inbjudna kan se det här.</span></p>' : t.src === 'tours' && !t.inspect ? '<p class="meta">Du ser upplevelsen via en länk från skaparen. Den är inte granskad.</p>' : ''}
+    ${t.src === 'market' && t.owner !== 'startturer' ? '<p class="meta">Innehållet kommer från skaparen. Storiway har inte verifierat uppgifterna.</p>' : ''}
     ${t.offline ? '<p class="meta err">Kunde inte hämta stoppen. Kontrollera nätet.</p>' : ''}
     ${room.roleList(t)}
     ${steps.length && t.roles?.length && !t.inspect && !t.locked && !closed ? together('primary', 'Bjud in och starta') : ''}
@@ -456,7 +457,7 @@ function sharePanel(t) {
 }
 const delBtn = '<button type="button" class="link tur-del" data-tur="delete">Ta bort upplevelsen</button>';
 function inspectPanel(t) {
-  return `<div class="card"><h2>Innehåll att granska</h2>${t.steps.map((s, i) => `<div class="tur-step"><h3><span>${i + 1}.</span> <span class="no-i18n">${esc(s.name)}</span></h3>
+  return `<div class="card"><h2>Innehåll att granska</h2><p class="meta">Stoppa bara det som är olämpligt eller farligt. Att något inte går att bekräfta är inget skäl att neka.</p>${t.steps.map((s, i) => `<div class="tur-step"><h3><span>${i + 1}.</span> <span class="no-i18n">${esc(s.name)}</span></h3>
       ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<p class="no-i18n tur-pre">${esc(s.story)}</p>${s.aud ? listen(s.id) : ''}${room.inspectClues(t, s)}${s.ar ? s.ar.items.map(clueHtml).join('') : ''}
       ${s.ch ? `<p class="meta"><b>Utmaning:</b> <span class="no-i18n">${esc(s.ch.q)}${s.ch.type === 'quiz' ? ` (${s.ch.options.map((o, j) => (j === s.ch.correct ? `✓ ${esc(o)}` : esc(o))).join(' / ')})` : s.ch.type === 'order' ? ` (${orderItems(s.ch).map((j) => esc(s.ch.options[j])).join(' → ')})` : s.ch.answer ? ` (${esc(s.ch.answer)})` : ''}</span></p>` : ''}</div>`).join('')}${t.mole ? `<p class="meta"><b>Hemlig förrädare:</b> <span class="no-i18n">${esc(t.mole)}</span></p>` : ''}
     ${T.reject ? noteForm('reject', 'Vad behöver ändras? Skaparen ser texten.', 'Skicka tillbaka') : '<div class="tur-row"><button type="button" class="link inline" data-tur="ask-reject">Skicka tillbaka</button><button type="button" class="primary small" data-tur="approve">Godkänn och publicera</button></div>'}</div>`;

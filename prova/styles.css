@@ -219,6 +219,9 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 }
 .sheet::backdrop { background: rgba(5,12,15,.5); backdrop-filter: blur(4px); }
 .sheet h2 { margin: 0 0 6px; font-size: 24px; }
+/* Krysset följer med när man skrollar i rutan. */
+.sheet-x { position: sticky; top: 0; float: inline-end; z-index: 3; width: 44px; height: 44px; margin: -10px -10px 0 8px; border-radius: 50%; background: var(--surface-2); color: var(--ink); font-size: 18px; line-height: 1; box-shadow: 0 0 0 4px var(--surface); }
+[dir="rtl"] .sheet-x { margin: -10px 8px 0 -10px; }
 .sheet h3 { margin: 22px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
 .sheet .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .sheet select, .sheet input[type="password"], .sheet input[type="text"] { font: inherit; max-width: 60%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
@@ -239,6 +242,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
   animation: fadein .4s ease;
 }
 .welcome[hidden] { display: none; }
+.welcome-x { position: sticky; top: 0; align-self: flex-end; flex: none; z-index: 2; width: 42px; height: 42px; margin-bottom: -42px; border-radius: 14px; background: #123f4c; border: 1px solid rgba(255,255,255,.28); color: #fff; font-size: 18px; line-height: 1; }
 .welcome-inner { max-width: 520px; margin: auto auto 0; width: 100%; } /* nederkant när det får plats, annars scroll från toppen */
 .welcome .logo { width: 60px; height: 60px; border-radius: 18px; margin-bottom: 26px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
 .welcome h1 { font-size: clamp(34px, 10vw, 46px); line-height: 1.02; margin: 0 0 12px; font-weight: 800; }
@@ -321,6 +325,15 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .fav { position: absolute; top: 12px; inset-inline-end: -6px; font-size: 20px; line-height: 1; color: var(--muted); padding: 4px 6px; background: none; }
 .fav.on { color: var(--warm); }
 .own-form { display: grid; gap: 8px; margin: 6px 0 10px; }
+.own-all { display: flex; gap: 10px; align-items: flex-start; padding: 4px 2px; }
+.own-all .meta { display: block; margin-top: 2px; }
+.own-form .own-all input { width: 20px; height: 20px; margin: 2px 0 0; padding: 0; flex: none; accent-color: var(--accent); }
+.badge.unproven { background: var(--warm); color: #2b1a00; }
+.place-rev { display: block; }
+.place-rev .item-actions { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px 14px; margin-top: 10px; }
+.item:not(.nofold):not(.open):has(> .item-actions) .item-main > .meta.place-src { display: none; }
+.rev-head { display: flex; align-items: center; gap: 8px; margin: 14px 0 2px; }
+.rev-note { font: inherit; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
 .own-form input, .own-form textarea { font: inherit; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); resize: vertical; }
 .primary.small { width: auto; padding: 10px 18px; margin: 0; }
 .meta.err { color: #b3402a; }
@@ -566,7 +579,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .lang-code { font-size: 14px; font-weight: 750; letter-spacing: .02em; }
 .lang-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; color: var(--ink); background: var(--surface); }
 .lang-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.lang-pick.on-dark { align-self: flex-end; margin-bottom: -42px; z-index: 1; height: 42px; padding: 0 13px; border-radius: 14px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); }
+.lang-pick.on-dark { align-self: flex-end; margin-inline-end: 52px; margin-bottom: -42px; z-index: 1; height: 42px; padding: 0 13px; border-radius: 14px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); }
 .lang-pick.on-dark:focus-within { outline-color: #fff; }
 @media (max-width: 339px) { .brand img { display: none; } }
 
