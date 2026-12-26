@@ -14,7 +14,7 @@ const KEY = defineSecret('STRIPE_KEY'), HOOK = defineSecret('STRIPE_WEBHOOK');
 const region = 'europe-north1';
 const emulated = process.env.FUNCTIONS_EMULATOR === 'true';
 const appUrl = emulated ? 'http://127.0.0.1:8123/' : 'https://bobbandeone-del.github.io/platsguiden/';
-const origins = emulated ? true : ['https://bobbandeone-del.github.io'];
+const origins = emulated ? true : ['https://bobbandeone-del.github.io', 'https://storiway.com'];
 
 let made = null;
 function setup() {
@@ -41,6 +41,7 @@ export const openTour = call((s, a, d) => s.open(a.uid, d));
 export const regretTour = call((s, a, d) => s.regret(a.uid, d));
 export const connectSeller = call((s, a, d) => s.connect(a.uid, a.token.email, d));
 export const sellerEarnings = call((s, a) => s.earnings(a.uid));
+export const saveCampaigns = call((s, a, d) => s.saveCampaigns(a.uid, d));
 
 export const stripeEvents = onRequest({ region, secrets: [KEY, HOOK], maxInstances: 5 }, async (req, res) => {
   let e;

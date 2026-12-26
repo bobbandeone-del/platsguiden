@@ -22,6 +22,7 @@ export async function saveTour(t, { media = [], remove = [] } = {}) {
   const ref = f.doc(d, 'tours', t.id);
   const cur = await f.getDoc(ref);
   const doc = Object.fromEntries(TOUR_FIELDS.map((k) => [k, t[k]]));
+  doc.offers = t.offers !== false;
   Object.assign(doc, { owner: uid(), ownerName: publicName(), note: cur.exists() ? cur.data().note || '' : '' });
   // Granskarens beslut får inte skrivas över av en telefon med äldre uppgifter.
   if (cur.exists() && (cur.data().review === 'blocked' || !['none', 'pending'].includes(doc.review))) doc.review = cur.data().review;
@@ -88,16 +89,19 @@ export async function pendingTours() {
 export async function approveTour(t, card) {
   const { db: d, f } = await db();
   const src = f.doc(d, 'tours', t.id), dst = f.doc(d, 'market', t.id);
-  const same = async (get) => { const s = await get(src); if (!s.exists() || s.data().updatedAt !== t.updatedAt || s.data().review !== 'pending') throw Object.assign(new Error('changed'), { code: 'changed' }); };
+  const same = async (get) => { const s = await get(src); if (!s.exists() || s.data().updatedAt !== t.updatedAt || s.data().review !== 'pending') throw Object.assign(new Error('changed'), { code: 'changed' }); return s.data(); };
   await same(f.getDoc);
   const keep = new Set();
   const media = await f.getDocs(f.collection(d, 'tours', t.id, 'media'));
   for (const m of media.docs) { keep.add(m.id); await f.setDoc(f.doc(d, 'market', t.id, 'media', m.id), m.data()); }
   await f.runTransaction(d, async (tx) => {
-    await same((r) => tx.get(r));
+    const cur = await same((r) => tx.get(r));
     const old = await tx.get(dst);
     const o = old.exists() ? old.data() : {};
-    tx.set(dst, { ...card, owner: t.owner, ownerName: t.ownerName || '', status: 'live', at: o.at || Date.now(), updatedAt: Date.now(), ratingSum: o.ratingSum || 0, ratingCount: o.ratingCount || 0 });
+    // Vilka priser turen har haft. Behövs för att räkna ut lägsta pris de senaste 30 dagarna (campaigns.js).
+    const prices = o.prices || (old.exists() ? [{ p: o.price || 0, at: o.updatedAt || Date.now() }] : []);
+    if (prices.at(-1)?.p !== card.price) prices.push({ p: card.price, at: Date.now() });
+    tx.set(dst, { ...card, owner: t.owner, ownerName: t.ownerName || '', status: 'live', offers: cur.offers !== false, prices: prices.slice(-20), at: o.at || Date.now(), updatedAt: Date.now(), ratingSum: o.ratingSum || 0, ratingCount: o.ratingCount || 0 });
     tx.set(f.doc(d, 'market', t.id, 'content', 'main'), { steps: t.steps });
     tx.update(src, { review: 'approved', note: '', reviewedAt: Date.now() });
   });
@@ -151,6 +155,17 @@ export async function salesConfig() {
   const s = await f.getDoc(f.doc(d, 'config', 'sales'));
   return s.exists() ? s.data() : {};
 }
+export async function campaigns() {
+  const { db: d, f } = await db();
+  const s = await f.getDoc(f.doc(d, 'config', 'campaigns'));
+  return s.exists() ? s.data() : {};
+}
+// Med i kampanjer eller inte. Gäller direkt, utan ny granskning, om turen är publicerad.
+export async function setOffers(id, offers) {
+  const { db: d, f } = await db();
+  const ref = f.doc(d, 'market', id), s = await f.getDoc(ref);
+  if (s.exists() && ['live', 'hidden'].includes(s.data().status)) await f.updateDoc(ref, { offers });
+}
 export async function getPurchase(id) {
   const { db: d, f } = await db();
   // En läsning av ett köp som inte finns nekas av reglerna, därför en sökning.
@@ -166,7 +181,8 @@ export async function isSeller() {
   const { db: d, f } = await db();
   return (await f.getDoc(f.doc(d, 'creators', uid()))).exists();
 }
-export const buyTour = (tour) => cloud.callServer('buyTour', { tour });
+// expect = priset som visades. Servern säger nej om det inte längre stämmer.
+export const buyTour = (tour, expect) => cloud.callServer('buyTour', { tour, expect });
 export const unlockTour = (tour) => cloud.callServer('openTour', { tour });
 export const regretTour = (tour) => cloud.callServer('regretTour', { tour });
 export const connectSeller = (country) => cloud.callServer('connectSeller', { country });

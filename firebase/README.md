@@ -3,6 +3,7 @@
 `firestore.rules` är databasens regler. `functions/` är servern för att köpa och sälja turer:
 
 - `sales.js`: all logik (priser, köp, ånger, återbetalning, utbetalning). Beskrivning överst i filen.
+- `campaigns.js`: automatiska kampanjer (kalender, lägsta pris 30 dagar, pris i kampanj). Finns i tre likadana kopior: här, i appen och i `web/`. Ändra här, kopiera till de andra och kör testerna.
 - `index.js`: kopplar logiken till Firebase och Stripe.
 - `test/`: `npm install`, starta Firestore-emulatorn och kör `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 npm test`.
 
@@ -23,3 +24,11 @@ Gör allt i Stripes testläge först. Har appen fått en ny adress: byt `appUrl`
 9. Byt till de riktiga nycklarna, ta bort testköpen i `purchases` och sätt `on: true`.
 
 Innan `on: true` ska momsen, köpvillkoren och ångerrätten vara kontrollerade av någon som kan reglerna. `vat` ska vara den momssats som faktiskt gäller, och 0 om företaget är momsbefriat. Servern räknar med samma sats för alla köpare.
+
+## Kampanjer
+
+Ägaren styr kampanjerna på adminsidan (`web/admin-kampanjer.js`), som sparar i `config/campaigns` via `saveCampaigns`. Det kräver `owner: true` i `admins/{uid}`, satt i konsolen. Finns inte dokumentet, eller är `on` falskt, har alla turer sitt vanliga pris.
+
+Kampanjer startar och slutar enligt klockan, utan något schemalagt jobb. Appen och servern räknar ut samma sak ur samma fil, och servern bestämmer alltid priset.
+
+Texterna om rabatter bygger på 7 a § prisinformationslagen. Regeringen har föreslagit att den bara ska gälla varor från 1 mars 2027 (prop. 2026/27:14). Marknadsföringslagen gäller även därefter, så `GAP` och lägsta priset ska inte tas bort utan att någon som kan reglerna har sagt ja.

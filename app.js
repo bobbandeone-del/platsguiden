@@ -5148,6 +5148,8 @@ function init() {
     if (e.target.value === '1' && !getInterests().length) $('#guide-note').textContent = 'Välj först vad du är intresserad av ovan. Annars säger reseguiden till om allt intressant.';
   });
   $('#guide-km').addEventListener('change', (e) => localStorage.setItem('guide-km', e.target.value));
+  $('#offers-set').value = localStorage.getItem('offers') === 'off' ? 'off' : 'on';
+  $('#offers-set').addEventListener('change', (e) => { localStorage.setItem('offers', e.target.value); if (state.view === 'resa') render(); });
   $('#voice-reply').value = localStorage.getItem('voice-reply') === 'off' ? 'off' : 'on';
   $('#voice-reply').addEventListener('change', (e) => { localStorage.setItem('voice-reply', e.target.value); micAsked = false; prepareMic(); });
   navigator.serviceWorker?.addEventListener('message', (e) => {

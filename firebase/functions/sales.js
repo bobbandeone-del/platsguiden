@@ -6,10 +6,13 @@
 //   purchases/{uid}_{tur}   finns = köpt, started = öppnad (då går stegen att läsa, se firestore.rules)
 //   sales/{session}         en rad per betalning. Tas aldrig bort, behövs i bokföringen
 //   payouts/{uid}_{månad}   en utbetalning till en skapare
+//   config/campaigns        kampanjer, se campaigns.js. En sale i en kampanj får campaign och full (ordinarie pris)
 //
 // Belopp i Stripe och i sales är i öre. Priset på turen är i hela kronor, med moms.
 // En sale går: paid > paying > paid_out. Eller refunding > refunded, disputed, och clawback/settled när pengar
 // som redan är utbetalda ska dras av på nästa utbetalning.
+
+import { offer, update, CampaignError } from './campaigns.js';
 
 export const MIN_PRICE = 29, MAX_PRICE = 499;
 export const PLATFORM_SHARE = 0.3;
@@ -58,13 +61,18 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     if ((await purchaseRef(uid, id).get()).exists) fail('already-exists', 'bought');
     const seller = (await col('creators').doc(tour.owner).get()).data();
     if (!accountOf(seller) || !seller.ready) fail('failed-precondition', 'seller');
-    const s = split(tour.price, cfg.vat);
+    // Under en kampanj delas det sänkta priset 70/30, så både skaparen och plattformen får mindre per köp.
+    const deal = offer(tour, (await col('config').doc('campaigns').get()).data(), now());
+    const price = deal ? deal.price : tour.price;
+    // Köparen ska aldrig betala något annat än det som stod på knappen, till exempel när en kampanj just har tagit slut.
+    if (data.expect !== undefined && data.expect !== price) fail('failed-precondition', 'price');
+    const s = split(price, cfg.vat);
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       client_reference_id: uid,
       line_items: [{ quantity: 1, price_data: { currency: 'sek', unit_amount: s.total, product_data: { name: String(tour.title).slice(0, 120) } } }],
       // Uppdelningen låses vid köpet, så att den inte ändras om priset eller momsen ändras innan betalningen är klar.
-      metadata: { uid, tour: id, seller: tour.owner, title: String(tour.title).slice(0, 120), creator: String(s.creator), vat: String(s.vat) },
+      metadata: { uid, tour: id, seller: tour.owner, title: String(tour.title).slice(0, 120), creator: String(s.creator), vat: String(s.vat), ...(deal ? { campaign: deal.key, full: String(deal.full * 100) } : {}) },
       payment_intent_data: { transfer_group: `tour_${id}`, metadata: { tour: id } },
       success_url: `${appUrl}?tur=${id}&kop=klar`,
       cancel_url: `${appUrl}?tur=${id}`,
@@ -175,6 +183,23 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     return out;
   }
 
+  // ---------- Kampanjer ----------
+
+  // Bara ägaren (admins/{uid}.owner), inte andra granskare.
+  async function saveCampaigns(uid, data) {
+    if ((await col('admins').doc(uid).get()).data()?.owner !== true) fail('permission-denied', 'owner');
+    const ref = col('config').doc('campaigns');
+    return db.runTransaction(async (tx) => {
+      const prev = (await tx.get(ref)).data();
+      // Sidan skickar med vilken version den visade, så att två öppna flikar inte skriver över varandra.
+      if ((prev?.at || 0) !== (data?.at || 0)) fail('aborted', 'changed');
+      let next;
+      try { next = update(prev, data, now()); } catch (e) { if (e instanceof CampaignError) fail('invalid-argument', e.reason); throw e; }
+      tx.set(ref, next);
+      return next;
+    });
+  }
+
   // ---------- Händelser från Stripe ----------
 
   async function paid(session) {
@@ -185,7 +210,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     const double = await db.runTransaction(async (tx) => {
       const [s, p] = [await tx.get(sale), await tx.get(ref)];
       if (s.exists) return s.data().status === 'refunding' && s.data().double === true;
-      const row = { buyer: m.uid, seller: m.seller, tour: m.tour, title: m.title || '', total: session.amount_total, vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live };
+      const row = { buyer: m.uid, seller: m.seller, tour: m.tour, title: m.title || '', total: session.amount_total, vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live, ...(m.campaign ? { campaign: m.campaign, full: Number(m.full) } : {}) };
       if (p.exists) { tx.set(sale, { ...row, status: 'refunding', double: true }); return true; }
       tx.set(sale, { ...row, status: 'paid' });
       tx.set(ref, { buyer: m.uid, tour: m.tour, title: row.title, total: row.total, at: row.at, started: false, sale: session.id });
@@ -276,5 +301,5 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     });
   }
 
-  return { checkout, open, regret, connect, earnings, event, payout };
+  return { checkout, open, regret, connect, earnings, saveCampaigns, event, payout };
 }

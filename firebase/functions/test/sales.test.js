@@ -193,3 +193,30 @@ test('testköp betalas aldrig ut med riktiga pengar', async () => {
   await assert.rejects(real.checkout('x', { tour: TOUR }), reason('seller'));
   assert.equal((await real.earnings('anna')).sold, 0);
 });
+
+test('kampanj: lägre pris, delat 70/30, och samma pris som knappen visade', async () => {
+  await db.doc('admins/robert').set({ owner: true }); await db.doc('admins/granskare').set({ x: 1 });
+  t = Date.UTC(2027, 1, 1);
+  await assert.rejects(sales.saveCampaigns('bo', { on: true }), reason('owner'));
+  await assert.rejects(sales.saveCampaigns('granskare', { on: true }), reason('owner'));
+  await assert.rejects(sales.saveCampaigns('robert', { on: true, list: { black: { on: true, pct: 90 } } }), reason('pct'));
+  const saved = await sales.saveCampaigns('robert', { on: true });
+  assert.deepEqual(await get('config', 'campaigns'), saved);
+  await assert.rejects(sales.saveCampaigns('robert', { on: false }), reason('changed')); // gammal flik
+  await db.doc(`market/${TOUR}`).update({ offers: true, prices: [{ p: 49, at: Date.UTC(2027, 0, 5) }] });
+  await sales.checkout('bo', { tour: TOUR, expect: 49 }); // ingen kampanj än
+  t = Date.UTC(2027, 10, 24); // Black Week, 30 %
+  await assert.rejects(sales.checkout('bo', { tour: TOUR, expect: 49 }), reason('price'));
+  await sales.checkout('bo', { tour: TOUR, expect: 34 });
+  const s = stripe.st.sessions.at(-1);
+  t = Date.UTC(2027, 11, 1); // betalningen blir klar efter kampanjen: det lovade priset gäller
+  await event('checkout.session.completed', s);
+  const row = await get('sales', s.id);
+  assert.deepEqual([row.total, row.vat, row.creator, row.campaign, row.full], [3400, 680, 1904, 'black-2027', 4900]);
+  await buy('cia');
+  const plain = await get('sales', stripe.st.sessions.at(-1).id);
+  assert.equal(plain.total, 4900); assert.ok(!('campaign' in plain));
+  t = Date.UTC(2027, 10, 24); await db.doc(`market/${TOUR}`).update({ offers: false });
+  await buy('dan'); assert.equal((await get('sales', stripe.st.sessions.at(-1).id)).total, 4900);
+  assert.equal((await sales.earnings('anna')).tours[TOUR].creator, 1904 + 2 * 2744);
+});

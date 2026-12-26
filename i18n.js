@@ -2,6 +2,32 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska, eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  // Kampanjer (campaigns.js)
+  ['Till och med', 'Until', 'Bis einschließlich'],
+  ['Lägre pris på turer som är med i kampanjen.', 'Lower price on tours that are part of the campaign.', 'Niedrigerer Preis für Touren, die an der Aktion teilnehmen.'],
+  ['Visa turerna', 'Show the tours', 'Touren zeigen'],
+  ['Visa inte erbjudanden', 'Do not show offers', 'Keine Angebote zeigen'],
+  ['Lägsta pris 30 dagar före kampanjen:', 'Lowest price in the 30 days before the campaign:', 'Niedrigster Preis in den 30 Tagen vor der Aktion:'],
+  ['Kampanjer', 'Campaigns', 'Aktionen'],
+  ['Var med när Storiway har kampanj', 'Take part when Storiway runs a campaign', 'Mitmachen, wenn Storiway eine Aktion hat'],
+  ['Priset sänks av sig självt under kampanjen och går sedan tillbaka. Du och Storiway får båda mindre per köp.', 'The price goes down automatically during the campaign and then goes back. You and Storiway both get less per purchase.', 'Der Preis sinkt während der Aktion automatisch und geht danach zurück. Du und Storiway bekommt beide weniger pro Kauf.'],
+  ['Kampanj', 'Campaign', 'Aktion'],
+  ['Pris', 'Price', 'Preis'],
+  ['Du får', 'You get', 'Du bekommst'],
+  ['Vanligt pris', 'Regular price', 'Normaler Preis'],
+  ['Ingen kampanj är planerad just nu.', 'No campaign is planned right now.', 'Zurzeit ist keine Aktion geplant.'],
+  ['Rabatten räknas på turens lägsta pris de senaste 30 dagarna. En tur måste ha varit till salu i 30 dagar innan den kan vara med.', 'The discount is based on the tour\'s lowest price in the last 30 days. A tour must have been for sale for 30 days before it can take part.', 'Der Rabatt wird vom niedrigsten Preis der letzten 30 Tage berechnet. Eine Tour muss 30 Tage im Verkauf gewesen sein, bevor sie teilnehmen kann.'],
+  ['Erbjudanden', 'Offers', 'Angebote'],
+  ['Priset har ändrats. Kontrollera det nya priset och försök igen.', 'The price has changed. Check the new price and try again.', 'Der Preis hat sich geändert. Prüfe den neuen Preis und versuche es noch einmal.'],
+  ['Erbjudanden visas inte längre. Du kan slå på dem i inställningarna.', 'Offers are no longer shown. You can turn them on in the settings.', 'Angebote werden nicht mehr gezeigt. Du kannst sie in den Einstellungen einschalten.'],
+  ['Erbjudanden och kampanjer', 'Offers and campaigns', 'Angebote und Aktionen'],
+  ['Visa', 'Show', 'Zeigen'],
+  ['Visa inte', 'Do not show', 'Nicht zeigen'],
+  ['Påsk', 'Easter', 'Ostern'],
+  ['Sommar', 'Summer', 'Sommer'],
+  ['Black Week', 'Black Week', 'Black Week'],
+  ['Julklappar', 'Christmas gifts', 'Weihnachtsgeschenke'],
+  ['Mellandagar', 'After-Christmas sale', 'Nach Weihnachten'],
   // Tyck till (synpunkter och felrapporter)
   ['Tyck till', 'Send feedback', 'Feedback geben'],
   ['Saknar du något?', 'Is something missing?', 'Fehlt dir etwas?'],
@@ -1218,7 +1244,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 13; // höj när en fil i lang/ ändras
+const PACK_VERSION = 14; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

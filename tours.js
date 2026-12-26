@@ -3,7 +3,8 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=2';
+import * as store from './tours-cloud.js?v=3';
+import { active, cut, dayOf, offer, schedule } from './campaigns.js?v=1';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=1';
 
 let x = null; // hjälpfunktioner från app.js
@@ -87,7 +88,7 @@ function putMine(t, touch = true) {
   if (touch) scheduleSave(t.id);
 }
 const newStep = () => ({ id: newId(6), name: '', lat: null, lon: null, story: '', img: false, aud: false, ch: null });
-const newTour = () => ({ id: newId(), title: '', desc: '', types: ['guide'], mode: 'walk', secret: false, lang: x.state.lang, city: '', country: '', price: 0, steps: [newStep()], shared: false, review: 'none', note: '', thumb: '', updatedAt: Date.now(), savedAt: 0, dirty: [] });
+const newTour = () => ({ id: newId(), title: '', desc: '', types: ['guide'], mode: 'walk', secret: false, lang: x.state.lang, city: '', country: '', price: 0, steps: [newStep()], shared: false, offers: true, review: 'none', note: '', thumb: '', updatedAt: Date.now(), savedAt: 0, dirty: [] });
 
 // Sparar i kontot en stund efter den senaste ändringen.
 const timers = {};
@@ -152,8 +153,42 @@ const creatorGets = (price) => Math.round(Math.round(price * 100 / (1 + (T.sales
 async function loadSales() {
   if (T.sales || T.salesBusy) return;
   T.salesBusy = true;
-  try { T.sales = await store.salesConfig(); if (salesOn()) draw(); } catch { /* provas igen nästa gång */ }
+  try {
+    const s = await store.salesConfig();
+    // Utan kampanjer fungerar köpen ändå. Servern räknar alltid ut priset själv.
+    T.camp = s.on || s.test ? await store.campaigns().catch(() => ({})) : {};
+    T.sales = s;
+    if (salesOn()) draw();
+  } catch { /* provas igen nästa gång */ }
   T.salesBusy = false;
+}
+// Kampanjpriset gäller för alla. Den som har valt bort erbjudanden ser bara priset, utan reklam för kampanjen.
+const offersShown = () => localStorage.getItem('offers') !== 'off';
+const dealOf = (t) => (t.src === 'market' && t.price > 0 && salesOn() ? offer(t, T.camp) : null);
+const priceOf = (t) => dealOf(t)?.price ?? t.price;
+const dayText = (ms) => new Date(ms).toLocaleDateString(x.state.lang, { day: 'numeric', month: 'long', timeZone: 'Europe/Stockholm' });
+const dealBadge = (c) => `<span class="badge now"><span>${esc(c.name)}</span> <span class="no-i18n">−${c.pct} %</span></span>`;
+function offerBanner() {
+  const c = salesOn() && offersShown() ? active(T.camp) : null;
+  if (!c || !T.market.some((t) => dealOf(t))) return '';
+  return `<div class="card tur-offer"><p>${dealBadge(c)} <b>Lägre pris på turer som är med i kampanjen.</b></p><p class="meta"><span>Till och med</span> <span class="no-i18n">${dayText(c.end - 1)}</span></p>
+    <div class="tur-row"><button type="button" class="primary small" data-tur="filter" data-v="rea">Visa turerna</button><button type="button" class="link inline" data-tur="offers-off">Visa inte erbjudanden</button></div></div>`;
+}
+function dealHtml(t) {
+  const d = offersShown() ? dealOf(t) : null;
+  if (!d) return '';
+  return `<p>${dealBadge(d)} <span class="meta"><span>Till och med</span> <span class="no-i18n">${dayText(d.end - 1)}</span></span></p>
+      <p class="tur-price no-i18n"><b>${d.price} kr</b> <s>${d.full} kr</s></p><p class="meta"><span>Lägsta pris 30 dagar före kampanjen:</span> <span class="no-i18n">${d.full} kr</span></p>`;
+}
+// Skaparens val: med i kampanjer eller inte, med vad som blir kvar i varje kampanj.
+function offersPanel(t) {
+  if (!(t.price > 0) || !salesOn()) return '';
+  const on = t.offers !== false, now = Date.now();
+  const next = schedule(T.camp, now).filter((c) => !c.dropped && c.end > now).slice(0, 4);
+  const row = (name, days, price) => `<tr><td>${name}${days ? `<br><span class="meta no-i18n">${days}</span>` : ''}</td><td class="no-i18n">${price} kr</td><td class="no-i18n">${kr(creatorGets(price))}</td></tr>`;
+  return `<div class="card"><h2>Kampanjer</h2><label class="tur-check"><input type="checkbox" data-turbox="offers" ${on ? 'checked' : ''}><span><b>Var med när Storiway har kampanj</b><br>Priset sänks av sig självt under kampanjen och går sedan tillbaka. Du och Storiway får båda mindre per köp.</span></label>
+      ${on ? `<table class="tur-table"><thead><tr><th>Kampanj</th><th>Pris</th><th>Du får</th></tr></thead><tbody>${row('Vanligt pris', '', t.price)}${next.map((c) => row(`<span>${esc(c.name)}</span> <span class="no-i18n">−${c.pct} %</span>`, dayOf(c.start) === dayOf(c.end - 1) ? dayText(c.start) : `${dayText(c.start)} – ${dayText(c.end - 1)}`, cut(t.price, c.pct))).join('')}</tbody></table>
+      ${next.length ? '' : '<p class="meta">Ingen kampanj är planerad just nu.</p>'}<p class="meta">Rabatten räknas på turens lägsta pris de senaste 30 dagarna. En tur måste ha varit till salu i 30 dagar innan den kan vara med.</p>` : ''}</div>`;
 }
 const mustBuy = (t) => t.src === 'market' && t.price > 0 && t.owner !== user()?.uid;
 async function loadBuy(id) {
@@ -180,7 +215,7 @@ function buyPanel(t) {
       ${Date.now() - b.at < REGRET_MS ? '<button type="button" class="link" data-tur="regret">Ångra köpet</button>' : ''}</div>`;
   if (T.paying === t.id) return '<div class="card"><h2>Betalningen behandlas</h2><p class="meta">Turen låses upp här om en liten stund.</p><button type="button" class="link" data-tur="open" data-id="'.concat(esc(t.id), '">Uppdatera</button></div>');
   if (!salesOn() || t.status !== 'live') return '<div class="card"><p class="meta">Turen går inte att köpa just nu.</p></div>';
-  return `<div class="card tur-buy">${user() ? `<button type="button" class="primary" data-tur="buy">Köp och betala ${t.price} kr</button>` : `<p>Logga in för att köpa turen för ${t.price} kr.</p><button type="button" class="primary" data-acct="open">Logga in</button>`}
+  return `<div class="card tur-buy">${dealHtml(t)}${user() ? `<button type="button" class="primary" data-tur="buy">Köp och betala ${priceOf(t)} kr</button>` : `<p>Logga in för att köpa turen för ${priceOf(t)} kr.</p><button type="button" class="primary" data-acct="open">Logga in</button>`}
       <p class="meta"><span>Priset är med moms. Du betalar på Stripes säkra sida.</span> <span>Du kan ångra köpet i 14 dagar så länge du inte har öppnat turen.</span></p>
       ${T.sales.company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(T.sales.company)}</span></p>` : ''}</div>`;
 }
@@ -236,7 +271,7 @@ const chip = (label, on, attrs) => `<button type="button" class="chip ${on ? 'on
 const distTo = (t) => (x.state.lat != null && t.lat ? x.distKm(x.state.lat, x.state.lon, t.lat, t.lon) : null);
 const listen = (step) => `<button type="button" class="listen" data-tur="hear" data-s="${esc(step)}">${x.ICON.speaker}Lyssna</button>`;
 const back = (to, label = 'Tillbaka') => `<button type="button" class="link tur-back" data-tur="${to}">‹ ${label}</button>`;
-const metaRow = (t) => [t.city, `${t.stops} stopp`, t.km ? `${String(t.km).replace('.', ',')} km` : '', fmtTime(t.mins), t.mode === 'drive' ? 'med bil' : 'till fots', t.price ? `${t.price}\u00a0kr` : ''].filter(Boolean)
+const metaRow = (t) => [t.city, `${t.stops} stopp`, t.km ? `${String(t.km).replace('.', ',')} km` : '', fmtTime(t.mins), t.mode === 'drive' ? 'med bil' : 'till fots', t.price ? `${priceOf(t)}\u00a0kr` : ''].filter(Boolean)
   .map((p, i) => (i === 0 && t.city ? `<span class="no-i18n">${esc(p)}</span>` : `<span>${esc(p)}</span>`)).join('<i> · </i>');
 const shareUrl = (id) => `${location.origin}${location.pathname}?tur=${id}`;
 
@@ -270,13 +305,13 @@ async function loadMineTab() {
 }
 function found() {
   const q = T.q.trim().toLowerCase();
-  return T.market.filter((t) => (!T.filter || t.types.includes(T.filter)) && (!q || `${t.title} ${t.desc} ${t.city} ${t.country}`.toLowerCase().includes(q)))
+  return T.market.filter((t) => (T.filter === 'rea' ? dealOf(t) : !T.filter || t.types.includes(T.filter)) && (!q || `${t.title} ${t.desc} ${t.city} ${t.country}`.toLowerCase().includes(q)))
     .map((t) => ({ t, d: distTo(t) })).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9)).slice(0, 60);
 }
 const cardHtml = (t, d, badge = '') => `<button type="button" class="tur-card" data-tur="open" data-id="${esc(t.id)}">
     ${/^data:image\//.test(t.thumb || '') ? `<img src="${esc(t.thumb)}" alt="">` : `<span class="tur-ph" aria-hidden="true">${t.types.includes('spel') ? '🧩' : '🎧'}</span>`}
     <span class="tur-txt"><b class="no-i18n">${esc(t.title || '…')}</b><span class="meta">${metaRow(t)}</span>
-    <span class="meta">${badge}${t.types.map((k) => `<span class="badge">${typeLabel(k)}</span>`).join('')}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : t.src === 'market' ? '<span>Inget betyg än</span>' : ''}${d != null ? `<span>${x.fmtDist(d)}</span>` : ''}</span></span></button>`;
+    <span class="meta">${badge}${offersShown() && dealOf(t) ? dealBadge(dealOf(t)) : ''}${t.types.map((k) => `<span class="badge">${typeLabel(k)}</span>`).join('')}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : t.src === 'market' ? '<span>Inget betyg än</span>' : ''}${d != null ? `<span>${x.fmtDist(d)}</span>` : ''}</span></span></button>`;
 function listHtml() {
   const l = found();
   if (l.length) return l.map(({ t, d }) => cardHtml(t, d)).join('');
@@ -305,8 +340,9 @@ function viewList() {
   h += CREATE_CTA;
   if (T.tab === 'hitta') {
     if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
-    return `${h}<div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller tur, t.ex. Gdansk" aria-label="Sök stad eller tur" value="${esc(T.q)}">
-      <div class="chips">${chip('Alla', !T.filter, 'data-tur="filter" data-v=""')}${TYPES.map(([k, l]) => chip(l, T.filter === k, `data-tur="filter" data-v="${k}"`)).join('')}</div>
+    if (T.filter === 'rea' && T.sales && !(offersShown() && T.market.some((t) => dealOf(t)))) T.filter = '';
+    return `${h}${offerBanner()}<div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller tur, t.ex. Gdansk" aria-label="Sök stad eller tur" value="${esc(T.q)}">
+      <div class="chips">${chip('Alla', !T.filter, 'data-tur="filter" data-v=""')}${T.filter === 'rea' ? chip('Erbjudanden', true, 'data-tur="filter" data-v="rea"') : ''}${TYPES.map(([k, l]) => chip(l, T.filter === k, `data-tur="filter" data-v="${k}"`)).join('')}</div>
       <div id="tur-list">${listHtml()}</div></div>`;
   }
   if (user() && (!T.mineAt || synced !== user().uid) && !T.mineBusy) setTimeout(loadMineTab);
@@ -366,7 +402,7 @@ function viewDetail() {
   if (t.locked) { if (!T.sales) setTimeout(loadSales); h += buyPanel(t); }
   if (steps.some(placed) && !(t.secret && !mine && !t.inspect)) h += '<div class="tur-map-slot"></div>';
   else if (t.secret) h += '<div class="card"><p>🗺️ <span>Det här är en skattjakt. Du får bara veta riktning och avstånd till nästa stopp.</span></p></div>';
-  if (mine) h += keepPanel(t) + sharePanel(t);
+  if (mine) h += keepPanel(t) + offersPanel(t) + sharePanel(t);
   if (t.inspect) h += inspectPanel(t);
   else if (x.cloud.account.admin && t.src === 'market') h += `<div class="card"><h2>Granskare</h2>${T.reject ? noteForm('block', 'Varför stoppas turen? Skaparen ser texten.', 'Stoppa turen') : '<button type="button" class="link" data-tur="ask-block">Stoppa turen</button>'}</div>`;
   if (t.src === 'market') h += reviewsPanel(t);
@@ -852,7 +888,7 @@ export function homeCard() {
 export const reportInfo = () => (T.open?.title ? { what: `Tur: ${T.open.title}`.slice(0, 190), place: `?tur=${T.open.id}` } : null);
 export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') { if (T.open?.locked && T.buyFor !== user()?.uid) openTour(T.open.id); else draw(); } }
 
-const REASONS = { bought: 'Du har redan köpt turen.', seller: 'Turen går inte att köpa just nu.', closed: 'Turen går inte att köpa just nu.', started: 'Turen är redan öppnad, så köpet går inte att ångra.', late: 'Ångertiden på 14 dagar har gått ut.' };
+const REASONS = { price: 'Priset har ändrats. Kontrollera det nya priset och försök igen.', bought: 'Du har redan köpt turen.', seller: 'Turen går inte att köpa just nu.', closed: 'Turen går inte att köpa just nu.', started: 'Turen är redan öppnad, så köpet går inte att ångra.', late: 'Ångertiden på 14 dagar har gått ut.' };
 const errText = (e) => REASONS[e?.reason] || (e?.code === 'permission-denied' ? 'Du har inte behörighet till det.' : 'Det gick inte. Kontrollera nätet och försök igen.');
 async function run(btn, fn) {
   if (btn) btn.disabled = true;
@@ -920,7 +956,11 @@ const actions = {
   unshare: (b) => run(b, () => updateOwn({ shared: false })),
   submit: (b) => { if (!store.publicName()) return x.toast('Skriv ditt namn först.'); if (!T.consent) return x.toast('Kryssa i rutan först.'); return run(b, async () => { await ensureCity(T.open.id); await updateOwn({ review: 'pending' }); T.consent = false; x.toast('Tack! Turen är inskickad för granskning.'); }); },
   // Köpa och sälja
-  buy: (b) => run(b, async () => { location.href = (await store.buyTour(T.open.id)).url; }),
+  buy: (b) => run(b, async () => { location.href = (await store.buyTour(T.open.id, priceOf(T.open)).catch(async (e) => {
+    if (e.reason === 'price') { T.sales = null; await loadSales(); await openTour(T.open.id); }
+    throw e;
+  })).url; }),
+  'offers-off': () => { localStorage.setItem('offers', 'off'); const el = $('#offers-set'); if (el) el.value = 'off'; x.toast('Erbjudanden visas inte längre. Du kan slå på dem i inställningarna.'); draw(); },
   unlock: (b) => { if (!T.agree) return x.toast('Kryssa i rutan först.'); const id = T.open.id; return run(b, async () => { await store.unlockTour(id); T.bought = null; await openTour(id); }); },
   regret: (b) => { if (!x.confirmDelete(b, 'Tryck igen för att ångra köpet')) return; const id = T.open.id; return run(b, async () => { await store.regretTour(id); T.bought = null; x.toast('Köpet är ångrat. Pengarna kommer tillbaka till ditt kort inom några dagar.'); await openTour(id); }); },
   'seller-open': (b) => run(b, async () => { location.href = (await store.connectSeller()).url; }),
@@ -990,6 +1030,13 @@ export function initTours(ctx) {
     const el = e.target, k = el.dataset.turbox;
     if (k === 'consent') T.consent = el.checked;
     if (k === 'agree') T.agree = el.checked;
+    if (k === 'offers') {
+      const id = T.open.id, on = el.checked;
+      el.disabled = true;
+      // Den publicerade turen först, så att rutan aldrig visar något annat än det som gäller för köparna.
+      (user() ? store.setOffers(id, on) : Promise.resolve()).then(() => updateOwn({ offers: on }).catch((err) => { if (user()) store.setOffers(id, !on).catch(() => {}); throw err; })).catch((err) => { console.warn('Tur', err); x.toast(errText(err)); draw(); });
+      return;
+    }
     if (k === 'name') { localStorage.setItem('own-name', el.value.trim()); const n = $('#own-name-set'); if (n) n.value = el.value.trim(); }
     if (!E) return;
     if (k === 'type') change((t) => { t.types = TYPES.map(([a]) => a).filter((a) => (a === el.value ? el.checked : t.types.includes(a))); }, false);
