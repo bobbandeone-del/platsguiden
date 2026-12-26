@@ -9,6 +9,7 @@ export function initGifts(ctx) { c = ctx; }
 export const REGRET_MS = 19 * 86400000; // 14 dagar plus helger, samma som REGRET_DAYS på servern
 const LOOK = /^[a-f0-9]{24}$/;
 const link = (code) => `${location.origin}${location.pathname}?present=${code}`;
+const productPage = (id) => `${location.origin}${location.pathname}?sallskap=${id}`; // sällskapsspelen (games.js) har egna sidor
 const day = (ms) => new Date(ms).toLocaleDateString(c.x.state.lang, { day: 'numeric', month: 'long', year: 'numeric' });
 const time = (ms) => new Date(ms).toLocaleString(c.x.state.lang, { dateStyle: 'long', timeStyle: 'short' });
 const mineGift = (g) => !!c.user() && g.buyer === c.user().uid;
@@ -65,12 +66,12 @@ export function viewGift() {
   if (mineGift(g)) {
     const open = g.status === 'ready';
     return `${h}<div class="card">${card(g, open ? s.code : '')}</div><div class="card"><h2>${open ? 'Presenten är klar att ge bort' : 'Presenten är inlöst'}</h2>
-      ${open ? '<p class="meta">Bara den som har länken eller koden kan lösa in presenten, och den fungerar en gång.</p><button type="button" class="primary" data-tur="gift-share">Skicka presenten</button><button type="button" class="link" data-tur="gift-print">Skriv ut presentkortet</button>' : `<p class="meta">${g.startedAt ? 'Mottagaren har öppnat turen.' : 'Mottagaren har inte öppnat turen än.'}</p>`}
+      ${open ? '<p class="meta">Bara den som har länken eller koden kan lösa in presenten, och den fungerar en gång.</p><button type="button" class="primary" data-tur="gift-share">Skicka presenten</button><button type="button" class="link" data-tur="gift-print">Skriv ut presentkortet</button>' : `<p class="meta">${g.startedAt ? 'Mottagaren har öppnat presenten.' : 'Mottagaren har inte öppnat presenten än.'}</p>`}
       ${canRegret(g) ? regretBox({ title: g.title, at: g.at, gift: s.code }) : ''}</div>`;
   }
-  return `${h}<div class="card">${card(g, '')}</div><div class="card">${g.status === 'redeemed' ? '<h2>Presenten är inlöst</h2><p class="meta">Har du löst in den finns turen under Mina turer.</p><button type="button" class="link" data-tur="mina">Mina turer</button>'
-    : user() ? '<h2>Du har fått en present!</h2><p class="meta">Turen sparas i ditt konto, och du öppnar den när det passar dig.</p><button type="button" class="primary" data-tur="gift-redeem">Lös in presenten</button>'
-      : '<h2>Du har fått en present!</h2><p class="meta">Logga in eller skapa ett gratis konto, så sparas turen där.</p><button type="button" class="primary" data-acct="open">Logga in</button>'}</div>`;
+  return `${h}<div class="card">${card(g, '')}</div><div class="card">${g.status === 'redeemed' ? '<h2>Presenten är inlöst</h2><p class="meta">Har du löst in den finns den under Mina turer.</p><button type="button" class="link" data-tur="mina">Mina turer</button>'
+    : user() ? '<h2>Du har fått en present!</h2><p class="meta">Presenten sparas i ditt konto, och du öppnar den när det passar dig.</p><button type="button" class="primary" data-tur="gift-redeem">Lös in presenten</button>'
+      : '<h2>Du har fått en present!</h2><p class="meta">Logga in eller skapa ett gratis konto, så sparas presenten där.</p><button type="button" class="primary" data-acct="open">Logga in</button>'}</div>`;
 }
 async function drawQr() {
   const el = document.querySelector('#tur-qr');
@@ -96,9 +97,9 @@ export function regretBox(b) {
 // ---------- Bekräftelser ----------
 
 const lines = (r) => [
-  ...(r.kind === 'regret' ? ['Du har ångrat köpet.', 'Hela beloppet betalas tillbaka till kortet du betalade med.'] : ['Du har öppnat turen.', 'Du godkände att innehållet levererades direkt och att ångerrätten därmed upphörde.']),
+  ...(r.kind === 'regret' ? ['Du har ångrat köpet.', 'Hela beloppet betalas tillbaka till kortet du betalade med.'] : ['Du har öppnat det du köpte.', 'Du godkände att innehållet levererades direkt och att ångerrätten därmed upphörde.']),
 ];
-const rows = (r) => [['Tur', r.title], ['Belopp', c.kr(r.total)], ['Köpt', time(r.boughtAt)], [r.kind === 'regret' ? 'Ångrat' : 'Öppnad', time(r.at)], ['Köpnummer', r.sale], ...(c.T.sales?.company ? [['Säljare', c.T.sales.company]] : [])];
+const rows = (r) => [['Köp', r.title], ['Belopp', c.kr(r.total)], ['Köpt', time(r.boughtAt)], [r.kind === 'regret' ? 'Ångrat' : 'Öppnad', time(r.at)], ['Köpnummer', r.sale], ...(c.T.sales?.company ? [['Säljare', c.T.sales.company]] : [])];
 export function viewReceipt() {
   const { T, esc, back } = c, r = T.receipt;
   if (!r) return back('list');
@@ -113,7 +114,7 @@ export function boughtCards() {
   const { T, esc } = c;
   const row = (icon, title, sub, attrs) => `<button type="button" class="tur-card" ${attrs}><span class="tur-ph" aria-hidden="true">${icon}</span><span class="tur-txt"><b class="no-i18n">${esc(title)}</b><span class="meta">${sub}</span></span></button>`;
   let h = '';
-  if (T.bought?.length) h += `<div class="card"><h2>Köpta turer</h2>${T.bought.map((b) => row(b.gift ? '🎁' : '🎟️', b.title, b.started ? 'Öppnad' : 'Inte öppnad än', `data-tur="open" data-id="${esc(b.tour)}"`)).join('')}</div>`;
+  if (T.bought?.length) h += `<div class="card"><h2>Köpta turer</h2>${T.bought.map((b) => row(b.gift ? '🎁' : '🎟️', b.title, b.started ? 'Öppnad' : 'Inte öppnad än', `data-tur="${b.product ? 'product' : 'open'}" data-id="${esc(b.tour)}"`)).join('')}</div>`;
   const gifts = (T.gifts || []).filter((g) => g.status !== 'pending');
   if (gifts.length) h += `<div class="card"><h2>Presenter du har köpt</h2>${gifts.map((g) => row('🎁', g.to ? `${g.title} → ${g.to}` : g.title, { ready: 'Inte inlöst än', redeemed: 'Inlöst', refunded: 'Ångrat' }[g.status], `data-tur="gift-open" data-id="${esc(g.id)}" ${g.status === 'refunded' ? 'disabled' : ''}`)).join('')}</div>`;
   if (T.receipts?.length) h += `<div class="card"><h2>Bekräftelser</h2>${T.receipts.map((r, i) => row('🧾', r.title, r.kind === 'regret' ? 'Ångrat köp' : 'Öppnad', `data-tur="receipt" data-i="${i}"`)).join('')}</div>`;
@@ -123,6 +124,7 @@ export function boughtCards() {
 // ---------- Tryck ----------
 
 export const giftActions = {
+  product: (b) => { location.href = productPage(b.dataset.id); },
   give: () => { c.T.giving = c.T.open.id; c.draw(); },
   'gift-open': (b) => openGift(b.dataset.id),
   'gift-share': async () => {
@@ -131,7 +133,7 @@ export const giftActions = {
     try { await navigator.clipboard.writeText(url); c.x.toast('Länken är kopierad.'); } catch { window.prompt(c.x.tr('Kopiera länken och skicka den:'), url); }
   },
   'gift-print': () => window.print(),
-  'gift-redeem': (b) => c.run(b, async () => { const { tour } = await c.store.redeemGift(c.T.gift.code); c.T.mineAt = 0; c.x.toast('Presenten är inlöst.'); await c.openTour(tour); }),
+  'gift-redeem': (b) => c.run(b, async () => { const { tour, product } = await c.store.redeemGift(c.T.gift.code); c.T.mineAt = 0; if (product) { location.href = productPage(tour); return; } c.x.toast('Presenten är inlöst.'); await c.openTour(tour); }),
   'regret-ask': (b) => { c.T.regretting = b.dataset.id; c.draw(); },
   'regret-stop': () => { c.T.regretting = ''; c.draw(); },
   regret: (b) => c.run(b, async () => {

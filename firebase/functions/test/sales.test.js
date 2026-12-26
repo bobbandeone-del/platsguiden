@@ -226,6 +226,10 @@ test('kampanj: lägre pris, delat 70/30, och samma pris som knappen visade', asy
   await event('checkout.session.completed', stripe.st.sessions.at(-1));
   const gift = await get('sales', stripe.st.sessions.at(-1).id);
   assert.deepEqual([gift.total, gift.campaign, gift.full], [3400, 'black-2027', 4900]);
+  // Sällskapsspelen ingår inte i kampanjer, vad som än står i dokumentet.
+  await db.doc('products/spelet1').set({ title: 'Spel', price: 49, status: 'live', offers: true, prices: [{ p: 49, at: 0 }] });
+  await sales.checkout('bo', { product: 'spelet1', expect: 49 });
+  assert.equal(stripe.st.sessions.at(-1).amount_total, 4900); assert.ok(!stripe.st.sessions.at(-1).metadata.campaign);
   await db.doc(`market/${TOUR}`).update({ offers: false });
   await buy('dan'); assert.equal((await get('sales', stripe.st.sessions.at(-1).id)).total, 4900);
   assert.equal((await sales.earnings('anna')).tours[TOUR].creator, 2 * 1904 + 2 * 2744);
@@ -322,4 +326,24 @@ test('borttaget konto: personuppgifter försvinner, bokföring och betalda prese
   assert.equal((await db.collection('sales').get()).size, 3);
   await sales.redeem('cia', { gift: code });
   await sales.forget('anna'); assert.ok(await get('creators', 'anna')); // har pengar att få
+});
+
+test('egen produkt: ingen skapare och ingen andel, men samma köp, ånger och present', async () => {
+  await assert.rejects(sales.checkout('bo', { product: 'flaskan' }), reason('tour'));
+  await db.doc('products/flaskan').set({ title: 'Snurra flaskan', price: 39, status: 'live' });
+  await assert.rejects(sales.checkout('bo', { tour: 'flaskan' }), reason('tour'));
+  await sales.checkout('bo', { product: 'flaskan' });
+  const s = stripe.st.sessions.at(-1); assert.match(s.params.success_url, /\?sallskap=flaskan&kop=klar$/);
+  await event('checkout.session.completed', s);
+  const row = await get('sales', s.id); assert.deepEqual([row.creator, row.seller, row.total, row.product], [0, '', 3900, true]);
+  assert.equal((await get('purchases', 'bo_flaskan')).product, true);
+  await sales.regret('bo', { tour: 'flaskan' });
+  assert.equal(await get('purchases', 'bo_flaskan'), undefined);
+  await sales.checkout('bo', { product: 'flaskan', gift: { consent: true } });
+  const g = stripe.st.sessions.at(-1); await event('checkout.session.completed', g);
+  assert.deepEqual(await sales.redeem('cia', { gift: g.metadata.gift }), { tour: 'flaskan', product: true });
+  await sales.open('cia', { tour: 'flaskan' });
+  assert.equal((await get('purchases', 'cia_flaskan')).product, true);
+  t += 60 * DAY; await sales.payout({ create: true });
+  assert.equal(stripe.st.transfers.length, 0);
 });
