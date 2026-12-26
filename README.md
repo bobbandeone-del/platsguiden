@@ -71,7 +71,7 @@ Skaparen kan ladda ner sin egen berättelse eller tur som en zip-fil (`tour-expo
 
 - `index.html` har två vägar in: `explore.html` för den som vill uppleva och `create.html` för den som vill skapa. Partneranmälan ligger på startsidan.
 - `business.html` är företagssidan. Förfrågningar sparas i `reports` som "Förfrågan: företag". `/foretag` leder dit (`_redirects`). När rollspelen är släppta: ändra texten "På gång" (`bn`, `bnp`) på alla språk.
-- Tio språk. Svenska står i html-filerna (`data-t`), övriga i `lang/<kod>.js`. Texter som skripten skriver ut finns i alla tio, även `lang/sv.js`. Ändras en text ska den ändras i alla. Översättningarna är inte granskade av modersmålstalare.
+- Tio språk, med engelska som grund. Engelskan står i html-filerna (`data-t`) och alla tio språk i `lang/<kod>.js`. Ändras en text ska den ändras i alla, och engelskan även i html-filen. Översättningarna är inte granskade av modersmålstalare.
 - `start.js` väljer språk: det valda i menyn, annars det första av enhetens språk som finns, annars engelska. `lang.js` fyller i texterna.
 - `img/app-<kod>.webp`, `img/skapa-<kod>.webp` och `img/lag-<kod>.webp` är skärmbilder av appen på varje språk.
 - `konto.html` och `konto.js`: inloggning, det man skapat, status, betyg och intäkter. `konto.html#exempel` visar påhittade uppgifter.
