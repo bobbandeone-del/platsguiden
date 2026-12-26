@@ -1,6 +1,8 @@
+// Inloggningen kräver https, och bara den adressen är tillåten i Firebase.
+if (location.protocol === 'http:' && location.hostname === 'storiway.com') location.replace(location.href.replace('http:', 'https:'));
 // Språk på hemsidan: svenska står i HTML-filerna, engelska här. L(svenska, engelska) används i skripten.
 const saved = () => { try { return localStorage.getItem('web-lang'); } catch { return null; } };
-export const lang = saved() || (/^(sv|nb|nn|no|da)/.test(navigator.language || 'sv') ? 'sv' : 'en');
+export const lang = saved() || ((navigator.languages || []).some((l) => /^sv\b/i.test(l)) ? 'sv' : 'en');
 export const L = (sv, en) => (lang === 'sv' ? sv : en);
 
 const EN = {
