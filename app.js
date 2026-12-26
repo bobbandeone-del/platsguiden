@@ -616,6 +616,10 @@ async function loadSights() {
 // Tempeludden står till exempel i artikeln om Riddersvik. Då hämtas just det stycket.
 const NO_PROSE = /^=+\s*(referenser|noter|källor|litteratur|se även|externa länkar|vidare läsning|bilder|galleri|references|notes|sources|see also|external links|further reading|gallery|bibliography|einzelnachweise|weblinks|literatur|siehe auch|referencias|enlaces externos|véase también|références|voir aussi|liens externes|przypisy|linki zewnętrzne|bibliografia|referências|ligações externas|ver também|参考|外部链接|सन्दर्भ|مراجع)/i;
 const TERRAIN = /^(\p{L}{5,}?)(udden?|näset|holmen?|kullen?|backen?|höjden|berget|viken|klippan)$/iu;
+// En mening som börjar med "De" eller "Den" går inte att förstå utan meningen före.
+const PRONOUN = /^(den|det|de|dessa|denna|detta|han|hon|här|där|it|they|this|these|he|she|there)\s/i;
+// En staty heter ofta som en person. Då måste texten handla om själva konstverket.
+const ART_WORDS = /staty|skulptur|byst|konstverk|relief|fontän|minnesm|minnessten|monument|statue|sculpture|\bbust\b|artwork|memorial|fountain/i;
 const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function passageAbout(full, name) {
   const paras = [];
@@ -625,7 +629,7 @@ function passageAbout(full, name) {
     paras.push((line.match(/[^.!?。।؟]+[.!?。।؟]+["”»)]*\s*|[^.!?。।؟]+$/g) || [line]).map((x) => x.trim()).filter(Boolean));
   }
   const find = (re) => {
-    for (const p of paras) { const i = p.findIndex((x) => re.test(x)); if (i >= 0) return p.slice(i, i + 4); }
+    for (const p of paras) { const i = p.findIndex((x) => re.test(x)); if (i >= 0) { const from = i && PRONOUN.test(p[i]) ? i - 1 : i; return p.slice(from, from + 4); } }
     return null;
   };
   const hit = find(wholeWord(reEsc(name)));
@@ -655,7 +659,7 @@ async function mentionOf(x) {
       const full = res.query?.pages?.[0]?.extract || '';
       const same = title.toLowerCase() === name.toLowerCase();
       let text = cleanIntro(same ? firstSentences(full, 4) : passageAbout(full, name));
-      if (!text) continue;
+      if (!text || (['Konstverk', 'Minnesmärke', 'Monument'].includes(x.kind) && !ART_WORDS.test(text))) continue;
       if (wl !== state.lang) text = (await translate([text], wl))[0];
       return { text, title, url: wikiUrl(wl, title) };
     }
@@ -703,7 +707,7 @@ function closest() {
 function closestSentence() {
   const x = closest();
   if (!x) return '';
-  const name = x.name || x.title, text = x.name ? firstSentences(spotText(x), 4) : firstSentences(x.extract, 2);
+  const name = x.name || x.title, text = x.name ? firstSentences(spotText(x), 4).replace(/ +/g, ' ') : firstSentences(x.extract, 2);
   const named = text.slice(0, 80).toLowerCase().includes(name.toLowerCase());
   if (x.dist < 0.1) return `Precis där du står: ${named ? text : `${name}. ${text}`}`.trim();
   return `Närmast dig: ${name}, ${spokenDist(x.dist)}. ${text}`.trim();
