@@ -358,7 +358,7 @@ export async function openAR({ items, place = -1, found = [], photo = null, onFo
     look();
     const start = bearingOf(view), first = items.find((a) => a.dir != null)?.dir ?? 0;
     const free = [38, -70, 115, -140, 175];
-    objs.forEach((o) => { if (o.i === place) return; const { dir, dist } = o.it; put(o, dir == null ? start + free[o.i % 5] : sensor.compass ? dir : start + 25 + dir - first, dist || (floats(o.it.k) ? 2.4 : 3.1)); });
+    objs.forEach((o) => { if (o.i === place) return; const { dir, dist } = o.it; put(o, dir == null ? start + free[o.i % 5] : sensor.compass ? dir : start + 25 + dir - first, dist || (floats(o.it.k) ? 2.4 : ['body', 'outline'].includes(o.it.k) ? 3.8 : 3.1)); });
   }
   await new Promise((ok) => setTimeout(ok, 350)); // gyrot hinner svara
   if (closed) return result;
