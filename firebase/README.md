@@ -11,16 +11,24 @@
 
 Försäljningen är avstängd så länge dokumentet `config/sales` inte finns i databasen. Då syns inget av den i appen.
 
+## Ångerrätt och presenter
+
+- Köparen får hela beloppet tillbaka så länge turen inte är öppnad. Appen säger 14 dagar, servern släpper igenom 19 eftersom fristen räknas från dagen efter köpet och flyttas till nästa vardag. Pengarna till skaparen bokas tidigast efter 20 dagar.
+- Samtycket till att ångerrätten upphör ges när turen öppnas och sparas i `receipts`, liksom bekräftelsen på ånger. Köparen kan ladda ner dem. De skickas inte med e-post, eftersom servern inte har någon e-posttjänst.
+- En present godkänns av givaren vid köpet, och bara givaren kan ångra den. Skaparen får sin del när ångertiden har gått även om presenten inte är inlöst (Stripe håller pengar i högst 90 dagar). Presenten har inget slutdatum.
+
+Att avgöra innan `on: true`: räcker nedladdade bekräftelser, eller måste de skickas med e-post? Vem har ångerrätten till en inlöst present? Vad händer med köpta turer och presenter när skaparen tar bort sitt konto? I dag försvinner innehållet. `integritet.html` ska också beskriva köp, presenter och Stripe.
+
 ## Slå på försäljningen
 
 Gör allt i Stripes testläge först. Har appen fått en ny adress: byt `appUrl` och lägg till adressen i `origins` i `functions/index.js` innan steg 3. Tillåt bara adresser som är våra.
 
 1. Skapa ett Stripe-konto för företaget och slå på Connect som marknadsplats. Ställ Stripes egna utbetalningar till företaget på manuella, annars kan pengarna till skaparna ta slut på kontot innan de skickas.
 2. Lägg `STRIPE_KEY` (hemlig nyckel) i Google Secret Manager. Skriv aldrig in den i koden.
-3. Kör `firebase deploy --only functions --project platsguiden` i den här mappen.
+3. Kör `firebase deploy --only functions:default --project platsguiden` i den här mappen.
 4. Skapa en webhook i Stripe till adressen för `stripeEvents`, med händelserna `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created` och `charge.dispute.closed`. Lägg dess hemlighet som `STRIPE_WEBHOOK` och kör steg 3 igen.
 5. Slå på kvitton via e-post i Stripe för köp och återbetalningar.
-6. Publicera `firestore.rules`.
+6. Publicera `firestore.rules`. Gör det innan appen med den här koden publiceras, annars misslyckas "Ta bort mitt konto".
 7. Skapa `config/sales` i databasen: `test: true`, `on: false`, `vat: 0.25`, `company: "Företagets namn, org.nr och e-post"`. Nu ser bara granskare försäljningen.
 8. Prova ett köp, en ånger och en skapare med Stripes testkort.
 9. Byt till de riktiga nycklarna, ta bort testköpen i `purchases` och sätt `on: true`.
@@ -39,9 +47,10 @@ Firebase-projektet måste ha betalplanen Blaze för att köra servern, och Googl
 4. Kör `firebase deploy --only functions --project platsguiden`. Det kräver att `STRIPE_KEY` och `STRIPE_WEBHOOK` finns. Utan dem: `--only functions:aiText,functions:aiSpeak,functions:aiTranslate,functions:giveAccess`.
 5. Publicera `firestore.rules`.
 6. Skapa `config/premium`: `test: true`, `on: false`, `dayCap: 50`, `trialCap: 100`, `rate: 12` (kronor per dollar, räkna högt). Nu fungerar det bara för granskare och för dem som har fått tillgång.
-7. Ge testare tillgång, inloggad som granskare, i webbläsarens konsol på appens sida: `(await import('./cloud.js?v=12')).callServer('giveAccess', { email: '…', plan: 'month' })`.
+7. Ge testare tillgång, inloggad som granskare, i webbläsarens konsol på appens sida: `(await import('./cloud.js?v=13')).callServer('giveAccess', { email: '…', plan: 'month' })`.
 8. Jämför `meter` i databasen med Googles faktura efter några dagar. Priserna i `ai.js` måste stämma.
-9. Sätt `on: true`. Då får alla inloggade med bekräftad e-post fem provberättelser.
+9. Sätt fältet `owner` till `true` (boolean) i ägarens dokument under `admins`, om det inte redan är gjort för adminsidan. Ägaren har då röst och AI utan köp och utan pott. Bara `dayCap` gäller, som skydd om något blir fel.
+10. Sätt `on: true`. Då får alla inloggade med bekräftad e-post fem provberättelser.
 
 ### Sälja respass och Premium
 
@@ -50,7 +59,7 @@ Logiken ligger i `passes.js`. Den använder samma Stripe-konto och samma webhook
 1. Lägg till händelserna `invoice.paid`, `customer.subscription.updated` och `customer.subscription.deleted` i webhooken, utöver dem som turerna behöver.
 2. Spara inställningarna för kundportalen i Stripe: uppsägning vid periodens slut på, byte av plan av.
 3. Slå på Stripes gräns på ett abonnemang per kund, så att två öppna flikar inte ger två abonnemang.
-4. Lägg till `sell: true` och `company: "Företagets namn, org.nr och e-post"` i `config/premium`. Så länge `on` är falskt kan bara granskare köpa.
+4. Lägg till `sell: true` och `company: "Företagets namn, org.nr och e-post"` i `config/premium`. Så länge `on` är falskt kan bara granskare köpa. Ägaren ser köpet under den tiden, för att kunna prova, men inte när `on` är sant.
 5. Prova köp, förnyelse (Stripes testklocka), uppsägning, ånger och återbetalning.
 6. Vid byte till riktiga nycklar: ta bort testernas dokument i `access`, `billing`, `grants` och `passes`.
 

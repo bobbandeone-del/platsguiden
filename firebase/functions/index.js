@@ -44,6 +44,8 @@ const call = (fn) => onCall({ region, secrets: [KEY], cors: origins, maxInstance
 export const buyTour = call((s, a, d) => s.checkout(a.uid, d));
 export const openTour = call((s, a, d) => s.open(a.uid, d));
 export const regretTour = call((s, a, d) => s.regret(a.uid, d));
+export const redeemGift = call((s, a, d) => s.redeem(a.uid, d));
+export const forgetMe = call((s, a) => s.forget(a.uid));
 export const connectSeller = call((s, a, d) => s.connect(a.uid, a.token.email, d));
 export const sellerEarnings = call((s, a) => s.earnings(a.uid));
 

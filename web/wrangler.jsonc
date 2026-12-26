@@ -1,0 +1,6 @@
+{
+  // Hemsidan storiway.com hos Cloudflare (Workers, bara statiska filer). Rotmapp i Cloudflare: web
+  "name": "storiway-web",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./", "not_found_handling": "404-page" }
+}

@@ -3,18 +3,29 @@
 //
 //   config/sales            { on, test, vat }  on = alla kan köpa, test = bara granskare
 //   creators/{uid}          { account, ready, test }  skaparens konto hos Stripe
-//   purchases/{uid}_{tur}   finns = köpt, started = öppnad (då går stegen att läsa, se firestore.rules)
+//   purchases/{uid}_{tur}   finns = köpt eller fått, started = öppnad (då går stegen att läsa, se firestore.rules)
+//                           product = true är något Storiway säljer självt (products/{id}): ingen skapare, ingen andel
+//   gifts/{kod}             en present: pending > ready > redeemed, eller refunded. Den som har koden kan lösa in den
+//   receipts/{id}           bekräftelser som köparen kan ladda ner: på öppning (ångerrätten upphör) och på ånger
 //   sales/{session}         en rad per betalning. Tas aldrig bort, behövs i bokföringen
 //   payouts/{uid}_{månad}   en utbetalning till en skapare
 //
 // Belopp i Stripe och i sales är i öre. Priset på turen är i hela kronor, med moms.
+// Skaparen får sin del av en present när ångertiden har gått, även om presenten inte är inlöst. Pengarna kan inte
+// vänta på mottagaren, eftersom Stripe håller dem i högst 90 dagar.
 // En sale går: paid > paying > paid_out. Eller refunding > refunded, disputed, och clawback/settled när pengar
 // som redan är utbetalda ska dras av på nästa utbetalning.
 
+import { randomBytes } from 'node:crypto';
+
 export const MIN_PRICE = 29, MAX_PRICE = 499;
 export const PLATFORM_SHARE = 0.3;
-export const REGRET_DAYS = 14;     // ångerrätt så länge turen inte är öppnad
-export const HOLD_DAYS = 15;       // pengar betalas ut först när ångertiden har gått
+// Ångerrätten är 14 dagar, räknat från dagen efter köpet, så länge turen inte är öppnad. Slutar tiden på en helg eller
+// helgdag gäller nästa vardag. Fem extra dagar täcker det utan en helgkalender.
+export const REGRET_DAYS = 14 + 5;
+export const HOLD_DAYS = 20;       // pengar betalas ut först när ångertiden har gått
+export const GIFT_TEXT = 300, GIFT_NAME = 60;
+const PENDING_DAYS = 7;            // en present som aldrig betalades städas bort
 export const MIN_PAYOUT = 30000;   // öre
 const DAY = 86400000, MAX_SALES = 400; // en databasskrivning tar högst 500 dokument
 
@@ -31,12 +42,17 @@ export function split(price, vat) {
   return { total, vat: total - net, creator, platform: net - creator };
 }
 
+const newCode = () => randomBytes(12).toString('hex');
+const text = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').trim().slice(0, max);
+
 export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) {
   const col = (c) => db.collection(c);
   // Konton och köp från Stripes testläge räknas inte när riktiga pengar används, och tvärtom.
   const accountOf = (c) => (c && c.test === !live ? c.account : undefined);
   const purchaseRef = (uid, tour) => col('purchases').doc(`${uid}_${tour}`);
   const tourId = (v) => (typeof v === 'string' && /^[a-z0-9]{6,20}$/.test(v) ? v : fail('invalid-argument', 'tour'));
+  const giftCode = (v) => (typeof v === 'string' && /^[a-f0-9]{24}$/.test(v) ? v : fail('invalid-argument', 'gift'));
+  const giftRef = (code) => col('gifts').doc(code);
 
   async function config(uid) {
     const c = (await col('config').doc('sales').get()).data() || {};
@@ -49,53 +65,83 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
   // ---------- Köparen ----------
 
   async function checkout(uid, data) {
-    const id = tourId(data?.tour);
+    const product = data?.product !== undefined;
+    const id = tourId(product ? data.product : data?.tour);
     const cfg = await config(uid);
-    const tour = (await col('market').doc(id).get()).data();
+    const tour = (await col(product ? 'products' : 'market').doc(id).get()).data();
     if (!tour || tour.status !== 'live') fail('not-found', 'tour');
-    if (tour.owner === uid) fail('failed-precondition', 'own');
+    if (!product && tour.owner === uid) fail('failed-precondition', 'own');
     if (!Number.isInteger(tour.price) || tour.price < MIN_PRICE || tour.price > MAX_PRICE) fail('failed-precondition', 'free');
-    if ((await purchaseRef(uid, id).get()).exists) fail('already-exists', 'bought');
-    const seller = (await col('creators').doc(tour.owner).get()).data();
-    if (!accountOf(seller) || !seller.ready) fail('failed-precondition', 'seller');
+    const gift = data?.gift ? newCode() : '';
+    // Den som ger bort turen kan ha den själv sedan tidigare.
+    if (gift) { if (data.gift.consent !== true) fail('invalid-argument', 'consent'); } else if ((await purchaseRef(uid, id).get()).exists) fail('already-exists', 'bought');
+    if (!product) {
+      const seller = (await col('creators').doc(tour.owner).get()).data();
+      if (!accountOf(seller) || !seller.ready) fail('failed-precondition', 'seller');
+    }
     const s = split(tour.price, cfg.vat);
+    const kind = product ? { product: true } : {}, page = `${appUrl}?${product ? 'sallskap' : 'tur'}=${id}`;
+    // Hälsningen sparas här och skickas aldrig till Stripe.
+    if (gift) await giftRef(gift).set({ ...kind, buyer: uid, tour: id, title: String(tour.title).slice(0, 120), from: text(data.gift.from, GIFT_NAME), to: text(data.gift.to, GIFT_NAME), note: text(data.gift.note, GIFT_TEXT), status: 'pending', consentAt: now(), at: now() });
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       client_reference_id: uid,
       line_items: [{ quantity: 1, price_data: { currency: 'sek', unit_amount: s.total, product_data: { name: String(tour.title).slice(0, 120) } } }],
       // Uppdelningen låses vid köpet, så att den inte ändras om priset eller momsen ändras innan betalningen är klar.
-      metadata: { uid, tour: id, seller: tour.owner, title: String(tour.title).slice(0, 120), creator: String(s.creator), vat: String(s.vat) },
+      metadata: { uid, tour: id, ...(product ? { product: '1' } : { seller: tour.owner }), title: String(tour.title).slice(0, 120), creator: String(product ? 0 : s.creator), vat: String(s.vat), ...(gift ? { gift } : {}) },
       payment_intent_data: { transfer_group: `tour_${id}`, metadata: { tour: id } },
-      success_url: `${appUrl}?tur=${id}&kop=klar`,
-      cancel_url: `${appUrl}?tur=${id}`,
+      success_url: gift ? `${appUrl}?present=${gift}&kop=klar` : `${page}&kop=klar`,
+      cancel_url: page,
     });
     return { url: session.url };
   }
 
-  // Stegen låses upp först här. Från och med nu gäller inte ångerrätten, och det har köparen fått godkänna.
+  // Stegen låses upp först här. Från och med nu gäller inte ångerrätten. Det har köparen godkänt, och samtycket sparas.
+  // En present har givaren redan godkänt vid köpet, så mottagaren behöver inte göra det.
   async function open(uid, data) {
     const ref = purchaseRef(uid, tourId(data?.tour));
-    await db.runTransaction(async (tx) => {
+    const receipt = await db.runTransaction(async (tx) => {
       const p = await tx.get(ref);
       if (!p.exists) fail('not-found', 'purchase');
-      if (!p.data().started) tx.update(ref, { started: true, startedAt: now() });
+      const { started, gift, sale, title } = p.data();
+      if (started) return null;
+      if (!gift && data.consent !== true) fail('invalid-argument', 'consent');
+      const sr = col('sales').doc(sale), s = (await tx.get(sr)).data();
+      const g = gift ? await tx.get(giftRef(gift)) : null; // borta om givaren har tagit bort sitt konto
+      const at = now();
+      tx.update(ref, { started: true, startedAt: at });
+      tx.update(sr, { startedAt: at });
+      if (gift) { if (g.exists) tx.update(g.ref, { startedAt: at }); return null; }
+      const r = { buyer: uid, kind: 'start', title, total: s.total, sale, boughtAt: s.at, at };
+      tx.set(col('receipts').doc(`start_${sale}`), r);
+      return r;
     });
-    return { ok: true };
+    return { ok: true, receipt };
   }
 
+  // Den som har betalat ångrar: ett eget köp ({ tour }) eller en present ({ gift }).
   async function regret(uid, data) {
-    const ref = purchaseRef(uid, tourId(data?.tour));
+    const code = data?.gift ? giftCode(data.gift) : '';
+    const own = code ? null : purchaseRef(uid, tourId(data?.tour));
     // Köpet tas bort i samma transaktion som återbetalningen bokas, så att turen inte hinner öppnas emellan.
-    const { purchase, saleRef, sale } = await db.runTransaction(async (tx) => {
-      const p = await tx.get(ref);
-      if (!p.exists) fail('not-found', 'purchase');
-      if (p.data().started) fail('failed-precondition', 'started');
-      if (now() - p.data().at > REGRET_DAYS * DAY) fail('failed-precondition', 'late');
-      const sr = col('sales').doc(p.data().sale), s = await tx.get(sr);
-      if (s.data()?.status !== 'paid') fail('failed-precondition', 'state');
-      tx.delete(ref); tx.update(sr, { status: 'refunding' });
-      return { purchase: p.data(), saleRef: sr, sale: s.data() };
+    const { undo, saleRef, sale } = await db.runTransaction(async (tx) => {
+      const head = await tx.get(code ? giftRef(code) : own);
+      if (!head.exists || head.data().buyer !== uid) fail('not-found', 'purchase');
+      if (!code && head.data().gift) fail('failed-precondition', 'gift'); // en present ångras av den som gav den
+      if (!head.data().sale) fail('failed-precondition', 'state');
+      const sr = col('sales').doc(head.data().sale), s = (await tx.get(sr)).data();
+      if (s?.startedAt) fail('failed-precondition', 'started');
+      if (s?.status !== 'paid') fail('failed-precondition', 'state');
+      if (now() - s.at > REGRET_DAYS * DAY) fail('failed-precondition', 'late');
+      const pr = code ? s.redeemedBy && purchaseRef(s.redeemedBy, s.tour) : own;
+      const p = pr ? (code ? await tx.get(pr) : head) : null;
+      const back = [];
+      if (code) { back.push([giftRef(code), head.data()]); tx.update(giftRef(code), { status: 'refunded' }); }
+      if (p?.exists && p.data().sale === sr.id) { back.push([pr, p.data()]); tx.delete(pr); }
+      tx.update(sr, { status: 'refunding' });
+      return { undo: back, saleRef: sr, sale: s };
     });
+    const at = now();
     try {
       await stripe.refunds.create({ payment_intent: sale.pi, reason: 'requested_by_customer' }, { idempotencyKey: `regret_${saleRef.id}` });
     } catch (e) {
@@ -103,12 +149,48 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
         // Hann Stripe ändå göra återbetalningen kommer charge.refunded och rättar till det.
         await db.runTransaction(async (tx) => {
           if ((await tx.get(saleRef)).data().status !== 'refunding') return;
-          tx.update(saleRef, { status: 'paid' }); tx.set(ref, purchase);
+          tx.update(saleRef, { status: 'paid' });
+          for (const [r, d] of undo) tx.set(r, d);
         });
         throw e;
       }
     }
-    await saleRef.update({ status: 'refunded', refundedAt: now() });
+    const receipt = { buyer: uid, kind: 'regret', title: sale.title, total: sale.total, sale: saleRef.id, boughtAt: sale.at, at };
+    const batch = db.batch();
+    batch.update(saleRef, { status: 'refunded', refundedAt: now(), regretAt: at });
+    batch.set(col('receipts').doc(`regret_${saleRef.id}`), receipt);
+    await batch.commit();
+    return { ok: true, receipt };
+  }
+
+  // Mottagaren löser in presenten på sitt konto. Turen är fortfarande inte öppnad, så givaren kan ångra sig.
+  async function redeem(uid, data) {
+    const code = giftCode(data?.gift), ref = giftRef(code);
+    return db.runTransaction(async (tx) => {
+      const g = (await tx.get(ref)).data();
+      if (!g || !['ready', 'redeemed'].includes(g.status)) fail('not-found', 'gift');
+      const sr = col('sales').doc(g.sale), s = (await tx.get(sr)).data();
+      if (g.status === 'redeemed') { if (s.redeemedBy === uid) return { tour: g.tour, product: !!g.product }; fail('failed-precondition', 'redeemed'); }
+      if (s.test === live || !['paid', 'paying', 'paid_out'].includes(s.status)) fail('failed-precondition', 'state');
+      if (s.seller === uid) fail('failed-precondition', 'giftown');
+      const pr = purchaseRef(uid, g.tour);
+      if ((await tx.get(pr)).exists) fail('already-exists', 'have');
+      tx.set(pr, { ...(g.product ? { product: true } : {}), buyer: uid, tour: g.tour, title: g.title, at: now(), started: false, sale: g.sale, gift: code });
+      tx.update(sr, { redeemedBy: uid, redeemedAt: now() });
+      tx.update(ref, { status: 'redeemed' });
+      return { tour: g.tour, product: !!g.product };
+    });
+  }
+
+  // Kontot tas bort. Raderna i sales är bokföring och måste sparas, men allt annat om personen försvinner.
+  async function forget(uid) {
+    const drop = async (c) => { for (const d of (await col(c).where('buyer', '==', uid).get()).docs) await d.ref.delete(); };
+    await drop('purchases'); await drop('receipts');
+    // En betald present ska gå att lösa in även när givaren har tagit bort sitt konto.
+    for (const d of (await col('gifts').where('buyer', '==', uid).get()).docs) await (d.data().status === 'ready' ? d.ref.update({ buyer: '', from: '', note: '' }) : d.ref.delete());
+    // Kopplingen till Stripe behövs tills skaparen har fått sina pengar.
+    const left = await col('sales').where('seller', '==', uid).where('status', 'in', ['paid', 'paying', 'disputed', 'clawback']).limit(1).get();
+    if (left.empty) await col('creators').doc(uid).delete();
     return { ok: true };
   }
 
@@ -177,18 +259,28 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
 
   // ---------- Händelser från Stripe ----------
 
+  const saleRow = (session, m) => ({ ...(m.product ? { product: true } : {}), buyer: m.uid, seller: m.seller || '', tour: m.tour, title: m.title || '', total: session.amount_total, vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live });
+  const paidGift = (session, m, sale) => db.runTransaction(async (tx) => {
+    const ref = giftRef(m.gift), [s, g] = [await tx.get(sale), await tx.get(ref)];
+    if (s.exists) return;
+    tx.set(sale, { ...saleRow(session, m), status: 'paid', gift: m.gift });
+    // Betalades den först efter att den städats bort finns inte hälsningen kvar, men presenten gäller.
+    tx.set(ref, { ...(m.product ? { product: true } : {}), buyer: m.uid, tour: m.tour, title: m.title || '', from: '', to: '', note: '', ...g.data(), status: 'ready', sale: session.id, at: now() });
+  });
+
   async function paid(session) {
     if (session.payment_status !== 'paid') return;
     const m = session.metadata || {};
-    if (!m.uid || !m.tour || !m.seller) return; // inte ett köp av en tur
+    if (!m.uid || !m.tour || !(m.seller || m.product)) return; // inte ett köp av en tur
     const sale = col('sales').doc(session.id), ref = purchaseRef(m.uid, m.tour);
+    if (m.gift) return paidGift(session, m, sale);
     const double = await db.runTransaction(async (tx) => {
       const [s, p] = [await tx.get(sale), await tx.get(ref)];
       if (s.exists) return s.data().status === 'refunding' && s.data().double === true;
-      const row = { buyer: m.uid, seller: m.seller, tour: m.tour, title: m.title || '', total: session.amount_total, vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live };
+      const row = saleRow(session, m);
       if (p.exists) { tx.set(sale, { ...row, status: 'refunding', double: true }); return true; }
       tx.set(sale, { ...row, status: 'paid' });
-      tx.set(ref, { buyer: m.uid, tour: m.tour, title: row.title, total: row.total, at: row.at, started: false, sale: session.id });
+      tx.set(ref, { ...(m.product ? { product: true } : {}), buyer: m.uid, tour: m.tour, title: row.title, total: row.total, at: row.at, started: false, sale: session.id });
       return false;
     });
     if (!double) return;
@@ -205,12 +297,14 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     const ref = await saleOf(pi);
     if (!ref) return;
     await db.runTransaction(async (tx) => {
-      const s = (await tx.get(ref)).data(), pr = purchaseRef(s.buyer, s.tour), p = await tx.get(pr);
+      const s = (await tx.get(ref)).data(), pr = purchaseRef(s.gift ? s.redeemedBy || '-' : s.buyer, s.tour), p = await tx.get(pr);
+      const g = s.gift ? await tx.get(giftRef(s.gift)) : null;
       if (['refunded', 'clawback', 'settled'].includes(s.status)) return;
       // Är pengarna redan på väg till skaparen dras de av på nästa utbetalning.
       const sent = ['paying', 'paid_out'].includes(s.status);
       tx.update(ref, { status: sent ? 'clawback' : 'refunded', refundedAt: now() });
       if (p.exists && p.data().sale === ref.id) tx.delete(pr);
+      if (g?.exists) tx.update(g.ref, { status: 'refunded' });
     });
   }
   // En bestridd betalning hålls inne tills banken har bestämt sig.
@@ -247,7 +341,9 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     }
     const open = await col('payouts').where('status', '==', 'sending').get();
     for (const p of open.docs) if (p.data().test === !live) await send(p).catch((e) => errors.push(e));
-    if (errors.length) throw new AggregateError(errors, `${errors.length} utbetalningar gick inte igenom`);
+    const old = await col('gifts').where('status', '==', 'pending').get();
+    for (const g of old.docs) if (now() - g.data().at > PENDING_DAYS * DAY) await g.ref.delete().catch((e) => errors.push(e));
+    if (errors.length) throw new AggregateError(errors, `${errors.length} fel i dagens körning`);
   }
   // Bokar försäljningarna på en utbetalning, så att samma köp aldrig kan betalas ut två gånger.
   const claim = (uid, account, month) => db.runTransaction(async (tx) => {
@@ -276,5 +372,5 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     });
   }
 
-  return { checkout, open, regret, connect, earnings, event, payout };
+  return { checkout, open, regret, redeem, forget, connect, earnings, event, payout };
 }

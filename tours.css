@@ -31,6 +31,7 @@
 .badge.tur-rejected, .badge.tur-blocked { background: rgba(179, 64, 42, .12); color: #b3402a; }
 .badge.tur-approved { background: rgba(31, 138, 76, .14); color: #1c7a44; }
 .tur-del { color: #b3402a; }
+.tur-own { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; }
 .tur-cover { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 16px; margin: 0 0 14px; }
 .tur-cover[hidden] { display: none; }
 .tur-detail h1, .tur-play h1, .tur-end h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
@@ -77,3 +78,17 @@
 .tur-table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; }
 .tur-table th, .tur-table td { padding: 8px 0; text-align: end; border-bottom: 1px solid var(--line); }
 .tur-table th:first-child, .tur-table td:first-child { text-align: start; }
+
+/* Presentkort */
+.tur-gift-card { text-align: center; padding: 18px 14px; border: 2px dashed var(--line); border-radius: 16px; }
+.tur-gift-card h1 { margin: 8px 0; }
+.tur-gift-bow { font-size: 44px; margin: 0; }
+.tur-gift-brand { font-weight: 700; letter-spacing: .04em; margin: 0 0 6px; }
+.tur-gift-link { font-size: 12px; overflow-wrap: anywhere; }
+.tur-qr { width: 190px; height: 190px; image-rendering: pixelated; background: #fff; padding: 12px; border-radius: 10px; }
+.tur-regret { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
+@media print {
+  body:has(.tur-gift-card) * { visibility: hidden; }
+  body:has(.tur-gift-card) .tur-gift-card, body:has(.tur-gift-card) .tur-gift-card * { visibility: visible; color: #000; }
+  body:has(.tur-gift-card) .tur-gift-card { position: fixed; inset: 0 0 auto 0; margin: 10mm; background: #fff; }
+}

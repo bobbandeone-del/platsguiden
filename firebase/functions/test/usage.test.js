@@ -154,6 +154,30 @@ test('samma betalning räknas en gång, och köp ovanpå lägger ihop', async ()
   await assert.rejects(usage.grant('bo', 'constructor', 'g4'), reason('plan'));
 });
 
+test('ägaren har allt utan köp och pott, men dagstaket gäller', async () => {
+  await db.doc('config/premium').set({ test: true, rate: 10, dayCap: 100 });
+  await db.doc('admins/bo').set({ owner: true });
+  const cost = 9 * KR;
+  for (let i = 0; i < 7; i++) await ai.generate(bo, story);
+  await ai.generate(bo, { kind: 'ask', lang: 'sv', context: 'x', question: 'y' });
+  await ai.speak(bo, { text: 'Hej', lang: 'sv-SE' });
+  assert.equal(await get('access/bo'), undefined);
+  const before = await metered('2027');
+  assert.ok(before > 0);
+  assert.equal(await metered('prov'), 0);
+  for (let i = 0; i < 10; i++) await usage.spend(bo, { kind: 'other', cost }, run(cost));
+  await assert.rejects(usage.spend(bo, { kind: 'other', cost }, run(cost)), reason('day'));
+  assert.equal(await metered('2027'), before + 10 * cost);
+  // En vanlig granskare har bara provet, och ett köp rörs inte av ägarens användning.
+  t += DAY;
+  await db.doc('admins/bo').set({ owner: 'ja' });
+  await assert.rejects(ai.speak(bo, { text: 'Hej', lang: 'sv-SE' }), reason('paid'));
+  await usage.grant('bo', 'week', 'g1');
+  await db.doc('admins/bo').set({ owner: true });
+  await usage.spend(bo, { kind: 'other', cost }, run(cost));
+  assert.equal((await get('access/bo')).paid.spent, 0);
+});
+
 test('felaktig indata stoppas före Google', async () => {
   await usage.grant('bo', 'month', 'g1');
   for (const d of [null, {}, { ...story, lang: 'xx' }, { ...story, kind: 'fri' }, { ...story, style: 'toString' }, { ...story, facts: '' }, { kind: 'photo', lang: 'sv', context: 'x', image: '<svg>' }])

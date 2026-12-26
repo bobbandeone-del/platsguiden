@@ -6,6 +6,7 @@
 //                             sell, company = försäljning, se passes.js
 //                             dayCap = högsta kostnad per dygn för hela appen, trialCap = per månad för alla prov (kronor)
 //                             rate = kronor per dollar, räkna högt. voices = { 'sv-SE': röstnamn } om en viss röst ska användas
+//   admins/{uid}              owner: true = ägaren, som har allt utan köp och utan pott. Bara dayCap gäller, som skydd mot fel
 //   access/{uid}              { paid: { id, plan, until, pot, spent, monthCap, month, monthSpent }, trial: { used, chars } }
 //   grants/{id}               finns = betalningen eller gåvan är redan inlagd. added = tiden den gav, revoked = återkallad
 //   meter/{dag eller prov}_N  vad hela appen har kostat, delat på flera dokument så att många kan använda den samtidigt
@@ -61,7 +62,9 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
     const a = (await tx.get(ref)).data() || {};
     const meters = [{ ref: doc('meter', `${day()}_${shard}`), cap: cfg.dayCap, reason: 'day' }];
     const update = {}, r = { uid: user.uid, kind, cost, chars };
-    if (a.paid && a.paid.until > now()) {
+    const admin = await tx.get(doc('admins', user.uid));
+    if (admin.data()?.owner === true) r.owner = true;
+    else if (a.paid && a.paid.until > now()) {
       const p = { ...a.paid };
       if (p.month !== month()) { p.month = month(); p.monthSpent = 0; }
       if (p.spent + cost > p.pot) spentOut('pot');
@@ -70,7 +73,7 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
       update.paid = p;
       Object.assign(r, { paid: p.id, month: p.month });
     } else {
-      if (cfg.on !== true && !(await tx.get(doc('admins', user.uid))).exists) fail('failed-precondition', 'closed');
+      if (cfg.on !== true && !admin.exists) fail('failed-precondition', 'closed');
       // Utan bekräftad e-post går det att skapa hur många konton som helst för att få nya prov.
       if (!user.verified) fail('failed-precondition', 'verify');
       const t = { used: 0, chars: 0, ...a.trial };
@@ -83,7 +86,7 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
     for (const m of meters) m.spent = (await tx.get(m.ref)).data()?.spent || 0;
     for (const m of meters) if (m.spent + cost > (m.cap * KR) / SHARDS) throw Object.assign(new UsageError('resource-exhausted', m.reason), { full: true });
     for (const m of meters) tx.set(m.ref, { spent: m.spent + cost, at: now() });
-    tx.set(ref, update, { merge: true });
+    if (!r.owner) tx.set(ref, update, { merge: true });
     r.meters = meters.map((m) => m.ref.id);
     return r;
   }
@@ -96,6 +99,7 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
     for (const id of r.meters) { const m = doc('meter', id); meters.push([m, (await tx.get(m)).data()?.spent || 0]); }
     const diff = (failed ? 0 : Math.ceil(actual)) - r.cost;
     for (const [m, spent] of meters) tx.set(m, { spent: Math.max(0, spent + diff), at: now() });
+    if (r.owner) return null;
     if (r.paid) {
       if (a.paid?.id !== r.paid) return null; // ny period hann börja
       const p = { ...a.paid, spent: Math.max(0, a.paid.spent + diff) };

@@ -3,10 +3,10 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=12';
+import * as cloud from './cloud.js?v=13';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=4';
-import * as i18n from './i18n.js?v=19';
+import * as tours from './tours.js?v=6';
+import * as i18n from './i18n.js?v=22';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=3';
 // Talspråk för röst och taligenkänning.
@@ -133,7 +133,6 @@ const OVERPASS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 async function overpass(query, timeoutMs = 15000, rounds = 2) {
   const key = `https://cache.platsguiden/overpass?q=${encodeURIComponent(query)}`;
@@ -1144,7 +1143,7 @@ function hidePlayer() { $('#player').hidden = true; updateDrive(); if (voice.pen
 // En egen nyckel går alltid före.
 const server = { access: { on: false }, quietUntil: 0, reason: '' };
 const serverOn = () => server.access.on && Date.now() > server.quietUntil && navigator.onLine !== false;
-const serverPaid = () => serverOn() && server.access.paid?.until > Date.now();
+const serverPaid = () => serverOn() && (server.access.owner || server.access.paid?.until > Date.now());
 const TRIAL_STORIES = 5; // samma som i firebase/functions/usage.js
 const serverTrial = () => serverOn() && !serverPaid() && server.access.trial?.used < TRIAL_STORIES;
 const canTranslate = () => !!cloudCfg().gkey || serverPaid();
@@ -3885,7 +3884,7 @@ function renderAccount() {
   if (!a.ready) { el.innerHTML = '<p class="meta">Ansluter till ditt konto…</p>'; return; }
   if (a.user) {
     el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.admin ? ' Du är granskare.' : ''}</p>${accessHtml()}${passHtml()}${vaultHtml(a)}${err}
-      <button type="button" class="link inline" id="acct-out">Logga ut</button>`;
+      <button type="button" class="link inline" id="acct-out">Logga ut</button> · <a class="link inline" href="ta-bort-konto.html">Ta bort mitt konto</a>`;
     return;
   }
   const invite = sessionStorage.getItem('join-group') ? '<p class="meta err">Du har fått en inbjudan till en grupp. Logga in för att gå med.</p>' : '';
@@ -3902,9 +3901,10 @@ function renderAccount() {
 }
 // Hur mycket som är kvar av betald röst och AI. Syns bara när den är påslagen för kontot.
 function accessHtml() {
-  const { on, paid, trial } = server.access;
+  const { on, owner, paid, trial } = server.access;
   if (!on) return '';
   const row = (t) => `<p class="meta">${t}</p>`;
+  if (owner) return row('Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.') + (server.reason === 'day' ? row('Dagens tak för hela appen är nått, så telefonens röst används.') : '');
   if (paid?.until > Date.now()) {
     const left = Math.max(0, Math.floor((1 - paid.spent / paid.pot) * 100));
     const stop = { pot: 'Potten är slut, så telefonens röst används.', month: 'Månadens del är slut, så telefonens röst används till månadsskiftet.', day: 'Naturlig röst och AI vilar just nu. Telefonens röst används.' }[server.reason];
@@ -4427,15 +4427,22 @@ async function guideNearby(wl, lat, lon, cfg, wanted) {
   return { title: name, at: { name, cat: best.cat, lat: best.x.lat, lon: best.x.lon, wiki: wikiUrl(wl, title) }, text: `${name}, ${spokenDist(best.d)}. ${about}` };
 }
 
-// ---------- Rapportera fel ----------
-let reportCtx = null;
+// ---------- Tyck till: synpunkter, önskemål och felrapporter ----------
+// Typen läggs först i "what", så att granskaren ser den och Firestore-reglerna kan vara som de är.
+const REPORT_KINDS = { saknas: '💡 Saknas', battre: '✨ Kan bli bättre', fel: '🐞 Fel' };
+let reportCtx = null, reportKind = '';
+function setReportKind(k) {
+  reportKind = k;
+  document.querySelectorAll('#report [data-kind]').forEach((b) => { const on = b.dataset.kind === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
 function openReport(kind, el) {
   const item = kind === 'item' ? el.closest('.item') : null;
   const what = item ? itemKey(item) : kind === 'place' ? (state.settlement?.name || '') : '';
   const tour = kind === 'tour' ? tours.reportInfo() : null;
   reportCtx = { what, place: state.settlement?.name || '', view: state.view, lat: state.lat ? Math.round(state.lat * 1000) / 1000 : 0, lon: state.lon ? Math.round(state.lon * 1000) / 1000 : 0 };
   if (tour) Object.assign(reportCtx, tour);
-  $('#report-what').textContent = tour ? `Gäller: ${tour.what}` : what ? `Gäller: ${what}${reportCtx.place && reportCtx.place !== what ? ` (nära ${reportCtx.place})` : ''}` : 'Skriv vad som är fel eller vad du tycker, så tittar vi på det.';
+  $('#report-what').textContent = tour ? `Gäller: ${tour.what}` : what ? `Gäller: ${what}${reportCtx.place && reportCtx.place !== what ? ` (nära ${reportCtx.place})` : ''}` : 'Skriv vad du saknar, vad som kan bli bättre eller vad som är fel.';
+  setReportKind(kind === 'general' ? '' : 'fel');
   $('#report-text').value = '';
   $('#report-status').textContent = '';
   $('#report-name').hidden = !!cloud.account.user;
@@ -4449,14 +4456,15 @@ function initReports() {
     const b = e.target.closest('[data-report]');
     if (b) { e.stopPropagation(); openReport(b.dataset.report, b); }
   }, true);
+  $('#report-form').addEventListener('click', (e) => { const b = e.target.closest('[data-kind]'); if (b) setReportKind(b.dataset.kind === reportKind ? '' : b.dataset.kind); });
   $('#report-close').addEventListener('click', () => $('#report').close());
   $('#report-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('[type=submit]');
     btn.disabled = true; $('#report-status').textContent = 'Skickar…';
     try {
-      await cloud.sendReport({ ...reportCtx, text: $('#report-text').value.trim(), name: $('#report-name').value.trim(), app: document.querySelector('script[src^="app.js"]')?.getAttribute('src')?.split('v=')[1] || '' });
-      $('#report-status').textContent = 'Tack! Rapporten är skickad.';
+      await cloud.sendReport({ ...reportCtx, what: [REPORT_KINDS[reportKind], reportCtx.what].filter(Boolean).join(': '), text: $('#report-text').value.trim(), name: $('#report-name').value.trim(), app: document.querySelector('script[src^="app.js"]')?.getAttribute('src')?.split('v=')[1] || '' });
+      $('#report-status').textContent = 'Tack! Vi har fått din synpunkt.';
       setTimeout(() => $('#report').close(), 1200);
     } catch { $('#report-status').textContent = 'Det gick inte att skicka. Kontrollera nätet och försök igen.'; }
     finally { btn.disabled = false; }
@@ -4487,7 +4495,7 @@ async function syncReportWatch() {
 }
 async function notifyReports(fresh) {
   const x = fresh[0];
-  const title = fresh.length > 1 ? `${fresh.length} nya felrapporter` : `Ny felrapport${x.place ? ` från ${x.place}` : ''}`;
+  const title = fresh.length > 1 ? `${fresh.length} nya synpunkter` : `Ny synpunkt${x.place ? ` från ${x.place}` : ''}`;
   const body = `${x.byName || 'Anonym'}: ${String(x.text).slice(0, 120)}`;
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   try { (await navigator.serviceWorker?.ready)?.showNotification(title, { body, tag: 'platsguiden-report', icon: 'icons/storiway-192.png', badge: 'icons/storiway-192.png', data: { report: true } }); }
@@ -4497,7 +4505,7 @@ function reportsCard() {
   const r = reports.list;
   const notifyOn = 'Notification' in window && Notification.permission === 'granted';
   const d = (t) => new Date(t).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  return `<div class="card" id="reports-card"><div class="card-head"><h2>Felrapporter</h2><button class="link inline" data-rep="load">${r ? 'Uppdatera' : 'Visa'}</button></div>
+  return `<div class="card" id="reports-card"><div class="card-head"><h2>Synpunkter och felrapporter</h2><button class="link inline" data-rep="load">${r ? 'Uppdatera' : 'Visa'}</button></div>
     ${reports.loading ? '<p class="meta">Hämtar…</p>' : ''}${reports.error ? `<p class="meta err">${esc(reports.error)}</p>` : ''}
     ${r ? (r.length ? r.map((x) => `<div class="item nofold"><div class="item-main"><h3>${esc(x.what || x.place || 'Allmänt')}</h3><div class="meta">${esc(x.byName || 'anonym')} · ${d(x.at)} · ${esc(x.view)}${x.lat ? ` · <a href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">plats</a>` : ''}</div><p>${esc(x.text)}</p></div>
       <div class="item-actions"><button class="link inline" data-rep="done" data-id="${esc(x.id)}">Klar</button></div></div>`).join('') : '<p class="meta">Inga nya rapporter.</p>') : '<p class="meta">Det testarna rapporterar hamnar här.</p>'}
@@ -4616,13 +4624,13 @@ function renderHeroInfo() {
   const s = state.settlement;
   if (!state.lat) return `<p class="eyebrow">Välkommen</p><h1>Var är du?</h1><p class="belongs">Tryck på knappen så berättar jag om platsen du är på.</p>`;
   if (!state.place && state.loading) return `<p class="eyebrow">Du är nära</p><h1>…</h1><p class="belongs">Tar reda på var du är.</p>`;
-  const newReports = cloud.account.admin && reports.list?.length ? `<button type="button" class="hero-report" data-goto-reports="1">🐞 ${reports.list.length} ${reports.list.length === 1 ? 'ny felrapport' : 'nya felrapporter'}</button>` : '';
+  const newReports = cloud.account.admin && reports.list?.length ? `<button type="button" class="hero-report" data-goto-reports="1">💬 ${reports.list.length} ${reports.list.length === 1 ? 'ny synpunkt' : 'nya synpunkter'}</button>` : '';
   return `${newReports}<p class="eyebrow">Du är nära</p><h1>${esc(s?.name || 'Okänd plats')}</h1><p class="belongs">${esc(state.place ? belongsSentence() : '')}</p>${factsHtml()}${state.place ? '<button type="button" class="hero-report" data-report="place">Något fel här? Rapportera</button>' : ''}`;
 }
 
 function renderHomeContent() {
   let html = '';
-  if (!state.lat) return tours.homeCard() + renderMine();
+  if (!state.lat) return tours.homeCard() + renderMine() + feedbackCard();
   // Nycklar när de behövs: tips om mänsklig röst först när man har använt uppläsningen några gånger.
   if (server.access.sell && !aiKey() && !(server.access.paid?.until > Date.now()) && server.access.trial?.used >= TRIAL_STORIES && !localStorage.getItem('hint-pass-off')) {
     html += `<div class="card hint"><h2>Vill du höra fler berättelser?</h2><p>Dina fem provberättelser är slut. Med ett respass för 39 kr fortsätter appen med naturlig röst i sju dagar.</p>
@@ -4644,8 +4652,9 @@ function renderHomeContent() {
   if (ff) html += card('Visste du?', `<p>${esc(ff.s)}</p><p class="meta">Ur <a href="${esc(ff.p.url)}" target="_blank" rel="noopener">${esc(ff.p.title)}</a></p>`);
   const sights = sightsForView().filter((x) => x !== here && x.name !== here?.name);
   if (sights.length) html += card('Nära dig', sights.slice(0, 3).map(sightItem).join('') + `<button class="link" data-view="sevart">Visa alla sevärdheter</button>`);
-  return html + renderMine();
+  return html + renderMine() + feedbackCard();
 }
+const feedbackCard = () => card('Saknar du något?', '<p>Berätta vad du saknar eller vad som kan bli bättre. Du behöver inget konto.</p><button type="button" class="primary small" data-report="general">Tyck till</button>');
 
 // Namn på s, x och z får inget extra s på svenska (Västerås historia). Övriga språk känner igen mönstret med s.
 const historyTitle = (t) => `${t}${state.lang === 'sv' && /[sxz]$/i.test(t) ? '' : 's'} historia`;
@@ -5512,12 +5521,14 @@ function init() {
   $('#btn-gps').addEventListener('click', () => { state.manual = false; state.loadedAt = 0; $('#settings').close(); setView('har'); whereAmI(); });
 
   tours.initTours({ state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
-    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, langs: i18n.LANGS, gkey: () => cloudCfg().gkey });
+    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
   setView('har');
   if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;
   if (tours.openFromLink()) $('#welcome').hidden = true;
+  // Länken "skriv till oss" på integritetssidan.
+  if (new URLSearchParams(location.search).has('synpunkt')) { history.replaceState(null, '', location.pathname); openReport('general'); }
   // Testläge: ?lat=..&lon=.. hoppar över GPS (bra för att prova andra platser).
   const params = new URLSearchParams(location.search);
   if (params.has('lat') && params.has('lon')) {
