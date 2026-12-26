@@ -47,6 +47,7 @@ export const TEMPLATES = [
       ['mission', { free: true, ch: { q: 'Nämn tio saker som huvudpersonen älskar', secs: 60 } }], ['number', { free: true, ch: { q: 'Vilket år träffades paret?', tol: 1 } }],
       ['mission', { free: true, ch: { q: 'Håll ett kort tal för huvudpersonen', pts: 20 } }]] },
   { k: 'hunt', icon: '🗺️', label: 'Skattjakt', help: 'Gömda platser och gåtor. Deltagarna ser bara riktning och avstånd.', types: ['skattjakt'], secret: true, steps: [['text'], ['text'], ['text']] },
+  { k: 'mystery', icon: '🔎', label: 'Ett färdigt detektivspel', help: 'Läggs ut runt dig på en gång. Leta efter ledtrådar med kameran, eller ändra det till ditt eget.', types: ['spel'], themes: ['brott'], ready: true, steps: [] },
   { k: 'ghost', icon: '👻', label: 'Spökrunda', help: 'Kusliga berättelser på platserna där det hände. Bäst efter mörkrets inbrott.', types: ['guide'], themes: ['spok'],
     steps: [['story'], ['mission', { ch: { q: 'Blunda och var helt tysta. Vad hör ni?', secs: 30 } }], ['story']] },
   { k: 'roles', icon: '🎭', label: 'Gruppspel med roller', help: 'Alla får olika ledtrådar i sin egen telefon. Du får ett färdigt mordfall att spela eller bygga om.', types: ['spel'], themes: ['brott'], ready: true, steps: [] },

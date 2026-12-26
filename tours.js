@@ -3,14 +3,16 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=5';
-import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=3';
-import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=3';
-import * as net from './room-cloud.js?v=1';
-import * as room from './room.js?v=1';
-import { rolegame } from './rollspel.js?v=1';
-import * as invites from './tour-invite.js?v=1';
-import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=1';
+import * as store from './tours-cloud.js?v=80';
+import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=80';
+import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=80';
+import * as net from './room-cloud.js?v=80';
+import * as room from './room.js?v=80';
+import { rolegame } from './rollspel.js?v=80';
+import * as invites from './tour-invite.js?v=80';
+import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=80';
+import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=80';
+import { mystery } from './mystery.js?v=80';
 
 let x = null; // hjälpfunktioner från app.js
 const $ = (s) => document.querySelector(s);
@@ -31,6 +33,7 @@ const langName = (l) => x.langs[l]?.ai || esc(l);
 const ARRIVE = { walk: 45, drive: 200 }; // meter
 const MAX_STEPS = 40;
 const SITE = 'https://storiway.com/'; // delningslänkar och kreatörssidor (web/worker.js)
+const MAX_ITEMS = 5; // föremål per stopp (ar.js)
 const newId = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -112,7 +115,7 @@ function putMine(t, touch = true) {
   write('my-tours', l);
   if (touch) scheduleSave(t.id);
 }
-const newStep = () => ({ id: newId(6), name: '', lat: null, lon: null, story: '', img: false, aud: false, ch: null, free: false });
+const newStep = () => ({ id: newId(6), name: '', lat: null, lon: null, story: '', img: false, aud: false, ch: null, ar: null, free: false });
 const newTour = (tpl = TEMPLATES[0]) => ({ id: newId(), title: '', desc: '', roles: [], players: { min: 2, max: 8 }, mole: '', types: [...tpl.types], themes: [...tpl.themes || []], mode: 'walk', secret: !!tpl.secret, lang: x.state.lang, city: '', country: '', price: 0, steps: buildSteps(tpl, newStep, x.tr), shared: false, audience: tpl.audience || '', review: 'none', note: '', thumb: '', updatedAt: Date.now(), savedAt: 0, dirty: [] });
 
 // Sparar i kontot en stund efter den senaste ändringen.
@@ -173,14 +176,19 @@ async function syncMine() {
 // Turer från andra kan innehålla vad som helst. Här görs fälten om till väntade typer innan de visas.
 const str = (v, n) => String(v ?? '').slice(0, n);
 const num = (v) => (Number.isFinite(v) ? v : 0);
+function cleanAr(a) {
+  const items = (Array.isArray(a?.items) ? a.items : []).filter((i) => AR_ITEMS.some(([k]) => k === i?.k)).slice(0, MAX_ITEMS)
+    .map((i) => ({ k: i.k, text: str(i.text, 300), dir: Number.isFinite(i.dir) ? i.dir : null, dist: Number.isFinite(i.dist) ? Math.min(7, Math.max(1.5, i.dist)) : null }));
+  return items.length ? { cam: a.cam !== false, items } : null;
+}
 function cleanStep(s) {
   const c = s?.ch, type = CHALLENGES.some(([k]) => k === c?.type) ? c.type : '';
-  return { id: /^[a-z0-9]{1,20}$/.test(s?.id) ? s.id : 'x', name: str(s?.name, 120), story: str(s?.story, 6000), lat: Number.isFinite(s?.lat) ? s.lat : null, lon: Number.isFinite(s?.lon) ? s.lon : null, free: s?.free === true, img: s?.img === true, aud: s?.aud === true, clues: room.cleanClues(s?.clues),
+  return { id: /^[a-z0-9]{1,20}$/.test(s?.id) ? s.id : 'x', name: str(s?.name, 120), story: str(s?.story, 6000), lat: Number.isFinite(s?.lat) ? s.lat : null, lon: Number.isFinite(s?.lon) ? s.lon : null, free: s?.free === true, img: s?.img === true, aud: s?.aud === true, ar: cleanAr(s?.ar), clues: room.cleanClues(s?.clues),
     ch: type ? { type, q: str(c.q, 500), hint: str(c.hint, 200), answer: str(c.answer, 200), pts: num(c.pts), correct: num(c.correct), tol: num(c.tol), secs: Math.min(3600, Math.max(0, num(c.secs))), photo: c.photo === true, options: (Array.isArray(c.options) ? c.options : []).slice(0, MAX_ORDER).map((o) => str(o, 120)) } : null };
 }
 function clean(t) {
   const n = {};
-  for (const k of ['lat', 'lon', 'km', 'mins', 'stops', 'free', 'games', 'ratingSum', 'ratingCount', 'price', 'updatedAt']) n[k] = num(t[k]);
+  for (const k of ['lat', 'lon', 'km', 'mins', 'stops', 'free', 'games', 'ar', 'ratingSum', 'ratingCount', 'price', 'updatedAt']) n[k] = num(t[k]);
   return { ...t, ...n, title: str(t.title, 120), desc: str(t.desc, 3000), city: str(t.city, 100), country: str(t.country, 100), lang: str(t.lang, 5) || 'sv', mode: t.mode === 'drive' ? 'drive' : 'walk', secret: t.secret === true, ownerName: str(t.ownerName, 60), thumb: str(t.thumb, 60000),
     types: typesOf(t), themes: themesOf(t), roles: room.cleanRoles(t.roles), players: room.cleanPlayers(t.players), mole: str(t.mole, 600), ...(Array.isArray(t.steps) ? { steps: t.steps.map(cleanStep) } : {}) };
 }
@@ -192,7 +200,7 @@ function measures(t) {
   let km = 0;
   for (let i = 1; i < st.length; i++) km += x.distKm(st[i - 1].lat, st[i - 1].lon, st[i].lat, st[i].lon) * 1.25;
   const mins = Math.max(5, Math.round((km / (t.mode === 'drive' ? 50 : 4.5) * 60 + t.steps.reduce((a, s) => a + (!s.free ? 5 : s.ch ? 2 : 3) + (Object.keys(s.clues || {}).length ? 4 : 0), 0)) / 5) * 5);
-  return { km: Math.round(km * 10) / 10, mins, stops: t.steps.length, free: t.steps.filter((s) => s.free).length, games: t.steps.filter((s) => s.ch).length, lat: st[0]?.lat ?? 0, lon: st[0]?.lon ?? 0 };
+  return { km: Math.round(km * 10) / 10, mins, stops: t.steps.length, free: t.steps.filter((s) => s.free).length, games: t.steps.filter((s) => s.ch).length, ar: t.steps.filter((s) => s.ar?.cam && s.ar.items.length).length, lat: st[0]?.lat ?? 0, lon: st[0]?.lon ?? 0 };
 }
 const cardOf = (t) => ({ title: t.title, desc: t.desc, types: typesOf(t), themes: themesOf(t), mode: t.mode, secret: !!t.secret, lang: t.lang, city: t.city || '', country: t.country || '', price: 0, thumb: t.thumb || '', cover: t.steps.find((s) => s.img)?.id || '', roles: room.cleanRoles(t.roles), players: room.cleanPlayers(t.players), mole: t.mole || '', ...measures(t) });
 const fmtTime = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} tim${m % 60 ? ` ${m % 60} min` : ''}`);
@@ -244,10 +252,11 @@ function found() {
 // Temat säger mest om innehållet, sedan typen.
 const TYPE_ICONS = [['skattjakt', '🗺️'], ['quiz', '❓'], ['berattelse', '📖'], ['spel', '🧩']];
 const iconOf = (t) => THEMES.find(([k]) => k !== 'kul' && k !== 'annat' && themesOf(t).includes(k))?.[1] || TYPE_ICONS.find(([k]) => t.types.includes(k))?.[1] || '🎧';
+const AR_BADGE = '<span class="badge">Kameraspel</span>';
 const cardHtml = (t, d, badge = '') => `<button type="button" class="tur-card" data-tur="open" data-id="${esc(t.id)}">
     ${/^data:image\//.test(t.thumb || '') ? `<img src="${esc(t.thumb)}" alt="">` : `<span class="tur-ph" aria-hidden="true">${iconOf(t)}</span>`}
     <span class="tur-txt"><b class="no-i18n">${esc(t.title || '…')}</b><span class="meta">${metaRow(t)}</span>
-    <span class="meta">${badge}${classBadges(t)}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : t.src === 'market' ? '<span>Inget betyg än</span>' : ''}${d != null ? `<span>${x.fmtDist(d)}</span>` : ''}</span></span></button>`;
+    <span class="meta">${badge}${t.ar ? AR_BADGE : ''}${classBadges(t)}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : t.src === 'market' ? '<span>Inget betyg än</span>' : ''}${d != null ? `<span>${x.fmtDist(d)}</span>` : ''}</span></span></button>`;
 function listHtml() {
   const l = found();
   if (l.length) return l.map(({ t, d }) => cardHtml(t, d)).join('');
@@ -262,7 +271,17 @@ const stateBadge = (t) => `<span class="badge tur-${t.review !== 'none' ? t.revi
 // Upplev eller skapa: de två vägarna in. Samma val visas på startsidan, i Upplevelser och bakom +-knappen (#create i index.html).
 const opt = (k, icon, label, text) => `<button type="button" class="create-opt" data-create="${k}"><span class="create-ic" aria-hidden="true">${icon}</span><span><b>${label}</b><span class="meta">${text}</span></span></button>`;
 export const createList = () => TEMPLATES.map((t) => opt(t.k, t.icon, t.label, t.help)).join('') + opt('place', '📍', 'En plats i appen', 'Ett ställe som saknas i appen. Berättelsen läses upp när du är i närheten.');
+// Det färdiga detektivspelet läggs ut runt spelaren och går att spela eller bygga om direkt.
+async function createMystery() {
+  T.tab = 'mina'; showResa(); x.toast('Lägger ut spelet runt dig…');
+  const pos = await x.getPosition(60000).catch(() => (x.state.lat != null ? { lat: x.state.lat, lon: x.state.lon } : null));
+  const t = Object.assign(newTour(TEMPLATES.find((a) => a.k === 'mystery')), mystery(x.state.lang, pos?.lat ?? null, pos?.lon ?? null, newId));
+  putMine(t);
+  if (!pos) { x.toast('Hittar inte din position. Välj själv var stoppen ska ligga.'); return openEditor(t.id, 0); }
+  openTour(t.id); ensureCity(t.id);
+}
 export function create(kind) {
+  if (kind === 'mystery') return createMystery();
   // Ett färdigt spel visas direkt, så att man kan spela det eller ändra det.
   if (TEMPLATES.find((a) => a.k === kind)?.ready) {
     const t = { ...newTour(TEMPLATES.find((a) => a.k === kind)), ...rolegame(x.state.lang, newId) };
@@ -328,7 +347,7 @@ function viewDetail() {
   const steps = t.steps || [];
   let h = `${back('list')}<div class="card tur-detail">${cover ? `<img class="tur-cover" data-tmedia="${esc(cover.id)}" alt="" hidden>` : ''}
     <h1 class="no-i18n">${esc(t.title || '…')}</h1><p class="meta">${metaRow(t)}</p>
-    <p class="meta">${mine ? stateBadge(t) : ''}${classBadges(t)}</p>
+    <p class="meta">${mine ? stateBadge(t) : ''}${t.ar ? AR_BADGE : ''}${classBadges(t)}</p>
     ${t.src === 'market' ? `<p class="tur-rate-row"><span class="tur-stars">${t.ratingCount ? stars(t.ratingSum, t.ratingCount) : '☆☆☆☆☆'}</span><button type="button" class="link inline" data-tur="to-reviews">${canRate(t) ? 'Betygsätt' : 'Visa betyg'}</button></p>` : ''}
     <p class="no-i18n tur-pre">${esc(t.desc)}</p>
     ${mine ? '' : `<p class="meta"><span>Skapad av</span> ${t.src === 'market' && t.owner ? `<a class="no-i18n" href="${SITE}k/${encodeURIComponent(t.owner)}" target="_blank" rel="noopener">${esc(t.ownerName || 'Okänd')}</a>` : `<b class="no-i18n">${esc(t.ownerName || 'Okänd')}</b>`}</p>`}
@@ -407,7 +426,7 @@ function sharePanel(t) {
 const delBtn = '<button type="button" class="link tur-del" data-tur="delete">Ta bort upplevelsen</button>';
 function inspectPanel(t) {
   return `<div class="card"><h2>Innehåll att granska</h2>${t.steps.map((s, i) => `<div class="tur-step"><h3><span>${i + 1}.</span> <span class="no-i18n">${esc(s.name)}</span></h3>
-      ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<p class="no-i18n tur-pre">${esc(s.story)}</p>${s.aud ? listen(s.id) : ''}${room.inspectClues(t, s)}
+      ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<p class="no-i18n tur-pre">${esc(s.story)}</p>${s.aud ? listen(s.id) : ''}${room.inspectClues(t, s)}${s.ar ? s.ar.items.map(clueHtml).join('') : ''}
       ${s.ch ? `<p class="meta"><b>Utmaning:</b> <span class="no-i18n">${esc(s.ch.q)}${s.ch.type === 'quiz' ? ` (${s.ch.options.map((o, j) => (j === s.ch.correct ? `✓ ${esc(o)}` : esc(o))).join(' / ')})` : s.ch.type === 'order' ? ` (${orderItems(s.ch).map((j) => esc(s.ch.options[j])).join(' → ')})` : s.ch.answer ? ` (${esc(s.ch.answer)})` : ''}</span></p>` : ''}</div>`).join('')}${t.mole ? `<p class="meta"><b>Hemlig förrädare:</b> <span class="no-i18n">${esc(t.mole)}</span></p>` : ''}
     ${T.reject ? noteForm('reject', 'Vad behöver ändras? Skaparen ser texten.', 'Skicka tillbaka') : '<div class="tur-row"><button type="button" class="link inline" data-tur="ask-reject">Skicka tillbaka</button><button type="button" class="primary small" data-tur="approve">Godkänn och publicera</button></div>'}</div>`;
 }
@@ -437,6 +456,8 @@ function problems(t) {
   if (!typesOf(t).length) out.push({ page: -1, text: 'Välj vad det är för upplevelse' });
   if (!t.steps.length) out.push({ page: -1, text: 'Lägg till minst en del' });
   t.steps.forEach((s, i) => {
+    if (s.ar?.items.some((a) => a.k === 'note' && !a.text.trim())) out.push({ page: i, text: `Steg ${i + 1}: skriv vad som står på lappen` });
+    if (s.ar?.items.some((a) => a.k === 'photo') && !s.img) out.push({ page: i, text: `Steg ${i + 1}: lägg till en bild till fotot` });
     const c = s.ch;
     if (!s.name.trim() && !(s.free && c)) out.push({ page: i, text: s.free ? `Steg ${i + 1}: skriv en rubrik` : `Steg ${i + 1}: ge stoppet ett namn` });
     if (!s.free && !placed(s)) out.push({ page: i, text: `Steg ${i + 1}: välj plats på kartan` });
@@ -497,11 +518,24 @@ function viewEdit() {
   const content = lead
     ? `${challengeForm(s, true)}${where}<div class="card tur-form"><details ${s.story || s.aud || s.img || s.name || E.rec ? 'open' : ''}><summary>Berättelse, bild och röst (valfritt)</summary>${story}</details></div>`
     : `${where}<div class="card tur-form">${story}</div>${challengeForm(s, false)}`;
-  return `${head}${content}${room.cluesForm(t, s)}
+  return `${head}${content}${arForm(s)}${room.cluesForm(t, s)}
     <div class="card"><button type="button" class="primary" data-tur="add">+ Lägg till</button>
       ${lead ? `<button type="button" class="link" data-tur="pick" data-v="${blockOf(s).k}">+ En till av samma sort</button>` : ''}
       ${last ? '<button type="button" class="link" data-tur="close-edit">Klar</button>' : '<button type="button" class="link" data-tur="next">Nästa steg</button>'}
       <div class="tur-row">${i > 0 ? '<button type="button" class="link inline" data-tur="up">Flytta tidigare</button>' : ''}${!last ? '<button type="button" class="link inline" data-tur="down">Flytta senare</button>' : ''}<button type="button" class="link inline tur-del" data-tur="rmstep">Ta bort steget</button></div></div>`;
+}
+// Föremål som bara finns i telefonen. De syns i kameran (ar.js) eller som kort när man kommer fram.
+function arForm(s) {
+  const a = s.ar, items = a?.items || [];
+  const pick = E.arPick || !items.length;
+  return `<div class="card tur-form"><h2>Ledtrådar och föremål</h2>${help('Valfritt. Lägg ut saker som bara finns i telefonen, till exempel ett lik eller en hemlig lapp. Du behöver inte ställa ut något på platsen.')}
+    ${items.map((it, i) => `<div class="ar-it"><h3><span aria-hidden="true">${arItem(it.k)[2]}</span> <span>${arItem(it.k)[1]}</span></h3>
+      <label>${it.k === 'note' ? 'Vad står det på lappen?' : 'Vad får man veta?'}<textarea class="tur-in" rows="2" maxlength="300" data-tf="ar.items.${i}.text" placeholder="${it.k === 'note' ? 'T.ex. Möt mig vid bron klockan nio.' : 'T.ex. Klockan på armen har stannat på 21.10.'}">${esc(it.text)}</textarea></label>
+      <div class="tur-row">${a.cam ? `<button type="button" class="link inline" data-tur="ar-place" data-i="${i}">${it.dist ? '✓ Placerad. Flytta' : 'Placera med kameran'}</button>` : ''}<button type="button" class="link inline tur-del" data-tur="ar-rm" data-i="${i}">Ta bort</button></div></div>`).join('')}
+    ${pick ? `<div class="ar-pick">${AR_ITEMS.map(([k, name, icon]) => `<button type="button" data-tur="ar-add" data-v="${k}"><span aria-hidden="true">${icon}</span><span>${name}</span></button>`).join('')}</div>`
+    : items.length < MAX_ITEMS ? '<button type="button" class="link" data-tur="ar-pick">+ Lägg till föremål</button>' : ''}
+    ${items.length ? `<fieldset><legend>Hur hittar man dem?</legend><div class="chips">${chip('Leta med kameran', a.cam, 'data-tur="ar-mode" data-v="1"')}${chip('Visas som kort', !a.cam, 'data-tur="ar-mode" data-v=""')}</div></fieldset>
+      ${a.cam ? `${help('Stå på platsen, sikta med telefonen och tryck på Placera här. Hoppar du över det sprids föremålen ut runt spelaren.')}<button type="button" class="primary" data-tur="ar-test">Provtitta i kameran</button>` : help('Korten dyker upp av sig själva när man kommer fram.')}` : ''}</div>`;
 }
 const SECS = [[0, 'Ingen'], [30, '30 s'], [60, '1 min'], [120, '2 min'], [300, '5 min']];
 function challengeForm(s, lead) {
@@ -700,6 +734,7 @@ async function startTour(t) {
   if (!P.tour.steps.length) { P = null; return x.toast('Det finns inget att starta än. Lägg till en del först.'); }
   // Bilder och ljud hämtas i förväg, så att turen fungerar även där täckningen är dålig.
   (async () => { for (const s of P?.tour.steps || []) for (const k of ['img', 'aud']) if (s[k] && P) await getMedia(P.tour, s.id, k); })().catch(() => {});
+  if (P.tour.steps.some((s) => s.ar?.cam)) preloadAR().catch(() => {});
   if (!t.steps.some((s) => s.ch)) return begin();
   savePlay(); go('play');
 }
@@ -749,14 +784,16 @@ function arrive() {
   return enterHere();
 }
 async function enterHere() {
-  P.phase = 'here'; savePlay();
   const { tour } = P, s = tour.steps[P.i];
+  P.phase = 'here';
+  if (s.ar && !s.ar.cam) findAll(s);
+  savePlay();
   if (T.screen === 'play') draw(true);
-  if (leads()) hear(tour, s, s.ch && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
+  if (leads()) hear(tour, s, s.ar?.cam ? 'Leta efter ledtrådar med kameran.' : s.ch && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
   if (tour.lang !== x.state.lang && x.gkey()) {
-    const tx = [s.name, s.story, s.ch?.q || '', s.ch?.hint || '', ...(s.ch?.options || [])], clues = room.cluesOf(s, tour.roles || []);
-    const r = await translated(tour, [...tx, ...clues.map((c) => c.text)]);
-    if (P?.tour === tour && r.lang !== tour.lang) { P.tr = { ...(P.tr || {}), [s.id]: r.texts.slice(0, tx.length) }; P.trClues = { ...(P.trClues || {}), [s.id]: Object.fromEntries(clues.map((c, i) => [c.id, r.texts[tx.length + i]])) }; savePlay(); if (T.screen === 'play') draw(); }
+    const tx = [s.name, s.story, s.ch?.q || '', s.ch?.hint || '', ...(s.ch?.options || [])], clues = room.cluesOf(s, tour.roles || []), found = s.ar?.items.map((a) => a.text) || [];
+    const r = await translated(tour, [...tx, ...clues.map((c) => c.text), ...found]);
+    if (P?.tour === tour && r.lang !== tour.lang) { P.tr = { ...(P.tr || {}), [s.id]: r.texts.slice(0, tx.length) }; P.trClues = { ...(P.trClues || {}), [s.id]: Object.fromEntries(clues.map((c, i) => [c.id, r.texts[tx.length + i]])) }; P.trAr = { ...(P.trAr || {}), [s.id]: r.texts.slice(tx.length + clues.length) }; savePlay(); if (T.screen === 'play') draw(); }
   }
 }
 function nextStop() {
@@ -820,6 +857,38 @@ function score(s, pts, ok, winners = null) {
 const ptsOf = (s) => (P.hint ? Math.ceil(s.ch.pts / 2) : s.ch.pts);
 const total = () => Object.values(P.done).reduce((a, d) => a + (d.winners ? 0 : d.pts), 0);
 
+// ---------- Ledtrådar ----------
+
+const foundIn = (s) => P.found?.[s.id] || [];
+const missing = (s) => (s.ar ? s.ar.items.length - foundIn(s).length : 0);
+function setFound(s, list) { P.found = { ...(P.found || {}), [s.id]: list }; savePlay(); }
+const findAll = (s) => setFound(s, s.ar.items.map((_, i) => i));
+// Ledtrådarnas text, översatt om det går
+const clues = (s) => s.ar.items.map((a, i) => ({ ...a, text: P.trAr?.[s.id]?.[i] || a.text }));
+const clueHtml = (a) => `<div class="ar-clue"><span aria-hidden="true">${arItem(a.k)[2]}</span><div><b>${arItem(a.k)[1]}</b>${a.text ? `<p class="no-i18n">${esc(a.text)}</p>` : ''}</div></div>`;
+function cluesHtml(s) {
+  const l = clues(s), got = foundIn(s), left = missing(s);
+  return `<div class="card">${s.ar.cam ? `<p class="eyebrow">Ledtrådar</p><h2>${got.length} av ${l.length} hittade</h2>` : '<h2>Ledtrådar</h2>'}${got.map((i) => (l[i] ? clueHtml(l[i]) : '')).join('')}
+    ${s.ar.cam ? `${left ? '<p class="meta">Håll upp telefonen och se dig om. Tryck på det du hittar.</p>' : ''}<button type="button" class="${left ? 'primary' : 'link'}" data-tur="ar-look">${left ? 'Leta med kameran' : 'Titta igen'}</button>${left ? '<button type="button" class="link" data-tur="ar-show">Visa ledtrådarna utan kamera</button>' : ''}` : ''}</div>`;
+}
+// Allt man har hittat vid tidigare stopp, så att man kan lösa gåtan
+function bookHtml() {
+  const l = P.tour.steps.slice(0, P.i).filter((s) => s.ar && foundIn(s).length);
+  const n = l.reduce((a, s) => a + foundIn(s).length, 0);
+  return n ? `<details class="card ar-book"><summary><span>Anteckningsboken</span> <span>(${n})</span></summary>${l.map((s) => clues(s).filter((_, i) => foundIn(s).includes(i)).map(clueHtml).join('')).join('')}</details>` : '';
+}
+const stepPhoto = (t, s) => (s.ar?.items.some((a) => a.k === 'photo') && s.img ? getMedia(t, s.id, 'img').catch(() => null) : null);
+async function lookAround() {
+  unlockClip();
+  const { tour } = P, s = tour.steps[P.i], list = clues(s);
+  await openAR({ items: list, found: foundIn(s), photo: stepPhoto(tour, s), onFound: (i) => {
+    if (P?.tour !== tour) return;
+    setFound(s, [...new Set([...foundIn(s), i])]);
+    if (list[i].text) { x.stopSpeaking(); stopClip(); x.speakIn(list[i].text, s.name || 'Tur', P.trAr?.[s.id] ? x.state.lang : tour.lang); }
+  } });
+  if (P?.tour === tour && T.screen === 'play') draw();
+}
+
 function viewPlay() {
   if (!P) return viewList();
   const t = P.tour, n = t.steps.length;
@@ -835,14 +904,16 @@ function viewPlay() {
       <p class="tur-dist" id="tur-dist">${distHtml(s)}</p>
       <p class="meta">Berättelsen startar av sig själv när du är framme. Låt appen vara öppen.</p>
       <div class="tur-row">${t.secret ? '' : `<a class="primary small" href="${esc(`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}&travelmode=${t.mode === 'drive' ? 'driving' : 'walking'}`)}" target="_blank" rel="noopener">Visa vägen</a>`}<button type="button" class="link inline" data-tur="arrived">Jag är här</button><button type="button" class="link inline" data-tur="skip">Hoppa över</button></div></div>
-      ${t.secret ? '' : '<div class="tur-map-slot"></div>'}${group}${quit}</div>`;
+      ${t.secret ? '' : '<div class="tur-map-slot"></div>'}${bookHtml()}${group}${quit}</div>`;
   const next = P.i === n - 1 ? 'Avsluta och se resultatet' : t.steps[P.i + 1].free ? 'Fortsätt' : 'Nästa stopp';
-  const waiting = s.ch && !P.done[s.id];
-  const told = s.name || s.story || s.img || s.aud;
-  return `<div class="tur-play">${bar}${!told ? '' : `<div class="card">${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<h1 class="no-i18n">${esc(tr?.[0] || s.name)}</h1>
+  const hunt = s.ar && missing(s) > 0, waiting = hunt || (s.ch && !P.done[s.id]);
+  // Bilden är själv en ledtråd om den ska hittas i kameran.
+  const cover = s.img && !(hunt && s.ar.items.some((a) => a.k === 'photo'));
+  const told = s.name || s.story || cover || s.aud;
+  return `<div class="tur-play">${bar}${!told ? '' : `<div class="card">${cover ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<h1 class="no-i18n">${esc(tr?.[0] || s.name)}</h1>
       ${s.story || s.aud ? listen(s.id) : ''}<p class="no-i18n tur-pre tur-story">${esc(tr?.[1] || s.story)}</p></div>`}
-      ${room.cluePanel(t, s, P.room && G, P.room, P.trClues?.[s.id])}${s.ch ? challengeHtml(s, tr) : ''}${tr ? `<p class="meta">Översatt från ${langName(t.lang)}.</p>` : ''}
-      <button type="button" class="${waiting ? 'link' : 'primary'}" data-tur="step">${waiting ? 'Hoppa över utmaningen' : next}</button>${group}${quit}</div>`;
+      ${room.cluePanel(t, s, P.room && G, P.room, P.trClues?.[s.id])}${s.ar ? cluesHtml(s) : ''}${bookHtml()}${s.ch && !hunt ? challengeHtml(s, tr) : ''}${tr ? `<p class="meta">Översatt från ${langName(t.lang)}.</p>` : ''}
+      <button type="button" class="${waiting ? 'link' : 'primary'}" data-tur="step">${hunt ? 'Hoppa över stoppet' : waiting ? 'Hoppa över utmaningen' : next}</button>${group}${quit}</div>`;
 }
 function challengeHtml(s, tr) {
   const c = s.ch, d = P.done[s.id];
@@ -1074,7 +1145,7 @@ function closeEditor() {
   const id = E.id; stopRec(false); stopClip(); x.stopSpeaking(); E = null;
   const t = getMine(id);
   // En tom eller orörd upplevelse sparas inte.
-  if (t && (t.fresh === t.updatedAt || !t.title.trim() && !t.desc.trim() && t.steps.every((s) => !s.name && !s.story && !s.ch?.q.trim() && !placed(s) && !s.img && !s.aud))) { removeLocal(id); if (t.savedAt) store.deleteTour(id).catch(() => {}); return go('list', { tab: 'mina' }); }
+  if (t && (t.fresh === t.updatedAt || !t.title.trim() && !t.desc.trim() && t.steps.every((s) => !s.name && !s.story && !s.ch?.q.trim() && !placed(s) && !s.img && !s.aud && !s.ar))) { removeLocal(id); if (t.savedAt) store.deleteTour(id).catch(() => {}); return go('list', { tab: 'mina' }); }
   T.tab = 'mina'; openTour(id); ensureCity(id);
 }
 function removeLocal(id) { clearTimeout(timers[id]); const t = getMine(id); t?.steps.forEach((s) => { for (const k of ['img', 'aud']) if (s[k]) mediaDel(mediaKey({ id, src: 'own' }, s.id, k)); }); write('my-tours', getAll().filter((a) => a.id !== id)); }
@@ -1101,8 +1172,8 @@ const actions = {
   fix: (b) => openEditor(T.open.id, Number(b.dataset.p)),
   'close-edit': closeEditor,
   // Redigering
-  page: (b) => { stopRec(true); stopClip(); E.pick = false; E.page = Number(b.dataset.p); go('edit'); },
-  next: () => { stopRec(true); E.page++; go('edit'); },
+  page: (b) => { stopRec(true); stopClip(); E.pick = E.arPick = false; E.page = Number(b.dataset.p); go('edit'); },
+  next: () => { stopRec(true); E.arPick = false; E.page++; go('edit'); },
   add: () => { stopRec(true); stopClip(); E.pick = true; go('edit'); },
   'no-pick': () => { E.pick = false; go('edit'); },
   // Den nya delen hamnar efter den man står på och får samma val av plats eller var som helst.
@@ -1129,6 +1200,18 @@ const actions = {
   'rec-del': (b) => { if (x.confirmDelete(b)) change((t, s) => { s.aud = false; dirty(t, s.id, 'aud'); mediaDel(mediaKey({ id: t.id, src: 'own' }, s.id, 'aud')); }); },
   photo: pickPhoto,
   'photo-del': (b) => { if (x.confirmDelete(b)) change((t, s) => { if (t.steps.find((a) => a.img)?.id === s.id) t.thumb = ''; s.img = false; dirty(t, s.id, 'img'); mediaDel(mediaKey({ id: t.id, src: 'own' }, s.id, 'img')); }); },
+  'ar-pick': () => { E.arPick = true; draw(); },
+  'ar-add': (b) => { const k = b.dataset.v; E.arPick = false; change((t, s) => { s.ar ||= { cam: true, items: [] }; if (s.ar.items.length < MAX_ITEMS) s.ar.items.push({ k, text: '', dir: null, dist: null }); }); if (k === 'photo' && !getMine(E.id).steps[E.page].img) pickPhoto(); },
+  'ar-rm': (b) => { if (x.confirmDelete(b)) change((t, s) => { s.ar.items.splice(Number(b.dataset.i), 1); if (!s.ar.items.length) s.ar = null; }); },
+  'ar-mode': (b) => change((t, s) => { s.ar.cam = !!b.dataset.v; }),
+  'ar-place': async (b) => {
+    const { id, page } = E, i = Number(b.dataset.i), t = getMine(id), s = t.steps[page];
+    const r = await openAR({ items: s.ar.items, place: i, photo: stepPhoto({ ...t, src: 'own' }, s) });
+    if (!r || E?.id !== id || E.page !== page) return;
+    change((_, st) => { Object.assign(st.ar.items[i], r); });
+    x.toast(r.dir == null ? 'Telefonen har ingen kompass, så föremålet hamnar åt ett annat håll för spelaren.' : 'Föremålet är placerat.');
+  },
+  'ar-test': () => { const t = getMine(E.id), s = t.steps[E.page]; return openAR({ items: s.ar.items, photo: stepPhoto({ ...t, src: 'own' }, s) }); },
   ch: (b) => change((t, s) => { s.ch = b.dataset.v ? newChallenge(b.dataset.v, s.ch || {}) : null; }),
   pts: (b) => change((t, s) => { s.ch.pts = Number(b.dataset.v); }),
   // Ladda ner, dela och granska
@@ -1165,6 +1248,8 @@ const actions = {
   start: () => { const t = T.open; if (!P || P.phase === 'end') return startTour(t); if (P.tour.id === t.id && P.tour.src === t.src && P.tour.updatedAt === t.updatedAt) { unlockClip(); return P.phase === 'setup' ? go('play') : resumePlay(); } endRoom(); stopPlay(); return startTour(t); },
   resume: () => { unlockClip(); if (P.room) { go('play'); connectRoom().catch((e) => x.toast(errText(e))); return P.phase === 'go' || P.phase === 'here' ? resumePlay() : undefined; } return ['setup', 'end'].includes(P.phase) ? go('play') : resumePlay(); },
   quit: (b) => { if (P && P.phase !== 'setup' && !x.confirmDelete(b, 'Tryck igen för att avsluta')) return; endRoom(); stopPlay(); go('list'); },
+  'ar-look': lookAround,
+  'ar-show': () => { findAll(P.tour.steps[P.i]); draw(); },
   arrived: () => { unlockClip(); arrive(); },
   skip: () => { unlockClip(); nextStop(); }, step: () => { unlockClip(); nextStop(); },
   hear: (b) => { unlockClip(); const t = T.screen === 'play' ? P.tour : T.open; const s = t.steps.find((a) => a.id === b.dataset.s); if (s) hear(t, s); },
