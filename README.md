@@ -27,7 +27,8 @@ Saknas en text visas den på engelska. Nytt språk: en rad i `LANGS` och en fil 
 ## Upplevelser: byggstenar och mallar
 `blocks.js` innehåller byggstenarna (berättelse, quizfråga, gåta, gissa siffran, rätt ordning, uppdrag, fotouppdrag) och startmallarna.
 Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förra. Ny byggsten eller mall: en ny rad i listan.
-Nya texter översätts som vanligt (se Språk).
+Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).
+När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
 
 ## Upplev landet
 `lands.js` innehåller färdiga förslag per land (mat, dryck, traditioner, att göra, historia) med Wikidata-id. `land.js` visar dem och hämtar
@@ -60,6 +61,10 @@ Användare skapar egna turer och spel (Resa › Turer). Koden ligger i `tours.js
 
 Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`, kör den och lägg upp med `publicera.js` (se kommentaren i filen).
 
+### Ladda ner och bevara
+
+Skaparen kan ladda ner sin egen berättelse eller tur som en zip-fil (`tour-export.js`). Den fungerar utan appen och utan internet: `START.html` med bilder och ljud inbakade, `text.txt`, originalfilerna i `audio/` och `images/`, och `data.json`. Sidan har inga skript, för att gå att öppna även om många år. Är innehållet större än ungefär 40 MB pekar sidan på mapparna i stället. Får ett steg nya fält ska de läggas till i `buildZip`.
+
 ## Integritet och borttagning av konto
 
 - `integritet.html` är integritetspolicyn, på svenska och engelska. Den ska ändras när appen börjar spara något nytt eller använder en ny tjänst.
@@ -70,8 +75,11 @@ Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`,
 
 `web/` är säljsidan för storiway.com och kreatörernas kontosida. Den är fristående från appen men använder samma Firebase-konton.
 
-- `index.html` och `lang.js`: svensk text ligger i html-filen, engelsk i `lang.js`. Ändra båda.
-- `konto.html` och `konto.js`: inloggning, turer, status, betyg och intäkter. `konto.html#exempel` visar påhittade uppgifter.
+- `index.html` har två vägar in: `explore.html` för den som vill uppleva och `create.html` för den som vill skapa. Partneranmälan ligger på startsidan.
+- Tio språk. Svenska står i html-filerna (`data-t`), övriga i `lang/<kod>.js`. Texter som skripten skriver ut finns i alla tio, även `lang/sv.js`. Ändras en text ska den ändras i alla. Översättningarna är inte granskade av modersmålstalare.
+- `start.js` väljer språk: det valda i menyn, annars det första av enhetens språk som finns, annars engelska. `lang.js` fyller i texterna.
+- `img/app-<kod>.webp` och `img/skapa-<kod>.webp` är skärmbilder av appen på varje språk.
+- `konto.html` och `konto.js`: inloggning, det man skapat, status, betyg och intäkter. `konto.html#exempel` visar påhittade uppgifter.
 - `config.js`: Firebase och appens adress. Adressen står även i html-filerna.
 - Räkneexemplet i `site.js` ska stämma med `split()` i `firebase/functions/sales.js`. När försäljningen öppnar: ändra texterna som säger att den är stängd.
 - Intresseanmälningar för partner sparas i `reports` och läses av granskaren i appen.

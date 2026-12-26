@@ -12,7 +12,7 @@ const db = () => cloud.connect();
 // Namnet som andra ser. E-postadressen används aldrig, inte ens början av den.
 export const publicName = () => (localStorage.getItem('own-name') || cloud.account.user?.name || '').trim().slice(0, 60);
 
-const TOUR_FIELDS = ['title', 'desc', 'types', 'mode', 'secret', 'lang', 'city', 'country', 'steps', 'price', 'shared', 'review', 'thumb', 'updatedAt'];
+const TOUR_FIELDS = ['title', 'desc', 'types', 'themes', 'mode', 'secret', 'lang', 'city', 'country', 'steps', 'price', 'shared', 'review', 'thumb', 'updatedAt'];
 export const mediaId = (step, kind) => `${step}_${kind}`;
 
 // Sparar turen. media: [{ id, data }] som är nya, remove: [id] som ska bort.
@@ -21,7 +21,7 @@ export async function saveTour(t, { media = [], remove = [] } = {}) {
   const ref = f.doc(d, 'tours', t.id);
   const cur = await f.getDoc(ref);
   const doc = Object.fromEntries(TOUR_FIELDS.map((k) => [k, t[k]]));
-  Object.assign(doc, { owner: uid(), ownerName: publicName(), note: cur.exists() ? cur.data().note || '' : '' });
+  Object.assign(doc, { themes: t.themes || [], owner: uid(), ownerName: publicName(), note: cur.exists() ? cur.data().note || '' : '' });
   // Granskarens beslut får inte skrivas över av en telefon med äldre uppgifter.
   if (cur.exists() && (cur.data().review === 'blocked' || !['none', 'pending'].includes(doc.review))) doc.review = cur.data().review;
   await f.setDoc(ref, doc);

@@ -14,7 +14,7 @@ function card(t) {
   let d = 0;
   for (let i = 1; i < t.steps.length; i++) d += km(t.steps[i - 1], t.steps[i]) * 1.25;
   const mins = Math.max(5, Math.round((d / 4.5 * 60 + t.steps.length * 5) / 5) * 5);
-  return { title: t.title, desc: t.desc, types: t.types, mode: 'walk', secret: false, lang: 'sv', city: t.city, country: t.country, price: 0, thumb: '',
+  return { title: t.title, desc: t.desc, types: t.types, themes: t.themes, mode: 'walk', secret: false, lang: 'sv', city: t.city, country: t.country, price: 0, thumb: '',
     km: Math.round(d * 10) / 10, mins, stops: t.steps.length, games: t.steps.filter((s) => s.ch).length, lat: t.steps[0].lat, lon: t.steps[0].lon };
 }
 export async function publish(ownerName) {

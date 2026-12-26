@@ -1,30 +1,28 @@
-import { L, lang } from './lang.js';
+import { T, num, money } from './lang.js';
 import { CONFIG } from './config.js';
 
 const $ = (s) => document.querySelector(s);
-document.title = L('Storiway: gör din stad till en upplevelse', 'Storiway: turn your city into an experience');
-if (lang === 'en') { $('#shot').src = 'img/app-en.webp'; $('#shot').alt = 'The Storiway app showing that you are at Stortorget in Stockholm'; }
 
 // Räkneexemplet. Samma uppdelning som split() i firebase/functions/sales.js.
-const kr = (n, d = 0) => new Intl.NumberFormat(L('sv-SE', 'en-GB'), { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
-const money = (n, d) => L(`${kr(n, d)}\u00a0kr`, `SEK\u00a0${kr(n, d)}`);
 const VAT = 0.25, SHARE = 0.7;
 function calc() {
   const price = Number($('#price').value), sold = Number($('#sold').value);
   const net = price / (1 + VAT), you = Math.round(net * SHARE * 100) / 100;
   $('#priceOut').textContent = money(price);
-  $('#soldOut').textContent = sold;
+  $('#soldOut').textContent = num(sold);
   $('#total').textContent = money(you * sold);
   $('#p1').textContent = money(you, 2);
   $('#p2').textContent = money(net - you, 2);
   $('#p3').textContent = money(price - net, 2);
 }
-$('#price').addEventListener('input', calc);
-$('#sold').addEventListener('input', calc);
-calc();
+if ($('#price')) {
+  $('#price').addEventListener('input', calc);
+  $('#sold').addEventListener('input', calc);
+  calc();
+}
 
 // Intresseanmälan hamnar bland rapporterna som granskaren läser i appen (reports i firestore.rules).
-$('#join').addEventListener('submit', async (e) => {
+$('#join')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, btn = f.querySelector('button'), msg = $('#joinMsg'), v = Object.fromEntries(new FormData(f));
   const s = (x, n) => ({ stringValue: String(x).trim().slice(0, n) }), n = (x) => ({ integerValue: String(x) });
@@ -39,9 +37,9 @@ $('#join').addEventListener('submit', async (e) => {
     });
     if (!r.ok) throw new Error(r.status);
     f.reset();
-    msg.className = 'msg'; msg.textContent = L('Tack! Vi hör av oss när villkoren är klara.', 'Thank you! We will get in touch when the terms are ready.');
+    msg.className = 'msg'; msg.textContent = T('joinOk');
   } catch {
-    msg.className = 'msg err'; msg.textContent = L('Det gick inte att skicka. Kontrollera nätet och försök igen.', 'Could not send. Check your connection and try again.');
+    msg.className = 'msg err'; msg.textContent = T('joinErr');
   }
   msg.hidden = false; btn.disabled = false;
 });
