@@ -2,6 +2,23 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska, eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  // Tyck till (synpunkter och felrapporter)
+  ['Tyck till', 'Send feedback', 'Feedback geben'],
+  ['Saknar du något?', 'Is something missing?', 'Fehlt dir etwas?'],
+  ['Berätta vad du saknar eller vad som kan bli bättre. Du behöver inget konto.', 'Tell us what you miss or what could be better. You do not need an account.', 'Sag uns, was dir fehlt oder was besser sein könnte. Du brauchst kein Konto.'],
+  ['Vad gäller det?', 'What is it about?', 'Worum geht es?'],
+  ['Jag saknar något', 'Something is missing', 'Mir fehlt etwas'],
+  ['Kan bli bättre', 'Could be better', 'Könnte besser sein'],
+  ['Något är fel', 'Something is wrong', 'Etwas stimmt nicht'],
+  ['Till exempel en funktion eller en plats som saknas, något som är krångligt eller fakta som inte stämmer.', 'For example a missing feature or place, something that is hard to use, or facts that are not right.', 'Zum Beispiel eine fehlende Funktion oder ein fehlender Ort, etwas Umständliches oder falsche Fakten.'],
+  ['Skriv vad du saknar, vad som kan bli bättre eller vad som är fel.', 'Write what you miss, what could be better or what is wrong.', 'Schreib, was dir fehlt, was besser sein könnte oder was nicht stimmt.'],
+  ['Ortens namn och din ungefärliga position skickas med, så att vi ser var det gäller.', 'The name of the town and your approximate location are included so we can see where it applies.', 'Der Name des Ortes und dein ungefährer Standort werden mitgeschickt, damit wir sehen, wo es gilt.'],
+  ['Tack! Vi har fått din synpunkt.', 'Thank you! We have received your feedback.', 'Danke! Wir haben dein Feedback erhalten.'],
+  ['Betyg, synpunkter och felrapporter du har skickat när du var inloggad', 'Ratings, feedback and problem reports you sent while signed in', 'Bewertungen, Feedback und Fehlermeldungen, die du angemeldet gesendet hast'],
+  ['Synpunkter och felrapporter', 'Feedback and problem reports', 'Feedback und Fehlermeldungen'],
+  ['Saknar du något, eller kan något bli bättre? Tryck på', 'Is something missing, or could something be better? Tap', 'Fehlt dir etwas oder könnte etwas besser sein? Tippe auf'],
+  ['längst ner på startsidan eller här nedanför. Är fakta fel om en plats finns', 'at the bottom of the start page or below. If facts about a place are wrong, use', 'ganz unten auf der Startseite oder hier unten. Sind Fakten zu einem Ort falsch, nutze'],
+  ['i varje öppnat kort.', 'in any opened card.', 'in jeder geöffneten Karte.'],
   // Ta bort konto (ta-bort-konto.html) och integritetspolicyn
   ['Ta bort mitt konto', 'Delete my account', 'Mein Konto löschen'],
   ['Här tar du bort ditt konto i Storiway och allt som är sparat i det. Det går inte att ångra.', 'Here you delete your Storiway account and everything saved in it. This cannot be undone.', 'Hier löschst du dein Storiway-Konto und alles, was darin gespeichert ist. Das lässt sich nicht rückgängig machen.'],
@@ -10,7 +27,6 @@ const ROWS = [
   ['Inställningar, intressen, favoriter, besökta platser, dagboksanteckningar och sparade nycklar', 'Settings, interests, favourites, visited places, diary notes and saved keys', 'Einstellungen, Interessen, Favoriten, besuchte Orte, Tagebuchnotizen und gespeicherte Schlüssel'],
   ['Egna platser i kontot, även de du har delat i grupper eller som har godkänts för alla', 'Your own places in the account, including those shared in groups or approved for everyone', 'Eigene Orte im Konto, auch solche, die du in Gruppen geteilt hast oder die für alle freigegeben wurden'],
   ['Turer och spel du har skapat, med bilder, inspelningar och andras betyg på dem', 'Tours and games you have created, with pictures, recordings and other people\'s ratings of them', 'Touren und Spiele, die du erstellt hast, mit Bildern, Aufnahmen und Bewertungen anderer'],
-  ['Betyg och felrapporter du har skickat när du var inloggad', 'Ratings and problem reports you sent while signed in', 'Bewertungen und Fehlermeldungen, die du angemeldet gesendet hast'],
   ['En grupp du har skapat lämnas över till en annan medlem. Är du ensam i gruppen tas den bort.', 'A group you created is handed over to another member. If you are the only member, it is deleted.', 'Eine von dir erstellte Gruppe geht an ein anderes Mitglied über. Bist du allein in der Gruppe, wird sie gelöscht.'],
   ['Google kan ha kvar säkerhetskopior av inloggningen i upp till 180 dagar.', 'Google may keep backups of the sign-in details for up to 180 days.', 'Google kann Sicherungskopien der Anmeldedaten bis zu 180 Tage aufbewahren.'],
   ['Logga in med kontot du vill ta bort.', 'Sign in with the account you want to delete.', 'Melde dich mit dem Konto an, das du löschen möchtest.'],
@@ -401,7 +417,6 @@ const ROWS = [
   ['Svenska', 'Swedish', 'Schwedisch'],
   ['Tyska', 'German', 'Deutsch'],
   ['Fakta, som vanligt', 'Facts, as usual', 'Fakten, wie gewohnt'],
-  ['Finns i varje öppnat kort och här nedanför. Skicka en kort kommentar om något är fel, så rättar vi det.', 'Available in every opened card and below. Send a short comment if something is wrong and we will fix it.', 'In jeder geöffneten Karte und hier unten. Schick einen kurzen Kommentar, wenn etwas falsch ist, dann korrigieren wir es.'],
   ['Flikarna längst ner', 'The tabs at the bottom', 'Die Reiter unten'],
   ['Fråga', 'Ask', 'Fragen'],
   ['Fråga med rösten', 'Ask by voice', 'Per Stimme fragen'],
@@ -463,7 +478,7 @@ const ROWS = [
   ['Samla platser', 'Collect places', 'Orte sammeln'], ['sevärdheter', 'sights', 'Sehenswürdigkeiten'], ['orter', 'towns', 'Orte'], ['län', 'counties', 'Provinzen'], ['land', 'country', 'Land'], ['länder', 'countries', 'Länder'], ['Klart!', 'Done!', 'Geschafft!'],
   ['Var nära en sevärdhet så hamnar den här som en stämpel. Samla märken för slott, runstenar, kyrkor, län och mer.', 'Get close to a sight and it lands here as a stamp. Collect badges for castles, rune stones, churches, counties and more.', 'Sei in der Nähe einer Sehenswürdigkeit, dann landet sie hier als Stempel. Sammle Abzeichen für Schlösser, Runensteine, Kirchen, Provinzen und mehr.'],
   ['Första stämpeln', 'First stamp', 'Erster Stempel'], ['Upptäckare', 'Explorer', 'Entdecker'], ['Äventyrare', 'Adventurer', 'Abenteurer'], ['Slottsjägare', 'Castle hunter', 'Schlossjäger'], ['Runjägare', 'Rune hunter', 'Runenjäger'], ['Kyrkvandrare', 'Church walker', 'Kirchenwanderer'], ['Naturälskare', 'Nature lover', 'Naturfreund'], ['Museiråtta', 'Museum buff', 'Museumsfan'], ['Ortsamlare', 'Town collector', 'Ortesammler'], ['Långfärd', 'Long journey', 'Weite Reise'], ['Hela Sverige', 'All of Sweden', 'Ganz Schweden'], ['Världsresenär', 'Globetrotter', 'Weltenbummler'],
-  ['Felrapporter', 'Problem reports', 'Fehlermeldungen'], ['🔔 Få en notis vid nya rapporter', '🔔 Get notified of new reports', '🔔 Bei neuen Meldungen benachrichtigen'],
+  ['🔔 Få en notis vid nya rapporter', '🔔 Get notified of new reports', '🔔 Bei neuen Meldungen benachrichtigen'],
   ['🔔 Du får en notis när en ny rapport kommer, så länge appen är öppen eller ligger i bakgrunden.', '🔔 You get a notification when a new report arrives, as long as the app is open or in the background.', '🔔 Du bekommst eine Benachrichtigung bei neuen Meldungen, solange die App offen ist oder im Hintergrund läuft.'],
   ['Ny version finns · tryck för att uppdatera', 'New version available · tap to update', 'Neue Version verfügbar · tippen zum Aktualisieren'],
   ['✓ Appen är uppdaterad till senaste versionen', '✓ The app is updated to the latest version', '✓ Die App ist auf dem neuesten Stand'],
@@ -515,7 +530,6 @@ const ROWS = [
   ['Med en Gemini-nyckel svarar en AI på det du frågar, skrivet eller med rösten, utifrån allt appen vet om platsen. Kostar ungefär 1–2 öre per fråga. Nyckeln sparas i telefonen, och krypterad i kontot om du har valt en nyckelkod.', 'With a Gemini key an AI answers what you ask, typed or spoken, based on everything the app knows about the place. Costs a fraction of a cent per question. The key is stored on the phone, and encrypted in your account if you have chosen a key code.', 'Mit einem Gemini-Schlüssel beantwortet eine KI deine Fragen, geschrieben oder gesprochen, anhand dessen, was die App über den Ort weiß. Kostet Bruchteile eines Cents pro Frage. Der Schlüssel liegt auf dem Telefon und verschlüsselt im Konto, wenn du einen Code gewählt hast.'],
   ['Med en Gemini-nyckel svarar en AI på dina frågor och kan berätta i olika stilar, till exempel för barn.', 'With a Gemini key an AI answers your questions and can tell stories in different styles, for example for children.', 'Mit einem Gemini-Schlüssel beantwortet eine KI deine Fragen und kann in verschiedenen Stilen erzählen, etwa für Kinder.'],
   ['Med en egen Google-nyckel läser appen upp med en mänsklig röst, visar betyg på matställen och översätter engelska texter. Nyckeln sparas i telefonen och skickas bara till Google. Är du inloggad kan den även sparas krypterad i ditt konto. Utan nyckel fungerar allt annat som vanligt, med telefonens egen röst.', 'With your own Google key the app reads aloud with a human voice, shows restaurant ratings and translates texts. The key is stored on the phone and only sent to Google. When signed in it can also be stored encrypted in your account. Without a key everything else works as usual, with the phone’s own voice.', 'Mit einem eigenen Google-Schlüssel liest die App mit menschlicher Stimme vor, zeigt Restaurantbewertungen und übersetzt Texte. Der Schlüssel liegt auf dem Telefon und geht nur an Google. Angemeldet kann er auch verschlüsselt im Konto liegen. Ohne Schlüssel funktioniert alles andere wie gewohnt, mit der Telefonstimme.'],
-  ['Med rapporten skickas platsens namn och ungefärliga position, så att vi kan hitta felet.', 'The report includes the place name and approximate location so we can find the problem.', 'Mit der Meldung werden Ortsname und ungefähre Position gesendet, damit wir den Fehler finden.'],
   ['Min position', 'My location', 'Mein Standort'],
   ['Molnröst', 'Cloud voice', 'Cloud-Stimme'],
   ['Museer & konst', 'Museums & art', 'Museen & Kunst'],
@@ -569,7 +583,6 @@ const ROWS = [
   ['Skapa konto', 'Create account', 'Konto erstellen'],
   ['Skapa nyckeln.', 'Create the key.', 'Erstelle den Schlüssel.'],
   ['Skicka', 'Send', 'Senden'],
-  ['Skicka synpunkt eller rapportera fel', 'Send feedback or report a problem', 'Feedback senden oder Fehler melden'],
   ['Skriv in vart du ska, och gärna stopp på vägen. Då visar jag sevärdheter och matställen längs rutten, och du kan öppna hela resan i Google Maps.', 'Enter where you are going, and any stops on the way. I will show sights and places to eat along the route, and you can open the whole trip in Google Maps.', 'Gib dein Ziel und gern Zwischenstopps ein. Ich zeige Sehenswürdigkeiten und Restaurants entlang der Route, und du kannst die ganze Reise in Google Maps öffnen.'],
   ['Skriv vart du ska. Appen visar sevärt, mat och pauser (laddning, toaletter, rastplatser) längs vägen.', 'Enter where you are going. The app shows sights, food and breaks (charging, toilets, rest areas) along the way.', 'Gib dein Ziel ein. Die App zeigt Sehenswertes, Essen und Pausen (Laden, Toiletten, Rastplätze) entlang der Strecke.'],
   ['Slag & försvar', 'Battles & defence', 'Schlachten & Festungen'],
@@ -626,7 +639,6 @@ const ROWS = [
   ['Vad gillar du?', 'What do you like?', 'Was magst du?'],
   ['Vad har hänt här?', 'What happened here?', 'Was ist hier passiert?'],
   ['Vad undrar du?', 'What do you wonder?', 'Was möchtest du wissen?'],
-  ['Vad är fel? Till exempel fel fakta, fel plats, en konstig översättning eller något som inte fungerar.', 'What is wrong? For example wrong facts, wrong place, an odd translation or something that does not work.', 'Was ist falsch? Zum Beispiel falsche Fakten, falscher Ort, eine seltsame Übersetzung oder etwas, das nicht funktioniert.'],
   ['Valfritt', 'Optional', 'Optional'],
   ['Var är du?', 'Where are you?', 'Wo bist du?'],
   ['Var är jag?', 'Where am I?', 'Wo bin ich?'],
@@ -853,8 +865,6 @@ const ROWS = [
   ['Fel e-post eller lösenord.', 'Wrong email or password.', 'Falsche E-Mail oder falsches Passwort.'],
   ['Ingen kontakt med nätet. Försök igen.', 'No internet connection. Try again.', 'Keine Internetverbindung. Versuch es noch einmal.'],
   ['Det gick inte. Försök igen.', 'That did not work. Try again.', 'Das hat nicht geklappt. Versuch es noch einmal.'],
-  ['Skriv vad som är fel eller vad du tycker, så tittar vi på det.', 'Write what is wrong or what you think, and we will look at it.', 'Schreib, was nicht stimmt oder was du denkst, und wir sehen es uns an.'],
-  ['Tack! Rapporten är skickad.', 'Thanks! The report has been sent.', 'Danke! Die Meldung wurde gesendet.'],
   ['Det gick inte att skicka. Kontrollera nätet och försök igen.', 'Could not send. Check your connection and try again.', 'Senden fehlgeschlagen. Prüfe die Verbindung und versuch es noch einmal.'],
   ['Okänd plats', 'Unknown place', 'Unbekannter Ort'],
   ['Tryck på Berätta', 'Tap Tell me', 'Tippe auf Erzählen'],
@@ -932,7 +942,7 @@ const PATTERNS = [
   [/^Stopp (\d+) av (\d+)$/, 'Stop $1 of $2', 'Stopp $1 von $2'],
   [/^Visa mina stämplar \((\d+)\)$/, 'Show my stamps ($1)', 'Meine Stempel zeigen ($1)'],
   [/^Dölj stämplarna$/, 'Hide the stamps', 'Stempel ausblenden'],
-  [/^🐞 (\d+) nya? felrapporte?r?$/, '🐞 $1 new report(s)', '🐞 $1 neue Meldung(en)'],
+  [/^💬 (\d+) nya? synpunkte?r?$/, '💬 $1 new feedback', '💬 $1 neue Rückmeldung(en)'],
   [/^Nästa:$/, 'Next:', 'Nächster:'],
   [/^åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)$/, 'to the $1', 'Richtung $1'],
   [/^Jag hörde: (.*)$/, 'I heard: $1', 'Ich habe gehört: $1'],
@@ -1143,7 +1153,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 11; // höj när en fil i lang/ ändras
+const PACK_VERSION = 12; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
