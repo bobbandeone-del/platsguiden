@@ -162,7 +162,7 @@ const VIEW = {
     const list = tips(data, sums(PERIODS.year[1](data.months)));
     return `<div class="stats"><div><strong>${kr(s.in - s.out)}</strong>kvar före lön och skatt</div><div><strong>${kr(s.in)}</strong>intäkter</div><div><strong>${kr(s.out)}</strong>utgifter</div><div><strong>${num(data.users.total)}</strong>konton, ${num(data.users.active30)} aktiva senaste 30 dagarna</div></div>
       <p class="small" style="margin-top:12px;color:var(--soft)">Intäkterna är utan moms och utan skaparnas del.</p>${closedNote()}
-      <section class="todo"><h2>Väntar på dig</h2><div class="card">${todo.length ? `${todo.map(([n, one, more]) => `<p><b>${n}</b> ${n === 1 ? one : more}</p>`).join('')}<p style="margin-top:10px"><a href="${APP}">Öppna appen och gå till Här</a></p>` : nothing('Inget just nu.')}</div></section>
+      <section class="todo"><h2>Väntar på dig</h2><div class="card">${todo.length ? `${todo.map(([n, one, more]) => `<p><b>${n}</b> ${n === 1 ? one : more}</p>`).join('')}<p style="margin-top:10px"><a href="${APP}">Granska i appen</a></p>` : nothing('Inget just nu.')}</div></section>
       <section><h2>Förslag</h2><p class="small">Räknas fram från siffrorna de senaste tolv månaderna.</p><div class="card" style="padding-block:4px">${list.length ? list.map((t) => `<div class="tip"><span class="state ${t.level}">${LEVEL[t.level]}</span><h3>${esc(t.title)}</h3><p>${esc(t.why)}</p></div>`).join('') : `<div class="tip">${nothing('Det finns för lite underlag för att ge råd än.')}</div>`}</div></section>
       <section><h2>Intäkter och utgifter per månad</h2><div class="card">${bars(data.months, [{ name: 'Intäkter', color: 'var(--in)', of: income }, { name: 'Utgifter', color: 'var(--ut)', of: cost }], kr)}</div></section>`;
   },
