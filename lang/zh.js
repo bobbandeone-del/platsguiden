@@ -41,6 +41,9 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Upplev andras": "探索",
+    "Turer, spel, quiz och berättelser": "导览、游戏、问答和故事",
+    "Om vad du vill": "主题不限",
     "Du är mitt i den här.": "你正在进行这个体验。",
     "Du bestämmer vad det handlar om. Välj en start, så kan du ändra och blanda allt sedan.": "主题由你决定。选一个起点，之后可以随意修改和组合。",
     "Mina upplevelser": "我的体验",
@@ -78,8 +81,6 @@ export default {
     "Bilderna finns bara i den här telefonen och tas bort när du trycker Klar.": "照片只在这部手机里，点击“完成”后会被删除。",
     "Upplevelser": "体验",
     "Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.": "导览、游戏、问答和故事。体验别人的作品，或创作任何主题的内容。",
-    "Det andra har skapat": "别人创作的内容",
-    "Ditt eget, om vad du vill": "你自己的，主题不限",
     "Upplev det andra har skapat": "体验别人的创作",
     "Guidade turer, spel, quiz och berättelser.": "导览、游戏、问答和故事。",
     "Skapa ditt eget, om vad du vill": "创作你自己的，主题不限",

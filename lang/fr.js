@@ -41,6 +41,9 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Upplev andras": "Explorer",
+    "Turer, spel, quiz och berättelser": "Visites, jeux, quiz et récits",
+    "Om vad du vill": "Sur ce que tu veux",
     "Du är mitt i den här.": "Tu es en plein milieu de celle-ci.",
     "Du bestämmer vad det handlar om. Välj en start, så kan du ändra och blanda allt sedan.": "C’est toi qui choisis le sujet. Prends un point de départ, puis change et mélange tout.",
     "Mina upplevelser": "Mes expériences",
@@ -78,8 +81,6 @@ export default {
     "Bilderna finns bara i den här telefonen och tas bort när du trycker Klar.": "Les photos ne sont que dans ce téléphone et sont supprimées quand tu touches Terminé.",
     "Upplevelser": "Expériences",
     "Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.": "Visites guidées, jeux, quiz et récits. Essaie ceux des autres ou crée le tien sur ce que tu veux.",
-    "Det andra har skapat": "Ce que d’autres ont créé",
-    "Ditt eget, om vad du vill": "Le tien, sur ce que tu veux",
     "Upplev det andra har skapat": "Vis ce que d’autres ont créé",
     "Guidade turer, spel, quiz och berättelser.": "Visites guidées, jeux, quiz et récits.",
     "Skapa ditt eget, om vad du vill": "Crée le tien, sur ce que tu veux",

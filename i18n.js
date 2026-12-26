@@ -43,6 +43,9 @@ const ROWS = [
   ['Tryck på en stjärna. Du loggar in innan betyget sparas.', 'Tap a star. You sign in before your rating is saved.', 'Tippe auf einen Stern. Du meldest dich an, bevor die Bewertung gespeichert wird.'],
   ['Logga in och skicka sedan ditt betyg. Det är gratis.', 'Sign in and then send your rating. It is free.', 'Melde dich an und sende dann deine Bewertung. Es ist kostenlos.'],
   // Upplevelser: upplev eller skapa, byggstenar och mallar (blocks.js)
+  ['Upplev andras', 'Explore', 'Entdecken'],
+  ['Turer, spel, quiz och berättelser', 'Tours, games, quizzes and stories', 'Touren, Spiele, Quiz und Geschichten'],
+  ['Om vad du vill', 'About anything you like', 'Zu jedem Thema'],
   ['Du är mitt i den här.', 'You are in the middle of this one.', 'Du bist gerade mittendrin.'],
   ['Du bestämmer vad det handlar om. Välj en start, så kan du ändra och blanda allt sedan.', 'You decide what it is about. Pick a starting point, then change and mix everything as you like.', 'Du bestimmst, worum es geht. Wähle einen Anfang, danach kannst du alles ändern und mischen.'],
   ['Mina upplevelser', 'My experiences', 'Meine Erlebnisse'],
@@ -80,8 +83,6 @@ const ROWS = [
   ['Bilderna finns bara i den här telefonen och tas bort när du trycker Klar.', 'The photos are only on this phone and are deleted when you tap Done.', 'Die Fotos sind nur auf diesem Handy und werden gelöscht, wenn du auf Fertig tippst.'],
   ['Upplevelser', 'Experiences', 'Erlebnisse'],
   ['Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.', 'Guided tours, games, quizzes and stories. Try what others have made, or create your own about anything you like.', 'Geführte Touren, Spiele, Quiz und Geschichten. Mach mit bei anderen oder erstelle etwas Eigenes zu jedem Thema.'],
-  ['Det andra har skapat', 'What others have made', 'Was andere erstellt haben'],
-  ['Ditt eget, om vad du vill', 'Your own, about anything', 'Dein Eigenes, zu jedem Thema'],
   ['Upplev det andra har skapat', 'Experience what others have made', 'Erlebe, was andere erstellt haben'],
   ['Guidade turer, spel, quiz och berättelser.', 'Guided tours, games, quizzes and stories.', 'Geführte Touren, Spiele, Quiz und Geschichten.'],
   ['Skapa ditt eget, om vad du vill', 'Create your own, about anything', 'Erstelle dein Eigenes, zu jedem Thema'],

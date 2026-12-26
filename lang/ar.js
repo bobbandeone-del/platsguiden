@@ -49,6 +49,9 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Upplev andras": "استكشف",
+    "Turer, spel, quiz och berättelser": "جولات وألعاب ومسابقات وقصص",
+    "Om vad du vill": "عن أي شيء تريده",
     "Du är mitt i den här.": "أنت في منتصف هذه التجربة.",
     "Du bestämmer vad det handlar om. Välj en start, så kan du ändra och blanda allt sedan.": "أنت تقرر الموضوع. اختر بداية، ثم غيّر كل شيء وامزجه كما تريد.",
     "Mina upplevelser": "تجاربي",
@@ -86,8 +89,6 @@ export default {
     "Bilderna finns bara i den här telefonen och tas bort när du trycker Klar.": "الصور موجودة في هذا الهاتف فقط وتُحذف عند الضغط على تم.",
     "Upplevelser": "تجارب",
     "Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.": "جولات وألعاب ومسابقات وقصص. جرّب ما صنعه الآخرون أو أنشئ ما تريد.",
-    "Det andra har skapat": "ما أنشأه الآخرون",
-    "Ditt eget, om vad du vill": "ما يخصك، عن أي شيء",
     "Upplev det andra har skapat": "عِش ما أنشأه الآخرون",
     "Guidade turer, spel, quiz och berättelser.": "جولات وألعاب ومسابقات وقصص.",
     "Skapa ditt eget, om vad du vill": "أنشئ ما يخصك، عن أي شيء",
