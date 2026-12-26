@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v63';
+const SHELL = 'platsguiden-shell-v69';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'styles.css?v=39', 'tours.css?v=4', 'tours.js?v=4', 'tours-cloud.js?v=2', 'app.js?v=59', 'i18n.js?v=16', 'land.js?v=2', 'lands.js?v=1', 'partners.js?v=2', 'cloud.js?v=10', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+const FILES = ['./', 'index.html', 'styles.css?v=40', 'tours.css?v=4', 'tours.js?v=4', 'tours-cloud.js?v=2', 'app.js?v=65', 'i18n.js?v=18', 'land.js?v=2', 'lands.js?v=1', 'partners.js?v=3', 'cloud.js?v=11', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -19,7 +19,9 @@ self.addEventListener('fetch', (e) => {
   if (/(^|\.)(firestore|identitytoolkit|securetoken)\.googleapis\.com$|cloudfunctions\.net$|firebaseapp\.com$|apis\.google\.com$/.test(url.hostname)) return;
   if (req.mode === 'navigate') {
     // Själva sidan: alltid nätet först, så att nya versioner syns direkt. Sparad kopia om du är offline.
-    e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => { const c = res.clone(); caches.open(SHELL).then((ca) => ca.put('./', c)); return res; }).catch(() => caches.match('./')));
+    // Bara startsidan sparas som './', annars skulle en annan sida (voices.html) visas i stället för appen utan nät.
+    const home = url.origin === location.origin && /\/(index\.html)?$/.test(url.pathname);
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => { if (home && res.ok) { const c = res.clone(); caches.open(SHELL).then((ca) => ca.put('./', c)); } return res; }).catch(() => caches.match('./')));
     return;
   }
   if (url.origin === location.origin) {

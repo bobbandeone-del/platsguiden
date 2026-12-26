@@ -3,12 +3,12 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=10';
+import * as cloud from './cloud.js?v=11';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=4';
-import * as i18n from './i18n.js?v=16';
+import * as i18n from './i18n.js?v=18';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
-import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=2';
+import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=3';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
 const aiLang = () => L().ai;
@@ -204,8 +204,8 @@ function getPosition(maxAge = 60000) {
 
 // Hela platsen sparas också som en ögonblicksbild per ruta på ungefär en kilometer.
 // Kommer man tillbaka visas och läses den upp direkt, utan att vänta på nätet.
-const SNAP_FIELDS = ['place', 'settlement', 'admin', 'nearestTowns', 'cityEntity', 'cityArticle', 'nearby', 'sights', 'events', 'happenings', 'oldPhotos'];
-const snapKey = (lat, lon) => `https://cache.platsguiden/snap/${state.lang}/${lat.toFixed(2)}/${lon.toFixed(2)}`;
+const SNAP_FIELDS = ['place', 'settlement', 'admin', 'nearestTowns', 'cityEntity', 'cityArticle', 'nearby', 'spots', 'wide', 'spotsAt', 'sights', 'events', 'happenings', 'oldPhotos'];
+const snapKey = (lat, lon) => `https://cache.platsguiden/snap2/${state.lang}/${lat.toFixed(2)}/${lon.toFixed(2)}`;
 function saveSnap(lat, lon) {
   if (!('caches' in window) || state.lat !== lat || state.lon !== lon) return;
   if (!state.settlement || !(state.cityArticle || state.nearby.length)) return; // spara inte en misslyckad hämtning
@@ -219,24 +219,32 @@ async function loadSnap(lat, lon) {
   if (!snap || distKm(lat, lon, snap.lat, snap.lon) > 1.5) return null;
   return snap;
 }
-function useSnap(snap, lat, lon) {
-  SNAP_FIELDS.forEach((f) => { state[f] = snap[f]; });
-  // Avstånden räknas om från där du är nu.
-  for (const list of [state.sights, state.nearby, state.nearestTowns]) {
+// Räknar om avstånden från där du är nu och lägger det närmaste först.
+function refreshDistances(lat, lon) {
+  for (const list of [state.spots, state.wide, state.sights, state.nearby, state.nearestTowns]) {
     (list || []).forEach((x) => { if (x.lat != null && x.lon != null) x.dist = distKm(lat, lon, x.lat, x.lon); });
     list?.sort?.((a, b) => (a.dist ?? 99) - (b.dist ?? 99));
   }
+  if (state.spots?.length) state.sights = pickSights();
+}
+function useSnap(snap, lat, lon) {
+  SNAP_FIELDS.forEach((f) => { state[f] = snap[f]; });
+  refreshDistances(lat, lon);
   state.corePromise = Promise.resolve();
   state.sightsPromise = Promise.resolve();
   state.loading = false;
   state.fromSnap = true;
 }
 
+// Ökar för varje ny plats. Svar som hör till en tidigare plats kastas, så att fakta om två orter aldrig blandas.
+let placeRun = 0;
 async function loadPlace(lat, lon) {
+  const run = ++placeRun, stale = () => run !== placeRun;
   state.lat = lat; state.lon = lon;
   state.lang = resolveLang();
-  Object.assign(state, { place: null, settlement: null, admin: [], nearestTowns: [], cityEntity: null, cityArticle: null, nearby: [], sights: [], events: null, corePromise: null, sightsPromise: null, fact: undefined, fromSnap: false });
+  Object.assign(state, { place: null, settlement: null, admin: [], nearestTowns: [], cityEntity: null, cityArticle: null, nearby: [], spots: [], wide: [], spotsAt: null, sights: [], events: null, corePromise: null, sightsPromise: null, fact: undefined, fromSnap: false });
   const snap = await loadSnap(lat, lon);
+  if (stale()) return;
   if (snap && state.lat === lat && state.lon === lon) {
     useSnap(snap, lat, lon);
     state.loadedAt = Date.now();
@@ -245,8 +253,11 @@ async function loadPlace(lat, lon) {
     collectNearby(lat, lon);
     setStatus('');
     render();
+    // Bilden kan vara tagen en bit bort. Då hämtas det som ligger närmast på nytt.
+    if (!state.spotsAt || distKm(lat, lon, state.spotsAt.lat, state.spotsAt.lon) > 0.4) state.sightsPromise = loadSights().then(() => saveSnap(lat, lon)).catch(() => {});
+    else describeNear(lat, lon);
     loadHappenings().then(() => saveSnap(lat, lon)).catch((e) => console.warn('Evenemang', e)); // datum och avstånd kan ha ändrats
-    if (state.events == null) { state.events = undefined; loadEvents().catch(() => { state.events = []; }).finally(() => { saveSnap(lat, lon); render(); }); }
+    if (state.events == null) { state.events = undefined; loadEvents().catch(() => { if (!stale()) state.events = []; }).finally(() => { if (stale()) return; saveSnap(lat, lon); render(); }); }
     return;
   }
   state.loading = true;
@@ -257,6 +268,7 @@ async function loadPlace(lat, lon) {
   // 1. Adress och ort
   try {
     const place = await nominatim(`reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&namedetails=1&extratags=1`);
+    if (stale()) return;
     state.place = place;
     const a = place.address || {};
     // I storstäder saknar adressen ibland "city" i ytterområden; då är stadsdelen den bästa ortsangivelsen.
@@ -267,6 +279,7 @@ async function loadPlace(lat, lon) {
     state.admin = [a.municipality && a.municipality !== sName ? a.municipality : null, a.county, a.state, a.country].filter(Boolean);
     // Ortens eget OSM-objekt (för Wikidata-id)
     const cityLevel = await nominatim(`reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=${a.city ? 10 : a.town || a.village ? 12 : district ? 14 : 10}&extratags=1&namedetails=1`);
+    if (stale()) return;
     const tags = cityLevel.extratags || {};
     const sameName = !sName || (cityLevel.name || '').toLowerCase() === sName.toLowerCase() || Object.values(cityLevel.namedetails || {}).some((n) => n.toLowerCase() === sName.toLowerCase());
     if (!sameName) { delete tags.wikidata; delete tags.wikipedia; }
@@ -279,6 +292,7 @@ async function loadPlace(lat, lon) {
   } catch (e) {
     console.warn('Nominatim', e);
   }
+  if (stale()) return;
   recordVisit();
   setStatus('');
   render();
@@ -286,14 +300,16 @@ async function loadPlace(lat, lon) {
   // 2. Resten parallellt. Text om orten och artiklar i närheten behövs först för uppläsningen.
   state.sightsPromise = Promise.allSettled([loadSights(), loadNearestTowns()]);
   loadHappenings().catch((e) => console.warn('Evenemang', e));
-  loadOldPhotos().catch(() => { state.oldPhotos = []; }).finally(render);
+  loadOldPhotos().catch(() => { if (!stale()) state.oldPhotos = []; }).finally(render);
   state.loadingCore = true;
   state.corePromise = Promise.allSettled([loadCity(), loadNearby()]);
   await state.corePromise;
+  if (stale()) return;
   state.loadingCore = false;
   if (state.lat === lat) { collectArea(); collectNearby(lat, lon); }
   render();
   await state.sightsPromise;
+  if (stale()) return;
   state.loading = false;
   render();
   // Historiska händelser tar längre tid; hämtas i bakgrunden.
@@ -302,13 +318,15 @@ async function loadPlace(lat, lon) {
   collectNearby(lat, lon);
   if (state.events === null) {
     state.events = undefined;
-    loadEvents().catch(() => { state.events = []; }).finally(() => { saveSnap(lat, lon); render(); });
+    loadEvents().catch(() => { if (!stale()) state.events = []; }).finally(() => { if (stale()) return; saveSnap(lat, lon); render(); });
   }
 }
 
 async function loadNearestTowns() {
+  const run = placeRun;
   const q = `[out:json][timeout:20];node(around:40000,${state.lat},${state.lon})[place~"^(city|town)$"][name];out tags 80;`;
   const res = await overpass(q);
+  if (run !== placeRun) return;
   state.nearestTowns = (res.elements || [])
     .map((el) => ({ name: el.tags[`name:${state.lang}`] || el.tags.name, type: el.tags.place, dist: distKm(state.lat, state.lon, el.lat, el.lon), population: el.tags.population }))
     .filter((t) => t.name !== state.settlement?.name)
@@ -317,10 +335,12 @@ async function loadNearestTowns() {
 }
 
 async function loadCity() {
+  const run = placeRun, stale = () => run !== placeRun;
   let qid = state.settlement?.wikidata;
   let title = null, lang = state.lang;
   if (qid) {
     const wd = await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(qid)}&props=claims|sitelinks|labels|descriptions&languages=${wdLangs().join('|')}&format=json&origin=*`);
+    if (stale()) return;
     const ent = wd.entities?.[qid];
     if (ent) {
       state.cityEntity = parseEntity(ent);
@@ -337,6 +357,7 @@ async function loadCity() {
     // Reserv: sök artikeln om orten på Wikipedia (namn + kommun/län).
     const ctx = state.admin[0] || '';
     const sr = await wikiApi(lang, { action: 'query', list: 'search', srsearch: `${state.settlement.name} ${ctx}`.trim(), srlimit: '3' });
+    if (stale()) return;
     const hit = (sr.query?.search || []).find((h) => h.title.toLowerCase().startsWith(state.settlement.name.toLowerCase()));
     if (hit) {
       title = hit.title;
@@ -344,6 +365,7 @@ async function loadCity() {
       const qid2 = pp.query?.pages?.[0]?.pageprops?.wikibase_item;
       if (qid2) {
         const wd = await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(qid2)}&props=claims|labels|descriptions&languages=${wdLangs().join('|')}&format=json&origin=*`);
+        if (stale()) return;
         if (wd.entities?.[qid2]) state.cityEntity = parseEntity(wd.entities[qid2]);
       }
     }
@@ -363,6 +385,7 @@ async function loadCity() {
       art.translated = true;
     } catch { /* visa originalet */ }
   }
+  if (stale()) return;
   state.cityArticle = art;
   render();
 }
@@ -433,6 +456,7 @@ function wdTime(v) {
 }
 
 async function loadNearby() {
+  const run = placeRun;
   const get = async (lang) => {
     const res = await wikiApi(lang, {
       action: 'query', generator: 'geosearch', ggscoord: `${state.lat}|${state.lon}`, ggsradius: '10000', ggslimit: '40',
@@ -460,6 +484,7 @@ async function loadNearby() {
     const en = await get('en').catch(() => []);
     list = list.concat(await preferLocal(en, 'title'));
   }
+  if (run !== placeRun) return;
   const seen = new Set();
   state.nearby = list.filter((p) => p.extract && !seen.has(p.title) && seen.add(p.title)).sort((a, b) => (a.dist ?? 99) - (b.dist ?? 99));
   render();
@@ -525,37 +550,195 @@ const SIGHT_TYPES = {
   monastery: 'Kloster', battlefield: 'Slagfält', wayside_cross: 'Vägkors', building: 'Historisk byggnad',
 };
 
+// Mindre platser: uddar, grottor, parker, bad, runstenar och namngivna ställen. De hämtas bara nära dig.
+const NATURE_TYPES = { cape: 'Udde', cave_entrance: 'Grotta', peak: 'Bergstopp', beach: 'Strand', spring: 'Källa', hot_spring: 'Källa', geyser: 'Källa', rock: 'Klippa', stone: 'Klippa', arch: 'Klippa' };
+const LEISURE_TYPES = { park: 'Park', garden: 'Trädgård', nature_reserve: 'Naturreservat' };
+const BUILT_TYPES = { lighthouse: 'Fyr', windmill: 'Kvarn', watermill: 'Kvarn', tower: 'Torn', obelisk: 'Monument' };
+function sightKind(t) {
+  return SIGHT_TYPES[t.tourism === 'attraction' ? t.historic : t.tourism] || SIGHT_TYPES[t.tourism] || SIGHT_TYPES[t.historic]
+    || BUILT_TYPES[t.man_made] || (/^(rune_?stone|tomb|milestone|boundary_stone|stone)$/.test(t.historic || '') ? 'Fornlämning' : '')
+    || (t.historic ? 'Historisk plats' : '') || (t.waterway === 'waterfall' ? 'Vattenfall' : '') || NATURE_TYPES[t.natural] || LEISURE_TYPES[t.leisure]
+    || (t.amenity === 'fountain' ? 'Fontän' : '') || (t.amenity === 'place_of_worship' ? (t.religion === 'christian' ? 'Kyrka' : 'Helig plats') : '')
+    || (t.place ? 'Plats' : 'Sevärdhet');
+}
+const SPOT_KM = 1.5;
+const spotsQuery = (at) => `(
+      nwr(${at})[tourism~"^(attraction|museum|viewpoint|gallery|artwork|zoo|theme_park|aquarium)$"][name];
+      nwr(${at})[historic][name];
+      nwr(${at})[natural~"^(cape|cave_entrance|peak|beach|spring|hot_spring|geyser|rock|stone|arch)$"][name];
+      nwr(${at})[waterway=waterfall][name];
+      nwr(${at})[leisure~"^(park|garden|nature_reserve)$"][name];
+      nwr(${at})[man_made~"^(lighthouse|windmill|watermill|tower|obelisk)$"][name];
+      nwr(${at})[amenity~"^(place_of_worship|fountain)$"][name];
+      node(${at})[place~"^(locality|islet)$"][name];
+    );out tags center 500;`;
+function parseSight(el, lat0, lon0) {
+  const t = el.tags || {};
+  const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+  const kind = sightKind(t);
+  let wp = null;
+  if (t.wikipedia && t.wikipedia.includes(':')) {
+    const [l, ...rest] = t.wikipedia.split(':');
+    if (/^[a-z-]{2,12}$/.test(l)) wp = wikiUrl(l, rest.join(':'));
+  }
+  return {
+    id: `${el.type || ''}${el.id || ''}`, osm: true,
+    name: t[`name:${state.lang}`] || t.name, kind, dist: distKm(lat0, lon0, lat, lon), lat, lon, intl: t['name:en'] || t.name,
+    wiki: wp, wikidata: t.wikidata || null, desc: t[`description:${state.lang}`] || t.description || '', hours: t.opening_hours || '',
+    // Konstverk och minnesmärken är många; de med Wikipedia-länk prioriteras.
+    score: (wp || t.wikidata ? 2 : 0) + (['Konstverk', 'Minnesmärke', 'Vägkors', 'Plats', 'Park'].includes(kind) ? 0 : 1),
+  };
+}
+// Det som ligger allra närmast kommer alltid med. Listan fylls på med det mest sevärda en bit bort (där dina
+// intressen väger in) och visas med det närmaste först.
+function pickSights() {
+  const near = [], rest = [], seen = new Set();
+  let unnamed = 0;
+  for (const x of [...(state.spots || []), ...(state.wide || [])].sort((a, b) => a.dist - b.dist)) {
+    if (seen.has(x.name)) continue;
+    // Namngivna ställen utan annan uppgift är många på vissa håll; bara de närmaste visas.
+    if (x.kind === 'Plats' && (x.dist > 0.8 || ++unnamed > 3)) continue;
+    seen.add(x.name);
+    (near.length < 20 && x.dist < SPOT_KM ? near : rest).push(x);
+  }
+  rest.sort((a, b) => (b.score + interestBoost(b)) - (a.score + interestBoost(a)) || a.dist - b.dist);
+  return [...near, ...rest.slice(0, 40 - near.length)].sort((a, b) => a.dist - b.dist);
+}
 async function loadSights() {
+  const { lat, lon } = state, placeId = placeRun;
   const run = async (r) => {
-    const q = `[out:json][timeout:25];(
-      nwr(around:${r},${state.lat},${state.lon})[tourism~"^(attraction|museum|viewpoint|gallery|artwork|zoo|theme_park|aquarium)$"][name];
-      nwr(around:${r},${state.lat},${state.lon})[historic~"^(castle|monument|memorial|ruins|archaeological_site|fort|manor|church|ship|city_gate|tower|monastery|battlefield|building)$"][name];
-    );out tags center 150;`;
-    const res = await overpass(q);
-    return (res.elements || []).map((el) => {
-      const t = el.tags || {};
-      const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
-      const kind = SIGHT_TYPES[t.tourism] || SIGHT_TYPES[t.historic] || 'Sevärdhet';
-      let wp = null;
-      if (t.wikipedia && t.wikipedia.includes(':')) {
-        const [l, ...rest] = t.wikipedia.split(':');
-        if (/^[a-z-]{2,12}$/.test(l)) wp = wikiUrl(l, rest.join(':'));
-      }
-      return {
-        name: t[`name:${state.lang}`] || t.name, kind, dist: distKm(state.lat, state.lon, lat, lon), lat, lon, intl: t['name:en'] || t.name,
-        wiki: wp, wikidata: t.wikidata || null, desc: t[`description:${state.lang}`] || t.description || '', hours: t.opening_hours || '',
-        // Konstverk och minnesmärken är många; de med Wikipedia-länk prioriteras.
-        score: (wp || t.wikidata ? 2 : 0) + (['Konstverk', 'Minnesmärke', 'Vägkors'].includes(kind) ? 0 : 1),
-      };
-    });
+    const q = `[out:json][timeout:25];${spotsQuery(`around:${SPOT_KM * 1000},${lat},${lon}`)}(
+      nwr(around:${r},${lat},${lon})[tourism~"^(attraction|museum|viewpoint|gallery|zoo|theme_park|aquarium)$"][name];
+      nwr(around:${r},${lat},${lon})[historic~"^(castle|monument|ruins|archaeological_site|fort|manor|church|ship|city_gate|tower|monastery|battlefield|building)$"][name];
+    );out tags center 200;`;
+    const ids = new Set();
+    return ((await overpass(q)).elements || []).map((el) => parseSight(el, lat, lon)).filter((x) => x.lat != null && !ids.has(x.id) && ids.add(x.id));
   };
   let list = await run(2500);
-  if (list.length < 6) list = await run(10000);
-  const seen = new Set();
-  state.sights = list.filter((s) => (seen.has(s.name) ? false : seen.add(s.name)))
-    .sort((a, b) => (b.score + interestBoost(b)) - (a.score + interestBoost(a)) || a.dist - b.dist).slice(0, 40);
+  if (list.length < 6) list = await run(10000).catch(() => list);
+  if (placeId !== placeRun) return; // du har hunnit till en annan plats
+  // Avstånden gäller där du är nu, även om du har gått en bit medan listan hämtades.
+  list.forEach((x) => { x.dist = distKm(state.lat, state.lon, x.lat, x.lon); });
+  if (distKm(lat, lon, state.lat, state.lon) > 1) return;
+  state.spots = list.filter((x) => distKm(lat, lon, x.lat, x.lon) <= SPOT_KM);
+  state.wide = list.filter((x) => distKm(lat, lon, x.lat, x.lon) > SPOT_KM);
+  state.spotsAt = { lat, lon };
+  state.sights = pickSights();
   render();
   addThumbs(state.sights).then((n) => { if (n) render(); }).catch(() => {});
+  describeNear(lat, lon);
+}
+
+// ---------- Texter om mindre platser ----------
+// Små platser har sällan en egen artikel, men nämns ofta i artikeln om gården, parken eller byn intill.
+// Tempeludden står till exempel i artikeln om Riddersvik. Då hämtas just det stycket.
+const NO_PROSE = /^=+\s*(referenser|noter|källor|litteratur|se även|externa länkar|vidare läsning|bilder|galleri|references|notes|sources|see also|external links|further reading|gallery|bibliography|einzelnachweise|weblinks|literatur|siehe auch|referencias|enlaces externos|véase también|références|voir aussi|liens externes|przypisy|linki zewnętrzne|bibliografia|referências|ligações externas|ver também|参考|外部链接|सन्दर्भ|مراجع)/i;
+const TERRAIN = /^(\p{L}{5,}?)(udden?|näset|holmen?|kullen?|backen?|höjden|berget|viken|klippan)$/iu;
+// En mening som börjar med "De" eller "Den" går inte att förstå utan meningen före.
+const PRONOUN = /^(den|det|de|dessa|denna|detta|han|hon|här|där|it|they|this|these|he|she|there)\s/i;
+// En staty heter ofta som en person. Då måste texten handla om själva konstverket.
+const ART_WORDS = /staty|skulptur|byst|konstverk|relief|fontän|minnesm|minnessten|monument|statue|sculpture|\bbust\b|artwork|memorial|fountain/i;
+const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function passageAbout(full, name) {
+  const paras = [];
+  for (const line of String(full || '').split('\n')) {
+    if (NO_PROSE.test(line)) break;
+    if (/^=+/.test(line) || line.trim().length < 40) continue;
+    paras.push((line.match(/[^.!?。।؟]+[.!?。।؟]+["”»)]*\s*|[^.!?。।؟]+$/g) || [line]).map((x) => x.trim()).filter(Boolean));
+  }
+  const find = (re) => {
+    for (const p of paras) { const i = p.findIndex((x) => re.test(x)); if (i >= 0) { const from = i && PRONOUN.test(p[i]) ? i - 1 : i; return p.slice(from, from + 4); } }
+    return null;
+  };
+  const hit = find(wholeWord(reEsc(name)));
+  if (!hit) return '';
+  // Platsen heter ofta efter något: Tempeludden efter templet på udden. Det stycket säger mer än en uppräkning.
+  // Det används bara när artikeln också nämner platsen vid namn.
+  const root = name.match(TERRAIN)?.[1];
+  const better = root && find(wholeWord(reEsc(root)));
+  return (better && better.length > 1 ? better : hit).join(' ');
+}
+async function mentionOf(x) {
+  const name = x.name || '';
+  if (name.length < 5) return null;
+  for (const wl of state.lang === 'en' ? ['en'] : [state.lang, 'en']) {
+    if (wl !== state.lang && !cloudCfg().gkey) continue; // engelsk text kan inte läsas upp utan översättning
+    let titles;
+    try {
+      const res = await wikiApi(wl, { action: 'query', list: 'search', srsearch: `"${name.replace(/"/g, '')}" nearcoord:5km,${x.lat.toFixed(4)},${x.lon.toFixed(4)}`, srlimit: '3' });
+      titles = (res.query?.search || []).map((p) => p.title);
+    } catch (e) {
+      // Wikipedias sökning är ofta överbelastad. Läs då de närmaste artiklarna i stället.
+      titles = (state.nearby || []).filter((p) => p.lang === wl && p.lat != null).map((p) => ({ t: p.title, d: distKm(x.lat, x.lon, p.lat, p.lon) })).filter((p) => p.d < 2).sort((a, b) => a.d - b.d).slice(0, 3).map((p) => p.t);
+      if (!titles.length) throw e;
+    }
+    for (const title of titles) {
+      const res = await wikiApi(wl, { action: 'query', prop: 'extracts', explaintext: '1', titles: title, redirects: '1' });
+      const full = res.query?.pages?.[0]?.extract || '';
+      const same = title.toLowerCase() === name.toLowerCase();
+      let text = cleanIntro(same ? firstSentences(full, 4) : passageAbout(full, name));
+      if (!text || (['Konstverk', 'Minnesmärke', 'Monument'].includes(x.kind) && !ART_WORDS.test(text))) continue;
+      if (wl !== state.lang) text = (await translate([text], wl))[0];
+      return { text, title, url: wikiUrl(wl, title) };
+    }
+  }
+  return null;
+}
+// Fyller på en plats med text: egen artikel, artikeln i Wikidata eller ett stycke i en artikel intill.
+// Kastar fel om nätet eller Wikipedia inte svarar, så att det går att försöka igen.
+const describing = new Map();
+function describe(x) {
+  if (!x?.osm || x.checked) return Promise.resolve();
+  if (!describing.has(x)) describing.set(x, describeNow(x).finally(() => describing.delete(x)));
+  return describing.get(x);
+}
+async function describeNow(x) {
+  if (!x.wiki && x.wikidata && /^Q\d+$/.test(x.wikidata)) {
+    const wd = await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${x.wikidata}&props=sitelinks|descriptions&languages=${state.lang}&format=json&origin=*`);
+    const ent = wd.entities?.[x.wikidata] || {};
+    for (const l of [state.lang, 'en']) { const title = ent.sitelinks?.[`${l}wiki`]?.title; if (title && !x.wiki) x.wiki = wikiUrl(l, title); }
+    if (!x.desc) x.desc = capFirst(ent.descriptions?.[state.lang]?.value || '');
+  }
+  if (x.wiki) x.intro = cleanIntro(firstSentences(await spokenSummary(parseWikiUrl(x.wiki)), 3));
+  if (!x.intro) {
+    const m = await mentionOf(x);
+    if (m) { x.intro = m.text; if (!x.wiki) x.src = { title: m.title, url: m.url }; }
+  }
+  x.checked = true;
+}
+const spotText = (x) => x.intro || x.desc || firstSentences(x.extract || '', 3);
+async function describeNear(lat, lon) {
+  let n = 0;
+  await state.corePromise; // artiklarna i närheten är reserv när sökningen inte svarar
+  for (const x of state.sights.filter((s) => s.dist < 0.5 && !s.checked).slice(0, 4)) {
+    try { await describe(x); n++; } catch { /* nytt försök när den ska läsas upp */ }
+  }
+  if (n && !readingNow()) { render(); saveSnap(lat, lon); }
+}
+// Det som ligger allra närmast dig just nu.
+function closest() {
+  const arts = nearbyList().filter((p) => p.dist != null && p.dist < 0.5 && readable(p));
+  const spots = sightsForView().filter((s) => s.dist != null && s.dist < 0.3);
+  const s = spots[0], a = arts[0];
+  return s && (!a || s.dist <= a.dist + 0.02) ? s : a || null;
+}
+function closestSentence() {
+  const x = closest();
+  if (!x) return '';
+  const name = x.name || x.title, text = x.name ? firstSentences(spotText(x), 4).replace(/ +/g, ' ') : firstSentences(x.extract, 2);
+  const named = text.slice(0, 80).toLowerCase().includes(name.toLowerCase());
+  if (x.dist < 0.1) return `Precis där du står: ${named ? text : `${name}. ${text}`}`.trim();
+  return `Närmast dig: ${name}, ${spokenDist(x.dist)}. ${text}`.trim();
+}
+// Skärmen ritas inte om medan någon läser, lyssnar eller skriver.
+const readingNow = () => isSpeaking() || !!document.querySelector('.more-box:not([hidden])') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+// Du har gått en bit men är kvar i samma område: samma uppgifter, nya avstånd.
+function movedHere(lat, lon) {
+  if (state.lat == null || state.loading || state.loadingCore) return;
+  state.lat = lat; state.lon = lon;
+  refreshDistances(lat, lon);
+  if (!readingNow()) render();
+  describeNear(lat, lon);
 }
 
 // ---------- På gång i närheten: evenemang från Visit Sweden ----------
@@ -702,6 +885,7 @@ async function addThumbs(list) {
 const NOT_EVENT = /(eclipse|sport|olympic|season|championship|tournament|competition|match|race|exhibition|fair|collection|building|structure|mansion|monument|palace|square|reserve|protected|tower|park|festival|edition|organization|street|bridge|station|museum|concert|award|school|church|house|road|lake|island)/i;
 
 async function loadEvents() {
+  const run = placeRun;
   // Allt i Wikidata inom 3 mil som har ett datum (P585 tidpunkt / P580 starttid).
   const sparql = `
 SELECT ?item ?itemLabel ?itemDescription (MIN(?d) AS ?date) (SAMPLE(?dist0) AS ?dist)
@@ -720,6 +904,7 @@ SELECT ?item ?itemLabel ?itemDescription (MIN(?d) AS ?date) (SAMPLE(?dist0) AS ?
   SERVICE wikibase:label { bd:serviceParam wikibase:language "${wdLangs().join(',')}". }
 } GROUP BY ?item ?itemLabel ?itemDescription ORDER BY ?date LIMIT 300`;
   const res = await getJSON(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`, { headers: { Accept: 'application/sparql-results+json' } }, 45000);
+  if (run !== placeRun) return;
   const seen = new Set();
   state.events = (res.results?.bindings || [])
     .filter((b) => !NOT_EVENT.test(b.types?.value || ''))
@@ -1153,7 +1338,8 @@ async function prepareMic() {
 const CMD = {
   yes: /^(ja|jag|jo|japp|jajamän|javisst|ja visst|jaha|absolut|gärna|ja gärna|ja tack|åk dit|åka dit|kör|kör dit|kör på|okej|ok|yes|yeah|yep|sure|go|let's go|ja bitte|gerne|fahr hin|los)\b|^(ja|jo)[.!]?$/i,
   more: /(berätta mer|mer om|mera|mer\b|tell me more|more|mehr|erzähl mehr)/i,
-  no: /^(nej|nä|nää|nej tack|inte nu|no|nope|nein|nicht jetzt|tyst|stopp|sluta|stop|quiet|ruhe)\b/i,
+  no: /^(nej|nä+|inte|no|nope|nein|nicht jetzt|tyst|stopp|sluta|stop|quiet|ruhe)(?!\p{L})/iu,
+  not: /(^|[^\p{L}])(inte|aldrig|nej|not|don['’]?t|never|nicht|kein\p{L}*)(?!\p{L})/iu, // "jag vill inte" är ett nej
   where: /(var är jag|berätta om platsen|where am i|wo bin ich)/i,
   guideOn: /(starta|slå på|sätt på) (reseguiden|guiden)|(start|turn on) the guide/i,
   guideOff: /(stäng av|stoppa|slå av) (reseguiden|guiden)|(stop|turn off) the guide/i,
@@ -1207,9 +1393,15 @@ function handleCommand(alts, kind) {
   const t = alts[0] || '';
   const heard = alts.map((a) => i18n.hear(a));
   const any = (re) => heard.some((a) => re.test(a));
-  if (any(CMD.more) && guide.offer) return tellMore(guide.offer);
-  if (any(CMD.yes) && guide.offer) return goOffer(true);
-  if (any(CMD.no)) { tasteFeedback(guide.offer, -1); hideOffer(); stopSpeaking(); return; }
+  if (guide.offer) {
+    // Den tolkning som telefonen är säkrast på gäller först.
+    for (const a of heard) {
+      if (CMD.no.test(a) || (CMD.not.test(a) && (CMD.yes.test(a) || CMD.more.test(a)))) { tasteFeedback(guide.offer, -1); hideOffer(); stopSpeaking(); return; }
+      if (CMD.more.test(a)) return tellMore(guide.offer);
+      if (CMD.yes.test(a)) return goOffer(true);
+    }
+  }
+  if (any(CMD.no)) { stopSpeaking(); return; }
   if (any(CMD.guideOn)) return guide.on ? speak('Reseguiden är redan på.', 'Reseguide') : toggleGuide();
   if (any(CMD.guideOff)) return guide.on ? toggleGuide() : null;
   if (any(CMD.where)) return whereAmI();
@@ -1475,6 +1667,8 @@ function belongsSentence() {
   }
   if (s?.type === 'stadsdel') return `Du är ${spot ? 'vid ' + spot + ', ' : ''}i ${s.name}${admin ? ', ' + admin : ''}.`;
   const near = state.nearestTowns[0];
+  // Utan svar från adresstjänsten vet vi inte om det är en tätort.
+  if (!state.place) return `Jag kunde inte slå upp adressen just nu.${near ? ` Närmaste ${near.type === 'city' ? 'stad' : 'ort'} är ${near.name}, ${fmtDist(near.dist)} bort.` : ''}`;
   const area = [s?.type === 'kommun' ? s.name : null, ...state.admin].filter(Boolean).join(', ');
   const base = `Du är inte inne i någon tätort${area ? ', men i ' + area : ''}.`;
   return near ? `${base} Närmaste ${near.type === 'city' ? 'stad' : 'ort'} är ${near.name}, ${fmtDist(near.dist)} bort.` : base;
@@ -1519,19 +1713,18 @@ function joinList(items) {
 
 // Det som läses upp när man trycker på "Var är jag?".
 function homeNarration() {
-  const out = [belongsSpoken()];
+  const out = [belongsSpoken(), closestSentence()];
   const ca = state.cityArticle;
   if (ca) out.push(readable(ca) ? firstSentences(ca.intro, 3) : foreignArticle(ca));
   const pop = populationSentence();
   if (pop && !(ca && /invånare/.test(firstSentences(ca.intro, 3)))) out.push(pop.replace(/ \((\d{4})\)/, ', enligt siffror från $1'));
-  const here = nearbyList()[0];
-  if (here && here.dist != null && here.dist < 0.5 && readable(here)) out.push(`Precis där du står: ${firstSentences(here.extract, 2)}`);
-  const sights = state.sights.slice(0, 3).map((s) => s.name);
+  const here = closest();
+  const sights = sightsForView().filter((x) => x.name !== (here?.name || here?.title)).slice(0, 3).map((x) => x.name);
   if (sights.length) out.push(`I närheten finns ${joinList(sights)}.`);
   const ff = funFact();
   if (state.events?.length) out.push(eventsSentence());
   if (ff) out.push(`Visste du det här om ${ff.p.title}? ${ff.s}`);
-  return out.join(' ');
+  return out.filter(Boolean).join(' ');
 }
 
 function historyNarration() {
@@ -1617,6 +1810,7 @@ function parseWikiUrl(u) {
 async function moreText(it) {
   if (moreCache.has(it)) return moreCache.get(it);
   let text = '', note = '', out_translated = false;
+  if (!it.wiki) await describe(it).catch(() => {});
   const wp = it.wp || parseWikiUrl(it.wiki || it.url);
   if (it.own) text = it.desc || '';
   else if (it.extract && it.extract.length > 200) { text = it.extract; note = foreignArticle(it); out_translated = !!it.translated; }
@@ -1627,12 +1821,13 @@ async function moreText(it) {
       if (text) { note = foreignArticle(sum); out_translated = !!sum.translated; }
     } catch { /* visa det vi har */ }
   }
-  text = cleanIntro(text || it.extract || '');
+  text = cleanIntro(text || it.intro || it.extract || '');
   const out = { text, note, translated: out_translated };
   if (text) moreCache.set(it, out);
   return out;
 }
 function cleanIntro(t) { return String(t).replace(/\s*\(\s*[,;:]?\s*\)/g, '').replace(/\n+/g, '\n').trim(); }
+const srcLine = (x) => (x.src ? `<p class="meta">Ur <a href="${esc(x.src.url)}" target="_blank" rel="noopener">${esc(x.src.title)}</a></p>` : '');
 async function playMore(btn) {
   const it = moreItems[Number(btn.dataset.more)];
   if (!it) return;
@@ -1645,7 +1840,7 @@ async function playMore(btn) {
   btn.classList.remove('busy');
   if (box) {
     box.hidden = false;
-    box.innerHTML = text ? `${note ? `<p class="meta">${esc(note)}</p>` : ''}${text.split('\n').map((p) => `<p>${esc(p)}</p>`).join('')}` : '<p class="meta">Jag hittade ingen mer text om det här.</p>';
+    box.innerHTML = text ? `${note ? `<p class="meta">${esc(note)}</p>` : ''}${text.split('\n').map((p) => `<p>${esc(p)}</p>`).join('')}${srcLine(it)}` : '<p class="meta">Jag hittade ingen mer text om det här.</p>';
   }
   const where = it.dist != null ? ` Det ligger ${fmtDist(it.dist).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån.` : '';
   const desc = !text && (it.desc || it.description) ? ` ${it.desc || it.description}.` : '';
@@ -2090,8 +2285,8 @@ function spokenMin(m) {
 // Det man har bokat kan läggas in som stopp i resan, och guiden berättar om platsen inför besöket.
 const bookData = new Map();
 const BOOKABLE = /museum|slott|borg|fästning|nöjespark|djurpark|akvarium|galleri|kloster|fartyg|torn|sevärdhet/i;
-let lastSpeed = { kmh: 0, at: 0 };
-function noteSpeed(c) { lastSpeed = { kmh: (c.speed || 0) * 3.6, at: Date.now() }; }
+let lastSpeed = { kmh: 0, at: 0 }, lastFast = 0;
+function noteSpeed(c) { lastSpeed = { kmh: (c.speed || 0) * 3.6, at: Date.now() }; if (lastSpeed.kmh > 10) lastFast = Date.now(); }
 const isDriving = () => guide.on || drive.on || (lastSpeed.kmh > 20 && Date.now() - lastSpeed.at < 120000);
 // Det som aldrig bokades försvinner av sig självt efter två veckor.
 const getBookings = () => { try { return JSON.parse(localStorage.getItem('bookings') || '[]').filter((b) => b.done || Date.now() - b.at < 14 * 86400000); } catch { return []; } };
@@ -2162,12 +2357,13 @@ const trip = {
   to: savedTrip.to || JSON.parse(localStorage.getItem('food-dest') || 'null'),
   stops: savedTrip.stops || [],           // egna stopp på vägen
   picked: savedTrip.picked || [],         // valda sevärdheter och matställen
+  passed: savedTrip.passed || [],         // stopp du redan har varit vid
   route: null, routeFrom: null, sights: null, loading: false, error: '', section: 'sevart',
 };
 food.dest = trip.to;
 function saveTrip() {
   food.dest = trip.to;
-  localStorage.setItem('trip', JSON.stringify({ from: trip.from, to: trip.to, stops: trip.stops, picked: trip.picked }));
+  localStorage.setItem('trip', JSON.stringify({ from: trip.from, to: trip.to, stops: trip.stops, picked: trip.picked, passed: trip.passed }));
 }
 const pickKey = (x) => `${x.lat.toFixed(4)},${x.lon.toFixed(4)}`;
 const isPicked = (x) => trip.picked.some((p) => pickKey(p) === pickKey(x));
@@ -2623,7 +2819,7 @@ function offlineNext(lat, lon, cfg, wanted) {
 function tripNarration() {
   const r = trip.route;
   if (!r) return '';
-  const h = Math.floor(r.duration / 3600), m = Math.round((r.duration % 3600) / 60);
+  const mins = Math.round(r.duration / 60), h = Math.floor(mins / 60), m = mins % 60;
   const dur = h ? `${h} timm${h === 1 ? 'e' : 'ar'}${m ? ` och ${m} minuter` : ''}` : `${m} minuter`;
   const top = (trip.sights || []).slice().sort((a, b) => b.score - a.score).slice(0, 3).sort((a, b) => a.eta - b.eta);
   const along = top.length ? ` Längs vägen finns bland annat ${joinList(top.map((x) => `${x.name}${x.eta < 3 ? ' direkt i början' : `, efter cirka ${spokenMin(x.eta)}`}`))}.` : '';
@@ -2631,17 +2827,37 @@ function tripNarration() {
 }
 
 // Hela resan som en Google Maps-rutt. Egna stopp och valda ställen sorteras i den ordning man passerar dem.
+// Under färd räknas rutten från där du är nu, och stopp du redan har passerat tas inte med. Annars leder Google Maps tillbaka.
+function tripHere() {
+  if (state.manual || (trip.from && !guide.on)) return null; // en resa som planeras från en annan plats
+  return guide.on && guide.at ? guide.at : state.lat != null ? { lat: state.lat, lon: state.lon } : null;
+}
+function stopPassed(x, here) {
+  if (!here) return false;
+  if (trip.passed.includes(pickKey(x)) || distKm(here.lat, here.lon, x.lat, x.lon) < 0.2) return true;
+  if (!trip.route) return false;
+  // Går rutten samma väg fram och tillbaka gäller första gången, så att en omväg som är kvar inte försvinner.
+  const { coords, t } = trip.route, near = nearestOnRoute(trip.route, here.lat, here.lon).d;
+  if (near > 20) return false;
+  const i = coords.findIndex((c) => distKm(here.lat, here.lon, c.lat, c.lon) <= near + 1);
+  return nearestOnRoute(trip.route, x.lat, x.lon).sec < t[i] - 60;
+}
+// Under färd: kom ihåg vilka stopp du har varit vid, även om appen startas om.
+function notePassed(lat, lon) {
+  const now = [...trip.stops, ...trip.picked].filter((x) => distKm(lat, lon, x.lat, x.lon) < 0.5 && !trip.passed.includes(pickKey(x)));
+  if (now.length) { trip.passed.push(...now.map(pickKey)); saveTrip(); }
+}
 function tripMapsUrl(extra = []) {
   if (!trip.to) return '';
-  const route = trip.route;
+  const route = trip.route, here = tripHere();
   const order = (x) => (x.eta != null ? x.eta * 60 : route ? nearestOnRoute(route, x.lat, x.lon).sec : 0);
-  const wps = [...trip.stops, ...trip.picked, ...extra]
+  const wps = [...[...trip.stops, ...trip.picked].filter((x) => !stopPassed(x, here)), ...extra]
     .filter((x, i, a) => a.findIndex((y) => pickKey(y) === pickKey(x)) === i)
     .map((x) => ({ ...x, o: order(x) })).sort((a, b) => a.o - b.o).slice(0, 9);
   const u = new URLSearchParams({ api: '1', destination: `${trip.to.lat},${trip.to.lon}`, travelmode: 'driving' });
   const ll = (x) => `${x.lat.toFixed(5)},${x.lon.toFixed(5)}`;
   u.set('destination', ll(trip.to));
-  if (trip.from) u.set('origin', ll(trip.from));
+  if (trip.from && !here) u.set('origin', ll(trip.from));
   if (wps.length) u.set('waypoints', wps.map(ll).join('|'));
   return `https://www.google.com/maps/dir/?${u.toString().replace(/%2C/g, ',').replace(/%7C/g, '|')}`;
 }
@@ -2793,8 +3009,10 @@ function parseOuting(t) {
   const s = i18n.hear(t).toLowerCase();
   const nums = { en: 1, ett: 1, one: 1, två: 2, two: 2, tre: 3, three: 3, fyra: 4, four: 4, fem: 5, five: 5, sex: 6, six: 6, sju: 7, åtta: 8 };
   let h = null;
-  const m = s.match(/(\d+|en|ett|två|tre|fyra|fem|sex|sju|åtta|one|two|three|four|five|six)\s*(timm|tim|h\b|hour|stund)/);
-  if (m) h = Number(m[1]) || nums[m[1]];
+  const m = s.match(/(\d+(?:[.,]\d+)?|en|ett|två|tre|fyra|fem|sex|sju|åtta|one|two|three|four|five|six)\s*(timm|tim|h\b|hour|stund)/);
+  if (m) h = Number(m[1].replace(',', '.')) || nums[m[1]];
+  const half = s.match(/(\d+|en|ett|två|tre|fyra|fem|sex|sju|åtta) och en halv ?tim/);
+  if (half) h = (Number(half[1]) || nums[half[1]]) + 0.5;
   if (/halv ?dag|half ?day/.test(s)) h = 5;
   if (/hel ?dag|hela dagen|full ?day|all day/.test(s)) h = 8;
   if (h) outing.hours = OUT_HOURS.map(([x]) => x).reduce((a, b) => (Math.abs(b - h) < Math.abs(a - h) ? b : a));
@@ -3115,7 +3333,7 @@ function renderTrip() {
   if (trip.error) html += card('', `<p>${esc(trip.error)}</p>`);
   html += bookingsCard();
   if (r && trip.to) {
-    const h = Math.floor(r.duration / 3600), m = Math.round((r.duration % 3600) / 60);
+    const mins = Math.round(r.duration / 60), h = Math.floor(mins / 60), m = mins % 60;
     const n = trip.stops.length + trip.picked.length;
     html += `<div class="card trip-sum"><div><b>${h ? `${h} tim ${m} min` : `${m} min`}</b><span>${Math.round(r.distance / 1000)} km till ${esc(trip.to.name)}${n ? ` · ${n} stopp` : ''}</span></div>
       <a class="go big" href="${esc(tripMapsUrl())}" target="_blank" rel="noopener">Öppna i Google Maps</a></div>`;
@@ -3148,16 +3366,18 @@ async function submitTrip() {
   if (!toV) { trip.error = 'Skriv in vart du ska.'; render(); return; }
   trip.loading = true; render();
   try {
-    if (!fromV || /^min position$/i.test(fromV)) trip.from = null;
-    else if (fromV !== trip.from?.name) trip.from = await geocode(fromV);
-    if (toV !== trip.to?.name) { trip.to = await geocode(toV); trip.picked = []; }
-    if ((stopV ? 1 : 0) + (sleepV ? 1 : 0) + trip.stops.length + trip.picked.length > 9) throw new Error('Google Maps tar högst 9 stopp.');
-    if (stopV) {
-      const st = await geocode(stopV);
+    // Alla platser slås upp först. Hittas inte någon av dem ligger den gamla resan kvar orörd.
+    const from = !fromV || /^min position$/i.test(fromV) ? null : fromV !== trip.from?.name ? await geocode(fromV) : trip.from;
+    const to = toV !== trip.to?.name ? await geocode(toV) : trip.to;
+    const picked = to === trip.to ? trip.picked : [];
+    if ((stopV ? 1 : 0) + (sleepV ? 1 : 0) + trip.stops.length + picked.length > 9) throw new Error('Google Maps tar högst 9 stopp.');
+    const st = stopV ? await geocode(stopV) : null, night = sleepV ? await geocode(sleepV) : null;
+    Object.assign(trip, { from, to, picked, passed: guide.on && to === trip.to ? trip.passed : [] });
+    if (st) {
       if (trip.stops.some((x) => x.sleep)) insertStop(st); else trip.stops.push(st);
       trip.addingStop = false;
     }
-    if (sleepV) { insertStop({ ...await geocode(sleepV), sleep: true }); trip.addingSleep = false; trip.section = 'sova'; }
+    if (night) { insertStop({ ...night, sleep: true }); trip.addingSleep = false; trip.section = 'sova'; }
     trip.route = null;
     saveTrip();
   } catch (e) {
@@ -3205,7 +3425,7 @@ function toggleInterest(id) {
   const c = getInterests();
   localStorage.setItem('interests', JSON.stringify(c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   renderInterests();
-  if (state.sights.length) state.sights.sort((a, b) => (b.score + interestBoost(b)) - (a.score + interestBoost(a)) || a.dist - b.dist);
+  if (state.spots?.length) state.sights = pickSights();
   if (trip.sights) trip.sights = trip.sights.map((x) => ({ ...x, score: x.score })).sort((a, b) => a.eta - b.eta);
   render();
 }
@@ -3233,7 +3453,7 @@ function toggleFav(k) {
 }
 function recordVisit() {
   const name = state.settlement?.name;
-  if (!name || state.manual && /[?&]lat=/.test(location.search)) return;
+  if (!name || state.manual) return; // en sökt plats är inget besök
   const v = getVisits();
   const last = v[0];
   if (last && last.name === name && Date.now() - last.at < 3 * 3600 * 1000) return;
@@ -3292,7 +3512,7 @@ function collectArea() {
 }
 // Sevärdheter inom 300 meter räknas som besökta.
 function collectNearby(lat, lon, extra = []) {
-  const list = [...(state.sights || []).map((x) => ({ name: x.name, lat: x.lat, lon: x.lon, kind: x.kind })), ...(state.nearby || []).filter((x) => GUIDE_WORTHY.test(`${x.title} ${x.description || ''}`)).map((x) => ({ name: x.title, lat: x.lat, lon: x.lon, kind: x.description || '' })), ...extra];
+  const list = [...(state.sights || []).filter((x) => x.src || !['Plats', 'Park'].includes(x.kind)).map((x) => ({ name: x.name, lat: x.lat, lon: x.lon, kind: x.kind })), ...(state.nearby || []).filter((x) => GUIDE_WORTHY.test(`${x.title} ${x.description || ''}`)).map((x) => ({ name: x.title, lat: x.lat, lon: x.lon, kind: x.description || '' })), ...extra];
   collect((col) => {
     let n = 0;
     for (const x of list) {
@@ -3712,7 +3932,7 @@ function refreshSettingsFields() {
   $('#ai-key').value = aiKey();
   $('#own-name-set').value = localStorage.getItem('own-name') || '';
   $('#autoread').checked = autoRead();
-  $('#lang-select').value = localStorage.getItem('lang') || 'auto';
+  showLangChoice();
   $('#tts-provider').value = cloudCfg().provider;
   renderInterests();
   $('#story-style').value = storyCfg().style; $('#story-len').value = storyCfg().len;
@@ -3724,6 +3944,8 @@ function refreshSettingsFields() {
 
 const guide = { on: false, watch: null, lock: null, last: null, lastTownCheck: null, town: null, told: new Set(), quietAt: 0, retryAt: 0, busy: false, fixAt: 0, tick: null, lastCat: '', pools: {} };
 const GUIDE_STEP_KM = 0.3;    // så långt ska bilen ha rört sig innan guiden letar igen
+const GUIDE_STEP_FOOT = 0.04; // till fots letar den oftare
+const CLOSE_KM = 0.25;        // och berättar först om det som ligger så här nära
 const GUIDE_PAUSE_MS = 20000; // tystnad efter en berättelse
 const GUIDE_POOL = 500;       // så många artiklar ryms i en sökning
 // Smartare guide: kommer ihåg vad den redan har berättat (30 dagar) och lär sig vad du gillar.
@@ -3792,7 +4014,7 @@ async function guideSay(text, title, at) {
   if (mode !== 'speak' && 'Notification' in window && Notification.permission === 'granted') {
     try {
       const reg = await navigator.serviceWorker?.ready;
-      const opts = { body: (firstSentences(text.replace(/^[^.]*\.\s*/, ''), 2) || text).replace(/\s+/g, ' '), tag: 'platsguiden-guide', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { text, offer, go: offer ? offerUrl(offer) : '' }, actions: offer ? [{ action: 'go', title: 'Åk dit' }, { action: 'listen', title: 'Lyssna' }] : [] };
+      const opts = { body: (firstSentences(text.replace(/^[^.]*\.\s*/, ''), 2) || text).replace(/\s+/g, ' '), tag: 'platsguiden-guide', renotify: true, icon: 'icons/storiway-192.png', badge: 'icons/storiway-192.png', data: { text, offer, go: offer ? offerUrl(offer) : '' }, actions: offer ? [{ action: 'go', title: 'Åk dit' }, { action: 'listen', title: 'Lyssna' }] : [] };
       if (reg?.showNotification) await reg.showNotification(title, opts);
       else new Notification(title, opts);
     } catch { if (mode === 'notify') speak(text, 'Reseguide'); }
@@ -3873,7 +4095,7 @@ async function toggleGuide() {
   unlockSpeech();
   prepareMic();
   try { guide.lock = await navigator.wakeLock?.request('screen'); } catch { /* inte alla telefoner */ }
-  Object.assign(guide, { last: null, retryAt: 0, quietAt: 0 });
+  Object.assign(guide, { last: null, at: null, retryAt: 0, quietAt: 0 });
   watchGuide();
   guide.tick = setInterval(() => {
     if (document.visibilityState !== 'visible') return;
@@ -3904,22 +4126,35 @@ function stopGuide() {
 document.addEventListener('visibilitychange', async () => {
   if (guide.on && document.visibilityState === 'visible') watchGuide(); // telefonen kan ha stängt av positionen i bakgrunden
   if (guide.on && document.visibilityState === 'visible' && !guide.lock) { try { guide.lock = await navigator.wakeLock?.request('screen'); } catch { /* ok */ } }
-  if (document.visibilityState === 'hidden') guide.lock = null;
+  if (document.visibilityState === 'hidden') { guide.lock = null; drive.lock = null; walk.lock = null; }
+  else for (const m of [drive, walk]) if (m.on && !m.lock) { try { m.lock = await navigator.wakeLock?.request('screen'); } catch { /* ok */ } }
 });
 const isSpeaking = () => !$('#player').hidden;
+// Till fots: ingen snabb rörelse den senaste minuten. Alla telefoner anger inte fart, så sträckan räknas också.
+let track = [];
+function noteTrack(lat, lon, now) {
+  track = track.filter((p) => now - p.t < 60000);
+  const old = track.find((p) => now - p.t >= 15000);
+  if (old && distKm(old.lat, old.lon, lat, lon) / ((now - old.t) / 3600000) > 10) lastFast = now;
+  track.push({ lat, lon, t: now });
+}
+const onFoot = () => Date.now() - lastFast > 90000;
 async function onGuidePos(lat, lon) {
+  if (guide.on) { guide.at = { lat, lon }; notePassed(lat, lon); }
   if (!guide.on || guide.busy) return;
   collectNearby(lat, lon, (trip.sights || []).map((x) => ({ name: x.name, lat: x.lat, lon: x.lon, kind: x.kind })));
   const now = Date.now();
+  noteTrack(lat, lon, now);
   // Medan appen pratar eller lyssnar väntar guiden, men sträckan räknas inte som genomsökt.
   if (voice.rec && now - voice.at > 20000) voice.rec = null; // telefonen sa aldrig att den slutat lyssna
   if (isSpeaking() || voice.rec) { guide.quietAt = now; return; }
   if (now - guide.quietAt < GUIDE_PAUSE_MS || now < guide.retryAt) return;
-  if (guide.last && distKm(guide.last.lat, guide.last.lon, lat, lon) < GUIDE_STEP_KM) return;
+  if (guide.last && distKm(guide.last.lat, guide.last.lon, lat, lon) < (onFoot() ? GUIDE_STEP_FOOT : GUIDE_STEP_KM)) return;
   guide.busy = true;
   try {
     const r = await guideNext(lat, lon);
-    guide.last = { lat, lon };
+    // Till fots kan flera saker ligga på samma ställe, så då letar guiden vidare efter pausen.
+    guide.last = r?.close ? null : { lat, lon };
     const text = typeof r === 'string' ? r : r?.text;
     if (text && guide.on && !isSpeaking()) { guide.quietAt = Date.now(); guideSay(text, r?.title || 'Storiway', r?.at); }
   } catch { guide.retryAt = Date.now() + 10000; } finally { guide.busy = false; } // nätet svarade inte: nytt försök strax
@@ -3935,6 +4170,9 @@ async function guideOnline(lat, lon, cfg, wanted) {
   // 1. Egna och delade platser
   const own = ownNear(lat, lon, Math.min(cfg.km, 2)).find((o) => !guide.told.has('o' + o.id));
   if (own) { guide.told.add('o' + own.id); return { title: own.name, at: own, text: `Här i närheten: ${own.name}. ${own.desc || ''}` }; }
+  // Till fots: det som ligger allra närmast först, även små platser
+  const foot = onFoot();
+  if (foot) { const c = await guideClose(lat, lon, wanted); if (c) return c; }
   // 2. Sevärt längs den planerade rutten (sådant du valt först)
   if (trip.sights?.length) {
     const near = trip.sights
@@ -3970,10 +4208,45 @@ async function guideOnline(lat, lon, cfg, wanted) {
   // 4. Något intressant i närheten
   // Valt språk först. Finns inget där provas engelska Wikipedia, och texten översätts om det går.
   for (const wl of state.lang === 'en' ? ['en'] : [state.lang, 'en']) {
-    const hit = await guideNearby(wl, lat, lon, cfg, wanted);
+    const hit = await guideNearby(wl, lat, lon, foot ? { ...cfg, km: Math.min(cfg.km, 1) } : cfg, wanted);
     if (hit) return hit;
   }
   return '';
+}
+// Små platser runt dig. Startsidan har dem oftast redan; annars hämtas de här.
+async function guideSpots(lat, lon) {
+  if (state.spotsAt && distKm(lat, lon, state.spotsAt.lat, state.spotsAt.lon) < 1.2) return state.spots;
+  if (!guide.spots || distKm(lat, lon, guide.spots.lat, guide.spots.lon) > 1.2) {
+    const res = await overpass(`[out:json][timeout:20];${spotsQuery(`around:${SPOT_KM * 1000},${lat.toFixed(3)},${lon.toFixed(3)}`)}`, 12000, 1);
+    guide.spots = { lat, lon, list: (res.elements || []).map((el) => parseSight(el, lat, lon)).filter((x) => x.lat != null) };
+  }
+  return guide.spots.list;
+}
+// Utan text är ett namn på en park eller ett konstverk inget att berätta. En utsikt eller fornlämning är det ändå.
+const QUIET_KINDS = ['Plats', 'Park', 'Trädgård', 'Strand', 'Konstverk', 'Kyrka', 'Helig plats', 'Fontän', 'Galleri'];
+async function guideClose(lat, lon, wanted) {
+  const told = (n) => guide.told.has(n) || guide.told.has('r' + n);
+  const spots = await guideSpots(lat, lon).catch(() => []);
+  const pool = await guidePool(state.lang, lat, lon, 1).catch(() => ({ list: [] }));
+  const names = new Set(spots.map((x) => x.name));
+  const list = [...spots.map((x) => ({ x, spot: true, name: x.name })), ...pool.list.filter((x) => !names.has(x.title) && !guideDull(x)).map((x) => ({ x, name: x.title }))]
+    .map((c) => ({ ...c, d: distKm(lat, lon, c.x.lat, c.x.lon) }))
+    .filter((c) => c.d <= CLOSE_KM && !told(c.name) && !told(parseWikiUrl(c.x.wiki)?.title) && !(c.x.checked && c.x.mute))
+    .filter((c) => wanted({ name: c.name, kind: c.x.kind || '', description: c.x.desc || '' }))
+    .sort((a, b) => a.d - b.d).slice(0, 6);
+  for (const { x, spot, name, d } of list) {
+    let about = '';
+    try {
+      if (spot) { await describe(x); about = spotText(x); } else { await guideTexts(state.lang, [x]); about = cleanIntro(x.text || ''); }
+    } catch { continue; } // inget svar: platsen är kvar till nästa försök
+    if (!about && (!spot || QUIET_KINDS.includes(x.kind))) { x.checked = x.mute = true; continue; }
+    guide.told.add(name);
+    const title = parseWikiUrl(x.wiki)?.title;
+    if (title) guide.told.add(title);
+    // Du är redan framme, så här kommer ingen fråga om att åka dit.
+    return { close: true, title: name, text: `${name}, ${spokenDist(d)}. ${about}` };
+  }
+  return null;
 }
 // Alla artiklar runt bilen, med plats och längd men utan text. I en stad ligger hundratals inom någon kilometer,
 // så listan hämtas brett en gång och räcker sedan en bra bit av vägen, även om nätet försvinner.
@@ -4102,7 +4375,7 @@ async function notifyReports(fresh) {
   const title = fresh.length > 1 ? `${fresh.length} nya felrapporter` : `Ny felrapport${x.place ? ` från ${x.place}` : ''}`;
   const body = `${x.byName || 'Anonym'}: ${String(x.text).slice(0, 120)}`;
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  try { (await navigator.serviceWorker?.ready)?.showNotification(title, { body, tag: 'platsguiden-report', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { report: true } }); }
+  try { (await navigator.serviceWorker?.ready)?.showNotification(title, { body, tag: 'platsguiden-report', icon: 'icons/storiway-192.png', badge: 'icons/storiway-192.png', data: { report: true } }); }
   catch { try { new Notification(title, { body }); } catch { /* ingen notis */ } }
 }
 function reportsCard() {
@@ -4185,8 +4458,8 @@ function mapsUrl(lat, lon) {
 function sightItem(s) {
   const title = s.wiki ? `<a href="${esc(s.wiki)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name);
   const go = s.lat != null ? `<a class="go" href="${esc(mapsUrl(s.lat, s.lon))}" target="_blank" rel="noopener" aria-label="Vägbeskrivning till ${esc(s.name)} i Google Maps">Hitta hit</a>` : '';
-  const more = s.wiki || (s.desc && s.desc.length > 40) ? moreBtn(s) : '';
-  return `<div class="item has-more">${s.thumb ? `<img src="${esc(s.thumb)}" alt="" loading="lazy">` : ''}<div class="item-main"><h3>${title}</h3><div class="meta"><span class="badge">${esc(s.kind)}</span>${s.dist != null ? fmtDist(s.dist) : ''}${s.hours ? ` · Öppet ${esc(svHours(s.hours))}` : ''}${s.wiki && /^https:\/\/en\./.test(s.wiki) && state.lang !== 'en' ? ' · artikeln finns bara på engelska' : ''}</div>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}<div class="more-box" hidden></div></div><div class="item-actions">${more}${go}${ticketBtn(s, 'sevart')}</div>${s.own ? '' : favBtn(s)}</div>`;
+  const more = s.wiki || s.osm || (s.desc && s.desc.length > 40) ? moreBtn(s) : '';
+  return `<div class="item has-more">${s.thumb ? `<img src="${esc(s.thumb)}" alt="" loading="lazy">` : ''}<div class="item-main"><h3>${title}</h3><div class="meta"><span class="badge">${esc(s.kind)}</span>${s.dist != null ? fmtDist(s.dist) : ''}${s.hours ? ` · Öppet ${esc(svHours(s.hours))}` : ''}${s.wiki && /^https:\/\/en\./.test(s.wiki) && state.lang !== 'en' ? ' · artikeln finns bara på engelska' : ''}</div>${s.desc || s.src ? `<p>${esc(s.desc || firstSentences(s.intro, 3))}${s.src && !s.desc ? ` (${esc(s.src.title)}, Wikipedia)` : ''}</p>` : ''}<div class="more-box" hidden></div></div><div class="item-actions">${more}${go}${ticketBtn(s, 'sevart')}</div>${s.own ? '' : favBtn(s)}</div>`;
 }
 
 function articleItem(p) {
@@ -4240,6 +4513,8 @@ function renderHomeContent() {
     html += `<div class="card hint"><h2>Vill du ha en mer mänsklig röst?</h2><p>Telefonens röst kan låta robotaktig. Med en egen gratis Google-nyckel läser appen upp med en naturlig röst. Det tar ungefär 10 minuter att ordna, enklast på en dator.</p>
       <div class="trip-buttons"><button type="button" class="primary small" data-hint="voice">Visa hur</button><button type="button" class="link inline" data-hint="off">Inte nu</button></div></div>`;
   }
+  const spot = closest(), here = spot?.name ? spot : nearbyList()[0];
+  if (here && here.dist != null && here.dist < 1) html += card('Precis här', here.name ? sightItem(here) : articleItem(here));
   const ca = state.cityArticle;
   if (ca) html += card(`Om ${ca.title}`, `<p>${esc(firstSentences(ca.intro, 4))}</p>${sourceLink(ca)}${foreignArticle(ca) ? `<p class="meta">${foreignArticle(ca)}</p>` : ''}`);
   else if (state.loading) html += skeleton('Om platsen');
@@ -4247,20 +4522,20 @@ function renderHomeContent() {
   html += landCard();
   html += bookingsCard();
   html += happeningsCard(4);
-  const here = nearbyList()[0];
-  if (here && here.dist != null && here.dist < 1) html += card('Precis här', articleItem(here));
   const ff = funFact();
   if (ff) html += card('Visste du?', `<p>${esc(ff.s)}</p><p class="meta">Ur <a href="${esc(ff.p.url)}" target="_blank" rel="noopener">${esc(ff.p.title)}</a></p>`);
-  const sights = sightsForView();
+  const sights = sightsForView().filter((x) => x !== here && x.name !== here?.name);
   if (sights.length) html += card('Nära dig', sights.slice(0, 3).map(sightItem).join('') + `<button class="link" data-view="sevart">Visa alla sevärdheter</button>`);
   return html + renderMine();
 }
 
+// Namn på s, x och z får inget extra s på svenska (Västerås historia). Övriga språk känner igen mönstret med s.
+const historyTitle = (t) => `${t}${state.lang === 'sv' && /[sxz]$/i.test(t) ? '' : 's'} historia`;
 function renderHistory() {
   if (!state.lat) return emptyState();
   let html = `<div class="view-head"><div><p class="eyebrow">${esc(state.settlement?.name || '')}</p><h1>Historia</h1></div>${listenBtn(historyNarration(), 'Läs upp allt')}</div>`;
   const sec = findSection(HISTORY_HEADS);
-  if (sec) html += card(`${state.cityArticle.title}s historia`, paragraphs(sec.text, 10) + sourceLink(state.cityArticle) + (foreignArticle(state.cityArticle) ? `<p class="meta">${foreignArticle(state.cityArticle)}</p>` : ''));
+  if (sec) html += card(historyTitle(state.cityArticle.title), paragraphs(sec.text, 10) + sourceLink(state.cityArticle) + (foreignArticle(state.cityArticle) ? `<p class="meta">${foreignArticle(state.cityArticle)}</p>` : ''));
   else if (state.loading) html += skeleton('Historia');
   if (state.events === undefined) html += skeleton('Historiska händelser');
   else if (state.events?.length) {
@@ -4707,6 +4982,21 @@ function resolveLang() {
   return ['nb', 'nn', 'no', 'da', 'fi'].includes(nav) ? 'sv' : i18n.LANGS[nav] ? nav : 'en';
 }
 
+// Språket kan bytas högst upp i appen, på välkomstskärmen och under ⚙. Alla tre listorna visar samma val.
+const langPicks = () => document.querySelectorAll('[data-lang-pick]');
+function showLangChoice() {
+  langPicks().forEach((s) => { s.value = localStorage.getItem('lang') || 'auto'; });
+  document.querySelectorAll('.lang-code').forEach((el) => { el.textContent = state.lang.toUpperCase(); });
+}
+function chooseLang(value) {
+  localStorage.setItem('lang', value);
+  showLangChoice();
+  if (resolveLang() === state.lang) return;
+  // Ett nytt språk gäller hela appen, så den laddas om. Man kommer tillbaka till samma flik.
+  sessionStorage.setItem('after-update', JSON.stringify({ view: state.view, mode: trip.mode, quiet: true }));
+  location.reload();
+}
+
 // ---------- Start ----------
 
 async function locate() {
@@ -4746,7 +5036,8 @@ async function whereAmI() {
     if (!state.manual) {
       try {
         const p = await getPosition(5000);
-        if (!state.lat || distKm(state.lat, state.lon, p.lat, p.lon) > 0.3) {
+        if (state.lat && lastLoaded && !state.loading && distKm(lastLoaded.lat, lastLoaded.lon, p.lat, p.lon) <= 0.3) movedHere(p.lat, p.lon);
+        else if (!state.lat || distKm(state.lat, state.lon, p.lat, p.lon) > 0.3) {
           needLoad = true;
           lastLoaded = { lat: p.lat, lon: p.lon };
           state.fact = undefined;
@@ -4762,9 +5053,16 @@ async function whereAmI() {
     // Startsidan kan fortfarande hålla på att hämta adressen (långsamt nät); vänta in den i stället för att ge upp.
     if (!state.corePromise && state.lat) await waitFor(() => state.corePromise, 30000);
     if (needLoad && !state.corePromise) return;
-    await state.corePromise;
+    // Byts platsen medan vi väntar gäller den nya.
+    for (let p = null; p !== state.corePromise;) {
+      p = state.corePromise;
+      await p;
+      if (!state.corePromise) await waitFor(() => state.corePromise, 30000);
+    }
     // Vänta en kort stund på sevärdheterna, men inte för länge.
     if (state.sightsPromise) await Promise.race([state.sightsPromise, new Promise((r) => setTimeout(r, 4000))]);
+    const first = closest();
+    if (first) await Promise.race([describe(first).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
     if (myId !== narrationId) return;
     render();
     let narration = homeNarration();
@@ -4805,8 +5103,8 @@ function watchMovement() {
       lastLoaded = { lat, lon };
       state.fact = undefined;
       loadPlace(lat, lon);
-    }
-  }, () => {}, { enableHighAccuracy: false, maximumAge: 120000 });
+    } else if ((p.coords.accuracy || 0) < 80 && distKm(state.lat, state.lon, lat, lon) > 0.04) movedHere(lat, lon);
+  }, () => {}, { enableHighAccuracy: false, maximumAge: 20000 });
 }
 
 function init() {
@@ -4814,9 +5112,10 @@ function init() {
   state.lang = resolveLang();
   i18n.setLang(state.lang, (texts, to) => translate(texts, 'sv', to), () => !!cloudCfg().gkey);
   localWords();
-  $('#lang-select').innerHTML = '<option value="auto">Automatiskt</option>' + Object.entries(i18n.LANGS).map(([k, v]) => `<option value="${k}" class="no-i18n">${v.ui}</option>`).join('');
+  const langOptions = '<option value="auto">Automatiskt</option>' + Object.entries(i18n.LANGS).map(([k, v]) => `<option value="${k}" class="no-i18n">${v.ui}</option>`).join('');
+  langPicks().forEach((s) => { s.innerHTML = langOptions; s.addEventListener('change', () => chooseLang(s.value)); });
   i18n.watchDom();
-  $('#lang-select').value = localStorage.getItem('lang') || 'auto';
+  showLangChoice();
   $('#ai-key').value = aiKey();
   $('#ai-key').addEventListener('change', () => { localStorage.setItem('ai-key', $('#ai-key').value.trim()); checkAIKey(); });
   $('#btn-settings').addEventListener('click', checkAIKey);
@@ -4849,7 +5148,7 @@ function init() {
     if (o) showOffer(o);
     if (e.data?.type === 'speak' && e.data.text) { unlockSpeech(); speak(e.data.text, 'Reseguide'); }
   });
-  $('#offer-go')?.addEventListener('click', goOffer);
+  $('#offer-go')?.addEventListener('click', () => goOffer());
   localStorage.removeItem('drive'); // sparades här i äldre versioner
   if (sessionStorage.getItem('drive') === '1') openDrive();
   $('#offer-no')?.addEventListener('click', () => { tasteFeedback(guide.offer, -1); hideOffer(); });
@@ -4862,12 +5161,6 @@ function init() {
   $('#own-name-set').addEventListener('change', (e) => localStorage.setItem('own-name', e.target.value.trim()));
   $('#autoread').checked = autoRead();
   $('#autoread').addEventListener('change', (e) => localStorage.setItem('autoread', e.target.checked ? 'on' : 'off'));
-  $('#lang-select').addEventListener('change', (e) => {
-    localStorage.setItem('lang', e.target.value);
-    // Ett nytt språk gäller hela appen, så den laddas om.
-    if (resolveLang() !== state.lang) { location.reload(); return; }
-    if (state.lat) { state.fact = undefined; loadPlace(state.lat, state.lon); }
-  });
   $('#btn-settings').addEventListener('click', () => { fillVoiceSelect(); $('#settings').showModal(); });
   if (synth) synth.addEventListener?.('voiceschanged', fillVoiceSelect);
   $('#voice-select').addEventListener('change', (e) => {
@@ -5016,7 +5309,7 @@ function init() {
       if (a === 'addsleep') { trip.addingSleep = true; $('#trip-sleep-row').hidden = false; $('#trip-sleep').focus(); return; }
       if (a === 'rmstop') { trip.stops.splice(i, 1); trip.route = null; saveTrip(); return trip.to ? planTrip({ quiet: true }) : render(); }
       if (a === 'unpick') { trip.picked.splice(i, 1); saveTrip(); return render(); }
-      if (a === 'clear') { Object.assign(trip, { from: null, to: null, stops: [], picked: [], route: null, sights: null, error: '', addingStop: false, addingSleep: false }); sleep.nights = []; sleep.open = ''; food.results = null; saveTrip(); return render(); }
+      if (a === 'clear') { Object.assign(trip, { from: null, to: null, stops: [], picked: [], passed: [], route: null, sights: null, error: '', addingStop: false, addingSleep: false }); sleep.nights = []; sleep.open = ''; food.results = null; saveTrip(); return render(); }
     }
     const mb = e.target.closest('[data-more]');
     if (mb) { unlockSpeech(); return playMore(mb); }
@@ -5128,12 +5421,13 @@ function init() {
   }
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(watchUpdates).catch(() => {});
-  // Efter en automatisk uppdatering: tillbaka till samma flik, och säg till.
+  // Efter en automatisk uppdatering eller ett språkbyte: tillbaka till samma flik. En uppdatering säger också till.
   const after = sessionStorage.getItem('after-update');
   if (after) {
     sessionStorage.removeItem('after-update');
-    try { const a = JSON.parse(after); if (a.mode) trip.mode = a.mode; if (a.view && VIEWS[a.view]) setView(a.view); } catch { /* ok */ }
-    setTimeout(() => toast('✓ Appen är uppdaterad till senaste versionen'), 800);
+    let quiet = false;
+    try { const a = JSON.parse(after); quiet = !!a.quiet; if (a.mode) trip.mode = a.mode; if (a.view && VIEWS[a.view]) setView(a.view); } catch { /* ok */ }
+    if (!quiet) setTimeout(() => toast('✓ Appen är uppdaterad till senaste versionen'), 800);
   }
 }
 

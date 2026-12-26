@@ -10,7 +10,8 @@
 export const PARTNERS = {
   viator: {
     name: 'Viator',
-    // Fylls i med värdena ur en länk från Viators partnersida, t.ex. { pid: 'P00…', mcid: '…', medium: 'link' }.
+    // Kontots pid är P00340638. Slås på när kontot är verifierat hos Viator: fyll i pid, mcid och medium
+    // ur en länk från Viators partnersida (före verifieringen ger länkarna ingen provision).
     tracking: null,
     campaignParam: 'campaign', // bara bokstäver, siffror och bindestreck
     url: (b) => `https://www.viator.com/searchResults/all?text=${encodeURIComponent(b.query)}`,
@@ -18,7 +19,7 @@ export const PARTNERS = {
   // Boenden: Stay22 skickar vidare till bokningssajter som Booking.com och Expedia.
   stay22: {
     name: 'Stay22',
-    tracking: null, // { aid: '…' } från Stay22 Hub
+    tracking: { aid: 'holsitab' }, // från Stay22 Hub
     campaignParam: 'campaign',
     url: (b) => `https://www.stay22.com/allez/roam?${new URLSearchParams({ lat: b.lat.toFixed(5), lng: b.lon.toFixed(5), hotelname: b.hotel, address: b.town })}`,
   },

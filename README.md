@@ -7,7 +7,8 @@ En PWA på svenska som utgår från var du är och berättar om platsen.
   Är du utanför en tätort säger den vilken ort som är närmast och hur långt bort den ligger.
 - **Ämnen att välja:** Översikt, Historia, Händelser, Sevärdheter, Befolkning, I närheten och Fråga.
 - **Historiska händelser** inom 3 mil (slag, olyckor, kända händelser med datum) från Wikidata.
-- **Sevärdheter** inom 2,5 km (utökas till 10 km om det är glest) från OpenStreetMap, med karta.
+- **Sevärdheter** inom 2,5 km (utökas till 10 km om det är glest) från OpenStreetMap, med karta. Det närmaste visas först, även små platser
+  som uddar, parker och bad inom 1,5 km. Saknar platsen egen artikel hämtas stycket som nämner den i en artikel intill.
 - **Fråga om platsen** genom att skriva eller prata (mikrofon där webbläsaren stöder det).
 - **Lyssna:** varje kort kan läsas upp med telefonens inbyggda röst.
 - Uppdaterar automatiskt när du har förflyttat dig mer än 1 km. Du kan också söka fram en annan plats.
