@@ -72,16 +72,6 @@
 .tur-end-rate { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
 .tur-end-rate .tur-pick { margin: 4px 0; }
 .tur-txt .meta > span:not(.badge) { margin-inline-end: 8px; }
-/* Upplev eller skapa */
-.segmented.tur-roles button { padding: 12px 10px; line-height: 1.25; white-space: normal; }
-.segmented.tur-roles b { display: block; font-size: 17px; }
-.segmented.tur-roles small, .tur-ways small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--muted); }
-.tur-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.tur-ways button { display: block; padding: 16px 14px; border-radius: 18px; text-align: start; background: var(--accent-soft); overflow-wrap: anywhere; }
-.tur-ways button > span { display: block; font-size: 26px; line-height: 1; margin-bottom: 8px; }
-.tur-ways b { display: block; font-size: 18px; }
-.tur-ways .make { background: var(--accent); color: var(--accent-ink); }
-.tur-ways .make small { color: inherit; }
 /* Byggstenarna i skaparen */
 .tur-part { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; text-align: start; border-top: 1px solid var(--line); }
 .tur-part:first-child { border-top: 0; }
@@ -178,3 +168,21 @@
 .ar-clue > span:first-child { font-size: 28px; line-height: 1.1; }
 .ar-clue p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 .ar-book summary { font-weight: 750; cursor: pointer; min-height: 32px; }
+
+/* Skapa: en fråga i taget (make.js) */
+.make-prog { height: 6px; border-radius: 9px; background: var(--accent-soft); margin: 2px 0 20px; overflow: hidden; }
+.make-prog i { display: block; height: 100%; border-radius: 9px; background: var(--accent); }
+.make-h1 { font-size: 28px; line-height: 1.15; margin: 0 0 16px; }
+.make-next { margin-top: 14px; }
+.make-more { display: block; margin: 0 auto; min-height: 44px; }
+.make-label { display: block; font-weight: 650; margin-bottom: 12px; }
+.make-label .tur-in { margin-top: 4px; }
+.make-who legend { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 12px; padding: 0; }
+.make-who fieldset { border: 0; padding: 0; margin: 0; }
+.tur-more { margin-bottom: 14px; }
+.tur-more > summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--accent); cursor: pointer; list-style: none; }
+.tur-more > summary::-webkit-details-marker { display: none; }
+.tur-more > summary::after { content: ""; width: 8px; height: 8px; margin-bottom: 4px; border-right: 2.5px solid; border-bottom: 2.5px solid; transform: rotate(45deg); }
+.tur-more[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+.tur-ph svg.i { width: 26px; height: 26px; color: var(--accent); }
+[data-mine] .primary { margin: 12px 0; }

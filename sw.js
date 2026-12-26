@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v80';
+const SHELL = 'platsguiden-shell-v81';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'styles.css?v=42', 'tours.css?v=80', 'tours.js?v=80', 'blocks.js?v=80', 'tour-invite.js?v=80', 'tour-audio.js?v=80', 'ar.js?v=80', 'mystery.js?v=80', 'room.js?v=80', 'room-cloud.js?v=80', 'rollspel.js?v=80', 'vendor/qrcode/qrcode.js', 'tour-export.js?v=80', 'tours-cloud.js?v=80', 'app.js?v=80', 'i18n.js?v=80', 'land.js?v=2', 'lands.js?v=1', 'partners.js?v=3', 'cloud.js?v=80', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+const FILES = ['./', 'index.html', 'styles.css?v=81', 'tours.css?v=81', 'tours.js?v=81', 'blocks.js?v=81', 'tour-invite.js?v=81', 'tour-audio.js?v=81', 'ar.js?v=81', 'mystery.js?v=81', 'icons.js?v=81', 'make.js?v=81', 'room.js?v=81', 'room-cloud.js?v=81', 'rollspel.js?v=81', 'vendor/qrcode/qrcode.js', 'tour-export.js?v=81', 'tours-cloud.js?v=81', 'app.js?v=81', 'i18n.js?v=81', 'land.js?v=81', 'lands.js?v=1', 'partners.js?v=3', 'cloud.js?v=81', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

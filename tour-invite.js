@@ -3,7 +3,7 @@
 //   Skyddet sitter i firebase/firestore.rules (canRead, invites och guests), inte här.
 //   tours.js skickar in sina hjälpfunktioner via initInvites(ctx) och lägger ihop actions och forms med sina egna.
 
-let c = null; // { x, T, store, esc, user, draw, go, run, sendUrl, nameField, cardHtml, clean, measures, saveNow, purge, openTour, showResa, getMine, change }
+let c = null; // { x, T, store, esc, user, draw, go, run, sendUrl, nameField, cardHtml, clean, measures, saveNow, purge, openTour, showTours, getMine, change }
 const $ = (s) => document.querySelector(s);
 const PENDING = 'tour-invite'; // inbjudan som väntar på att man loggar in (sessionStorage)
 
@@ -71,7 +71,7 @@ export function invitePanel(t, closed) {
 export function openInvite(id, code) {
   pend = { id, code };
   sessionStorage.setItem(PENDING, JSON.stringify(pend));
-  c.T.tab = 'hitta'; c.showResa(); c.go('invite');
+  c.T.tab = 'hitta'; c.showTours(); c.go('invite');
   loadInvite();
 }
 // Inloggningen kan ha laddat om sidan. Då fortsätter inbjudan där den var.
@@ -130,7 +130,7 @@ async function loadShared() {
     changed = list.length + gone.length > 0;
   } catch { /* visas nästa gång det finns nät */ }
   s.busy = false; s.at = Date.now();
-  if (S === s && changed && c.T.screen === 'list' && c.T.tab === 'hitta') c.draw();
+  if (S === s && changed && c.x.state.view === 'mitt') c.x.render();
 }
 // Turen går inte att öppna längre: ta bort kopian av bild och ljud i telefonen.
 export function lost(id) { if (S.list.some((t) => t.id === id)) S.list = S.list.filter((t) => t.id !== id); c.purge(id); }

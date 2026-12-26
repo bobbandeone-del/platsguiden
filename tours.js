@@ -3,16 +3,18 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=80';
-import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=80';
-import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=80';
-import * as net from './room-cloud.js?v=80';
-import * as room from './room.js?v=80';
-import { rolegame } from './rollspel.js?v=80';
-import * as invites from './tour-invite.js?v=80';
-import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=80';
-import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=80';
-import { mystery } from './mystery.js?v=80';
+import * as store from './tours-cloud.js?v=81';
+import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=81';
+import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=81';
+import * as net from './room-cloud.js?v=81';
+import * as room from './room.js?v=81';
+import { icon, row, iconChip } from './icons.js?v=81';
+import { initMake, viewMake, makeActions, makeForms } from './make.js?v=81';
+import { rolegame } from './rollspel.js?v=81';
+import * as invites from './tour-invite.js?v=81';
+import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=81';
+import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=81';
+import { mystery } from './mystery.js?v=81';
 
 let x = null; // hjälpfunktioner från app.js
 const $ = (s) => document.querySelector(s);
@@ -39,7 +41,7 @@ const newId = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), 
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { x.toast('Telefonens lagring är full. Ta bort något och försök igen.'); return false; } };
 
-const T = { screen: 'list', tab: 'hitta', type: '', theme: '', free: false, q: '', market: read('tours-market', []), loading: false, error: '', open: null, reviews: null, pending: null, consent: false, rating: null, reject: false };
+const T = { screen: 'list', tab: 'hitta', cat: '', all: false, type: '', theme: '', free: false, q: '', market: read('tours-market', []), loading: false, error: '', open: null, reviews: null, pending: null, consent: false, rating: null, reject: false };
 let E = null; // turen som redigeras: { id, page, results, recording }
 let P = read('tour-play', null); // turen som spelas. P.room = { code, pid, host, ... } när en grupp spelar på var sin telefon, G är då rummet i nätet
 let G = null, unlisten = null;
@@ -216,11 +218,16 @@ const shareUrl = (id) => `${SITE}t/${id}`;
 
 function draw(top = false) {
   if (document.activeElement && $('#view')?.contains(document.activeElement)) document.activeElement.blur();
-  if (x.state.view !== 'resa' || x.trip.mode !== 'turer') return;
+  if (x.state.view !== 'upplev') return;
   x.render();
   if (top) $('#view').scrollTop = 0;
 }
-function go(screen, extra = {}) { if (E) clearSearch(); Object.assign(T, { screen, error: '' }, extra); if (screen !== 'edit') stopRec(false); draw(true); }
+function go(screen, extra = {}) { if (E) clearSearch(); Object.assign(T, { screen, error: '' }, extra); if (!editing()) stopRec(false); draw(true); }
+const editing = () => (T.screen === 'edit' || T.screen === 'make') && !!E;
+// Till listan man kom ifrån: Upplevelser, eller Mina upplevelser under Mitt.
+function toMine() { T.screen = 'list'; T.mineAt = 0; stopRec(false); x.openMine('egna'); }
+function toReview() { T.screen = 'list'; T.mineAt = 0; x.openMine('granska'); }
+const leave = () => (T.tab === 'mina' ? toMine() : T.tab === 'granska' ? toReview() : go('list'));
 
 // ---------- Listan ----------
 
@@ -233,33 +240,37 @@ async function loadMarket() {
     T.loadedAt = Date.now();
   } catch { T.error = T.market.length ? '' : 'Kunde inte hämta upplevelserna. Kontrollera nätet och försök igen.'; T.loadedAt = Date.now(); }
   T.loading = false;
-  if (T.screen === 'list' && T.tab === 'hitta') redrawList();
+  if (T.screen === 'list') redrawList();
 }
 async function loadMineTab() {
   if (!user() || T.mineBusy) return;
   T.mineBusy = true;
   try { await syncMine(); if (x.cloud.account.admin) T.pending = (await store.pendingTours()).map(clean); } catch { /* visar telefonens */ }
   T.mineBusy = false; T.mineAt = Date.now();
-  if (T.screen === 'list' && T.tab === 'mina') draw();
+  if (x.state.view === 'mitt') x.render();
 }
 // Det som går att göra var som helst kommer efter det som finns inom 50 km.
 const far = ({ t, d }) => d ?? (anywhere(t) ? 50 : 1e9);
+// Snabbvalen överst i Upplevelser: [nyckel, ikon, text, typerna som ingår]. Resten av filtren ligger under Fler filter.
+const CATS = [['', 'lay', 'Alla'], ['tur', 'play', 'Tur', ['guide', 'berattelse', 'upplevelse']], ['spel', 'game', 'Spel', ['spel', 'skattjakt']], ['quiz', 'quiz', 'Quiz', ['quiz']]];
 function found() {
   const q = T.q.trim().toLowerCase();
-  return T.market.filter((t) => (!T.free || anywhere(t)) && (!T.type || typesOf(t).includes(T.type)) && (!T.theme || themesOf(t).includes(T.theme)) && (!q || `${t.title} ${t.desc} ${t.city} ${t.country}`.toLowerCase().includes(q)))
+  const cat = CATS.find(([k]) => k === T.cat)?.[3];
+  return T.market.filter((t) => (!cat || typesOf(t).some((k) => cat.includes(k))) && (!T.free || anywhere(t)) && (!T.type || typesOf(t).includes(T.type)) && (!T.theme || themesOf(t).includes(T.theme)) && (!q || `${t.title} ${t.desc} ${t.city} ${t.country}`.toLowerCase().includes(q)))
     .map((t) => ({ t, d: distTo(t) })).sort((a, b) => far(a) - far(b)).slice(0, 60);
 }
-// Temat säger mest om innehållet, sedan typen.
-const TYPE_ICONS = [['skattjakt', '🗺️'], ['quiz', '❓'], ['berattelse', '📖'], ['spel', '🧩']];
-const iconOf = (t) => THEMES.find(([k]) => k !== 'kul' && k !== 'annat' && themesOf(t).includes(k))?.[1] || TYPE_ICONS.find(([k]) => t.types.includes(k))?.[1] || '🎧';
+const TYPE_ICONS = [['skattjakt', 'chest'], ['quiz', 'quiz'], ['berattelse', 'book'], ['spel', 'game']];
+const iconOf = (t) => icon(TYPE_ICONS.find(([k]) => t.types.includes(k))?.[1] || 'play');
 const AR_BADGE = '<span class="badge">Kameraspel</span>';
 const cardHtml = (t, d, badge = '') => `<button type="button" class="tur-card" data-tur="open" data-id="${esc(t.id)}">
     ${/^data:image\//.test(t.thumb || '') ? `<img src="${esc(t.thumb)}" alt="">` : `<span class="tur-ph" aria-hidden="true">${iconOf(t)}</span>`}
     <span class="tur-txt"><b class="no-i18n">${esc(t.title || '…')}</b><span class="meta">${metaRow(t)}</span>
     <span class="meta">${badge}${t.ar ? AR_BADGE : ''}${classBadges(t)}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : t.src === 'market' ? '<span>Inget betyg än</span>' : ''}${d != null ? `<span>${x.fmtDist(d)}</span>` : ''}</span></span></button>`;
+const LIST_FIRST = 8; // så att det som ligger under listan går att hitta
 function listHtml() {
   const l = found();
-  if (l.length) return l.map(({ t, d }) => cardHtml(t, d)).join('');
+  const n = T.all ? l.length : LIST_FIRST;
+  if (l.length) return l.slice(0, n).map(({ t, d }) => cardHtml(t, d)).join('') + (l.length > n ? '<button type="button" class="link" data-tur="all">Visa fler</button>' : '');
   if (T.loading) return '<div class="skeleton"></div><div class="skeleton" style="width:70%"></div>';
   if (T.error) return `<p class="meta err">${T.error}</p><button type="button" class="link" data-tur="reload">Försök igen</button>`;
   return `<p class="meta">${T.market.length ? 'Inget passar sökningen.' : 'Här finns inget publicerat än. Bli först: skapa något om det du kan mycket om.'}</p>`;
@@ -268,52 +279,70 @@ function redrawList() { const el = $('#tur-list'); if (el) el.innerHTML = listHt
 const STATE = { pending: 'Granskas', approved: 'Publicerad', rejected: 'Behöver ändras', blocked: 'Stoppad' };
 const stateBadge = (t) => `<span class="badge tur-${t.review !== 'none' ? t.review : t.audience === 'invited' ? 'invited' : 'draft'}">${STATE[t.review] || (t.audience === 'invited' ? 'Bara inbjudna' : t.shared ? 'Delad med länk' : 'Utkast')}</span>`;
 
-// Upplev eller skapa: de två vägarna in. Samma val visas på startsidan, i Upplevelser och bakom +-knappen (#create i index.html).
-const opt = (k, icon, label, text) => `<button type="button" class="create-opt" data-create="${k}"><span class="create-ic" aria-hidden="true">${icon}</span><span><b>${label}</b><span class="meta">${text}</span></span></button>`;
-export const createList = () => TEMPLATES.map((t) => opt(t.k, t.icon, t.label, t.help)).join('') + opt('place', '📍', 'En plats i appen', 'Ett ställe som saknas i appen. Berättelsen läses upp när du är i närheten.');
 // Det färdiga detektivspelet läggs ut runt spelaren och går att spela eller bygga om direkt.
 async function createMystery() {
-  T.tab = 'mina'; showResa(); x.toast('Lägger ut spelet runt dig…');
+  T.tab = 'mina'; showTours(); x.toast('Lägger ut spelet runt dig…');
   const pos = await x.getPosition(60000).catch(() => (x.state.lat != null ? { lat: x.state.lat, lon: x.state.lon } : null));
   const t = Object.assign(newTour(TEMPLATES.find((a) => a.k === 'mystery')), mystery(x.state.lang, pos?.lat ?? null, pos?.lon ?? null, newId));
   putMine(t);
   if (!pos) { x.toast('Hittar inte din position. Välj själv var stoppen ska ligga.'); return openEditor(t.id, 0); }
   openTour(t.id); ensureCity(t.id);
 }
-export function create(kind) {
-  if (kind === 'mystery') return createMystery();
-  // Ett färdigt spel visas direkt, så att man kan spela det eller ändra det.
-  if (TEMPLATES.find((a) => a.k === kind)?.ready) {
-    const t = { ...newTour(TEMPLATES.find((a) => a.k === kind)), ...rolegame(x.state.lang, newId) };
-    putMine(t); T.tab = 'mina'; showResa(); return openTour(t.id);
-  }
-  const t = newTour(TEMPLATES.find((a) => a.k === kind));
-  t.fresh = t.updatedAt; // orörd: tas bort om man backar ut direkt
-  putMine(t, false); T.tab = 'mina'; showResa(); openEditor(t.id);
+// Skapa: frågorna ställs en i taget i make.js. Utan kind visas den första, "Vad vill du göra?".
+let madeFrom = 'har'; // vyn man kom från, dit Tillbaka leder från den första frågan
+export function startMake(kind) {
+  dropEmpty();
+  if (T.screen !== 'make') madeFrom = x.state.view;
+  T.tab = 'mina'; T.screen = 'make'; showTours();
+  if (kind) return create(kind);
+  go('make');
 }
+function exitMake() {
+  T.screen = 'list';
+  if (madeFrom === 'mitt') return toMine();
+  T.tab = 'hitta'; x.setView(madeFrom);
+}
+// Utkastet slängs när man backar till den första frågan och väljer om.
+function discard() { const t = getMine(E.id); stopRec(false); E = null; if (!t) return; removeLocal(t.id); if (t.savedAt) store.deleteTour(t.id).catch(() => {}); }
+function create(kind) {
+  if (kind === 'mystery') return createMystery();
+  const tpl = TEMPLATES.find((a) => a.k === kind);
+  // Ett färdigt spel visas direkt, så att man kan spela det eller ändra det.
+  if (tpl.ready) {
+    const t = { ...newTour(tpl), ...rolegame(x.state.lang, newId) };
+    putMine(t); return openTour(t.id);
+  }
+  const t = newTour(tpl);
+  t.fresh = t.updatedAt; // orörd: tas bort om man backar ut direkt
+  putMine(t, false); E = { id: t.id, page: 0, pick: false, kind, step: 1 }; go('make');
+}
+const resumeCard = () => (P ? `<div class="card tur-resume"><h2 class="no-i18n">${esc(P.tour.title)}</h2><p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>` : '');
 function viewList() {
-  const mine = getAll();
-  let h = '';
-  if (P) h += `<div class="card tur-resume"><h2 class="no-i18n">${esc(P.tour.title)}</h2><p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>`;
-  h += `<div class="segmented two tur-roles" role="tablist">${[['hitta', '🎧', 'Upplev andras', 'Turer, spel, quiz och berättelser'], ['mina', '✏️', 'Skapa eget', 'Om vad du vill']].map(([k, ic, l, sub]) => `<button type="button" role="tab" aria-selected="${T.tab === k}" data-tur="tab" data-v="${k}"><b><span aria-hidden="true">${ic}</span> <span>${l}</span></b><small>${sub}</small></button>`).join('')}</div>`;
-  if (T.tab === 'hitta') {
-    if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
-    return `${h}${invites.sharedPanel()}<div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller ämne, t.ex. Gdansk" aria-label="Sök stad eller ämne" value="${esc(T.q)}">
+  if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
+  return `${resumeCard()}<input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller ämne" aria-label="Sök stad eller ämne" value="${esc(T.q)}">
+    <div class="chips place-chips">${CATS.map(([k, ic, l]) => iconChip(ic, l, T.cat === k, `data-tur="cat" data-v="${k}"`)).join('')}</div>
+    <details class="tur-more" data-fold="filter" ${T.type || T.theme || T.free ? 'open' : ''}><summary>Fler filter</summary>
       <div class="tur-filters"><label>Typ<select data-turbox="ftype"><option value="">Alla</option>${TYPES.map(([k, l]) => `<option value="${k}" ${T.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Tema<select data-turbox="ftheme"><option value="">Alla</option>${THEMES.map(([k, , l]) => `<option value="${k}" ${T.theme === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
-      <div class="chips">${chip('Var som helst', T.free, 'data-tur="ffree"')}</div>
-      <div id="tur-list">${listHtml()}</div></div>`;
-  }
+      <div class="chips">${chip('Var som helst', T.free, 'data-tur="ffree"')}</div></details>
+    <div class="card" id="tur-list">${listHtml()}</div>
+    ${row('quiz', 'Bilfrågesport', 'Frågor som läses upp så att alla i bilen kan svara', 'data-view="fragesport"')}
+    ${row('trip', 'Temaresor', 'Till exempel slott, film eller ölprovning', 'data-tripmode="utflykt"')}
+    ${row('pen', 'Skapa en egen', '', 'data-make="1"')}`;
+}
+// Undersidan Mina upplevelser i Mitt.
+export function mineHtml() {
   if (user() && (!T.mineAt || synced !== user().uid) && !T.mineBusy) setTimeout(loadMineTab);
-  const intro = `<div class="card"><h2>Vad vill du skapa?</h2><p>Du bestämmer vad det handlar om. Välj en start, så kan du ändra och blanda allt sedan.</p>${createList()}</div>`;
-  h += `${mine.length ? '' : intro}<div class="card"><h2>Mina upplevelser</h2>
-    ${mine.length ? mine.map((t) => cardHtml({ ...t, ...measures(t) }, null, stateBadge(t))).join('') : '<p class="meta">Det du skapar hamnar här. Bara du ser det tills du väljer att dela.</p>'}
+  const mine = getAll();
+  return `<div class="card" data-mine="1">${mine.length ? mine.map((t) => cardHtml({ ...t, ...measures(t) }, null, stateBadge(t))).join('') : '<p class="meta">Det du skapar hamnar här. Bara du ser det tills du väljer att dela.</p>'}
+    <button type="button" class="primary" data-make="1">Skapa en egen</button>
     <p class="meta">${user() ? 'Det du skapar sparas i ditt konto.' : 'Det du skapar sparas bara i den här telefonen. Logga in för att spara det i kontot och dela det.'}</p>
-    ${user() ? '' : '<button type="button" class="link" data-acct="open">Logga in</button>'}</div>${mine.length ? intro : ''}`;
-  if (x.cloud.account.admin) {
-    h += `<div class="card"><div class="card-head"><h2>Turer att granska</h2><button type="button" class="link inline" data-tur="pending">Uppdatera</button></div>
+    ${user() ? '' : '<button type="button" class="link" data-acct="open">Logga in</button>'}</div>${invites.sharedPanel()}`;
+}
+// Granskarens lista, visas under Mitt > Granska.
+export function pendingHtml() {
+  if (T.pending == null && !T.mineBusy && user()) setTimeout(loadMineTab);
+  return `<div class="card"><div class="card-head"><h2>Turer att granska</h2><button type="button" class="link inline" data-tur="pending">Uppdatera</button></div>
       ${T.pending == null ? '<p class="meta">Hämtar…</p>' : T.pending.length ? T.pending.map((t) => cardHtml({ ...t, ...measures(t) }, null, '').replace('data-tur="open"', 'data-tur="inspect"')).join('') : '<p class="meta">Inga turer väntar.</p>'}</div>`;
-  }
-  return h;
 }
 
 // ---------- En tur ----------
@@ -356,9 +385,9 @@ function viewDetail() {
     ${closed ? '<p class="meta">🔒 <span>Bara du och andra inbjudna kan se det här.</span></p>' : t.src === 'tours' && !t.inspect ? '<p class="meta">Du ser upplevelsen via en länk från skaparen. Den är inte granskad.</p>' : ''}
     ${t.offline ? '<p class="meta err">Kunde inte hämta stoppen. Kontrollera nätet.</p>' : ''}
     ${room.roleList(t)}
-    ${steps.length && t.roles?.length && !t.inspect && !t.locked && !closed ? together('primary', 'Spela tillsammans') : ''}
+    ${steps.length && t.roles?.length && !t.inspect && !t.locked && !closed ? together('primary', 'Bjud in och starta') : ''}
     ${steps.length ? `<button type="button" class="${t.roles?.length && !t.inspect ? 'link' : 'primary'}" data-tur="start">${mine || t.inspect || t.roles?.length ? 'Prova själv' : 'Starta'}</button>` : ''}
-    ${steps.length && !t.roles?.length && !t.inspect && !t.locked && !closed ? together('link', 'Spela tillsammans på flera telefoner') : ''}
+    ${steps.length && !t.roles?.length && !t.inspect && !t.locked && !closed ? together('link', 'Gör den tillsammans') : ''}
     <div class="tur-row">${mine ? '<button type="button" class="link inline" data-tur="edit">Ändra</button>' : ''}
       ${!mine && !t.inspect ? `${closed ? '<button type="button" class="link inline" data-tur="inv-leave">Lämna</button>' : '<button type="button" class="link inline" data-tur="share">Dela</button>'}<button type="button" class="link inline" data-report="tour">Anmäl</button>` : ''}</div></div>`;
   if (steps.some(placed) && !(t.secret && !mine && !t.inspect)) h += '<div class="tur-map-slot"></div>';
@@ -485,14 +514,15 @@ function viewEdit() {
       ${help('Det här läser andra innan de väljer upplevelsen.')}</div>
     <div class="card"><h2>Innehåll</h2>${n ? `<div class="tur-parts">${t.steps.map((s, i) => `<button type="button" class="tur-part" data-tur="page" data-p="${i}"><span class="create-ic" aria-hidden="true">${blockOf(s).icon}</span><span><b>${s.name.trim() || s.ch?.q.trim() ? `<span class="no-i18n">${esc(s.name.trim() || s.ch.q.trim())}</span>` : `<span>${blockOf(s).label}</span>`}</b><span class="meta">${s.free ? 'Var som helst' : placed(s) ? 'På en plats' : 'Plats inte vald än'}</span></span></button>`).join('')}</div>` : '<p class="meta">Tomt än så länge. Lägg till din första del.</p>'}
       <button type="button" class="primary" data-tur="add">+ Lägg till</button></div>
-    ${room.rolesForm(t)}
+    ${t.review === 'blocked' ? '' : `<div class="card tur-form">${invites.audienceField(t)}</div>`}
+    ${fold('more', t.roles?.length, `${room.rolesForm(t)}
     <div class="card tur-form"><fieldset><legend>Vad är det för upplevelse?</legend><div class="chips">${TYPES.map(([k, l]) => chip(l, typesOf(t)[0] === k, `data-tur="type" data-v="${k}"`)).join('')}</div></fieldset>
       <fieldset><legend>Tema</legend><div class="chips">${THEMES.map((a) => chip(themeText(a), themesOf(t).includes(a[0]), `data-tur="theme" data-v="${a[0]}"`)).join('')}</div></fieldset>
       ${help('Välj ett till tre teman, så hittar rätt personer hit.')}
       ${t.steps.some((s) => !s.free) ? `<fieldset><legend>Hur tar man sig mellan stoppen?</legend><div class="chips">${chip('Till fots', t.mode !== 'drive', 'data-tur="mode" data-v="walk"')}${chip('Med bil', t.mode === 'drive', 'data-tur="mode" data-v="drive"')}</div></fieldset>
       <label class="tur-check"><input type="checkbox" data-turbox="secret" ${t.secret ? 'checked' : ''}><span><b>Skattjakt</b><br>Göm nästa stopp. Deltagarna ser bara riktning och avstånd. Skriv gärna en ledtråd sist i varje berättelse.</span></label>` : ''}
-      ${t.review === 'blocked' ? '' : invites.audienceField(t)}
-      <button type="button" class="link" data-tur="close-edit">Klar</button></div>`;
+</div>`)}
+    <button type="button" class="link" data-tur="close-edit">Klar</button>`;
   const i = E.page, s = t.steps[i], last = i === n - 1;
   // En fråga eller ett uppdrag visar utmaningen först. Berättelsen är då valfri.
   const lead = !!s.ch && !!s.k && s.k !== 'story';
@@ -517,13 +547,16 @@ function viewEdit() {
       <label>Stoppets namn<input class="tur-in" data-tf="name" maxlength="120" value="${esc(s.name)}" placeholder="T.ex. Neptunusfontänen"></label>`}</div>`;
   const content = lead
     ? `${challengeForm(s, true)}${where}<div class="card tur-form"><details ${s.story || s.aud || s.img || s.name || E.rec ? 'open' : ''}><summary>Berättelse, bild och röst (valfritt)</summary>${story}</details></div>`
-    : `${where}<div class="card tur-form">${story}</div>${challengeForm(s, false)}`;
-  return `${head}${content}${arForm(s)}${room.cluesForm(t, s)}
+    : `${where}<div class="card tur-form">${story}</div>`;
+  const more = fold('step', (s.ch && !lead) || s.ar || E.arPick, `${lead ? '' : challengeForm(s, false)}${arForm(s)}`);
+  return `${head}${content}${room.cluesForm(t, s)}${more}
     <div class="card"><button type="button" class="primary" data-tur="add">+ Lägg till</button>
       ${lead ? `<button type="button" class="link" data-tur="pick" data-v="${blockOf(s).k}">+ En till av samma sort</button>` : ''}
       ${last ? '<button type="button" class="link" data-tur="close-edit">Klar</button>' : '<button type="button" class="link" data-tur="next">Nästa steg</button>'}
       <div class="tur-row">${i > 0 ? '<button type="button" class="link inline" data-tur="up">Flytta tidigare</button>' : ''}${!last ? '<button type="button" class="link inline" data-tur="down">Flytta senare</button>' : ''}<button type="button" class="link inline tur-del" data-tur="rmstep">Ta bort steget</button></div></div>`;
 }
+// Valfria delar ligger hopfällda tills man öppnar dem eller redan har använt dem.
+const fold = (k, used, html) => `<details class="tur-more" data-fold="${k}" ${E.fold?.[k] ?? used ? 'open' : ''}><summary>Fler val</summary>${html}</details>`;
 // Föremål som bara finns i telefonen. De syns i kameran (ar.js) eller som kort när man kommer fram.
 function arForm(s) {
   const a = s.ar, items = a?.items || [];
@@ -973,10 +1006,10 @@ export async function mount() {
     M.m.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(M.m);
     M.layer = L.layerGroup().addTo(M.m);
-    M.m.on('click', (e) => { if (T.screen === 'edit' && E?.page >= 0) setPos(e.latlng.lat, e.latlng.lng); });
+    M.m.on('click', (e) => { if (editing() && E.page >= 0) setPos(e.latlng.lat, e.latlng.lng); });
   }
   M.m.invalidateSize(); M.layer.clearLayers(); M.me = null;
-  const edit = T.screen === 'edit' && E, play = T.screen === 'play' && P;
+  const edit = editing(), play = T.screen === 'play' && P;
   const steps = edit ? getMine(E.id).steps : play ? P.tour.steps : T.open?.steps || [];
   const active = edit ? E.page : play ? P.i : -1;
   const pts = steps.map((s, i) => ({ s, i })).filter(({ s }) => placed(s));
@@ -1006,6 +1039,7 @@ function moveHere() { if (M.me && here) M.me.setLatLng([here.lat, here.lon]); }
 // ---------- Det som app.js använder ----------
 
 export function render() {
+  if (T.screen === 'make') return viewMake(E && getMine(E.id) ? E : null);
   if (T.screen === 'edit' && E) return viewEdit();
   if (T.screen === 'play' && P) return viewPlay();
   if (T.screen === 'room' && R) return `${back(R.t ? 'room-back' : 'list')}${R.t ? room.viewNew(R, playName()) : room.viewJoin(R, playName())}`;
@@ -1013,16 +1047,13 @@ export function render() {
   if (T.screen === 'invite') return invites.viewInvite();
   return viewList();
 }
-export const fullScreen = () => T.screen !== 'list'; // då döljs flikarna Resa till / Utflykt / Turer
-export const busy = () => (T.screen === 'edit' && !!E) || (T.screen === 'room' && !!R) || !!recorder || !!unlisten || (!!P && !!tick);
-export function homeCard() {
-  const near = T.market.map((t) => ({ t, d: distTo(t) })).filter((a) => a.d != null && a.d < 30).sort((a, b) => a.d - b.d).slice(0, 2);
-  return `<div class="card"><h2>Upplevelser</h2><p class="meta">Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.</p>
-    ${near.map(({ t, d }) => cardHtml(t, d)).join('')}
-    <div class="tur-ways"><button type="button" data-tur="home"><span aria-hidden="true">🎧</span><b>Upplev andras</b><small>Turer, spel, quiz och berättelser</small></button><button type="button" class="make" data-tur="studio"><span aria-hidden="true">✏️</span><b>Skapa eget</b><small>Om vad du vill</small></button></div></div>`;
-}
+export const fullScreen = () => T.screen !== 'list'; // då döljs rubriken Upplevelser
+export const isMine = () => T.screen !== 'list' && T.tab === 'mina'; // då hör sidan till Mitt
+// Fliken Upplevelser visar listan, om man inte är mitt i något.
+export function toList() { T.all = false; if (editing() || (T.screen === 'play' && P) || (T.screen === 'room' && R)) return; T.screen = 'list'; T.tab = 'hitta'; }
+export const busy = () => editing() || (T.screen === 'room' && !!R) || !!recorder || !!unlisten || (!!P && !!tick);
 export const reportInfo = () => (T.open?.title ? { what: `Tur: ${T.open.title}`.slice(0, 190), place: `?tur=${T.open.id}` } : null);
-export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') draw(); invites.onAccount(); }
+export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (x.state.view === 'mitt') loadMineTab(); } if (T.screen === 'detail') draw(); invites.onAccount(); }
 
 const errText = (e) => (e?.code === 'permission-denied' ? 'Du har inte behörighet till det.' : 'Det gick inte. Kontrollera nätet och försök igen.');
 async function run(btn, fn) {
@@ -1111,7 +1142,7 @@ async function hostRoom(t, name) {
   await playRoom(code, pid, true, { ...r, at }, { roles: t.roles, mole, steps });
 }
 async function openInvite(code) {
-  R = { code, busy: true }; showResa(); go('room');
+  R = { code, busy: true }; showTours(); go('room');
   const mine = R;
   try { mine.room = await net.getRoom(code); } catch { mine.error = true; }
   mine.busy = false;
@@ -1141,22 +1172,29 @@ async function endRoom() {
 }
 
 function openEditor(id, page = -1) { E = { id, page, pick: false }; go('edit'); }
-function closeEditor() {
+// En tom eller orörd upplevelse sparas inte. Svarar true om den togs bort.
+function dropEmpty() {
+  if (!E) return true;
   const id = E.id; stopRec(false); stopClip(); x.stopSpeaking(); E = null;
   const t = getMine(id);
-  // En tom eller orörd upplevelse sparas inte.
-  if (t && (t.fresh === t.updatedAt || !t.title.trim() && !t.desc.trim() && t.steps.every((s) => !s.name && !s.story && !s.ch?.q.trim() && !placed(s) && !s.img && !s.aud && !s.ar))) { removeLocal(id); if (t.savedAt) store.deleteTour(id).catch(() => {}); return go('list', { tab: 'mina' }); }
+  if (!t) return true;
+  if (t.fresh !== t.updatedAt && (t.title.trim() || t.desc.trim() || t.steps.some((s) => s.name || s.story || s.ch?.q.trim() || placed(s) || s.img || s.aud || s.ar))) return false;
+  removeLocal(id); if (t.savedAt) store.deleteTour(id).catch(() => {});
+  return true;
+}
+function closeEditor() {
+  const id = E.id;
+  if (dropEmpty()) return toMine();
   T.tab = 'mina'; openTour(id); ensureCity(id);
 }
 function removeLocal(id) { clearTimeout(timers[id]); const t = getMine(id); t?.steps.forEach((s) => { for (const k of ['img', 'aud']) if (s[k]) mediaDel(mediaKey({ id, src: 'own' }, s.id, k)); }); write('my-tours', getAll().filter((a) => a.id !== id)); }
-const showResa = () => { x.trip.mode = 'turer'; if (x.state.view !== 'resa') x.setView('resa'); };
+const showTours = () => { if (x.state.view !== 'upplev') x.setView('upplev'); };
 
 const actions = {
   ...invites.actions,
-  home: () => { T.screen = P ? T.screen : 'list'; T.tab = 'hitta'; showResa(); go('list'); },
-  studio: () => { T.screen = 'list'; showResa(); T.mineAt = 0; go('list', { tab: 'mina' }); },
-  tab: (b) => { T.mineAt = 0; go('list', { tab: b.dataset.v }); },
-  list: () => { T.mineAt = 0; if (R) { R = null; history.replaceState(null, '', location.pathname); } go('list'); },
+  list: () => { if (R) { R = null; history.replaceState(null, '', location.pathname); } leave(); },
+  all: () => { T.all = true; redrawList(); },
+  cat: (b) => { T.cat = b.dataset.v; draw(); },
   ffree: () => { T.free = !T.free; draw(); },
   type: (b) => change((t) => { t.themes = themesOf(t); t.types = [b.dataset.v]; }),
   theme: (b) => change((t) => {
@@ -1166,10 +1204,11 @@ const actions = {
   }),
   reload: () => { loadMarket(); redrawList(); },
   pending: () => { T.pending = null; loadMineTab(); draw(); },
-  open: (b) => { if (!(x.state.view === 'resa' && x.trip.mode === 'turer')) { T.tab = 'hitta'; showResa(); } openTour(b.dataset.id); },
-  inspect: (b) => openTour(b.dataset.id, { inspect: true }),
+  open: (b) => { T.tab = b.closest('[data-mine]') ? 'mina' : 'hitta'; showTours(); openTour(b.dataset.id); },
+  inspect: (b) => { T.tab = 'granska'; showTours(); openTour(b.dataset.id, { inspect: true }); },
   edit: () => openEditor(T.open.id),
-  fix: (b) => openEditor(T.open.id, Number(b.dataset.p)),
+  fix: (b) => { openEditor(T.open.id, Number(b.dataset.p)); if (E.page < 0) { E.fold = { more: true }; draw(); } },
+  ...makeActions,
   'close-edit': closeEditor,
   // Redigering
   page: (b) => { stopRec(true); stopClip(); E.pick = E.arPick = false; E.page = Number(b.dataset.p); go('edit'); },
@@ -1224,9 +1263,9 @@ const actions = {
   withdraw: (b) => run(b, () => updateOwn({ review: 'none' })),
   hide: (b) => run(b, async () => { await store.setMarketStatus(T.open.id, 'hidden'); T.loadedAt = 0; x.toast('Turen är dold för andra.'); }),
   unhide: (b) => run(b, async () => { await store.setMarketStatus(T.open.id, 'live'); T.loadedAt = 0; x.toast('Turen syns för alla igen.'); }),
-  delete: (b) => { if (!x.confirmDelete(b)) return; const t = T.open; return run(b, async () => { if (t.savedAt || t.by) { if (!user()) return x.toast('Logga in för att ta bort turen, den finns i ditt konto.'); clearTimeout(timers[t.id]); await (saving[t.id] || Promise.resolve()).catch(() => {}); await store.deleteTour(t.id); T.loadedAt = 0; } removeLocal(t.id); go('list', { tab: 'mina' }); }); },
+  delete: (b) => { if (!x.confirmDelete(b)) return; const t = T.open; return run(b, async () => { if (t.savedAt || t.by) { if (!user()) return x.toast('Logga in för att ta bort turen, den finns i ditt konto.'); clearTimeout(timers[t.id]); await (saving[t.id] || Promise.resolve()).catch(() => {}); await store.deleteTour(t.id); T.loadedAt = 0; } removeLocal(t.id); toMine(); }); },
   'ask-reject': () => { T.reject = true; draw(); }, 'ask-block': () => { T.reject = true; draw(); }, 'no-reject': () => { T.reject = false; draw(); },
-  approve: (b) => run(b, async () => { const t = T.open; try { await store.approveTour(t, cardOf(t)); } catch (e) { if (e.code !== 'changed') throw e; T.pending = null; x.toast('Skaparen har ändrat turen. Öppna den igen.'); return go('list', { tab: 'mina', mineAt: 0 }); } T.loadedAt = 0; T.pending = null; x.toast('Turen är publicerad.'); go('list', { tab: 'mina', mineAt: 0 }); }),
+  approve: (b) => run(b, async () => { const t = T.open; try { await store.approveTour(t, cardOf(t)); } catch (e) { if (e.code !== 'changed') throw e; T.pending = null; x.toast('Skaparen har ändrat turen. Öppna den igen.'); return toReview(); } T.loadedAt = 0; T.pending = null; x.toast('Turen är publicerad.'); toReview(); }),
   // Betyg
   star: (b) => { if (T.screen === 'play') { if (P.shots && !P.saved) return x.toast('Spara bilderna först, eller tryck Klar.'); return rateFromEnd(Number(b.dataset.v)); } T.rating = { text: $('[data-turbox="rtext"]')?.value || '', stars: Number(b.dataset.v) }; draw(); },
   'rate-edit': () => { const r = T.reviews.find((a) => a.uid === user().uid); T.rating = { stars: r.stars, text: r.text }; draw(); },
@@ -1247,7 +1286,7 @@ const actions = {
   // Gå turen
   start: () => { const t = T.open; if (!P || P.phase === 'end') return startTour(t); if (P.tour.id === t.id && P.tour.src === t.src && P.tour.updatedAt === t.updatedAt) { unlockClip(); return P.phase === 'setup' ? go('play') : resumePlay(); } endRoom(); stopPlay(); return startTour(t); },
   resume: () => { unlockClip(); if (P.room) { go('play'); connectRoom().catch((e) => x.toast(errText(e))); return P.phase === 'go' || P.phase === 'here' ? resumePlay() : undefined; } return ['setup', 'end'].includes(P.phase) ? go('play') : resumePlay(); },
-  quit: (b) => { if (P && P.phase !== 'setup' && !x.confirmDelete(b, 'Tryck igen för att avsluta')) return; endRoom(); stopPlay(); go('list'); },
+  quit: (b) => { if (P && P.phase !== 'setup' && !x.confirmDelete(b, 'Tryck igen för att avsluta')) return; endRoom(); stopPlay(); leave(); },
   'ar-look': lookAround,
   'ar-show': () => { findAll(P.tour.steps[P.i]); draw(); },
   arrived: () => { unlockClip(); arrive(); },
@@ -1262,7 +1301,7 @@ const actions = {
   clock: () => { unlockClip(); startClock(P.tour.steps[P.i]); }, shot: takeShot, 'shots-save': (b) => run(b, saveShots),
   'give-up': () => score(P.tour.steps[P.i], 0, false),
   mission: () => { stopClock(); const s = P.tour.steps[P.i]; score(s, ptsOf(s), true); },
-  finish: (b) => { if (P.shots && !P.saved && !x.confirmDelete(b, 'Tryck igen: bilderna tas bort')) return; endRoom(); stopPlay(); go('list'); },
+  finish: (b) => { if (P.shots && !P.saved && !x.confirmDelete(b, 'Tryck igen: bilderna tas bort')) return; endRoom(); stopPlay(); leave(); },
   'to-reviews': () => $('#tur-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
 };
 // Stjärnan man trycker på i mål följer med till formuläret på turens sida.
@@ -1280,20 +1319,21 @@ async function afterReview(p) {
 const forms = {
   'room-new': (f) => { const name = f.name.value.trim(); if (!name || R.busy) return; localStorage.setItem('play-name', name); unlockClip(); if (P) { endRoom(); stopPlay(); } R.busy = true; draw(); const mine = R; return hostRoom(R.t, name).catch((e) => { console.warn('Spelrum', e); mine.busy = false; x.toast(errText(e)); if (R === mine) draw(); }); },
   'room-join': (f) => { const name = f.name.value.trim(); if (!name) return; localStorage.setItem('play-name', name); unlockClip(); return run(f.querySelector('.primary'), () => joinRoom(name)); },
-  ...invites.forms,
+  ...invites.forms, ...makeForms,
   place: () => searchPlace($('#tur-place').value.trim()),
   teams: (f) => { unlockClip(); P.teams = [...f.querySelectorAll('[name=t]')].map((i) => i.value.trim()).filter(Boolean).map((name) => ({ name, pts: 0 })); if (P.teams.length === 1) P.teams = []; begin(); },
   answer: (f) => { const s = P.tour.steps[P.i], v = f.a.value; if (!v.trim()) return; if (s.ch.type === 'number') { if (!Number.isFinite(toNumber(v))) return x.toast('Skriv en siffra.'); const ok = closeEnough(v, s.ch); return score(s, ok ? ptsOf(s) : 0, ok); } if (rightAnswer(v, s.ch.answer)) return score(s, ptsOf(s), true); P.wrong = v; draw(); },
   winners: (f) => { const s = P.tour.steps[P.i], w = [...f.querySelectorAll('[name=w]:checked')].map((i) => Number(i.value)); score(s, ptsOf(s), w.length > 0, w); },
   review: (f) => { const r = T.rating; if (!r?.stars) return x.toast('Välj antal stjärnor först.'); if (!store.publicName()) return x.toast('Skriv ditt namn först.'); return run(f.querySelector('.primary'), async () => { await afterReview(store.saveReview(T.open.id, r.stars, f.text.value.trim())); x.toast('Tack för ditt betyg!'); }); },
-  reject: (f) => run(f.querySelector('.primary'), async () => { await store.rejectTour(T.open.id, f.note.value.trim()); T.pending = null; T.reject = false; go('list', { tab: 'mina', mineAt: 0 }); }),
+  reject: (f) => run(f.querySelector('.primary'), async () => { await store.rejectTour(T.open.id, f.note.value.trim()); T.pending = null; T.reject = false; toReview(); }),
   block: (f) => run(f.querySelector('.primary'), async () => { await store.blockTour(T.open.id, f.note.value.trim()); T.loadedAt = 0; T.reject = false; x.toast('Turen är stoppad.'); go('list'); }),
 };
 
 export function initTours(ctx) {
   x = ctx;
   store.useCloud(x.cloud); net.useCloud(x.cloud); room.initRoom(x);
-  invites.initInvites({ x, T, store, esc, user, draw, go, run, sendUrl, nameField, cardHtml, clean, measures, saveNow, purge, openTour, showResa, getMine, change: changeAudience });
+  initMake({ x, T, esc, user, draw, go, getMine, change, placed, challengeForm, arForm, openEditor, discard, exitMake, stopRec, stopClip, invites, room, get E() { return E; } });
+  invites.initInvites({ x, T, store, esc, user, draw, go, run, sendUrl, nameField, cardHtml, clean, measures, saveNow, purge, openTour, showTours, getMine, change: changeAudience });
   const v = $('#view');
   v.addEventListener('click', (e) => { const b = e.target.closest('[data-tur]'); if (b && actions[b.dataset.tur]) actions[b.dataset.tur](b); });
   v.addEventListener('submit', (e) => { const f = e.target.closest('[data-turform]'); if (!f) return; e.preventDefault(); const a = document.activeElement; if (f.contains(a)) a.blur(); forms[f.dataset.turform]?.(f); });
@@ -1303,7 +1343,7 @@ export function initTours(ctx) {
     invites.onInput(el);
     if (el.dataset.turbox === 'rtext' && T.rating) T.rating.text = el.value;
     if (!el.dataset.tf || !E) return;
-    change((t, s) => { const path = el.dataset.tf.split('.'); let o = E.page < 0 ? t : s; while (path.length > 1) o = o[path[0]] ??= {}, path.shift(); o[path[0]] = el.value; }, false);
+    change((t, s) => { const path = el.dataset.tf.split('.'); let o = E.page < 0 || ['title', 'desc', 'roles', 'mole'].includes(path[0]) ? t : s; while (path.length > 1) o = o[path[0]] ??= {}, path.shift(); o[path[0]] = el.value; }, false);
   });
   v.addEventListener('change', (e) => {
     const el = e.target, k = el.dataset.turbox;
@@ -1318,6 +1358,7 @@ export function initTours(ctx) {
     if (k === 'shot') change((t, s) => { s.ch.photo = el.checked; });
     if (k === 'correct') change((t, s) => { s.ch.correct = Number(el.value); }, false);
   });
+  v.addEventListener('toggle', (e) => { if (E && e.target.dataset?.fold) (E.fold ||= {})[e.target.dataset.fold] = e.target.open; }, true);
   $('#player-stop').addEventListener('click', stopClip);
   // Skärmlåset släpps när appen göms; ta tillbaka det när man kommer tillbaka mitt i en tur.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && tick) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); });
@@ -1327,13 +1368,13 @@ export function initTours(ctx) {
 export function openFromLink() {
   const code = new URLSearchParams(location.search).get('spel');
   if (code && net.CODE.test(code)) {
-    if (P?.room?.code === code) { history.replaceState(null, '', location.pathname); showResa(); go('play'); connectRoom().catch(() => {}); } else openInvite(code);
+    if (P?.room?.code === code) { history.replaceState(null, '', location.pathname); showTours(); go('play'); connectRoom().catch(() => {}); } else openInvite(code);
     return true;
   }
   // Appen laddades om mitt i ett gruppspel: tillbaka till de andra direkt.
-  if (P?.room && P.phase !== 'end' && Date.now() - P.at < 6 * 36e5) { showResa(); actions.resume(); return true; }
+  if (P?.room && P.phase !== 'end' && Date.now() - P.at < 6 * 36e5) { showTours(); actions.resume(); return true; }
   const id = new URLSearchParams(location.search).get('tur'), bjud = /^#bjud=([a-z0-9]{20,40})$/.exec(location.hash)?.[1];
   if (!id) return invites.resumeInvite();
-  if (/^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (bjud) { invites.openInvite(id, bjud); return true; } T.tab = 'hitta'; showResa(); openTour(id); return true; }
+  if (/^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (bjud) { invites.openInvite(id, bjud); return true; } T.tab = 'hitta'; showTours(); openTour(id); return true; }
   return false;
 }

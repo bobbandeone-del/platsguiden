@@ -170,34 +170,15 @@ function itemHtml(x, done) {
     <div class="item-actions">${d.moreBtn(x)}${canFind ? `<a class="go" href="${esc(findUrl(x))}" target="_blank" rel="noopener">${near ? 'Hitta nära mig' : 'Visa på kartan'}</a>` : ''}<button type="button" class="chip ${done[x.id] ? 'on' : ''}" data-land="done" data-id="${esc(x.id)}" aria-pressed="${!!done[x.id]}">${done[x.id] ? '✓ Provat' : 'Har provat'}</button></div></div>`;
 }
 
-// Kortet på startsidan: tre förslag och en knapp vidare.
-export function landCard() {
-  const cc = hereCc();
-  if (!cc) return '';
-  // På andra språk hämtas namnen från Wikidata först. Länder utan färdiga förslag hämtas när man öppnar sidan.
-  const e = LANDS[cc] && d.state.lang !== 'sv' ? ensure(cc) : entryFor(cc);
-  const picks = e.named ? teaser(e) : [];
-  return `<div class="card land-card"><p class="eyebrow">Typiskt för landet</p><h2>Upplev <span>${d.esc(landName(cc))}</span></h2>
-    <p class="meta">Mat, dryck, traditioner och historia som hör landet till.</p>
-    ${picks.length ? `<ul class="land-picks">${picks.map((x) => `<li><span aria-hidden="true">${LAND_CATS.find(([k]) => k === x.cat)[1]}</span> <b>${d.esc(x.name)}</b>${isNow(x) ? ' <span class="badge now">Just nu</span>' : ''}</li>`).join('')}</ul>` : ''}
-    <button type="button" class="primary" data-land="open">Visa förslagen</button></div>`;
-}
-function teaser(e) {
-  const done = getDone(), out = [];
-  for (const cat of ['mat', 'trad', 'gor']) { const x = listFor(e, cat).find((y) => !done[y.id]); if (x) out.push(x); }
-  return out;
-}
-
 export function renderLand() {
   const { esc } = d, cc = landCode();
   const codes = [...new Set([hereCc(), land.chosen, ...Object.keys(LANDS)].filter(Boolean))].map((c) => [c, landName(c)]).sort((a, b) => a[1].localeCompare(b[1], d.state.lang));
   const pick = `<label class="land-pick"><span class="meta">Land</span><select id="land-select" aria-label="Välj land">${cc ? '' : '<option value="">Välj land</option>'}${codes.map(([c, n]) => `<option value="${esc(c)}" ${c === cc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
-  const back = '<button type="button" class="link land-back" data-view="har">‹ Tillbaka</button>';
-  if (!cc) return `${back}<div class="view-head"><div><p class="eyebrow">Typiskt för landet</p><h1>Välj ett land</h1></div></div>${pick}`;
+  if (!cc) return `<div class="view-head"><div><p class="eyebrow">Typiskt för landet</p><h2>Välj ett land</h2></div></div>${pick}`;
   const e = ensure(cc), done = getDone(), waiting = !e.named && e.started;
   const list = waiting ? [] : listFor(e, land.cat);
   const n = e.items.filter((x) => done[x.id]).length;
-  let html = `${back}<div class="view-head"><div><p class="eyebrow">Typiskt för landet</p><h1>${esc(landName(cc))}</h1></div>${list.length ? d.listenBtn(landNarration(land.cat), 'Läs upp') : ''}</div>${pick}
+  let html = `<div class="view-head"><div><h2>${esc(landName(cc))}</h2></div>${list.length ? d.listenBtn(landNarration(land.cat), 'Läs upp') : ''}</div>${pick}
     <div class="segmented land-cats" role="tablist">${LAND_CATS.map(([k, ic, l]) => `<button role="tab" aria-selected="${land.cat === k}" aria-checked="${land.cat === k}" data-land="cat" data-cat="${k}">${ic} <span>${l}</span></button>`).join('')}</div>`;
   if (e.items.length && !waiting) html += `<div class="land-progress"><div class="land-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${e.items.length}" aria-valuenow="${n}"><i style="width:${Math.round((n / e.items.length) * 100)}%"></i></div><span class="meta">${n} av ${e.items.length} provade</span></div>`;
   if (list.length) {
