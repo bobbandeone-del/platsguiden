@@ -59,6 +59,10 @@ Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`,
 
 Skaparen kan ladda ner sin egen berättelse eller tur som en zip-fil (`tour-export.js`). Den fungerar utan appen och utan internet: `START.html` med bilder och ljud inbakade, `text.txt`, originalfilerna i `audio/` och `images/`, och `data.json`. Sidan har inga skript, för att gå att öppna även om många år. Är innehållet större än ungefär 40 MB pekar sidan på mapparna i stället. Får ett steg nya fält ska de läggas till i `buildZip`.
 
+## Platser från användare
+
+Egna platser kan visas för alla. De granskas automatiskt på servern, se `firebase/PLATSER.md`. Märkningen och granskarens kö ligger i `places.js`. Allt som läser upp en sådan plats ska ha med förbehållet från `forApp`, och listor med bara namn ska hoppa över `unproven`.
+
 ## Sällskapsspel
 
 Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem sa det?, Förfesten, Dejten och Vem ljuger?. De spelas i helskärm ovanpå appen. Länken `?sallskap=<id>` öppnar ett spel.
