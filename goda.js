@@ -92,7 +92,10 @@ function pick() {
 // ---------- Vyer ----------
 
 export const godaReady = () => d.partnerOn('viator') || d.games().length > 0 || d.hasPaidTours();
+// Spelens priser hämtas en gång, sedan ritas listan om så att raden kan visas.
+let asked = false;
 export function godaCard() {
+  if (!asked) { asked = true; d.loadGames().then(() => { if (d.games().length) d.render(); }).catch(() => {}); }
   if (!godaReady()) return '';
   return `<button type="button" class="create-cta" data-goda="start"><span class="create-ic" aria-hidden="true">💡</span><span><b>Vad ska vi göra?</b><span class="meta">Den perfekta dejten, eller något kul när ni har tråkigt. Svara på tre frågor och få förslag.</span></span></button>`;
 }
