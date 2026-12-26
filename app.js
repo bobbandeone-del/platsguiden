@@ -4453,6 +4453,8 @@ function renderHomeContent() {
     html += `<div class="card hint"><h2>Vill du ha en mer mänsklig röst?</h2><p>Telefonens röst kan låta robotaktig. Med en egen gratis Google-nyckel läser appen upp med en naturlig röst. Det tar ungefär 10 minuter att ordna, enklast på en dator.</p>
       <div class="trip-buttons"><button type="button" class="primary small" data-hint="voice">Visa hur</button><button type="button" class="link inline" data-hint="off">Inte nu</button></div></div>`;
   }
+  const spot = closest(), here = spot?.name ? spot : nearbyList()[0];
+  if (here && here.dist != null && here.dist < 1) html += card('Precis här', here.name ? sightItem(here) : articleItem(here));
   const ca = state.cityArticle;
   if (ca) html += card(`Om ${ca.title}`, `<p>${esc(firstSentences(ca.intro, 4))}</p>${sourceLink(ca)}${foreignArticle(ca) ? `<p class="meta">${foreignArticle(ca)}</p>` : ''}`);
   else if (state.loading) html += skeleton('Om platsen');
@@ -4460,8 +4462,6 @@ function renderHomeContent() {
   html += landCard();
   html += bookingsCard();
   html += happeningsCard(4);
-  const spot = closest(), here = spot?.name ? spot : nearbyList()[0];
-  if (here && here.dist != null && here.dist < 1) html += card('Precis här', here.name ? sightItem(here) : articleItem(here));
   const ff = funFact();
   if (ff) html += card('Visste du?', `<p>${esc(ff.s)}</p><p class="meta">Ur <a href="${esc(ff.p.url)}" target="_blank" rel="noopener">${esc(ff.p.title)}</a></p>`);
   const sights = sightsForView().filter((x) => x !== here && x.name !== here?.name);
