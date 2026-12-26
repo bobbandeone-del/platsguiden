@@ -40,7 +40,7 @@ export const TEMPLATES = [
   { k: 'tour', icon: '🎧', label: 'Guidad tur', help: 'Visa runt i en stad, längs en stig eller i ditt eget kvarter.', types: ['guide'], steps: [['story']] },
   { k: 'quiz', icon: '❓', label: 'Quiz', help: 'Frågor med poäng, för festen, bilen eller soffan. Behöver ingen plats.', types: ['quiz'],
     steps: [['quiz', { free: true }], ['number', { free: true }], ['order', { free: true }]] },
-  { k: 'life', icon: '📖', label: 'Ditt eget liv', help: 'Kapitel med bilder och din egen röst. Berätta om dig, familjen eller någon du minns.', types: ['berattelse'], themes: ['liv'],
+  { k: 'life', icon: '📖', label: 'Ditt eget liv', help: 'Kapitel med bilder och din egen röst. Berätta om dig, familjen eller någon du minns.', types: ['berattelse'], themes: ['liv'], audience: 'invited',
     steps: ['Där allt började', 'Barndomen', 'Kärleken', 'Det som förändrade allt', 'I dag'].map((name) => ['story', { free: true, name }]) },
   { k: 'party', icon: '🎉', label: 'Svensexa, möhippa eller fest', help: 'Uppdrag, foton och frågor om huvudpersonen. Spela i lag, var ni vill.', types: ['spel'], themes: ['fest'],
     steps: [['quiz', { free: true, ch: { q: 'Hur träffades paret?' } }], ['photo', { free: true, ch: { q: 'Ta en gruppbild där alla härmar huvudpersonen' } }],

@@ -69,6 +69,13 @@ En grupp spelar samma upplevelse på var sin telefon, och varje roll ser egna le
 - Bara värden behöver konto. Inbjudan är länken `?spel=kod`. Värdens telefon lägger en kopia av spelet i rummet, så gästerna behöver inte ha tillgång till (eller ha köpt) originalet.
 - Rummet i nätet styr: en telefon ändrar det, och alla följer efter i `followRoom`. Reglerna i `firebase/firestore.rules` ser till att spelet bara går framåt och att ett svar inte kan ändras.
 - `rollspel.js` är det färdiga mordfallet. Det skapas från mallen "Gruppspel med roller" i `blocks.js`.
+### Öppet för alla eller bara för inbjudna
+
+Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited` eller `open`). Koden ligger i `tour-invite.js`.
+
+- En inbjudan är personlig: `tours/{id}/invites/{kod}` gäller en gång, och den som tar emot den blir `tours/{id}/guests/{uid}`. Länken är `?tur={id}#bjud={kod}`. Koden står efter `#`, så den skickas aldrig till webbservern.
+- Skyddet sitter i `firebase/firestore.rules` (`canRead`) och gäller text, bild och ljud. En stängd tur kan inte delas med öppen länk, skickas in för granskning eller säljas.
+- Granskaren kan inte läsa utkast eller stängda turer. En stängd tur kan stoppas efter en anmälan, och går först då att läsa.
 
 ### Ladda ner och bevara
 

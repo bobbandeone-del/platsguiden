@@ -126,3 +126,18 @@
 .tur-play details.card summary, details.tur-clue summary { font-weight: 700; padding: 6px 0; cursor: pointer; }
 .tur-mole { font-size: 20px; }
 .tur-form form > .primary { margin-top: 14px; }
+/* Vem får se det, och personliga inbjudningar (tour-invite.js) */
+.badge.tur-invited { background: var(--accent-soft); }
+.tur-aud { border: 0; padding: 0; margin: 14px 0; min-width: 0; }
+.tur-aud legend { font-weight: 700; padding: 0; margin: 0 0 8px; }
+.card > .tur-aud { margin: 0; }
+.card > .tur-aud legend { font-size: 20px; }
+.tur-form .tur-aud label.tur-aud-opt, .tur-aud-opt { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 10px; padding: 14px; border: 2px solid var(--line); border-radius: 18px; font-weight: 400; cursor: pointer; }
+.tur-form .tur-aud label.tur-aud-opt.on, .tur-aud-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.tur-aud-opt input { width: 24px; height: 24px; flex: 0 0 auto; margin: 0; accent-color: var(--accent); }
+.tur-aud-opt .meta { display: block; margin-top: 3px; }
+.tur-inv { list-style: none; margin: 14px 0; padding: 0; }
+.tur-inv li { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
+.tur-inv-who { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; }
+.tur-inv-who .meta { display: block; }
+.tur-inv .link.inline { min-height: 44px; }
