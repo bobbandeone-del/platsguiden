@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Storiway flyttar</title>
+  <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; color: #fff; font: 17px/1.5 system-ui, sans-serif; background: linear-gradient(160deg, #0f5c6e, #0a2f3a 70%) fixed; }
+    main { width: 100%; max-width: 420px; text-align: center; }
+    img { width: 88px; height: 88px; }
+    h1 { margin: 14px 0 8px; font-size: 30px; line-height: 1.1; }
+    p { margin: 0 0 14px; }
+    a.btn, button { display: block; width: 100%; min-height: 52px; padding: 14px; margin-top: 12px; border: 0; border-radius: 16px; font: inherit; font-weight: 750; text-decoration: none; cursor: pointer; }
+    .main { background: #fff; color: #0f5c6e; }
+    .sub { background: transparent; color: #fff; text-decoration: underline; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="icons/storiway.svg" alt="">
+    <h1 id="title"></h1>
+    <p id="text" role="status"></p>
+    <p id="extra" hidden></p>
+    <button id="go" class="main" type="button" hidden></button>
+    <a id="open" class="btn main" hidden></a>
+    <button id="later" class="sub" type="button" hidden></button>
+  </main>
+  <script>
+  // Samma sida på båda adresserna. Gamla adressen skickar det som är sparat i webbläsaren, storiway.com tar emot.
+  // Uppgifterna går direkt mellan de två fönstren (postMessage) och skickas aldrig till någon server.
+  const OLD = 'https://bobbandeone-del.github.io', NEW = 'https://storiway.com';
+  const STORES = [['platsguiden', 'photos'], ['platsguiden-turer', 'media']];
+  const SKIP = ['cloud-uid', 'shared-pois', 'tr-cache', 'tr-cache2', 'fb-emu', 'moved']; // hämtas på nytt eller gäller bara gamla adressen
+  const $ = (id) => document.getElementById(id);
+  const sv = /^(sv|nb|nn|no|da)/.test((() => { try { const l = localStorage.getItem('lang'); return l && l !== 'auto' ? l : navigator.language; } catch { return navigator.language; } })() || 'sv');
+  const t = (a, b) => (sv ? a : b);
+  if (!sv) document.documentElement.lang = 'en';
+  const show = (title, text, extra = '') => { $('title').textContent = title; $('text').textContent = text; $('extra').textContent = extra; $('extra').hidden = !extra; };
+  const home = `${NEW}/${location.search}`;
+
+  const openDB = ([name, store]) => new Promise((ok, fail) => {
+    const r = indexedDB.open(name, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(store);
+    r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+  });
+  async function readStore(s) {
+    const db = await openDB(s);
+    try {
+      return await new Promise((ok, fail) => {
+        const out = [], q = db.transaction(s[1]).objectStore(s[1]).openCursor();
+        q.onsuccess = () => { const c = q.result; if (c) { out.push([c.key, c.value]); c.continue(); } else ok(out); };
+        q.onerror = () => fail(q.error);
+      });
+    } finally { db.close(); }
+  }
+  async function writeStore(s, rows) {
+    if (!rows?.length) return;
+    const db = await openDB(s);
+    try {
+      await new Promise((ok, fail) => {
+        const tr = db.transaction(s[1], 'readwrite');
+        for (const [k, v] of rows) tr.objectStore(s[1]).put(v, k);
+        tr.oncomplete = ok; tr.onerror = tr.onabort = () => fail(tr.error);
+      });
+    } finally { db.close(); }
+  }
+  // Finns något redan på storiway.com behålls det. Listor (favoriter, egna platser, turer) slås ihop.
+  function merge(mine, theirs) {
+    if (mine == null) return theirs;
+    try {
+      const a = JSON.parse(mine), b = JSON.parse(theirs);
+      if (!Array.isArray(a) || !Array.isArray(b)) return mine;
+      const key = (x) => (x && typeof x === 'object' ? x.id || x.key || `${x.name}|${x.lat}|${x.lon}|${x.at}` : JSON.stringify(x));
+      const seen = new Set(a.map(key));
+      return JSON.stringify([...a, ...b.filter((x) => !seen.has(key(x)))]);
+    } catch { return mine; }
+  }
+
+  async function collect() {
+    const ls = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!SKIP.includes(k)) ls[k] = localStorage.getItem(k); }
+    const db = [];
+    for (const s of STORES) db.push(await readStore(s));
+    return { type: 'storiway-data', ls, db, account: !!localStorage.getItem('cloud-uid') };
+  }
+
+  function send() {
+    show(t('Storiway har flyttat', 'Storiway has moved'), t('Appen finns nu på storiway.com. Ta med dina favoriter, egna platser, nycklar och inställningar dit.', 'The app now lives at storiway.com. Bring your favourites, places, keys and settings along.'));
+    $('go').textContent = t('Flytta med allt', 'Move everything'); $('later').textContent = t('Inte nu', 'Not now');
+    $('go').hidden = $('later').hidden = false;
+    let win = null, timer = 0;
+    addEventListener('message', async (e) => {
+      if (e.origin !== NEW || !win || e.source !== win) return;
+      if (e.data?.type === 'storiway-ready') {
+        clearTimeout(timer);
+        try { win.postMessage(await collect(), NEW); } catch { failed(); }
+      }
+      if (e.data?.type === 'storiway-done') {
+        localStorage.setItem('moved', '1');
+        show(t('Klart!', 'Done!'), t('Allt finns nu på storiway.com. Installera appen därifrån och ta bort den gamla ikonen.', 'Everything is now at storiway.com. Install the app from there and remove the old icon.'));
+        $('go').hidden = $('later').hidden = true;
+        $('open').textContent = t('Öppna storiway.com', 'Open storiway.com'); $('open').href = home; $('open').hidden = false;
+      }
+      if (e.data?.type === 'storiway-failed') failed();
+    });
+    const failed = () => show(t('Det gick inte att flytta', 'The move did not work'),
+      t('Inget är borttaget. Öppna den här adressen i Chrome eller Safari i stället för från ikonen, och försök igen: ', 'Nothing was removed. Open this address in Chrome or Safari instead of from the icon, and try again: ') + OLD + location.pathname,
+      t('Du kan också logga in under ⚙ på gamla adressen. Då följer det mesta med ditt konto.', 'You can also sign in under ⚙ at the old address. Most things then follow your account.'));
+    $('go').addEventListener('click', () => {
+      win = window.open(`${NEW}/flytt.html${location.search}`, '_blank');
+      clearTimeout(timer);
+      timer = setTimeout(failed, 15000);
+    });
+    $('later').addEventListener('click', () => { sessionStorage.setItem('flytt-visad', '1'); location.replace(`./${location.search}`); });
+  }
+
+  function receive() {
+    $('open').textContent = t('Öppna Storiway', 'Open Storiway'); $('open').href = `./${location.search}`;
+    if (!window.opener) { show('Storiway', t('Appen finns här på storiway.com.', 'The app lives here at storiway.com.')); $('open').hidden = false; return; }
+    show(t('Flyttar …', 'Moving …'), t('Det tar bara några sekunder.', 'This only takes a few seconds.'));
+    let started = false;
+    addEventListener('message', async (e) => {
+      if (e.origin !== OLD || e.source !== window.opener || e.data?.type !== 'storiway-data' || started) return;
+      started = true;
+      try {
+        for (const [i, s] of STORES.entries()) await writeStore(s, e.data.db[i]);
+        for (const [k, v] of Object.entries(e.data.ls)) if (!SKIP.includes(k) && typeof v === 'string') localStorage.setItem(k, merge(localStorage.getItem(k), v));
+        window.opener.postMessage({ type: 'storiway-done' }, OLD);
+        show(t('Klart!', 'Done!'), t('Allt är med. Installera appen härifrån via webbläsarens meny, och ta bort den gamla ikonen.', 'Everything is here. Install the app from here using the browser menu, and remove the old icon.'),
+          e.data.account ? t('Logga in på ditt konto igen under ⚙.', 'Sign in to your account again under ⚙.') : '');
+        $('open').hidden = false;
+      } catch {
+        started = false;
+        window.opener.postMessage({ type: 'storiway-failed' }, OLD);
+        show(t('Det gick inte att flytta', 'The move did not work'), t('Inget är borttaget på gamla adressen. Stäng fönstret och försök igen.', 'Nothing was removed at the old address. Close this window and try again.'));
+      }
+    });
+    window.opener.postMessage({ type: 'storiway-ready' }, OLD);
+    // Kommer inget svar finns det inget att hämta (t.ex. om sidan har laddats om).
+    setTimeout(() => { if (!started) { show('Storiway', t('Appen finns här på storiway.com.', 'The app lives here at storiway.com.')); $('open').hidden = false; } }, 15000);
+  }
+  if (location.origin === OLD) send(); else receive();
+  </script>
+</body>
+</html>
