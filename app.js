@@ -3,12 +3,13 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=81';
+import * as cloud from './cloud.js?v=82';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=81';
-import * as i18n from './i18n.js?v=81';
-import { renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=81';
-import { icon, row, iconChip } from './icons.js?v=81';
+import * as tours from './tours.js?v=82';
+import { initGames, openGames, gamesFromLink, gamesAccount } from './games.js?v=82';
+import * as i18n from './i18n.js?v=82';
+import { renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=82';
+import { icon, row, iconChip } from './icons.js?v=82';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=3';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
@@ -3929,6 +3930,7 @@ function initAccount() {
     renderAccount();
     syncReportWatch();
     tours.onAccount();
+    gamesAccount();
     render();
   });
   renderAccount();
@@ -5294,6 +5296,7 @@ function init() {
       return render();
     }
     const mk = e.target.closest('[data-create]'); if (mk) return startCreate(mk.dataset.create);
+    if (e.target.closest('[data-games="open"]')) return openGames();
     const ow = e.target.closest('[data-own]');
     if (ow) {
       const a = ow.dataset.own;
@@ -5468,11 +5471,12 @@ function init() {
 
   tours.initTours({ state, trip, esc, cloud, ICON, render, setView, openMine, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
     distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey });
+  initGames({ state, cloud, esc });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: () => !!cloudCfg().gkey, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
   setView('har');
   if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;
-  if (tours.openFromLink()) $('#welcome').hidden = true;
+  if (tours.openFromLink() || gamesFromLink()) $('#welcome').hidden = true;
   // Länken "skriv till oss" på integritetssidan.
   if (new URLSearchParams(location.search).has('synpunkt')) { history.replaceState(null, '', location.pathname); openReport('general'); }
   // Testläge: ?lat=..&lon=.. hoppar över GPS (bra för att prova andra platser).
