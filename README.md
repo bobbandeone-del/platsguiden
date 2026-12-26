@@ -59,6 +59,21 @@ Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`,
 
 Skaparen kan ladda ner sin egen berättelse eller tur som en zip-fil (`tour-export.js`). Den fungerar utan appen och utan internet: `START.html` med bilder och ljud inbakade, `text.txt`, originalfilerna i `audio/` och `images/`, och `data.json`. Sidan har inga skript, för att gå att öppna även om många år. Är innehållet större än ungefär 40 MB pekar sidan på mapparna i stället. Får ett steg nya fält ska de läggas till i `buildZip`.
 
+## Platser från användare
+
+Egna platser kan visas för alla. De granskas automatiskt på servern, se `firebase/PLATSER.md`. Märkningen och granskarens kö ligger i `places.js`. Allt som läser upp en sådan plats ska ha med förbehållet från `forApp`, och listor med bara namn ska hoppa över `unproven`.
+
+## Sällskapsspel
+
+Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem sa det?, Förfesten, Dejten och Vem ljuger?. De spelas i helskärm ovanpå appen. Länken `?sallskap=<id>` öppnar ett spel.
+
+- Gratiskorten ligger i `games/`. **De betalda korten får inte läggas i repot**, som är publikt. Källan `kort.txt` finns i projektets filer. `firebase/spel/bygg.js` delar upp den och `firebase/spel/publicera.js` lägger de betalda korten och priserna i Firestore (`products`).
+- Köpen använder servern för turer (`buyTour` med `product`). Allt om köp är dolt tills `config/sales` finns.
+- Ägaren (`admins/{uid}` med fältet `owner: true`, sätts bara i Firebase-konsolen) har alla kort utan köp. Reglerna stänger korten för alla andra, även vanliga granskare.
+- Korten finns på svenska och engelska. Övriga språk visar de engelska.
+- Vem sa det? (`games-quiz.js`) går att spela på en telefon eller på var sin via `quizrooms/{kod}` (`?quiz=<kod>`). `tv.html` visar frågorna på en tv.
+- Före publicering: publicera `firebase/firestore.rules`, och slå på TTL i Firestore för fältet `expires` i samlingarna `quizrooms` och `secret`. Integritetspolicyn lovar att svaren raderas automatiskt.
+
 ## Integritet och borttagning av konto
 
 - `integritet.html` är integritetspolicyn, på svenska och engelska. Den ska ändras när appen börjar spara något nytt eller använder en ny tjänst.
@@ -70,7 +85,7 @@ Skaparen kan ladda ner sin egen berättelse eller tur som en zip-fil (`tour-expo
 `web/` är säljsidan för storiway.com och kreatörernas kontosida. Den är fristående från appen men använder samma Firebase-konton.
 
 - `index.html` har två vägar in: `explore.html` för den som vill uppleva och `create.html` för den som vill skapa. Partneranmälan ligger på startsidan.
-- Tio språk. Svenska står i html-filerna (`data-t`), övriga i `lang/<kod>.js`. Texter som skripten skriver ut finns i alla tio, även `lang/sv.js`. Ändras en text ska den ändras i alla. Översättningarna är inte granskade av modersmålstalare.
+- Tio språk, med engelska som grund. Engelskan står i html-filerna (`data-t`) och alla tio språk i `lang/<kod>.js`. Ändras en text ska den ändras i alla, och engelskan även i html-filen. Översättningarna är inte granskade av modersmålstalare.
 - `start.js` väljer språk: det valda i menyn, annars det första av enhetens språk som finns, annars engelska. `lang.js` fyller i texterna.
 - `img/app-<kod>.webp` och `img/skapa-<kod>.webp` är skärmbilder av appen på varje språk.
 - `konto.html` och `konto.js`: inloggning, det man skapat, status, betyg och intäkter. `konto.html#exempel` visar påhittade uppgifter.

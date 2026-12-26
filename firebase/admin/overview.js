@@ -48,7 +48,7 @@ export function makeAdmin({ db, listUsers, now = () => Date.now() }) {
 
   async function overview({ test = false } = {}) {
     const today = dayOf(now()), thisMonth = today.slice(0, 7);
-    const [cfgS, cfgP, sales, passes, payouts, meter, ledger, market, own, sellers, reports, places, accounts] = await Promise.all([
+    const [cfgS, cfgP, sales, passes, payouts, meter, ledger, market, own, sellers, reports, places, unsure, accounts] = await Promise.all([
       col('config').doc('sales').get(), col('config').doc('premium').get(),
       rows(col('sales').select('seller', 'tour', 'title', 'total', 'vat', 'creator', 'status', 'at', 'test', 'double', 'campaign', 'full')),
       rows(col('passes').select('plan', 'total', 'status', 'refunded', 'at', 'test')),
@@ -59,6 +59,7 @@ export function makeAdmin({ db, listUsers, now = () => Date.now() }) {
       rows(col('creators').select('ready', 'test')),
       rows(col('reports').where('status', '==', 'new').select('what', 'at')),
       count(col('submissions').where('status', '==', 'pending')),
+      count(col('submissions').where('todo', '==', 'facts')), // syns redan för alla men är inte bekräftade
       listUsers(),
     ]);
     const s = cfgS.data(), p = cfgP.data(), vat = typeof s?.vat === 'number' ? s.vat : VAT;
@@ -142,7 +143,7 @@ export function makeAdmin({ db, listUsers, now = () => Date.now() }) {
       makers: { all: new Set(own.map((t) => t.owner)).size, live: new Set(live.map((t) => t.owner).filter((o) => o !== 'startturer')).size, ready: sellers.filter((c) => c.ready && mine(c)).length },
       stuck: payouts.filter((x) => mine(x) && x.status === 'sending' && !ago(x.at, 3)).reduce((a, x) => ({ n: a.n + 1, amount: a.amount + x.amount }), { n: 0, amount: 0 }),
       tours: live.map((t) => ({ id: t.id, title: t.title, city: t.city || '', price: t.price || 0, sum: t.ratingSum || 0, count: t.ratingCount || 0, at: t.at, sold: tourSold[t.id] || 0 })),
-      inbox: { tours: own.filter((t) => t.review === 'pending').length, places, reports: kinds },
+      inbox: { tours: own.filter((t) => t.review === 'pending').length, places, unsure, reports: kinds },
       ledger: ledger.sort((a, b) => (a.from < b.from ? 1 : -1)),
     };
   }

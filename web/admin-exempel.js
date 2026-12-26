@@ -24,7 +24,7 @@ export function sample() {
       { id: 'b', title: 'Mordet på Nygatan', city: 'Göteborg', price: 99, sum: 98, count: 22, at: now - 200 * DAY, sold: 83 },
       { id: 'c', title: 'Parkens fåglar', city: 'Lund', price: 0, sum: 43, count: 9, at: now - 120 * DAY, sold: 0 },
       { id: 'd', title: 'Spökvandring i mörker', city: 'Visby', price: 149, sum: 0, count: 0, at: now - 80 * DAY, sold: 0 }],
-    inbox: { tours: 2, places: 1, reports: { saknas: 4, battre: 2, fel: 1, partner: 1 } },
+    inbox: { tours: 2, places: 1, unsure: 3, reports: { saknas: 4, battre: 2, fel: 1, partner: 1 } },
     ledger: [{ id: '1', kind: 'out', cat: 'reklam', text: 'Annonser inför sommaren', amount: 150000, every: 'once', from: `${key(3)}-04`, end: null }, { id: '2', kind: 'out', cat: 'drift', text: 'Bokföringsprogram', amount: 12000, every: 'month', from: `${key(8)}-01`, end: null }],
   };
 }

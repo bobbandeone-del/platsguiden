@@ -6,7 +6,7 @@ Siffrorna kommer från servern i `admin/`. Den är en egen del (codebase `admin`
 
 ## Lägga upp
 
-1. Skapa fältet `owner` med värdet `true` (boolean) i ägarens dokument under `admins` i Firebase-konsolen. Granskare utan fältet kommer inte in.
+1. Ägarens dokument under `admins` ska ha `owner: true` (boolean). Klart sedan 26 dec 2026. Granskare utan fältet kommer inte in.
 2. Kör `npm install` i `admin/` och sedan `firebase deploy --only functions:admin --project platsguiden` i den här mappen.
 3. Logga in på `storiway.com/admin`.
 

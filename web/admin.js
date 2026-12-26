@@ -158,7 +158,7 @@ function closedNote() {
 const VIEW = {
   start(s, months) {
     const i = data.inbox, r = i.reports, notes = (r.saknas || 0) + (r.battre || 0) + (r.fel || 0);
-    const todo = [[i.tours, 'tur att granska', 'turer att granska'], [i.places, 'plats att granska', 'platser att granska'], [notes, 'oläst synpunkt', 'olästa synpunkter'], [r.partner || 0, 'partner som vill ha svar', 'partner som vill ha svar']].filter(([n]) => n);
+    const todo = [[i.tours, 'tur att granska', 'turer att granska'], [i.places, 'plats att granska', 'platser att granska'], [notes, 'oläst synpunkt', 'olästa synpunkter'], [r.partner || 0, 'partner som vill ha svar', 'partner som vill ha svar'], [i.unsure, 'obekräftad plats, utan brådska', 'obekräftade platser, utan brådska']].filter(([n]) => n);
     const list = tips(data, sums(PERIODS.year[1](data.months)));
     return `<div class="stats"><div><strong>${kr(s.in - s.out)}</strong>kvar före lön och skatt</div><div><strong>${kr(s.in)}</strong>intäkter</div><div><strong>${kr(s.out)}</strong>utgifter</div><div><strong>${num(data.users.total)}</strong>konton, ${num(data.users.active30)} aktiva senaste 30 dagarna</div></div>
       <p class="small" style="margin-top:12px;color:var(--soft)">Intäkterna är utan moms och utan skaparnas del.</p>${closedNote()}

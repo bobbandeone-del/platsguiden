@@ -101,12 +101,13 @@ test('väntande ärenden', async () => {
   await put('tours/a', { owner: 'x', review: 'pending' });
   await put('tours/b', { owner: 'x', review: 'approved' });
   await put('submissions/a', { status: 'pending' });
+  await put('submissions/b', { status: 'approved', todo: 'facts' });
   await put('reports/a', { status: 'new', what: '💡 Saknas: karta', at: T });
   await put('reports/b', { status: 'new', what: 'Intresse: partnerprogram', at: T });
   await put('reports/c', { status: 'done', what: '🐞 Fel', at: T });
   await put('payouts/x', { seller: 'x', amount: 40000, status: 'sending', at: T - 9 * DAY, test: false });
   const o = await admin.overview();
-  assert.deepEqual(o.inbox, { tours: 1, places: 1, reports: { saknas: 1, partner: 1 } });
+  assert.deepEqual(o.inbox, { tours: 1, places: 1, unsure: 1, reports: { saknas: 1, partner: 1 } });
   assert.deepEqual(o.stuck, { n: 1, amount: 40000 });
   assert.equal(o.makers.all, 1);
 });
