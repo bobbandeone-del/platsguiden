@@ -1307,6 +1307,7 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
+    "$1 New badge: {2}": "$1 नया बैज: {2}",
     "$1 of $2 found": "$2 में से $1 मिले",
     "Step $1: write what the note says": "चरण $1: पर्ची पर लिखा संदेश लिखें",
     "Step $1: add a picture for the photo": "चरण $1: फ़ोटो के लिए तस्वीर जोड़ें",

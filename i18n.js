@@ -1223,6 +1223,7 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^(\S+) Nytt märke: (.+)$/, '$1 New badge: {2}', '$1 Neues Abzeichen: {2}'],
   [/^(\d+) av (\d+) hittade$/, '$1 of $2 found', '$1 von $2 gefunden'],
   [/^Steg (\d+): skriv vad som står på lappen$/, 'Step $1: write what the note says', 'Schritt $1: Schreib, was auf dem Zettel steht'],
   [/^Steg (\d+): lägg till en bild till fotot$/, 'Step $1: add a picture for the photo', 'Schritt $1: Füge ein Bild für das Foto hinzu'],

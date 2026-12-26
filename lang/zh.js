@@ -1307,6 +1307,7 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
+    "$1 New badge: {2}": "$1 新徽章: {2}",
     "$1 of $2 found": "已找到 $1/$2",
     "Step $1: write what the note says": "第 $1 步：写下纸条内容",
     "Step $1: add a picture for the photo": "第 $1 步：为照片添加图片",
