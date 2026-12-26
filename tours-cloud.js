@@ -2,7 +2,7 @@
 //   tours/{id}               skaparens egen version, med alla steg. shared = alla med länken kan läsa
 //   tours/{id}/media/{m}     bild ({steg}_img) och inspelad röst ({steg}_aud) som data-URL, högst ca 700 kB var
 //   market/{id}              granskad tur: det öppna kortet med betyg
-//   purchases/{uid}_{id}    köpt tur (skrivs bara av servern)
+//   purchases/{uid}_{id}    köpt eller fått tur, gifts/{kod} present, receipts/{id} bekräftelse (skrivs bara av servern)
 //   market/{id}/content/main stegen, market/{id}/media/{m} bild och ljud, market/{id}/reviews/{uid} recensioner
 // Skaparen kan alltså ändra sin tur utan att den publicerade versionen påverkas förrän den har granskats igen.
 
@@ -183,7 +183,21 @@ export async function isSeller() {
 }
 // expect = priset som visades. Servern säger nej om det inte längre stämmer.
 export const buyTour = (tour, expect) => cloud.callServer('buyTour', { tour, expect });
-export const unlockTour = (tour) => cloud.callServer('openTour', { tour });
-export const regretTour = (tour) => cloud.callServer('regretTour', { tour });
+export const unlockTour = (tour, consent) => cloud.callServer('openTour', { tour, consent: !!consent });
+export const regretTour = (what) => cloud.callServer('regretTour', what); // { tour } eller { gift }
+export const giveTour = (tour, gift, expect) => cloud.callServer('buyTour', { tour, gift, expect });
+export const redeemGift = (gift) => cloud.callServer('redeemGift', { gift });
+export async function getGift(code) {
+  const { db: d, f } = await db();
+  try { const s = await f.getDoc(f.doc(d, 'gifts', code)); return s.exists() ? s.data() : null; } catch (e) { if (e.code === 'permission-denied') return null; throw e; }
+}
+const mineOf = async (name) => {
+  const { db: d, f } = await db();
+  const s = await f.getDocs(f.query(f.collection(d, name), f.where('buyer', '==', uid())));
+  return s.docs.map((x) => ({ ...x.data(), id: x.id })).sort((a, b) => b.at - a.at);
+};
+// Tom lista om reglerna för presenter inte är publicerade än, så att resten av Mina turer ändå visas.
+export const myGifts = () => mineOf('gifts').catch(() => []);
+export const myReceipts = () => mineOf('receipts').catch(() => []);
 export const connectSeller = (country) => cloud.callServer('connectSeller', { country });
 export const sellerEarnings = () => cloud.callServer('sellerEarnings');

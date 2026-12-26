@@ -81,3 +81,17 @@
 .tur-price { font-size: 26px; margin: 4px 0 0; }
 .tur-price s { font-size: 18px; color: var(--muted); margin-inline-start: 6px; }
 .tur-offer > p { margin: 0 0 4px; }
+
+/* Presentkort */
+.tur-gift-card { text-align: center; padding: 18px 14px; border: 2px dashed var(--line); border-radius: 16px; }
+.tur-gift-card h1 { margin: 8px 0; }
+.tur-gift-bow { font-size: 44px; margin: 0; }
+.tur-gift-brand { font-weight: 700; letter-spacing: .04em; margin: 0 0 6px; }
+.tur-gift-link { font-size: 12px; overflow-wrap: anywhere; }
+.tur-qr { width: 190px; height: 190px; image-rendering: pixelated; background: #fff; padding: 12px; border-radius: 10px; }
+.tur-regret { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
+@media print {
+  body:has(.tur-gift-card) * { visibility: hidden; }
+  body:has(.tur-gift-card) .tur-gift-card, body:has(.tur-gift-card) .tur-gift-card * { visibility: visible; color: #000; }
+  body:has(.tur-gift-card) .tur-gift-card { position: fixed; inset: 0 0 auto 0; margin: 10mm; background: #fff; }
+}

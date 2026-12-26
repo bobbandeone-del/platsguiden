@@ -4,11 +4,12 @@ import { addDays, CALENDAR, dayOf, midnight, schedule, settingsOf, update, cut, 
 
 const CSS = `
 .kamp > * + * { margin-top: 28px; }
+.kamp .panel :is(h2, h3) + p { margin-top: 6px; }
 .kamp .panel { background: #fff; border-radius: 20px; padding: clamp(18px, 2.5vw, 28px); }
 .kamp .now { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 32px; }
 .kamp .now p { margin-top: 4px; color: var(--soft); }
 .kamp .sw { display: inline-flex; align-items: center; gap: 12px; font-weight: 700; min-height: 44px; cursor: pointer; }
-.kamp .sw input { appearance: none; width: 52px; height: 30px; flex: none; margin: 0; border-radius: 30px; background: #9fb3b5; position: relative; cursor: pointer; transition: background .15s; }
+.kamp .sw input { appearance: none; min-height: 0; padding: 0; border: 0; width: 52px; height: 30px; flex: none; margin: 0; border-radius: 30px; background: #9fb3b5; position: relative; cursor: pointer; transition: background .15s; }
 .kamp .sw input::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
 .kamp .sw input:checked { background: var(--teal); } .kamp .sw input:checked::after { transform: translateX(22px); }
 .kamp .r { display: grid; grid-template-columns: minmax(200px, 1.1fr) minmax(290px, 1.5fr) 110px minmax(200px, 1.2fr); gap: 10px 24px; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); }
@@ -21,6 +22,7 @@ const CSS = `
 .kamp .note { grid-column: 1 / -1; font-size: 15px; background: #fdf0d8; border-radius: 10px; padding: 10px 14px 8px; margin: 0; }
 .kamp .new { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 16px; } .kamp .new label { font-weight: 650; font-size: 15px; } .kamp .new input { display: block; margin-top: 4px; }
 .kamp .save { position: sticky; bottom: 0; background: var(--paper); padding: 14px 0; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; } .kamp .save .msg { margin: 0; }
+.kamp .ex + .small { margin: 8px 0 16px; }
 .kamp .ex { display: flex; align-items: center; gap: 10px; margin-top: 12px; } .kamp .ex select { font: inherit; padding: 8px; min-height: 44px; border-radius: 10px; }
 @media (max-width: 900px) { .kamp .r { grid-template-columns: 1fr auto; } .kamp .r .d, .kamp .r .e { grid-column: 1 / -1; } .kamp .r .p { grid-row: 1; grid-column: 2; } }`;
 

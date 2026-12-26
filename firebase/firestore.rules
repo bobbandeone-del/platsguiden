@@ -168,6 +168,17 @@ service cloud.firestore {
       allow read: if signedIn() && resource.data.buyer == request.auth.uid;
       allow write: if false;
     }
+    // En present: den som har koden ser hälsningen. Koden går inte att gissa och presenterna går inte att bläddra i.
+    match /gifts/{g} {
+      allow get: if resource.data.status in ['ready', 'redeemed'] || (signedIn() && resource.data.buyer == request.auth.uid);
+      allow list: if signedIn() && resource.data.buyer == request.auth.uid;
+      allow write: if false;
+    }
+    // Bekräftelser på öppning och ånger, skrivs av servern
+    match /receipts/{r} {
+      allow read: if signedIn() && resource.data.buyer == request.auth.uid;
+      allow write: if false;
+    }
     // Skaparens koppling till Stripe. Försäljningar och utbetalningar (sales, payouts) läser bara servern.
     match /creators/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;

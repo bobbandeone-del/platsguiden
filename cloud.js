@@ -477,6 +477,10 @@ async function eraseData() {
   }
   for (const t of await mine(['tours'], 'owner')) { await drop(await all('tours', t.id, 'media')); await f.deleteDoc(t.ref); }
 
+  // Köp, presenter och bekräftelser kan bara servern ta bort. Den som inte har några behöver inte servern.
+  const some = async (col) => !(await f.getDocs(f.query(f.collection(db, col), f.where('buyer', '==', uid), f.limit(1)))).empty;
+  if (await some('purchases') || await some('gifts') || await some('receipts') || (await f.getDoc(f.doc(db, 'creators', uid))).exists()) await callServer('forgetMe');
+
   await f.deleteDoc(me);
 }
 // Sant om kontot är borta. Annars står orsaken i account.error, och inloggningen finns kvar så att man kan försöka igen.

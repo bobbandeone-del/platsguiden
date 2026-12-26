@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
 const SHELL = 'platsguiden-shell-v72';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'styles.css?v=42', 'tours.css?v=5', 'tours.js?v=6', 'tour-export.js?v=1', 'tours-cloud.js?v=3', 'campaigns.js?v=1', 'app.js?v=68', 'i18n.js?v=21', 'land.js?v=2', 'lands.js?v=1', 'partners.js?v=3', 'cloud.js?v=11', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+const FILES = ['./', 'index.html', 'styles.css?v=43', 'tours.css?v=5', 'tours.js?v=6', 'tour-export.js?v=1', 'tours-cloud.js?v=3', 'tours-gift.js?v=1', 'campaigns.js?v=1', 'vendor/lean-qr/lean-qr.js', 'app.js?v=68', 'i18n.js?v=21', 'land.js?v=2', 'lands.js?v=1', 'partners.js?v=3', 'cloud.js?v=12', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
