@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-t="tC">Skapa med Storiway</title>
+<meta name="description" content="Skapa en tur, ett quiz, en skattjakt eller historien om ditt eget liv. Gratis att skapa.">
+<meta name="theme-color" content="#08323d">
+<link rel="icon" href="img/storiway.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/storiway-apple-180.png">
+<link rel="canonical" href="https://storiway.com/create">
+<meta property="og:title" content="Skapa med Storiway">
+<meta property="og:description" content="Skapa en tur, ett quiz, en skattjakt eller historien om ditt eget liv. Gratis att skapa.">
+<meta property="og:image" content="https://storiway.com/img/dela.png">
+<meta property="og:url" content="https://storiway.com/create">
+<meta name="twitter:card" content="summary_large_image">
+<script src="start.js"></script>
+<link rel="preload" href="overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="./"><img src="img/storiway.svg" alt=""><span>Storiway</span></a>
+  <nav><a href="explore.html" data-t="nEx">Upptäck</a><a href="create.html" aria-current="page" data-t="nCr">Skapa</a><a href="./#partner" data-t="nPa">Partner</a></nav>
+  <select class="lang" id="lang" aria-label="Språk"><option>Svenska</option></select>
+  <a class="btn" href="konto.html" data-t="nLogin">Logga in</a>
+</div></header>
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div class="txt">
+      <h1 data-t="ch">Skapa något som bara du kan berätta.</h1>
+      <p class="lead" data-t="cl">En guidad tur, ett quiz, en skattjakt eller historien om ditt eget liv. Du bygger den i mobilen, och andra upplever den på plats.</p>
+      <div class="btns"><a class="btn" href="konto.html" data-t="start">Börja skapa</a></div>
+    </div>
+    <div class="phone"><img data-shot="skapa" src="img/skapa-sv.webp" width="640" height="1385" alt=""></div>
+  </div>
+  <img class="sky" src="img/sky.svg" alt="">
+</section>
+<section class="band make"><div class="wrap">
+    <h2 data-t="mh">Från idé till färdig upplevelse</h2>
+    <ol class="steps">
+      <li data-n="1"><h3 data-t="s1h">Sätt ut stoppen</h3><p data-t="s1p">Sök efter en plats eller tryck på kartan. Man kan ta sig runt till fots eller med bil.</p></li>
+      <li data-n="2"><h3 data-t="s2h">Berätta</h3><p data-t="s2p">Skriv, så läser appen upp texten vid varje stopp. Eller spela in din egen röst.</p></li>
+      <li data-n="3"><h3 data-t="s3h">Lägg till quiz och uppdrag</h3><p data-t="s3p">Frågor, uppdrag, poäng och lag. I en skattjakt är nästa stopp hemligt.</p></li>
+      <li data-n="4"><h3 data-t="s4h">Skicka in</h3><p data-t="s4p">Vi granskar den innan den blir synlig för alla. Sedan kan den få betyg och omdömen.</p></li>
+      </ol>
+</div></section>
+<section class="band money"><div class="wrap">
+    <div>
+      <h2 data-t="eh">Du skapar. Du får största delen.</h2>
+      <p class="lead" data-t="ep">Av varje köp går 70 % av priset efter moms till dig. Storiway tar 30 % och betalar kortavgiften ur sin del.</p>
+      <p class="lead"><b data-t="ep1">Försäljningen har inte öppnat än.</b> <span data-t="ep2">Skapa och publicera gratis nu, samla betyg och sätt ett pris när den öppnar.</span></p>
+    </div>
+    <div class="calc">
+      <label for="price"><span data-t="cp">Pris</span><b id="priceOut"></b></label>
+      <input id="price" type="range" min="29" max="499" step="10" value="99">
+      <label for="sold"><span data-t="cs">Sålda per månad</span><b id="soldOut"></b></label>
+      <input id="sold" type="range" min="1" max="200" value="40">
+      <div class="sum" aria-live="polite"><span data-t="cy">Till dig per månad</span><strong id="total"></strong></div>
+      <div class="split" aria-hidden="true"><i></i><i></i><i></i></div>
+      <dl class="parts"><div><dt data-t="c1">Du, per köp</dt><dd id="p1"></dd></div><div><dt>Storiway</dt><dd id="p2"></dd></div><div><dt data-t="c3">Moms</dt><dd id="p3"></dd></div></dl>
+      <p class="small" data-t="cn">Räkneexempel med 25 % moms, före din egen skatt. Det är inget löfte om hur mycket du säljer.</p>
+    </div>
+</div></section>
+<section class="band faq"><div class="wrap">
+    <h2 data-t="qh">Vanliga frågor</h2>
+    <details><summary data-t="q1">När kan jag börja ta betalt?</summary><p data-t="a1">Försäljningen är byggd men inte öppen än. Du kan skapa, dela och publicera gratis redan nu. När den öppnar väljer du själv om något ska kosta.</p></details>
+    <details><summary data-t="q2">Vad kostar det att skapa?</summary><p data-t="a2">Ingenting. Storiway får sin del först när någon köper.</p></details>
+    <details><summary data-t="q3">Hur ska utbetalningen gå till?</summary><p data-t="a3">Planen är en utbetalning i månaden till ditt bankkonto genom betaltjänsten Stripe, när du har tjänat minst 300 kronor. Exakta villkor visas innan du sätter ett pris. Du ansvarar själv för skatten på det du tjänar.</p></details>
+    <details><summary data-t="q4">Vem kan se det jag skapar?</summary><p data-t="a4">Bara du, tills du delar en länk eller skickar in det för granskning. När det är godkänt kan alla hitta det i appen. Du kan dölja det igen när du vill.</p></details>
+    <details><summary data-t="q5">Måste jag vara guide?</summary><p data-t="a5">Nej. Fakta ska stämma, och bilder och texter ska vara dina egna eller sådana du får använda. Resten bestämmer du.</p></details>
+    
+    <a class="btn dark" href="konto.html" data-t="start">Börja skapa</a>
+</div></section>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="./"><img src="img/storiway.svg" alt=""><span>Storiway</span></a>
+  <a href="explore.html" data-t="nEx">Upptäck</a><a href="create.html" data-t="nCr">Skapa</a><a href="https://bobbandeone-del.github.io/platsguiden/" data-t="nApp">Öppna appen</a><a href="https://bobbandeone-del.github.io/platsguiden/integritet.html" data-t="nPriv">Integritet</a><a href="https://bobbandeone-del.github.io/platsguiden/?synpunkt" data-t="nContact">Tyck till</a>
+</div></footer>
+<script type="module" src="site.js"></script>
+</body>
+</html>

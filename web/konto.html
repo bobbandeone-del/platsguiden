@@ -3,24 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ditt konto på Storiway</title>
-<meta name="description" content="Logga in och se dina turer på Storiway.">
+<title data-t="kT">Ditt konto på Storiway</title>
+<meta name="description" content="Logga in och se det du har skapat på Storiway.">
 <meta name="theme-color" content="#08323d">
 <link rel="icon" href="img/storiway.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/storiway-apple-180.png">
 <meta name="robots" content="noindex">
+<script src="start.js"></script>
 <link rel="preload" href="overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 </head>
 <body class="acct">
 <header class="top"><div class="wrap">
   <a class="logo" href="./"><img src="img/storiway.svg" alt=""><span>Storiway</span></a>
-  <button class="lang" id="lang" type="button">EN</button>
+  <nav><a href="explore.html" data-t="nEx">Upptäck</a><a href="create.html" data-t="nCr">Skapa</a><a href="./#partner" data-t="nPa">Partner</a></nav>
+  <select class="lang" id="lang" aria-label="Språk"><option>Svenska</option></select>
+  
 </div></header>
 <main id="main" class="wrap"></main>
 <footer><div class="wrap">
   <a class="logo" href="./"><img src="img/storiway.svg" alt=""><span>Storiway</span></a>
-  <a href="https://bobbandeone-del.github.io/platsguiden/" data-t="nApp">Öppna appen</a><a href="https://bobbandeone-del.github.io/platsguiden/integritet.html" data-t="nPriv">Integritet</a><a href="https://bobbandeone-del.github.io/platsguiden/?synpunkt" data-t="nContact">Kontakt</a>
+  <a href="explore.html" data-t="nEx">Upptäck</a><a href="create.html" data-t="nCr">Skapa</a><a href="https://bobbandeone-del.github.io/platsguiden/" data-t="nApp">Öppna appen</a><a href="https://bobbandeone-del.github.io/platsguiden/integritet.html" data-t="nPriv">Integritet</a><a href="https://bobbandeone-del.github.io/platsguiden/?synpunkt" data-t="nContact">Tyck till</a>
 </div></footer>
 <script type="module" src="konto.js"></script>
 </body>
