@@ -54,3 +54,9 @@ För att installera på mobilen behöver appen ligga på en https-adress (t.ex. 
 Användare skapar egna turer och spel (Resa › Turer). Koden ligger i `tours.js` (vyer), `tours-cloud.js` (Firestore) och `tours.css`. Datamodellen och behörigheterna beskrivs i `tours-cloud.js` och `firebase/firestore.rules`. Reglerna måste publiceras i Firebase-konsolen när filen ändras.
 
 Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`, kör den och lägg upp med `publicera.js` (se kommentaren i filen).
+
+## Integritet och borttagning av konto
+
+- `integritet.html` är integritetspolicyn, på svenska och engelska. Den ska ändras när appen börjar spara något nytt eller använder en ny tjänst.
+- `ta-bort-konto.html` tar bort kontot och allt som hör till det, både från appen (Inställningar › Ditt konto) och direkt på webben. Google Play kräver båda vägarna.
+- Raderingen görs av `deleteAccount` i `cloud.js`. Sparas något nytt om användaren i Firestore ska det läggas till i `eraseData`, och användaren måste få ta bort det enligt `firebase/firestore.rules`.

@@ -2,6 +2,32 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska, eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  // Ta bort konto (ta-bort-konto.html) och integritetspolicyn
+  ['Ta bort mitt konto', 'Delete my account', 'Mein Konto löschen'],
+  ['Här tar du bort ditt konto i Storiway och allt som är sparat i det. Det går inte att ångra.', 'Here you delete your Storiway account and everything saved in it. This cannot be undone.', 'Hier löschst du dein Storiway-Konto und alles, was darin gespeichert ist. Das lässt sich nicht rückgängig machen.'],
+  ['Det här tas bort', 'This is deleted', 'Das wird gelöscht'],
+  ['Kontot med din e-postadress och ditt namn', 'The account with your email address and name', 'Das Konto mit deiner E-Mail-Adresse und deinem Namen'],
+  ['Inställningar, intressen, favoriter, besökta platser, dagboksanteckningar och sparade nycklar', 'Settings, interests, favourites, visited places, diary notes and saved keys', 'Einstellungen, Interessen, Favoriten, besuchte Orte, Tagebuchnotizen und gespeicherte Schlüssel'],
+  ['Egna platser i kontot, även de du har delat i grupper eller som har godkänts för alla', 'Your own places in the account, including those shared in groups or approved for everyone', 'Eigene Orte im Konto, auch solche, die du in Gruppen geteilt hast oder die für alle freigegeben wurden'],
+  ['Turer och spel du har skapat, med bilder, inspelningar och andras betyg på dem', 'Tours and games you have created, with pictures, recordings and other people\'s ratings of them', 'Touren und Spiele, die du erstellt hast, mit Bildern, Aufnahmen und Bewertungen anderer'],
+  ['Betyg och felrapporter du har skickat när du var inloggad', 'Ratings and problem reports you sent while signed in', 'Bewertungen und Fehlermeldungen, die du angemeldet gesendet hast'],
+  ['En grupp du har skapat lämnas över till en annan medlem. Är du ensam i gruppen tas den bort.', 'A group you created is handed over to another member. If you are the only member, it is deleted.', 'Eine von dir erstellte Gruppe geht an ein anderes Mitglied über. Bist du allein in der Gruppe, wird sie gelöscht.'],
+  ['Google kan ha kvar säkerhetskopior av inloggningen i upp till 180 dagar.', 'Google may keep backups of the sign-in details for up to 180 days.', 'Google kann Sicherungskopien der Anmeldedaten bis zu 180 Tage aufbewahren.'],
+  ['Logga in med kontot du vill ta bort.', 'Sign in with the account you want to delete.', 'Melde dich mit dem Konto an, das du löschen möchtest.'],
+  ['Du är inloggad som', 'You are signed in as', 'Du bist angemeldet als'],
+  ['Skriv ditt lösenord', 'Enter your password', 'Gib dein Passwort ein'],
+  ['Ta också bort allt som Storiway har sparat i den här telefonen, till exempel dagboken, bilder och nycklar. Annars finns det kvar här.', 'Also delete everything Storiway has saved on this phone, such as the diary, pictures and keys. Otherwise it stays here.', 'Auch alles löschen, was Storiway auf diesem Handy gespeichert hat, zum Beispiel Tagebuch, Bilder und Schlüssel. Sonst bleibt es hier.'],
+  ['Ta bort kontot för alltid', 'Delete the account permanently', 'Konto endgültig löschen'],
+  ['Tryck igen för att ta bort allt', 'Tap again to delete everything', 'Zum Löschen erneut tippen'],
+  ['Tar bort kontot…', 'Deleting the account…', 'Konto wird gelöscht…'],
+  ['Ditt konto är borttaget', 'Your account has been deleted', 'Dein Konto wurde gelöscht'],
+  ['Allt som var sparat i kontot är raderat. Du kan fortsätta använda Storiway utan konto.', 'Everything saved in the account has been erased. You can keep using Storiway without an account.', 'Alles im Konto Gespeicherte ist gelöscht. Du kannst Storiway ohne Konto weiter nutzen.'],
+  ['‹ Tillbaka till Storiway', '‹ Back to Storiway', '‹ Zurück zu Storiway'],
+  ['Integritetspolicy', 'Privacy policy', 'Datenschutzerklärung'],
+  ['Kan du inte logga in? Skriv till oss så hjälper vi dig.', 'Can\'t sign in? Write to us and we will help you.', 'Kannst du dich nicht anmelden? Schreib uns, wir helfen dir.'],
+  ['Du valde ett annat konto än det du är inloggad med.', 'You chose a different account from the one you are signed in with.', 'Du hast ein anderes Konto gewählt als das, mit dem du angemeldet bist.'],
+  ['Logga ut, logga in igen och försök sedan en gång till.', 'Sign out, sign in again and then try once more.', 'Melde dich ab, wieder an und versuche es dann noch einmal.'],
+  ['Du är granskare. Finns ingen annan granskare kan nya platser och turer inte godkännas när kontot är borta.', 'You are a reviewer. Without another reviewer, new places and tours cannot be approved once the account is gone.', 'Du bist Prüfer. Ohne weitere Prüfer können neue Orte und Touren nach dem Löschen nicht freigegeben werden.'],
   // Skapa eget och betyg
   ['Skapa eget', 'Create your own', 'Selbst erstellen'],
   ['Gör en egen tur, ett spel eller lägg till en plats.', 'Make your own tour or game, or add a place.', 'Mach eine eigene Tour, ein Spiel oder füge einen Ort hinzu.'],
@@ -1117,7 +1143,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 10; // höj när en fil i lang/ ändras
+const PACK_VERSION = 11; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

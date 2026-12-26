@@ -1,6 +1,7 @@
 // Konto och delning via Google Firebase.
 // Laddas bara när den behövs. Allt annat i appen fungerar utan konto.
 //   users/{uid}            dina nycklar, inställningar och egna platser (bara du kan läsa)
+//                          leftGroups och reviewed: grupper du lämnat och turer du betygsatt, så att allt hittas när kontot tas bort
 //   groups/{kod}           grupper; koden är inbjudan. groups/{kod}/places = gruppens platser
 //   submissions/{id}       platser som väntar på granskning
 //   public/{id}            granskade platser som alla ser
@@ -32,6 +33,8 @@ let applying = false; // sant medan kontots data skrivs in i telefonen (då ska 
 let loading = null;
 export const account = { user: null, admin: false, ready: false, groups: [], error: '', vault: 'none' }; // vault: none | locked | open
 let onChange = () => {};
+let accountOnly = false; // sant på sidan där man tar bort sitt konto: då hämtas inget från kontot till telefonen
+let docSeen = false;     // sant när kontots dokument finns (se push)
 
 export { load as connect };
 async function load() {
@@ -62,15 +65,26 @@ export async function initCloud(cb) {
   try { await watch(); } catch { account.ready = true; account.error = 'offline'; onChange(); }
 }
 
+// För sidan ta-bort-konto.html: bara inloggning, ingen synk.
+export async function openAccountOnly(cb) {
+  accountOnly = true;
+  onChange = cb;
+  try { await watch(); } catch { account.ready = true; account.error = 'Ingen kontakt med nätet. Försök igen.'; onChange(); }
+}
+
 async function watch() {
   const { auth, a } = await load();
   if (watch.on) return;
   watch.on = true;
   a.onAuthStateChanged(auth, async (user) => {
-    account.user = user ? { uid: user.uid, name: user.displayName || '', email: user.email || '' } : null;
+    account.user = user ? { uid: user.uid, name: user.displayName || '', email: user.email || '', google: user.providerData.some((p) => p.providerId === 'google.com') } : null;
     account.ready = true;
     account.error = '';
-    if (user) {
+    docSeen = false;
+    if (user && accountOnly) {
+      const { db, f } = fb;
+      account.admin = !!(await f.getDoc(f.doc(db, 'admins', user.uid)).catch(() => null))?.exists();
+    } else if (user) {
       localStorage.setItem('cloud-uid', user.uid);
       try { await pull(true); } catch (e) { account.error = msg(e); }
       try { await loadShared(); } catch { /* offline */ }
@@ -86,6 +100,8 @@ async function watch() {
 function msg(e) {
   const c = e?.code || '';
   if (c.includes('popup-closed') || c.includes('cancelled-popup')) return '';
+  if (c.includes('user-mismatch')) return 'Du valde ett annat konto än det du är inloggad med.';
+  if (c.includes('requires-recent-login') || c.includes('popup-blocked')) return 'Logga ut, logga in igen och försök sedan en gång till.';
   if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'Fel e-post eller lösenord.';
   if (c.includes('email-already-in-use')) return 'Det finns redan ett konto med den e-posten. Logga in i stället.';
   if (c.includes('weak-password')) return 'Lösenordet måste ha minst 6 tecken.';
@@ -187,6 +203,7 @@ async function pull(first) {
   const ref = f.doc(db, 'users', uid);
   const snap = await f.getDoc(ref);
   const cloud = snap.exists() ? snap.data() : null;
+  docSeen = !!cloud;
   const at = Number(localStorage.getItem('sync-at') || 0);
   const known = localStorage.getItem('sync-uid') === uid;
   if (cloud?.data && (!known || (cloud.at || 0) > at)) {
@@ -259,7 +276,11 @@ async function push() {
   // Nycklarna skickas bara krypterade, och bara när telefonen har nyckelkoden. Annars lämnas kontots krypterade nycklar orörda.
   const vk = account.vault === 'open' ? vaultKey() : null;
   if (vk) { doc.vault = await seal(secrets(), vk.raw, vk.salt); fields.push('vault'); cloudVault = doc.vault; }
-  await f.setDoc(f.doc(db, 'users', account.user.uid), doc, { mergeFields: fields });
+  const ref = f.doc(db, 'users', account.user.uid);
+  if (docSeen) {
+    // Fanns dokumentet förut men inte nu har kontot tagits bort på en annan enhet. Då ska det inte skapas på nytt.
+    try { await f.updateDoc(ref, doc); } catch (e) { if (e.code === 'not-found') return signOutCloud(); throw e; }
+  } else { await f.setDoc(ref, doc, { mergeFields: fields }); docSeen = true; }
   localStorage.setItem('sync-at', String(at));
 }
 
@@ -306,6 +327,7 @@ export async function joinGroup(id) {
 }
 export async function leaveGroup(id) {
   const { db, f } = await load();
+  await f.setDoc(f.doc(db, 'users', account.user.uid), { leftGroups: f.arrayUnion(id) }, { merge: true });
   await f.updateDoc(f.doc(db, 'groups', id), { members: f.arrayRemove(account.user.uid) });
   await loadShared();
 }
@@ -379,4 +401,82 @@ export async function review(sub, ok, note = '') {
   if (ok) await f.setDoc(f.doc(db, 'public', sub.id), { ...clean(sub), byName: sub.byName || '', at: Date.now() });
   await f.updateDoc(f.doc(db, 'submissions', sub.id), { status: ok ? 'approved' : 'rejected', note: String(note).slice(0, 300), reviewedAt: Date.now() });
   if (ok) await loadShared();
+}
+
+// ---------- Ta bort kontot ----------
+
+// Firebase tar bara bort ett konto om man nyss har loggat in. Kontrolleras innan något raderas.
+async function confirmIdentity(pass) {
+  const { auth, a } = fb;
+  const u = auth.currentUser;
+  if (!account.user.google) await a.reauthenticateWithCredential(u, a.EmailAuthProvider.credential(u.email, pass));
+  else if (Date.now() - Date.parse(u.metadata.lastSignInTime) > 120000) {
+    const p = new a.GoogleAuthProvider();
+    p.setCustomParameters({ login_hint: u.email || '' });
+    await a.reauthenticateWithPopup(u, p);
+  }
+  const t = await u.getIdTokenResult(true);
+  if (Date.parse(t.issuedAtTime) - Date.parse(t.authTime) > 200000) throw Object.assign(new Error('login'), { code: 'auth/requires-recent-login' });
+}
+// Raderar allt som hör till kontot i databasen. Går att köra igen om det avbryts: users-dokumentet tas bort sist.
+async function eraseData() {
+  const { db, f } = fb;
+  const uid = account.user.uid;
+  const mine = async (col, field) => (await f.getDocs(f.query(f.collection(db, ...col), f.where(field, '==', uid)))).docs;
+  const drop = (docs) => Promise.all(docs.map((d) => f.deleteDoc(d.ref)));
+  const all = async (...path) => (await f.getDocs(f.collection(db, ...path))).docs;
+  const me = f.doc(db, 'users', uid);
+  const meta = (await f.getDoc(me)).data() || {};
+
+  // Grupper: egna platser tas bort. En grupp med andra medlemmar lämnas över till en av dem, annars tas den bort.
+  const member = (await f.getDocs(f.query(f.collection(db, 'groups'), f.where('members', 'array-contains', uid)))).docs;
+  for (const id of new Set([...member, ...await mine(['groups'], 'owner')].map((d) => d.id).concat(meta.leftGroups || []))) {
+    const ref = f.doc(db, 'groups', id);
+    const g = (await f.getDoc(ref)).data();
+    if (!g) continue;
+    // Bara medlemmar når platserna, så i en grupp man har lämnat går man med en kort stund.
+    if (!g.members.includes(uid)) await f.updateDoc(ref, { members: f.arrayUnion(uid) });
+    const others = g.members.filter((m) => m !== uid);
+    if (g.owner === uid && !others.length) { await drop(await all('groups', id, 'places')); await f.deleteDoc(ref); continue; }
+    await drop(await mine(['groups', id, 'places'], 'by'));
+    await f.updateDoc(ref, { ...(g.owner === uid ? { owner: others[0] } : {}), members: f.arrayRemove(uid) });
+  }
+
+  // Platser skickade för granskning, även de som har godkänts och syns för alla. Sedan felrapporter.
+  for (const s of await mine(['submissions'], 'by')) { await f.deleteDoc(f.doc(db, 'public', s.id)); await f.deleteDoc(s.ref); }
+  await drop(await mine(['reports'], 'by'));
+
+  // Betyg på andras turer. Summan på turens kort ändras i samma steg (kontrolleras av reglerna).
+  const live = (await f.getDocs(f.query(f.collection(db, 'market'), f.where('status', '==', 'live')))).docs.map((d) => d.id);
+  await Promise.all([...new Set([...live, ...(meta.reviewed || [])])].map(async (id) => {
+    const ref = f.doc(db, 'market', id, 'reviews', uid);
+    const r = await f.getDoc(ref);
+    if (!r.exists()) return;
+    const b = f.writeBatch(db);
+    b.delete(ref);
+    b.update(f.doc(db, 'market', id), { ratingSum: f.increment(-r.data().stars), ratingCount: f.increment(-1) });
+    await b.commit();
+  }));
+
+  // Egna turer: den publicerade versionen med andras betyg på den, och skaparens egen version.
+  for (const t of await mine(['market'], 'owner')) {
+    if (t.data().status !== 'deleted') await f.updateDoc(t.ref, { status: 'deleted' });
+    for (const sub of ['reviews', 'media', 'content']) await drop(await all('market', t.id, sub));
+    await f.deleteDoc(t.ref);
+  }
+  for (const t of await mine(['tours'], 'owner')) { await drop(await all('tours', t.id, 'media')); await f.deleteDoc(t.ref); }
+
+  await f.deleteDoc(me);
+}
+// Sant om kontot är borta. Annars står orsaken i account.error, och inloggningen finns kvar så att man kan försöka igen.
+export async function deleteAccount(pass = '') {
+  account.error = '';
+  const { auth, a } = fb;
+  try {
+    await confirmIdentity(pass);
+    await eraseData();
+    await a.deleteUser(auth.currentUser);
+  } catch (e) { console.warn('Ta bort konto', e); account.error = msg(e); return false; }
+  for (const k of ['cloud-uid', 'sync-uid', 'sync-at', 'shared-pois', VAULT_KEY]) localStorage.removeItem(k);
+  return true;
 }
