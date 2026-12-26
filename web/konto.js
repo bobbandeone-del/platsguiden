@@ -1,5 +1,6 @@
 // Kreatörens konto: turer, status, betyg och (när försäljningen är på) intäkter. Turerna ändras i appen.
 import { T, num, money as kr, lang } from './lang.js';
+import { profile } from './profil.js';
 import { CONFIG, APP } from './config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
@@ -136,6 +137,7 @@ function viewAccount(d) {
     ${reviews.length ? `<h2 class="sub">${T('kRev')}</h2><div class="list">${reviews.map((r) => `<div class="item"><div><h3>${'★'.repeat(Math.max(0, Math.min(5, r.stars | 0)))} ${esc(r.byName)}</h3><p>${esc(r.text)}</p><p class="small">${esc(r.tour)}</p></div></div>`).join('')}</div>` : ''}`;
   const out = document.getElementById('out');
   if (out) out.onclick = () => fb.a.signOut(fb.auth);
+  if (!demo) { const el = document.createElement('div'); main.append(el); profile(el, { fb, uid: fb.auth.currentUser.uid, live: live.length > 0, lang }); }
 }
 
 const wait = () => { main.innerHTML = `<p class="lead" role="status">${T('kLoad')}</p>`; };
