@@ -55,3 +55,27 @@ Användare skapar egna turer och spel (Resa › Turer). Koden ligger i `tours.js
 
 Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`, kör den och lägg upp med `publicera.js` (se kommentaren i filen).
 Turer kan också kosta pengar. Köp och utbetalning sköts av servern i `firebase/functions`, och är avstängt tills det slås på (se `firebase/README.md`).
+
+### Ladda ner och bevara
+
+Skaparen kan ladda ner sin egen berättelse eller tur som en zip-fil (`tour-export.js`). Den fungerar utan appen och utan internet: `START.html` med bilder och ljud inbakade, `text.txt`, originalfilerna i `audio/` och `images/`, och `data.json`. Sidan har inga skript, för att gå att öppna även om många år. Är innehållet större än ungefär 40 MB pekar sidan på mapparna i stället. Får ett steg nya fält ska de läggas till i `buildZip`.
+
+## Integritet och borttagning av konto
+
+- `integritet.html` är integritetspolicyn, på svenska och engelska. Den ska ändras när appen börjar spara något nytt eller använder en ny tjänst.
+- `ta-bort-konto.html` tar bort kontot och allt som hör till det, både från appen (Inställningar › Ditt konto) och direkt på webben. Google Play kräver båda vägarna.
+- Raderingen görs av `deleteAccount` i `cloud.js`. Sparas något nytt om användaren i Firestore ska det läggas till i `eraseData`, och användaren måste få ta bort det enligt `firebase/firestore.rules`.
+
+## Hemsidan (web/)
+
+`web/` är säljsidan för storiway.com och kreatörernas kontosida. Den är fristående från appen men använder samma Firebase-konton.
+
+- `index.html` har två vägar in: `explore.html` för den som vill uppleva och `create.html` för den som vill skapa. Partneranmälan ligger på startsidan.
+- Tio språk. Svenska står i html-filerna (`data-t`), övriga i `lang/<kod>.js`. Texter som skripten skriver ut finns i alla tio, även `lang/sv.js`. Ändras en text ska den ändras i alla. Översättningarna är inte granskade av modersmålstalare.
+- `start.js` väljer språk: det valda i menyn, annars det första av enhetens språk som finns, annars engelska. `lang.js` fyller i texterna.
+- `img/app-<kod>.webp` och `img/skapa-<kod>.webp` är skärmbilder av appen på varje språk.
+- `konto.html` och `konto.js`: inloggning, det man skapat, status, betyg och intäkter. `konto.html#exempel` visar påhittade uppgifter.
+- `config.js`: Firebase och appens adress. Adressen står även i html-filerna.
+- Räkneexemplet i `site.js` ska stämma med `split()` i `firebase/functions/sales.js`. När försäljningen öppnar: ändra texterna som säger att den är stängd.
+- Intresseanmälningar för partner sparas i `reports` och läses av granskaren i appen.
+- Kräver att webbadressen finns i Firebase Authorized domains och på webbnyckelns lista.

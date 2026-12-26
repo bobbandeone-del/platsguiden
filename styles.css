@@ -250,6 +250,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .welcome li span { color: rgba(255,255,255,.75); font-size: 14.5px; }
 .welcome .primary { background: #fff; color: #0f5c6e; }
 .welcome .fine { text-align: center; font-size: 12.5px; color: rgba(255,255,255,.6); margin: 12px 0 0; }
+.welcome .fine a { color: inherit; }
 @keyframes fadein { from { opacity: 0; } }
 
 .skeleton { height: 14px; background: var(--surface-2); border-radius: 7px; margin: 10px 0; animation: pulse 1.2s infinite ease-in-out; }
@@ -468,6 +469,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 #report textarea { width: 100%; font: inherit; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); resize: vertical; box-sizing: border-box; }
 #report input[type="text"] { width: 100%; max-width: none; margin-top: 8px; box-sizing: border-box; }
 #report input[hidden] { display: none; }
+.report-kinds { margin-bottom: 12px; }
 .report-link { color: var(--muted) !important; font-size: 13px; }
 .hero-report { display: block; margin: 10px 0 0; background: none; border: 0; padding: 0; color: rgba(255,255,255,.75); font-size: 13px; text-decoration: underline; }
 .welcome-h2 { font-size: 20px; margin: 18px 0 2px; }

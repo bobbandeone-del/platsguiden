@@ -135,7 +135,12 @@ async function changeReview(id, who, next) {
     return { ratingSum: sum, ratingCount: count };
   });
 }
-export const saveReview = (id, stars, text) => changeReview(id, uid(), { stars, text: String(text).slice(0, 1000), byName: publicName(), at: Date.now() });
+export async function saveReview(id, stars, text) {
+  const { db: d, f } = await db();
+  // Så att betyget hittas när kontot tas bort, även om turen har dolts.
+  await f.setDoc(f.doc(d, 'users', uid()), { reviewed: f.arrayUnion(id) }, { merge: true });
+  return changeReview(id, uid(), { stars, text: String(text).slice(0, 1000), byName: publicName(), at: Date.now() });
+}
 export const deleteReview = (id, who = uid()) => changeReview(id, who, null);
 
 // ---------- Köp (servern i firebase/functions) ----------
