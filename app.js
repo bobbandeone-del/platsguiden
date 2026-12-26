@@ -3,10 +3,10 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=9';
+import * as cloud from './cloud.js?v=10';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=3';
-import * as i18n from './i18n.js?v=16';
+import * as i18n from './i18n.js?v=17';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=2';
 // Talspråk för röst och taligenkänning.
@@ -236,11 +236,15 @@ function useSnap(snap, lat, lon) {
   state.fromSnap = true;
 }
 
+// Ökar för varje ny plats. Svar som hör till en tidigare plats kastas, så att fakta om två orter aldrig blandas.
+let placeRun = 0;
 async function loadPlace(lat, lon) {
+  const run = ++placeRun, stale = () => run !== placeRun;
   state.lat = lat; state.lon = lon;
   state.lang = resolveLang();
   Object.assign(state, { place: null, settlement: null, admin: [], nearestTowns: [], cityEntity: null, cityArticle: null, nearby: [], spots: [], wide: [], spotsAt: null, sights: [], events: null, corePromise: null, sightsPromise: null, fact: undefined, fromSnap: false });
   const snap = await loadSnap(lat, lon);
+  if (stale()) return;
   if (snap && state.lat === lat && state.lon === lon) {
     useSnap(snap, lat, lon);
     state.loadedAt = Date.now();
@@ -253,7 +257,7 @@ async function loadPlace(lat, lon) {
     if (!state.spotsAt || distKm(lat, lon, state.spotsAt.lat, state.spotsAt.lon) > 0.4) state.sightsPromise = loadSights().then(() => saveSnap(lat, lon)).catch(() => {});
     else describeNear(lat, lon);
     loadHappenings().then(() => saveSnap(lat, lon)).catch((e) => console.warn('Evenemang', e)); // datum och avstånd kan ha ändrats
-    if (state.events == null) { state.events = undefined; loadEvents().catch(() => { state.events = []; }).finally(() => { saveSnap(lat, lon); render(); }); }
+    if (state.events == null) { state.events = undefined; loadEvents().catch(() => { if (!stale()) state.events = []; }).finally(() => { if (stale()) return; saveSnap(lat, lon); render(); }); }
     return;
   }
   state.loading = true;
@@ -264,6 +268,7 @@ async function loadPlace(lat, lon) {
   // 1. Adress och ort
   try {
     const place = await nominatim(`reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&namedetails=1&extratags=1`);
+    if (stale()) return;
     state.place = place;
     const a = place.address || {};
     // I storstäder saknar adressen ibland "city" i ytterområden; då är stadsdelen den bästa ortsangivelsen.
@@ -274,6 +279,7 @@ async function loadPlace(lat, lon) {
     state.admin = [a.municipality && a.municipality !== sName ? a.municipality : null, a.county, a.state, a.country].filter(Boolean);
     // Ortens eget OSM-objekt (för Wikidata-id)
     const cityLevel = await nominatim(`reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=${a.city ? 10 : a.town || a.village ? 12 : district ? 14 : 10}&extratags=1&namedetails=1`);
+    if (stale()) return;
     const tags = cityLevel.extratags || {};
     const sameName = !sName || (cityLevel.name || '').toLowerCase() === sName.toLowerCase() || Object.values(cityLevel.namedetails || {}).some((n) => n.toLowerCase() === sName.toLowerCase());
     if (!sameName) { delete tags.wikidata; delete tags.wikipedia; }
@@ -286,6 +292,7 @@ async function loadPlace(lat, lon) {
   } catch (e) {
     console.warn('Nominatim', e);
   }
+  if (stale()) return;
   recordVisit();
   setStatus('');
   render();
@@ -293,14 +300,16 @@ async function loadPlace(lat, lon) {
   // 2. Resten parallellt. Text om orten och artiklar i närheten behövs först för uppläsningen.
   state.sightsPromise = Promise.allSettled([loadSights(), loadNearestTowns()]);
   loadHappenings().catch((e) => console.warn('Evenemang', e));
-  loadOldPhotos().catch(() => { state.oldPhotos = []; }).finally(render);
+  loadOldPhotos().catch(() => { if (!stale()) state.oldPhotos = []; }).finally(render);
   state.loadingCore = true;
   state.corePromise = Promise.allSettled([loadCity(), loadNearby()]);
   await state.corePromise;
+  if (stale()) return;
   state.loadingCore = false;
   if (state.lat === lat) { collectArea(); collectNearby(lat, lon); }
   render();
   await state.sightsPromise;
+  if (stale()) return;
   state.loading = false;
   render();
   // Historiska händelser tar längre tid; hämtas i bakgrunden.
@@ -309,13 +318,15 @@ async function loadPlace(lat, lon) {
   collectNearby(lat, lon);
   if (state.events === null) {
     state.events = undefined;
-    loadEvents().catch(() => { state.events = []; }).finally(() => { saveSnap(lat, lon); render(); });
+    loadEvents().catch(() => { if (!stale()) state.events = []; }).finally(() => { if (stale()) return; saveSnap(lat, lon); render(); });
   }
 }
 
 async function loadNearestTowns() {
+  const run = placeRun;
   const q = `[out:json][timeout:20];node(around:40000,${state.lat},${state.lon})[place~"^(city|town)$"][name];out tags 80;`;
   const res = await overpass(q);
+  if (run !== placeRun) return;
   state.nearestTowns = (res.elements || [])
     .map((el) => ({ name: el.tags[`name:${state.lang}`] || el.tags.name, type: el.tags.place, dist: distKm(state.lat, state.lon, el.lat, el.lon), population: el.tags.population }))
     .filter((t) => t.name !== state.settlement?.name)
@@ -324,10 +335,12 @@ async function loadNearestTowns() {
 }
 
 async function loadCity() {
+  const run = placeRun, stale = () => run !== placeRun;
   let qid = state.settlement?.wikidata;
   let title = null, lang = state.lang;
   if (qid) {
     const wd = await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(qid)}&props=claims|sitelinks|labels|descriptions&languages=${wdLangs().join('|')}&format=json&origin=*`);
+    if (stale()) return;
     const ent = wd.entities?.[qid];
     if (ent) {
       state.cityEntity = parseEntity(ent);
@@ -344,6 +357,7 @@ async function loadCity() {
     // Reserv: sök artikeln om orten på Wikipedia (namn + kommun/län).
     const ctx = state.admin[0] || '';
     const sr = await wikiApi(lang, { action: 'query', list: 'search', srsearch: `${state.settlement.name} ${ctx}`.trim(), srlimit: '3' });
+    if (stale()) return;
     const hit = (sr.query?.search || []).find((h) => h.title.toLowerCase().startsWith(state.settlement.name.toLowerCase()));
     if (hit) {
       title = hit.title;
@@ -351,6 +365,7 @@ async function loadCity() {
       const qid2 = pp.query?.pages?.[0]?.pageprops?.wikibase_item;
       if (qid2) {
         const wd = await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(qid2)}&props=claims|labels|descriptions&languages=${wdLangs().join('|')}&format=json&origin=*`);
+        if (stale()) return;
         if (wd.entities?.[qid2]) state.cityEntity = parseEntity(wd.entities[qid2]);
       }
     }
@@ -370,6 +385,7 @@ async function loadCity() {
       art.translated = true;
     } catch { /* visa originalet */ }
   }
+  if (stale()) return;
   state.cityArticle = art;
   render();
 }
@@ -440,6 +456,7 @@ function wdTime(v) {
 }
 
 async function loadNearby() {
+  const run = placeRun;
   const get = async (lang) => {
     const res = await wikiApi(lang, {
       action: 'query', generator: 'geosearch', ggscoord: `${state.lat}|${state.lon}`, ggsradius: '10000', ggslimit: '40',
@@ -467,6 +484,7 @@ async function loadNearby() {
     const en = await get('en').catch(() => []);
     list = list.concat(await preferLocal(en, 'title'));
   }
+  if (run !== placeRun) return;
   const seen = new Set();
   state.nearby = list.filter((p) => p.extract && !seen.has(p.title) && seen.add(p.title)).sort((a, b) => (a.dist ?? 99) - (b.dist ?? 99));
   render();
@@ -587,7 +605,7 @@ function pickSights() {
   return [...near, ...rest.slice(0, 40 - near.length)].sort((a, b) => a.dist - b.dist);
 }
 async function loadSights() {
-  const { lat, lon } = state;
+  const { lat, lon } = state, placeId = placeRun;
   const run = async (r) => {
     const q = `[out:json][timeout:25];${spotsQuery(`around:${SPOT_KM * 1000},${lat},${lon}`)}(
       nwr(around:${r},${lat},${lon})[tourism~"^(attraction|museum|viewpoint|gallery|zoo|theme_park|aquarium)$"][name];
@@ -598,7 +616,7 @@ async function loadSights() {
   };
   let list = await run(2500);
   if (list.length < 6) list = await run(10000).catch(() => list);
-  if (state.spotsAt && state.lat !== lat) return; // du har hunnit till en annan plats
+  if (placeId !== placeRun) return; // du har hunnit till en annan plats
   // Avstånden gäller där du är nu, även om du har gått en bit medan listan hämtades.
   list.forEach((x) => { x.dist = distKm(state.lat, state.lon, x.lat, x.lon); });
   if (distKm(lat, lon, state.lat, state.lon) > 1) return;
@@ -867,6 +885,7 @@ async function addThumbs(list) {
 const NOT_EVENT = /(eclipse|sport|olympic|season|championship|tournament|competition|match|race|exhibition|fair|collection|building|structure|mansion|monument|palace|square|reserve|protected|tower|park|festival|edition|organization|street|bridge|station|museum|concert|award|school|church|house|road|lake|island)/i;
 
 async function loadEvents() {
+  const run = placeRun;
   // Allt i Wikidata inom 3 mil som har ett datum (P585 tidpunkt / P580 starttid).
   const sparql = `
 SELECT ?item ?itemLabel ?itemDescription (MIN(?d) AS ?date) (SAMPLE(?dist0) AS ?dist)
@@ -885,6 +904,7 @@ SELECT ?item ?itemLabel ?itemDescription (MIN(?d) AS ?date) (SAMPLE(?dist0) AS ?
   SERVICE wikibase:label { bd:serviceParam wikibase:language "${wdLangs().join(',')}". }
 } GROUP BY ?item ?itemLabel ?itemDescription ORDER BY ?date LIMIT 300`;
   const res = await getJSON(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`, { headers: { Accept: 'application/sparql-results+json' } }, 45000);
+  if (run !== placeRun) return;
   const seen = new Set();
   state.events = (res.results?.bindings || [])
     .filter((b) => !NOT_EVENT.test(b.types?.value || ''))
@@ -1318,7 +1338,8 @@ async function prepareMic() {
 const CMD = {
   yes: /^(ja|jag|jo|japp|jajamän|javisst|ja visst|jaha|absolut|gärna|ja gärna|ja tack|åk dit|åka dit|kör|kör dit|kör på|okej|ok|yes|yeah|yep|sure|go|let's go|ja bitte|gerne|fahr hin|los)\b|^(ja|jo)[.!]?$/i,
   more: /(berätta mer|mer om|mera|mer\b|tell me more|more|mehr|erzähl mehr)/i,
-  no: /^(nej|nä|nää|nej tack|inte nu|no|nope|nein|nicht jetzt|tyst|stopp|sluta|stop|quiet|ruhe)\b/i,
+  no: /^(nej|nä+|inte|no|nope|nein|nicht jetzt|tyst|stopp|sluta|stop|quiet|ruhe)(?!\p{L})/iu,
+  not: /(^|[^\p{L}])(inte|aldrig|nej|not|don['’]?t|never|nicht|kein\p{L}*)(?!\p{L})/iu, // "jag vill inte" är ett nej
   where: /(var är jag|berätta om platsen|where am i|wo bin ich)/i,
   guideOn: /(starta|slå på|sätt på) (reseguiden|guiden)|(start|turn on) the guide/i,
   guideOff: /(stäng av|stoppa|slå av) (reseguiden|guiden)|(stop|turn off) the guide/i,
@@ -1372,9 +1393,15 @@ function handleCommand(alts, kind) {
   const t = alts[0] || '';
   const heard = alts.map((a) => i18n.hear(a));
   const any = (re) => heard.some((a) => re.test(a));
-  if (any(CMD.more) && guide.offer) return tellMore(guide.offer);
-  if (any(CMD.yes) && guide.offer) return goOffer(true);
-  if (any(CMD.no)) { tasteFeedback(guide.offer, -1); hideOffer(); stopSpeaking(); return; }
+  if (guide.offer) {
+    // Den tolkning som telefonen är säkrast på gäller först.
+    for (const a of heard) {
+      if (CMD.no.test(a) || (CMD.not.test(a) && (CMD.yes.test(a) || CMD.more.test(a)))) { tasteFeedback(guide.offer, -1); hideOffer(); stopSpeaking(); return; }
+      if (CMD.more.test(a)) return tellMore(guide.offer);
+      if (CMD.yes.test(a)) return goOffer(true);
+    }
+  }
+  if (any(CMD.no)) { stopSpeaking(); return; }
   if (any(CMD.guideOn)) return guide.on ? speak('Reseguiden är redan på.', 'Reseguide') : toggleGuide();
   if (any(CMD.guideOff)) return guide.on ? toggleGuide() : null;
   if (any(CMD.where)) return whereAmI();
@@ -1640,6 +1667,8 @@ function belongsSentence() {
   }
   if (s?.type === 'stadsdel') return `Du är ${spot ? 'vid ' + spot + ', ' : ''}i ${s.name}${admin ? ', ' + admin : ''}.`;
   const near = state.nearestTowns[0];
+  // Utan svar från adresstjänsten vet vi inte om det är en tätort.
+  if (!state.place) return `Jag kunde inte slå upp adressen just nu.${near ? ` Närmaste ${near.type === 'city' ? 'stad' : 'ort'} är ${near.name}, ${fmtDist(near.dist)} bort.` : ''}`;
   const area = [s?.type === 'kommun' ? s.name : null, ...state.admin].filter(Boolean).join(', ');
   const base = `Du är inte inne i någon tätort${area ? ', men i ' + area : ''}.`;
   return near ? `${base} Närmaste ${near.type === 'city' ? 'stad' : 'ort'} är ${near.name}, ${fmtDist(near.dist)} bort.` : base;
@@ -2328,12 +2357,13 @@ const trip = {
   to: savedTrip.to || JSON.parse(localStorage.getItem('food-dest') || 'null'),
   stops: savedTrip.stops || [],           // egna stopp på vägen
   picked: savedTrip.picked || [],         // valda sevärdheter och matställen
+  passed: savedTrip.passed || [],         // stopp du redan har varit vid
   route: null, routeFrom: null, sights: null, loading: false, error: '', section: 'sevart',
 };
 food.dest = trip.to;
 function saveTrip() {
   food.dest = trip.to;
-  localStorage.setItem('trip', JSON.stringify({ from: trip.from, to: trip.to, stops: trip.stops, picked: trip.picked }));
+  localStorage.setItem('trip', JSON.stringify({ from: trip.from, to: trip.to, stops: trip.stops, picked: trip.picked, passed: trip.passed }));
 }
 const pickKey = (x) => `${x.lat.toFixed(4)},${x.lon.toFixed(4)}`;
 const isPicked = (x) => trip.picked.some((p) => pickKey(p) === pickKey(x));
@@ -2789,7 +2819,7 @@ function offlineNext(lat, lon, cfg, wanted) {
 function tripNarration() {
   const r = trip.route;
   if (!r) return '';
-  const h = Math.floor(r.duration / 3600), m = Math.round((r.duration % 3600) / 60);
+  const mins = Math.round(r.duration / 60), h = Math.floor(mins / 60), m = mins % 60;
   const dur = h ? `${h} timm${h === 1 ? 'e' : 'ar'}${m ? ` och ${m} minuter` : ''}` : `${m} minuter`;
   const top = (trip.sights || []).slice().sort((a, b) => b.score - a.score).slice(0, 3).sort((a, b) => a.eta - b.eta);
   const along = top.length ? ` Längs vägen finns bland annat ${joinList(top.map((x) => `${x.name}${x.eta < 3 ? ' direkt i början' : `, efter cirka ${spokenMin(x.eta)}`}`))}.` : '';
@@ -2797,17 +2827,37 @@ function tripNarration() {
 }
 
 // Hela resan som en Google Maps-rutt. Egna stopp och valda ställen sorteras i den ordning man passerar dem.
+// Under färd räknas rutten från där du är nu, och stopp du redan har passerat tas inte med. Annars leder Google Maps tillbaka.
+function tripHere() {
+  if (state.manual || (trip.from && !guide.on)) return null; // en resa som planeras från en annan plats
+  return guide.on && guide.at ? guide.at : state.lat != null ? { lat: state.lat, lon: state.lon } : null;
+}
+function stopPassed(x, here) {
+  if (!here) return false;
+  if (trip.passed.includes(pickKey(x)) || distKm(here.lat, here.lon, x.lat, x.lon) < 0.2) return true;
+  if (!trip.route) return false;
+  // Går rutten samma väg fram och tillbaka gäller första gången, så att en omväg som är kvar inte försvinner.
+  const { coords, t } = trip.route, near = nearestOnRoute(trip.route, here.lat, here.lon).d;
+  if (near > 20) return false;
+  const i = coords.findIndex((c) => distKm(here.lat, here.lon, c.lat, c.lon) <= near + 1);
+  return nearestOnRoute(trip.route, x.lat, x.lon).sec < t[i] - 60;
+}
+// Under färd: kom ihåg vilka stopp du har varit vid, även om appen startas om.
+function notePassed(lat, lon) {
+  const now = [...trip.stops, ...trip.picked].filter((x) => distKm(lat, lon, x.lat, x.lon) < 0.5 && !trip.passed.includes(pickKey(x)));
+  if (now.length) { trip.passed.push(...now.map(pickKey)); saveTrip(); }
+}
 function tripMapsUrl(extra = []) {
   if (!trip.to) return '';
-  const route = trip.route;
+  const route = trip.route, here = tripHere();
   const order = (x) => (x.eta != null ? x.eta * 60 : route ? nearestOnRoute(route, x.lat, x.lon).sec : 0);
-  const wps = [...trip.stops, ...trip.picked, ...extra]
+  const wps = [...[...trip.stops, ...trip.picked].filter((x) => !stopPassed(x, here)), ...extra]
     .filter((x, i, a) => a.findIndex((y) => pickKey(y) === pickKey(x)) === i)
     .map((x) => ({ ...x, o: order(x) })).sort((a, b) => a.o - b.o).slice(0, 9);
   const u = new URLSearchParams({ api: '1', destination: `${trip.to.lat},${trip.to.lon}`, travelmode: 'driving' });
   const ll = (x) => `${x.lat.toFixed(5)},${x.lon.toFixed(5)}`;
   u.set('destination', ll(trip.to));
-  if (trip.from) u.set('origin', ll(trip.from));
+  if (trip.from && !here) u.set('origin', ll(trip.from));
   if (wps.length) u.set('waypoints', wps.map(ll).join('|'));
   return `https://www.google.com/maps/dir/?${u.toString().replace(/%2C/g, ',').replace(/%7C/g, '|')}`;
 }
@@ -2959,8 +3009,10 @@ function parseOuting(t) {
   const s = i18n.hear(t).toLowerCase();
   const nums = { en: 1, ett: 1, one: 1, två: 2, two: 2, tre: 3, three: 3, fyra: 4, four: 4, fem: 5, five: 5, sex: 6, six: 6, sju: 7, åtta: 8 };
   let h = null;
-  const m = s.match(/(\d+|en|ett|två|tre|fyra|fem|sex|sju|åtta|one|two|three|four|five|six)\s*(timm|tim|h\b|hour|stund)/);
-  if (m) h = Number(m[1]) || nums[m[1]];
+  const m = s.match(/(\d+(?:[.,]\d+)?|en|ett|två|tre|fyra|fem|sex|sju|åtta|one|two|three|four|five|six)\s*(timm|tim|h\b|hour|stund)/);
+  if (m) h = Number(m[1].replace(',', '.')) || nums[m[1]];
+  const half = s.match(/(\d+|en|ett|två|tre|fyra|fem|sex|sju|åtta) och en halv ?tim/);
+  if (half) h = (Number(half[1]) || nums[half[1]]) + 0.5;
   if (/halv ?dag|half ?day/.test(s)) h = 5;
   if (/hel ?dag|hela dagen|full ?day|all day/.test(s)) h = 8;
   if (h) outing.hours = OUT_HOURS.map(([x]) => x).reduce((a, b) => (Math.abs(b - h) < Math.abs(a - h) ? b : a));
@@ -3281,7 +3333,7 @@ function renderTrip() {
   if (trip.error) html += card('', `<p>${esc(trip.error)}</p>`);
   html += bookingsCard();
   if (r && trip.to) {
-    const h = Math.floor(r.duration / 3600), m = Math.round((r.duration % 3600) / 60);
+    const mins = Math.round(r.duration / 60), h = Math.floor(mins / 60), m = mins % 60;
     const n = trip.stops.length + trip.picked.length;
     html += `<div class="card trip-sum"><div><b>${h ? `${h} tim ${m} min` : `${m} min`}</b><span>${Math.round(r.distance / 1000)} km till ${esc(trip.to.name)}${n ? ` · ${n} stopp` : ''}</span></div>
       <a class="go big" href="${esc(tripMapsUrl())}" target="_blank" rel="noopener">Öppna i Google Maps</a></div>`;
@@ -3314,16 +3366,18 @@ async function submitTrip() {
   if (!toV) { trip.error = 'Skriv in vart du ska.'; render(); return; }
   trip.loading = true; render();
   try {
-    if (!fromV || /^min position$/i.test(fromV)) trip.from = null;
-    else if (fromV !== trip.from?.name) trip.from = await geocode(fromV);
-    if (toV !== trip.to?.name) { trip.to = await geocode(toV); trip.picked = []; }
-    if ((stopV ? 1 : 0) + (sleepV ? 1 : 0) + trip.stops.length + trip.picked.length > 9) throw new Error('Google Maps tar högst 9 stopp.');
-    if (stopV) {
-      const st = await geocode(stopV);
+    // Alla platser slås upp först. Hittas inte någon av dem ligger den gamla resan kvar orörd.
+    const from = !fromV || /^min position$/i.test(fromV) ? null : fromV !== trip.from?.name ? await geocode(fromV) : trip.from;
+    const to = toV !== trip.to?.name ? await geocode(toV) : trip.to;
+    const picked = to === trip.to ? trip.picked : [];
+    if ((stopV ? 1 : 0) + (sleepV ? 1 : 0) + trip.stops.length + picked.length > 9) throw new Error('Google Maps tar högst 9 stopp.');
+    const st = stopV ? await geocode(stopV) : null, night = sleepV ? await geocode(sleepV) : null;
+    Object.assign(trip, { from, to, picked, passed: guide.on && to === trip.to ? trip.passed : [] });
+    if (st) {
       if (trip.stops.some((x) => x.sleep)) insertStop(st); else trip.stops.push(st);
       trip.addingStop = false;
     }
-    if (sleepV) { insertStop({ ...await geocode(sleepV), sleep: true }); trip.addingSleep = false; trip.section = 'sova'; }
+    if (night) { insertStop({ ...night, sleep: true }); trip.addingSleep = false; trip.section = 'sova'; }
     trip.route = null;
     saveTrip();
   } catch (e) {
@@ -3399,7 +3453,7 @@ function toggleFav(k) {
 }
 function recordVisit() {
   const name = state.settlement?.name;
-  if (!name || state.manual && /[?&]lat=/.test(location.search)) return;
+  if (!name || state.manual) return; // en sökt plats är inget besök
   const v = getVisits();
   const last = v[0];
   if (last && last.name === name && Date.now() - last.at < 3 * 3600 * 1000) return;
@@ -4041,7 +4095,7 @@ async function toggleGuide() {
   unlockSpeech();
   prepareMic();
   try { guide.lock = await navigator.wakeLock?.request('screen'); } catch { /* inte alla telefoner */ }
-  Object.assign(guide, { last: null, retryAt: 0, quietAt: 0 });
+  Object.assign(guide, { last: null, at: null, retryAt: 0, quietAt: 0 });
   watchGuide();
   guide.tick = setInterval(() => {
     if (document.visibilityState !== 'visible') return;
@@ -4072,7 +4126,8 @@ function stopGuide() {
 document.addEventListener('visibilitychange', async () => {
   if (guide.on && document.visibilityState === 'visible') watchGuide(); // telefonen kan ha stängt av positionen i bakgrunden
   if (guide.on && document.visibilityState === 'visible' && !guide.lock) { try { guide.lock = await navigator.wakeLock?.request('screen'); } catch { /* ok */ } }
-  if (document.visibilityState === 'hidden') guide.lock = null;
+  if (document.visibilityState === 'hidden') { guide.lock = null; drive.lock = null; walk.lock = null; }
+  else for (const m of [drive, walk]) if (m.on && !m.lock) { try { m.lock = await navigator.wakeLock?.request('screen'); } catch { /* ok */ } }
 });
 const isSpeaking = () => !$('#player').hidden;
 // Till fots: ingen snabb rörelse den senaste minuten. Alla telefoner anger inte fart, så sträckan räknas också.
@@ -4085,6 +4140,7 @@ function noteTrack(lat, lon, now) {
 }
 const onFoot = () => Date.now() - lastFast > 90000;
 async function onGuidePos(lat, lon) {
+  if (guide.on) { guide.at = { lat, lon }; notePassed(lat, lon); }
   if (!guide.on || guide.busy) return;
   collectNearby(lat, lon, (trip.sights || []).map((x) => ({ name: x.name, lat: x.lat, lon: x.lon, kind: x.kind })));
   const now = Date.now();
@@ -4473,11 +4529,13 @@ function renderHomeContent() {
   return html + renderMine();
 }
 
+// Namn på s, x och z får inget extra s på svenska (Västerås historia). Övriga språk känner igen mönstret med s.
+const historyTitle = (t) => `${t}${state.lang === 'sv' && /[sxz]$/i.test(t) ? '' : 's'} historia`;
 function renderHistory() {
   if (!state.lat) return emptyState();
   let html = `<div class="view-head"><div><p class="eyebrow">${esc(state.settlement?.name || '')}</p><h1>Historia</h1></div>${listenBtn(historyNarration(), 'Läs upp allt')}</div>`;
   const sec = findSection(HISTORY_HEADS);
-  if (sec) html += card(`${state.cityArticle.title}s historia`, paragraphs(sec.text, 10) + sourceLink(state.cityArticle) + (foreignArticle(state.cityArticle) ? `<p class="meta">${foreignArticle(state.cityArticle)}</p>` : ''));
+  if (sec) html += card(historyTitle(state.cityArticle.title), paragraphs(sec.text, 10) + sourceLink(state.cityArticle) + (foreignArticle(state.cityArticle) ? `<p class="meta">${foreignArticle(state.cityArticle)}</p>` : ''));
   else if (state.loading) html += skeleton('Historia');
   if (state.events === undefined) html += skeleton('Historiska händelser');
   else if (state.events?.length) {
@@ -4995,7 +5053,12 @@ async function whereAmI() {
     // Startsidan kan fortfarande hålla på att hämta adressen (långsamt nät); vänta in den i stället för att ge upp.
     if (!state.corePromise && state.lat) await waitFor(() => state.corePromise, 30000);
     if (needLoad && !state.corePromise) return;
-    await state.corePromise;
+    // Byts platsen medan vi väntar gäller den nya.
+    for (let p = null; p !== state.corePromise;) {
+      p = state.corePromise;
+      await p;
+      if (!state.corePromise) await waitFor(() => state.corePromise, 30000);
+    }
     // Vänta en kort stund på sevärdheterna, men inte för länge.
     if (state.sightsPromise) await Promise.race([state.sightsPromise, new Promise((r) => setTimeout(r, 4000))]);
     const first = closest();
@@ -5085,7 +5148,7 @@ function init() {
     if (o) showOffer(o);
     if (e.data?.type === 'speak' && e.data.text) { unlockSpeech(); speak(e.data.text, 'Reseguide'); }
   });
-  $('#offer-go')?.addEventListener('click', goOffer);
+  $('#offer-go')?.addEventListener('click', () => goOffer());
   localStorage.removeItem('drive'); // sparades här i äldre versioner
   if (sessionStorage.getItem('drive') === '1') openDrive();
   $('#offer-no')?.addEventListener('click', () => { tasteFeedback(guide.offer, -1); hideOffer(); });
@@ -5246,7 +5309,7 @@ function init() {
       if (a === 'addsleep') { trip.addingSleep = true; $('#trip-sleep-row').hidden = false; $('#trip-sleep').focus(); return; }
       if (a === 'rmstop') { trip.stops.splice(i, 1); trip.route = null; saveTrip(); return trip.to ? planTrip({ quiet: true }) : render(); }
       if (a === 'unpick') { trip.picked.splice(i, 1); saveTrip(); return render(); }
-      if (a === 'clear') { Object.assign(trip, { from: null, to: null, stops: [], picked: [], route: null, sights: null, error: '', addingStop: false, addingSleep: false }); sleep.nights = []; sleep.open = ''; food.results = null; saveTrip(); return render(); }
+      if (a === 'clear') { Object.assign(trip, { from: null, to: null, stops: [], picked: [], passed: [], route: null, sights: null, error: '', addingStop: false, addingSleep: false }); sleep.nights = []; sleep.open = ''; food.results = null; saveTrip(); return render(); }
     }
     const mb = e.target.closest('[data-more]');
     if (mb) { unlockSpeech(); return playMore(mb); }

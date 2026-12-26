@@ -198,6 +198,9 @@ async function pull(first) {
       if (k === 'own-pois' || k === 'favs') {
         const merged = known ? v : mergeLists(local[k], v);
         localStorage.setItem(k, merged);
+      } else if (LOGS.includes(k)) {
+        // Besökta platser tas aldrig bort i appen, så de slås alltid ihop. Dagboken bara första gången, annars kommer borttagna anteckningar tillbaka.
+        localStorage.setItem(k, known && k === 'diary' ? v : mergeLogs(local[k], v, k === 'visits' ? 100 : 500));
       } else if (known || !local[k]) localStorage.setItem(k, v);
     }
     applying = false;
@@ -220,6 +223,16 @@ async function pull(first) {
   account.admin = !!adm?.exists();
   if (!cloud || !known || legacy || at > (cloud.at || 0)) await push();
   else localStorage.setItem('sync-at', String(cloud.at || Date.now()));
+}
+const LOGS = ['visits', 'diary'];
+// Besök på samma ort vid olika tillfällen är olika rader. Nyast först.
+function mergeLogs(a, b, max) {
+  try {
+    const seen = new Set();
+    return JSON.stringify([...JSON.parse(a || '[]'), ...JSON.parse(b || '[]')]
+      .filter((x) => { const k = x.id || `${x.name}|${x.at}`; return !seen.has(k) && seen.add(k); })
+      .sort((x, y) => y.at - x.at).slice(0, max));
+  } catch { return b; }
 }
 function mergeLists(a, b) {
   try {
