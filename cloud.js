@@ -466,6 +466,10 @@ async function eraseData() {
   }
   for (const t of await mine(['tours'], 'owner')) { await drop(await all('tours', t.id, 'media')); await f.deleteDoc(t.ref); }
 
+  // Quizrum man har startat (games-quiz.js), med allas svar. Nekas frågan är reglerna för quizrum inte publicerade, och då finns inga.
+  const rooms = await mine(['quizrooms'], 'host').catch((e) => { if (e.code === 'permission-denied') return []; throw e; });
+  for (const r of rooms) { await drop(await all('quizrooms', r.id, 'secret')); await f.deleteDoc(r.ref); }
+
   await f.deleteDoc(me);
 }
 // Sant om kontot är borta. Annars står orsaken i account.error, och inloggningen finns kvar så att man kan försöka igen.
