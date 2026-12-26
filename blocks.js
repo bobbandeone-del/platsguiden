@@ -49,6 +49,7 @@ export const TEMPLATES = [
   { k: 'hunt', icon: '🗺️', label: 'Skattjakt', help: 'Gömda platser och gåtor. Deltagarna ser bara riktning och avstånd.', types: ['skattjakt'], secret: true, steps: [['text'], ['text'], ['text']] },
   { k: 'ghost', icon: '👻', label: 'Spökrunda', help: 'Kusliga berättelser på platserna där det hände. Bäst efter mörkrets inbrott.', types: ['guide'], themes: ['spok'],
     steps: [['story'], ['mission', { ch: { q: 'Blunda och var helt tysta. Vad hör ni?', secs: 30 } }], ['story']] },
+  { k: 'roles', icon: '🎭', label: 'Gruppspel med roller', help: 'Alla får olika ledtrådar i sin egen telefon. Du får ett färdigt mordfall att spela eller bygga om.', types: ['spel'], themes: ['brott'], ready: true, steps: [] },
   { k: 'blank', icon: '✨', label: 'Något helt eget', help: 'Börja tomt och blanda byggstenarna som du vill.', types: ['upplevelse'], steps: [] },
 ];
 export function buildSteps(tpl, newStep, tr) {
