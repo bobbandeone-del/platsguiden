@@ -60,3 +60,14 @@ Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`,
 - `integritet.html` är integritetspolicyn, på svenska och engelska. Den ska ändras när appen börjar spara något nytt eller använder en ny tjänst.
 - `ta-bort-konto.html` tar bort kontot och allt som hör till det, både från appen (Inställningar › Ditt konto) och direkt på webben. Google Play kräver båda vägarna.
 - Raderingen görs av `deleteAccount` i `cloud.js`. Sparas något nytt om användaren i Firestore ska det läggas till i `eraseData`, och användaren måste få ta bort det enligt `firebase/firestore.rules`.
+
+## Hemsidan (web/)
+
+`web/` är säljsidan för storiway.com och kreatörernas kontosida. Den är fristående från appen men använder samma Firebase-konton.
+
+- `index.html` och `lang.js`: svensk text ligger i html-filen, engelsk i `lang.js`. Ändra båda.
+- `konto.html` och `konto.js`: inloggning, turer, status, betyg och intäkter. `konto.html#exempel` visar påhittade uppgifter.
+- `config.js`: Firebase och appens adress. Adressen står även i html-filerna.
+- Räkneexemplet i `site.js` ska stämma med `split()` i `firebase/functions/sales.js`. När försäljningen öppnar: ändra texterna som säger att den är stängd.
+- Intresseanmälningar för partner sparas i `reports` och läses av granskaren i appen.
+- Kräver att webbadressen finns i Firebase Authorized domains och på webbnyckelns lista.
