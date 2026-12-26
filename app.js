@@ -3,10 +3,10 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=10';
+import * as cloud from './cloud.js?v=11';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=3';
-import * as i18n from './i18n.js?v=17';
+import * as tours from './tours.js?v=4';
+import * as i18n from './i18n.js?v=18';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=3';
 // Talspråk för röst och taligenkänning.
@@ -133,7 +133,6 @@ const OVERPASS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 async function overpass(query, timeoutMs = 15000, rounds = 2) {
   const key = `https://cache.platsguiden/overpass?q=${encodeURIComponent(query)}`;
@@ -3842,7 +3841,7 @@ function renderAccount() {
   if (!a.ready) { el.innerHTML = '<p class="meta">Ansluter till ditt konto…</p>'; return; }
   if (a.user) {
     el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.admin ? ' Du är granskare.' : ''}</p>${vaultHtml(a)}${err}
-      <button type="button" class="link inline" id="acct-out">Logga ut</button>`;
+      <button type="button" class="link inline" id="acct-out">Logga ut</button> · <a class="link inline" href="ta-bort-konto.html">Ta bort mitt konto</a>`;
     return;
   }
   const invite = sessionStorage.getItem('join-group') ? '<p class="meta err">Du har fått en inbjudan till en grupp. Logga in för att gå med.</p>' : '';
@@ -5410,6 +5409,8 @@ function init() {
   setView('har');
   if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;
   if (tours.openFromLink()) $('#welcome').hidden = true;
+  // Länken "skriv till oss" på integritetssidan.
+  if (new URLSearchParams(location.search).has('synpunkt')) { history.replaceState(null, '', location.pathname); openReport('general'); }
   // Testläge: ?lat=..&lon=.. hoppar över GPS (bra för att prova andra platser).
   const params = new URLSearchParams(location.search);
   if (params.has('lat') && params.has('lon')) {
