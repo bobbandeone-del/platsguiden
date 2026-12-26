@@ -19,7 +19,7 @@ service cloud.firestore {
                     && request.resource.data.members == [request.auth.uid];
       // Gruppens id är inbjudningskoden: den som har koden kan läsa gruppen
       allow get: if signedIn();
-      allow list: if signedIn() && request.auth.uid in resource.data.members;
+      allow list: if signedIn() && (request.auth.uid in resource.data.members || resource.data.owner == request.auth.uid);
       allow update: if signedIn() && (
           resource.data.owner == request.auth.uid ||
           // gå med: lägg bara till sig själv
@@ -33,7 +33,10 @@ service cloud.firestore {
       match /places/{p} {
         allow read: if isMember(g);
         allow create: if isMember(g) && request.resource.data.by == request.auth.uid;
-        allow update, delete: if isMember(g) && resource.data.by == request.auth.uid;
+        allow update: if isMember(g) && resource.data.by == request.auth.uid;
+        // gruppens ägare får ta bort alla platser, så att gruppen kan raderas med kontot
+        allow delete: if isMember(g) && (resource.data.by == request.auth.uid
+                      || get(/databases/$(database)/documents/groups/$(g)).data.owner == request.auth.uid);
       }
     }
 
@@ -42,13 +45,15 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.by == request.auth.uid
                     && request.resource.data.status == 'pending';
       allow read: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
     }
 
-    // Godkända platser: alla läser, bara granskare skriver
+    // Godkända platser: alla läser, bara granskare skriver. Platsen har samma id som inskicket, och den som skickade in får ta bort den.
     match /public/{p} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, update: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && get(/databases/$(database)/documents/submissions/$(p)).data.by == request.auth.uid);
     }
 
     // Felrapporter: alla kan skicka (även utan konto), bara granskare läser och stänger
@@ -57,9 +62,8 @@ service cloud.firestore {
                     && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
                     && request.resource.data.status == 'new'
                     && (request.resource.data.by == '' || (signedIn() && request.resource.data.by == request.auth.uid));
-      allow read: if isAdmin();
+      allow read, delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
-      allow delete: if isAdmin();
     }
 
     // ---------- Turer ----------
@@ -115,26 +119,34 @@ service cloud.firestore {
       return after.ratingCount == before.ratingCount + countAfter(t) - countBefore(t)
           && after.ratingSum == before.ratingSum + starsAfter(t) - starsBefore(t);
     }
+    // Skaparen tar bort sitt konto: turen sätts först till 'deleted', som inte går att ångra. Först då får innehåll och betyg raderas,
+    // så att ingen kan rensa bort dåliga betyg på en tur som finns kvar.
+    function erasing(t) { return signedIn() && marketDoc(t).owner == request.auth.uid && marketDoc(t).status == 'deleted'; }
     match /market/{t} {
       allow get: if resource == null || resource.data.status == 'live' || isAdmin() || hasBought(t)
                  || (signedIn() && resource.data.owner == request.auth.uid);
-      allow list: if resource.data.status == 'live' || isAdmin();
-      allow create, delete: if isAdmin();
+      allow list: if resource.data.status == 'live' || isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
+      allow create: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid && resource.data.status == 'deleted');
       allow update: if isAdmin()
         // skaparen kan dölja och visa sin tur, men inte häva en spärr
         || (signedIn() && resource.data.owner == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
             && resource.data.status in ['live', 'hidden'] && request.resource.data.status in ['live', 'hidden'])
+        || (signedIn() && resource.data.owner == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'deleted')
         || (signedIn() && resource.data.owner != request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratingSum', 'ratingCount'])
             && ratingMatches(t, resource.data, request.resource.data));
       match /content/{c} {
         allow read: if canPlay(t);
         allow write: if isAdmin();
+        allow delete: if erasing(t);
       }
       match /media/{m} {
         allow read: if canPlay(t);
         allow write: if isAdmin();
+        allow delete: if erasing(t);
       }
       // En recension per person, aldrig på den egna turen
       match /reviews/{u} {
@@ -145,13 +157,24 @@ service cloud.firestore {
           && request.resource.data.text is string && request.resource.data.text.size() <= 1000
           && request.resource.data.byName is string && request.resource.data.byName.size() <= 60
           && ratingMatches(t, marketDoc(t), getAfter(/databases/$(database)/documents/market/$(t)).data);
-        allow delete: if isAdmin() || (signedIn() && u == request.auth.uid
+        allow delete: if isAdmin() || erasing(t) || (signedIn() && u == request.auth.uid
           && ratingMatches(t, marketDoc(t), getAfter(/databases/$(database)/documents/market/$(t)).data));
       }
     }
 
     // Köp skrivs bara av servern när betalningen är klar
     match /purchases/{p} {
+      allow read: if signedIn() && resource.data.buyer == request.auth.uid;
+      allow write: if false;
+    }
+    // En present: den som har koden ser hälsningen. Koden går inte att gissa och presenterna går inte att bläddra i.
+    match /gifts/{g} {
+      allow get: if resource.data.status in ['ready', 'redeemed'] || (signedIn() && resource.data.buyer == request.auth.uid);
+      allow list: if signedIn() && resource.data.buyer == request.auth.uid;
+      allow write: if false;
+    }
+    // Bekräftelser på öppning och ånger, skrivs av servern
+    match /receipts/{r} {
       allow read: if signedIn() && resource.data.buyer == request.auth.uid;
       allow write: if false;
     }

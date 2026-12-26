@@ -70,17 +70,20 @@ test('avstängd försäljning: bara granskare i testläget', async () => {
   await assert.rejects(sales.checkout('robert', { tour: TOUR }), reason('closed'));
 });
 
-test('ånger: går före öppning, inte efter och inte efter 14 dagar', async () => {
+test('ånger: går före öppning, inte efter och inte efter ångertiden', async () => {
   await buy('bo');
   await sales.regret('bo', { tour: TOUR });
   assert.equal(await get('purchases', `bo_${TOUR}`), undefined);
   assert.equal((await get('sales', 'cs_test_1')).status, 'refunded');
   assert.equal(stripe.st.refunds.size, 1);
+  assert.equal((await get('receipts', 'regret_cs_test_1')).total, 4900);
   await assert.rejects(sales.regret('bo', { tour: TOUR }), reason('purchase'));
   await buy('bo');
-  t += 15 * DAY;
+  t += 14 * DAY; // sista dagen kan vara en helgdag, så servern släpper igenom några dagar till
+  await sales.regret('bo', { tour: TOUR }); await buy('bo');
+  t += 20 * DAY;
   await assert.rejects(sales.regret('bo', { tour: TOUR }), reason('late'));
-  await buy('cia'); await sales.open('cia', { tour: TOUR });
+  await buy('cia'); await sales.open('cia', { tour: TOUR, consent: true });
   await assert.rejects(sales.regret('cia', { tour: TOUR }), reason('started'));
   await assert.rejects(sales.open('dan', { tour: TOUR }), reason('purchase'));
 });
@@ -88,7 +91,7 @@ test('ånger: går före öppning, inte efter och inte efter 14 dagar', async ()
 test('ånger och öppning samtidigt: bara en av dem går igenom', async () => {
   for (const u of ['b1', 'b2', 'b3']) {
     await buy(u);
-    const r = await Promise.allSettled([sales.regret(u, { tour: TOUR }), sales.open(u, { tour: TOUR })]);
+    const r = await Promise.allSettled([sales.regret(u, { tour: TOUR }), sales.open(u, { tour: TOUR, consent: true })]);
     assert.equal(r.filter((a) => a.status === 'fulfilled').length, 1);
   }
 });
@@ -192,4 +195,97 @@ test('testköp betalas aldrig ut med riktiga pengar', async () => {
   assert.equal(stripe.st.transfers.length, 0);
   await assert.rejects(real.checkout('x', { tour: TOUR }), reason('seller'));
   assert.equal((await real.earnings('anna')).sold, 0);
+});
+
+test('öppning kräver samtycke, och bekräftelsen sparas', async () => {
+  const s = await buy('bo');
+  await assert.rejects(sales.open('bo', { tour: TOUR }), reason('consent'));
+  assert.equal((await get('purchases', `bo_${TOUR}`)).started, false);
+  assert.equal((await sales.open('bo', { tour: TOUR, consent: true })).receipt.kind, 'start');
+  assert.equal((await get('receipts', `start_${s.id}`)).buyer, 'bo');
+  assert.equal((await sales.open('bo', { tour: TOUR })).receipt, null);
+});
+
+const give = async (uid = 'bo') => { await sales.checkout(uid, { tour: TOUR, gift: { from: 'Bo', to: 'Mormor', note: 'Grattis!', consent: true } }); const s = stripe.st.sessions.at(-1); await event('checkout.session.completed', s); return { s, code: s.metadata.gift }; };
+
+test('present: köps, löses in en gång och öppnas av mottagaren', async () => {
+  await assert.rejects(sales.checkout('bo', { tour: TOUR, gift: { to: 'x' } }), reason('consent'));
+  await buy('bo'); // givaren kan ha turen själv
+  const { s, code } = await give();
+  assert.ok(!JSON.stringify(s.params).includes('Mormor')); // hälsningen går inte till Stripe
+  await event('checkout.session.completed', s);
+  assert.equal((await db.collection('sales').get()).size, 2);
+  assert.equal((await get('gifts', code)).note, 'Grattis!');
+  await assert.rejects(sales.redeem('anna', { gift: code }), reason('giftown'));
+  await assert.rejects(sales.redeem('bo', { gift: code }), reason('have'));
+  await assert.rejects(sales.redeem('cia', { gift: 'f'.repeat(24) }), reason('gift'));
+  const r = await Promise.allSettled([sales.redeem('cia', { gift: code }), sales.redeem('dan', { gift: code })]);
+  assert.equal(r.filter((a) => a.status === 'fulfilled').length, 1);
+  const who = r[0].status === 'fulfilled' ? 'cia' : 'dan';
+  await sales.redeem(who, { gift: code });
+  assert.equal((await get('purchases', `${who}_${TOUR}`)).total, undefined);
+  await assert.rejects(sales.regret(who, { tour: TOUR }), reason('gift'));
+  await assert.rejects(sales.regret(who, { gift: code }), reason('purchase'));
+  await sales.open(who, { tour: TOUR });
+  await assert.rejects(sales.regret('bo', { gift: code }), reason('started'));
+});
+
+test('present: givaren ångrar före och efter inlösen, och om Stripe inte svarar', async () => {
+  const a = await give();
+  await sales.regret('bo', { gift: a.code });
+  assert.equal((await get('gifts', a.code)).status, 'refunded');
+  await assert.rejects(sales.redeem('cia', { gift: a.code }), reason('gift'));
+  const b = await give(); await sales.redeem('cia', { gift: b.code });
+  stripe.st.fail = 'refund';
+  await assert.rejects(sales.regret('bo', { gift: b.code }));
+  assert.equal((await get('gifts', b.code)).status, 'redeemed');
+  assert.ok(await get('purchases', `cia_${TOUR}`));
+  await sales.regret('bo', { gift: b.code });
+  assert.equal(await get('purchases', `cia_${TOUR}`), undefined);
+  assert.equal(stripe.st.refunds.size, 2);
+});
+
+test('present: mottagaren öppnar och givaren ångrar samtidigt, bara en går igenom', async () => {
+  for (const u of ['c1', 'c2', 'c3']) {
+    const { code } = await give(); await sales.redeem(u, { gift: code });
+    const r = await Promise.allSettled([sales.regret('bo', { gift: code }), sales.open(u, { tour: TOUR })]);
+    assert.equal(r.filter((a) => a.status === 'fulfilled').length, 1);
+  }
+});
+
+test('present: skaparen får betalt fast den inte är inlöst, och den gäller även sedan', async () => {
+  for (let i = 0; i < 11; i++) await give();
+  const code = stripe.st.sessions[0].metadata.gift;
+  t += HOLD_DAYS * DAY; await sales.payout({ create: true });
+  assert.equal(stripe.st.transfers[0].amount, 11 * 2744);
+  t += 200 * DAY; await sales.redeem('cia', { gift: code }); await sales.open('cia', { tour: TOUR });
+  await assert.rejects(sales.regret('bo', { gift: code }), reason('started'));
+  await event('charge.refunded', { refunded: true, payment_intent: stripe.st.sessions[0].payment_intent });
+  assert.equal(await get('purchases', `cia_${TOUR}`), undefined);
+  assert.equal((await get('gifts', code)).status, 'refunded');
+});
+
+test('present: bestridd betalning går inte att lösa in, och obetalda städas bort', async () => {
+  const { s, code } = await give();
+  await event('charge.dispute.created', { payment_intent: s.payment_intent });
+  await assert.rejects(sales.redeem('cia', { gift: code }), reason('state'));
+  await sales.checkout('bo', { tour: TOUR, gift: { consent: true } });
+  const late = stripe.st.sessions.at(-1);
+  await assert.rejects(sales.redeem('cia', { gift: late.metadata.gift }), reason('gift'));
+  t += 8 * DAY; await sales.payout({ create: false });
+  assert.equal(await get('gifts', late.metadata.gift), undefined);
+  await event('checkout.session.completed', late);
+  await sales.redeem('cia', { gift: late.metadata.gift });
+});
+
+test('borttaget konto: personuppgifter försvinner, bokföring och betalda presenter finns kvar', async () => {
+  await buy('bo'); await sales.open('bo', { tour: TOUR, consent: true }); const { code } = await give(), old = await give();
+  await sales.redeem('dan', { gift: old.code });
+  await sales.forget('bo');
+  await sales.open('dan', { tour: TOUR });
+  for (const c of ['purchases', 'receipts']) assert.equal((await db.collection(c).where('buyer', '==', 'bo').get()).size, 0);
+  assert.deepEqual([(await get('gifts', code)).buyer, (await get('gifts', code)).note], ['', '']);
+  assert.equal((await db.collection('sales').get()).size, 3);
+  await sales.redeem('cia', { gift: code });
+  await sales.forget('anna'); assert.ok(await get('creators', 'anna')); // har pengar att få
 });
