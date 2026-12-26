@@ -95,9 +95,7 @@ async function detachPhone(uid) {
 }
 
 // Samma språkval som i appen (resolveLang i app.js).
-const nav = (navigator.languages?.[0] || navigator.language || 'sv').slice(0, 2).toLowerCase();
-const saved = localStorage.getItem('lang');
-const lang = i18n.LANGS[saved] ? saved : ['nb', 'nn', 'no', 'da', 'fi'].includes(nav) ? 'sv' : i18n.LANGS[nav] ? nav : 'en';
+const lang = [localStorage.getItem('lang'), ...(navigator.languages || [navigator.language])].map((l) => String(l || '').slice(0, 2).toLowerCase()).find((l) => Object.hasOwn(i18n.LANGS, l)) || 'en';
 await i18n.loadLang(lang);
 i18n.setLang(lang);
 i18n.watchDom();

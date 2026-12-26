@@ -4983,11 +4983,8 @@ function setView(v, { read = false } = {}) {
 // ---------- Språk ----------
 
 function resolveLang() {
-  const pref = localStorage.getItem('lang') || 'auto';
-  if (i18n.LANGS[pref]) return pref;
-  // Telefonens språk om appen har det. Nordiska telefoner får svenska och övriga engelska.
-  const nav = (navigator.languages?.[0] || navigator.language || 'sv').slice(0, 2).toLowerCase();
-  return ['nb', 'nn', 'no', 'da', 'fi'].includes(nav) ? 'sv' : i18n.LANGS[nav] ? nav : 'en';
+  // Det egna valet gäller, annars det första av enhetens språk som appen har, annars engelska. Samma regel som i web/start.js.
+  return [localStorage.getItem('lang'), ...(navigator.languages || [navigator.language])].map((l) => String(l || '').slice(0, 2).toLowerCase()).find((l) => Object.hasOwn(i18n.LANGS, l)) || 'en';
 }
 
 // Språket kan bytas högst upp i appen, på välkomstskärmen och under ⚙. Alla tre listorna visar samma val.
