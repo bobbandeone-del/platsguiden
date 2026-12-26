@@ -3712,7 +3712,7 @@ function refreshSettingsFields() {
   $('#ai-key').value = aiKey();
   $('#own-name-set').value = localStorage.getItem('own-name') || '';
   $('#autoread').checked = autoRead();
-  $('#lang-select').value = localStorage.getItem('lang') || 'auto';
+  showLangChoice();
   $('#tts-provider').value = cloudCfg().provider;
   renderInterests();
   $('#story-style').value = storyCfg().style; $('#story-len').value = storyCfg().len;
@@ -4707,6 +4707,21 @@ function resolveLang() {
   return ['nb', 'nn', 'no', 'da', 'fi'].includes(nav) ? 'sv' : i18n.LANGS[nav] ? nav : 'en';
 }
 
+// Språket kan bytas högst upp i appen, på välkomstskärmen och under ⚙. Alla tre listorna visar samma val.
+const langPicks = () => document.querySelectorAll('[data-lang-pick]');
+function showLangChoice() {
+  langPicks().forEach((s) => { s.value = localStorage.getItem('lang') || 'auto'; });
+  document.querySelectorAll('.lang-code').forEach((el) => { el.textContent = state.lang.toUpperCase(); });
+}
+function chooseLang(value) {
+  localStorage.setItem('lang', value);
+  showLangChoice();
+  if (resolveLang() === state.lang) return;
+  // Ett nytt språk gäller hela appen, så den laddas om. Man kommer tillbaka till samma flik.
+  sessionStorage.setItem('after-update', JSON.stringify({ view: state.view, mode: trip.mode, quiet: true }));
+  location.reload();
+}
+
 // ---------- Start ----------
 
 async function locate() {
@@ -4814,9 +4829,10 @@ function init() {
   state.lang = resolveLang();
   i18n.setLang(state.lang, (texts, to) => translate(texts, 'sv', to), () => !!cloudCfg().gkey);
   localWords();
-  $('#lang-select').innerHTML = '<option value="auto">Automatiskt</option>' + Object.entries(i18n.LANGS).map(([k, v]) => `<option value="${k}" class="no-i18n">${v.ui}</option>`).join('');
+  const langOptions = '<option value="auto">Automatiskt</option>' + Object.entries(i18n.LANGS).map(([k, v]) => `<option value="${k}" class="no-i18n">${v.ui}</option>`).join('');
+  langPicks().forEach((s) => { s.innerHTML = langOptions; s.addEventListener('change', () => chooseLang(s.value)); });
   i18n.watchDom();
-  $('#lang-select').value = localStorage.getItem('lang') || 'auto';
+  showLangChoice();
   $('#ai-key').value = aiKey();
   $('#ai-key').addEventListener('change', () => { localStorage.setItem('ai-key', $('#ai-key').value.trim()); checkAIKey(); });
   $('#btn-settings').addEventListener('click', checkAIKey);
@@ -4862,12 +4878,6 @@ function init() {
   $('#own-name-set').addEventListener('change', (e) => localStorage.setItem('own-name', e.target.value.trim()));
   $('#autoread').checked = autoRead();
   $('#autoread').addEventListener('change', (e) => localStorage.setItem('autoread', e.target.checked ? 'on' : 'off'));
-  $('#lang-select').addEventListener('change', (e) => {
-    localStorage.setItem('lang', e.target.value);
-    // Ett nytt språk gäller hela appen, så den laddas om.
-    if (resolveLang() !== state.lang) { location.reload(); return; }
-    if (state.lat) { state.fact = undefined; loadPlace(state.lat, state.lon); }
-  });
   $('#btn-settings').addEventListener('click', () => { fillVoiceSelect(); $('#settings').showModal(); });
   if (synth) synth.addEventListener?.('voiceschanged', fillVoiceSelect);
   $('#voice-select').addEventListener('change', (e) => {
@@ -5128,12 +5138,13 @@ function init() {
   }
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(watchUpdates).catch(() => {});
-  // Efter en automatisk uppdatering: tillbaka till samma flik, och säg till.
+  // Efter en automatisk uppdatering eller ett språkbyte: tillbaka till samma flik. En uppdatering säger också till.
   const after = sessionStorage.getItem('after-update');
   if (after) {
     sessionStorage.removeItem('after-update');
-    try { const a = JSON.parse(after); if (a.mode) trip.mode = a.mode; if (a.view && VIEWS[a.view]) setView(a.view); } catch { /* ok */ }
-    setTimeout(() => toast('✓ Appen är uppdaterad till senaste versionen'), 800);
+    let quiet = false;
+    try { const a = JSON.parse(after); quiet = !!a.quiet; if (a.mode) trip.mode = a.mode; if (a.view && VIEWS[a.view]) setView(a.view); } catch { /* ok */ }
+    if (!quiet) setTimeout(() => toast('✓ Appen är uppdaterad till senaste versionen'), 800);
   }
 }
 

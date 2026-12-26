@@ -14,14 +14,14 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=39">
+  <link rel="stylesheet" href="styles.css?v=40">
   <link rel="stylesheet" href="tours.css?v=3">
 </head>
 <body>
   <div class="app">
     <header class="bar">
       <div class="brand"><img src="icons/icon.svg" alt="" width="30" height="30"><span>Storiway</span></div>
-      <div class="bar-btns"><button id="btn-create" class="icon" aria-label="Skapa eget"><b aria-hidden="true">+</b></button><button id="btn-help" class="icon" aria-label="Så fungerar appen"><b aria-hidden="true">?</b></button>
+      <div class="bar-btns"><label class="lang-pick icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><b class="lang-code no-i18n" aria-hidden="true"></b><select data-lang-pick aria-label="Innehållsspråk"></select></label><button id="btn-create" class="icon" aria-label="Skapa eget"><b aria-hidden="true">+</b></button><button id="btn-help" class="icon" aria-label="Så fungerar appen"><b aria-hidden="true">?</b></button>
       <button id="btn-settings" class="icon" aria-label="Inställningar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     </header>
 
@@ -60,6 +60,7 @@
   </div>
 
   <section id="welcome" class="welcome" hidden aria-labelledby="welcome-title">
+    <label class="lang-pick on-dark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><b class="lang-code no-i18n" aria-hidden="true"></b><select data-lang-pick aria-label="Innehållsspråk"></select></label>
     <div class="welcome-inner">
       <img class="logo" src="icons/icon.svg" alt="">
       <h1 id="welcome-title">Hör historien om platsen du är på.</h1>
@@ -202,7 +203,7 @@
     <p class="meta">Tips: på iPhone kan du ladda ner en bättre svensk röst under Inställningar › Hjälpmedel › Uppläst innehåll › Röster › Svenska (välj en "Förbättrad" eller "Premium"). På Android: installera Googles talmotor och svenska röstdata.</p>
     <h3>Övrigt</h3>
     <label class="row"><span>Innehållsspråk</span>
-      <select id="lang-select"><option value="auto">Automatiskt</option></select>
+      <select data-lang-pick aria-label="Innehållsspråk"></select>
     </label>
     <h3>Utforska en annan plats</h3>
     <form id="manual-form" class="ask" autocomplete="off">
@@ -275,6 +276,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=58" type="module"></script>
+  <script src="app.js?v=60" type="module"></script>
 </body>
 </html>
