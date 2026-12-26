@@ -1,0 +1,6 @@
+{
+  // storiway.com ligger hos Cloudflare (Workers, bara statiska filer). Varje ändring på main läggs ut automatiskt.
+  "name": "storiway",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./" }
+}
