@@ -55,6 +55,10 @@ Användare skapar egna turer och spel (Resa › Turer). Koden ligger i `tours.js
 
 Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`, kör den och lägg upp med `publicera.js` (se kommentaren i filen).
 
+### Ladda ner och bevara
+
+Skaparen kan ladda ner sin egen berättelse eller tur som en zip-fil (`tour-export.js`). Den fungerar utan appen och utan internet: `START.html` med bilder och ljud inbakade, `text.txt`, originalfilerna i `audio/` och `images/`, och `data.json`. Sidan har inga skript, för att gå att öppna även om många år. Är innehållet större än ungefär 40 MB pekar sidan på mapparna i stället. Får ett steg nya fält ska de läggas till i `buildZip`.
+
 ## Integritet och borttagning av konto
 
 - `integritet.html` är integritetspolicyn, på svenska och engelska. Den ska ändras när appen börjar spara något nytt eller använder en ny tjänst.

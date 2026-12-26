@@ -137,6 +137,29 @@ const ROWS = [
   ['Dölj den publicerade turen', 'Hide the published tour', 'Veröffentlichte Tour verbergen'],
   ['Visa den igen', 'Show it again', 'Wieder anzeigen'],
   ['Ta bort turen', 'Delete the tour', 'Tour löschen'],
+  // Ladda ner och bevara (tour-export.js)
+  ['Ladda ner och bevara', 'Download and keep', 'Herunterladen und bewahren'],
+  ['Du får en fil med texterna, bilderna, platserna och din inspelade röst. Den går att öppna utan appen och utan internet.', 'You get one file with the texts, the pictures, the places and your recorded voice. It opens without the app and without internet.', 'Du bekommst eine Datei mit den Texten, den Bildern, den Orten und deiner aufgenommenen Stimme. Sie lässt sich ohne App und ohne Internet öffnen.'],
+  ['Bara det du själv har spelat in följer med, inte den upplästa datorrösten. Bilderna sparas i appens storlek, så behåll originalen.', 'Only what you have recorded yourself is included, not the computer voice. Pictures are saved in the size the app uses, so keep the originals.', 'Nur was du selbst aufgenommen hast, ist dabei, nicht die Computerstimme. Bilder werden in der Größe der App gespeichert, behalte also die Originale.'],
+  ['Vi kan inte lova att appen finns för alltid. Spara filen på minst två ställen, till exempel på datorn och ett usb-minne. Du ansvarar själv för den nedladdade kopian.', 'We cannot promise that the app will be around forever. Save the file in at least two places, for example on your computer and on a USB stick. You are responsible for the downloaded copy.', 'Wir können nicht versprechen, dass es die App für immer gibt. Speichere die Datei an mindestens zwei Orten, zum Beispiel auf dem Computer und einem USB-Stick. Für die heruntergeladene Kopie bist du selbst verantwortlich.'],
+  ['Ladda ner', 'Download', 'Herunterladen'],
+  ['Spara filen', 'Save the file', 'Datei speichern'],
+  ['Gör i ordning filen…', 'Preparing the file…', 'Datei wird vorbereitet…'],
+  ['Filen är klar.', 'The file is ready.', 'Die Datei ist fertig.'],
+  ['Filen är nedladdad.', 'The file has been downloaded.', 'Die Datei wurde heruntergeladen.'],
+  ['Packa upp filen och öppna START.html för att läsa och lyssna. Prova gärna direkt, så att du vet att den fungerar.', 'Unzip the file and open START.html to read and listen. Try it right away, so you know that it works.', 'Entpacke die Datei und öffne START.html, um zu lesen und zu hören. Probiere es am besten gleich aus, damit du weißt, dass sie funktioniert.'],
+  ['Allt gick inte att hämta. Kontrollera nätet och att du är inloggad.', 'Not everything could be fetched. Check your connection and that you are signed in.', 'Nicht alles konnte geladen werden. Prüfe die Verbindung und ob du angemeldet bist.'],
+  ['Ladda ner utan det som saknas', 'Download without the missing parts', 'Ohne die fehlenden Teile herunterladen'],
+  ['Filen kunde inte skapas. Är berättelsen lång kan det gå bättre på en dator.', 'The file could not be created. If the story is long, it may work better on a computer.', 'Die Datei konnte nicht erstellt werden. Bei einer langen Geschichte klappt es am Computer vielleicht besser.'],
+  ['Min berättelse', 'My story', 'Meine Geschichte'],
+  ['Berättad av', 'Told by', 'Erzählt von'],
+  ['Senast ändrad', 'Last changed', 'Zuletzt geändert'],
+  ['Nedladdad', 'Downloaded', 'Heruntergeladen'],
+  ['Bild', 'Picture', 'Bild'],
+  ['Inspelning', 'Recording', 'Aufnahme'],
+  ['Det här saknas i kopian:', 'Missing from this copy:', 'Das fehlt in dieser Kopie:'],
+  ['Den här kopian är din egen och fungerar utan appen och utan internet. Storiway sparar den inte åt dig. Förvara den på minst två ställen och flytta med den när du byter dator eller telefon.', 'This copy is your own and works without the app and without internet. Storiway does not keep it for you. Store it in at least two places and take it with you when you change computer or phone.', 'Diese Kopie gehört dir und funktioniert ohne App und ohne Internet. Storiway bewahrt sie nicht für dich auf. Speichere sie an mindestens zwei Orten und nimm sie mit, wenn du Computer oder Handy wechselst.'],
+  ['I mapparna audio och images ligger inspelningarna och bilderna var för sig.', 'The audio and images folders contain the recordings and the pictures as separate files.', 'In den Ordnern audio und images liegen die Aufnahmen und Bilder als einzelne Dateien.'],
   ['Betyg', 'Rating', 'Bewertung'],
   ['Ändra ditt betyg', 'Change your rating', 'Bewertung ändern'],
   ['Ta bort ditt betyg', 'Remove your rating', 'Bewertung löschen'],
@@ -1153,7 +1176,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 12; // höj när en fil i lang/ ändras
+const PACK_VERSION = 13; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

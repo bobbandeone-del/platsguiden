@@ -4,6 +4,7 @@
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
 import * as store from './tours-cloud.js?v=2';
+import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=1';
 
 let x = null; // hjälpfunktioner från app.js
 const $ = (s) => document.querySelector(s);
@@ -296,13 +297,46 @@ function viewDetail() {
       ${!mine && !t.inspect ? '<button type="button" class="link inline" data-tur="share">Dela</button><button type="button" class="link inline" data-report="tour">Anmäl</button>' : ''}</div></div>`;
   if (steps.some(placed) && !(t.secret && !mine && !t.inspect)) h += '<div class="tur-map-slot"></div>';
   else if (t.secret) h += '<div class="card"><p>🗺️ <span>Det här är en skattjakt. Du får bara veta riktning och avstånd till nästa stopp.</span></p></div>';
-  if (mine) h += sharePanel(t);
+  if (mine) h += keepPanel(t) + sharePanel(t);
   if (t.inspect) h += inspectPanel(t);
   else if (x.cloud.account.admin && t.src === 'market') h += `<div class="card"><h2>Granskare</h2>${T.reject ? noteForm('block', 'Varför stoppas turen? Skaparen ser texten.', 'Stoppa turen') : '<button type="button" class="link" data-tur="ask-block">Stoppa turen</button>'}</div>`;
   if (t.src === 'market') h += reviewsPanel(t);
   return h;
 }
 const noteForm = (id, ph, btn) => `<form data-turform="${id}" class="own-form"><textarea name="note" rows="3" maxlength="500" required placeholder="${ph}"></textarea><div class="tur-row"><button type="button" class="link inline" data-tur="no-reject">Avbryt</button><button class="primary small">${btn}</button></div></form>`;
+// Ladda ner: D = { id, at, busy, file, saved, missing }. Gäller bara den version av turen som den skapades från.
+let D = null;
+const dl = (t) => (D && D.id === t.id && D.at === t.updatedAt ? D : null);
+const fmtSize = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} kB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`);
+function keepPanel(t) {
+  if (!t.steps.some((s) => s.story.trim() || s.aud || s.img)) return '';
+  const d = dl(t);
+  const act = d?.busy ? '<p class="meta" role="status">Gör i ordning filen…</p>'
+    : d?.missing ? `<p class="err">Allt gick inte att hämta. Kontrollera nätet och att du är inloggad.</p><ul class="tur-miss no-i18n">${d.missing.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+      <button type="button" class="primary" data-tur="keep">Försök igen</button><button type="button" class="link" data-tur="keep" data-v="part">Ladda ner utan det som saknas</button>`
+    : d?.file ? `<p role="status"><b>${d.saved ? 'Filen är nedladdad.' : 'Filen är klar.'}</b> <span class="meta no-i18n">${fmtSize(d.file.size)}</span></p><p class="meta">Packa upp filen och öppna START.html för att läsa och lyssna. Prova gärna direkt, så att du vet att den fungerar.</p>
+      <button type="button" class="${d.saved ? 'link' : 'primary'}" data-tur="keep-save">${d.saved ? 'Ladda ner igen' : 'Spara filen'}</button>`
+    : '<button type="button" class="primary" data-tur="keep">Ladda ner</button>';
+  return `<div class="card" id="tur-keep"><h2>Ladda ner och bevara</h2><p>Du får en fil med texterna, bilderna, platserna och din inspelade röst. Den går att öppna utan appen och utan internet.</p>
+    <p class="meta">Bara det du själv har spelat in följer med, inte den upplästa datorrösten. Bilderna sparas i appens storlek, så behåll originalen.</p>
+    <p class="tur-own">Vi kan inte lova att appen finns för alltid. Spara filen på minst två ställen, till exempel på datorn och ett usb-minne. Du ansvarar själv för den nedladdade kopian.</p>${act}</div>`;
+}
+async function keep(part) {
+  const t = getMine(T.open.id), d = D = { id: t.id, at: T.open.updatedAt, busy: true };
+  const show = () => { if (D === d && T.screen === 'detail' && T.open?.id === t.id) draw(); };
+  show();
+  try {
+    const own = { ...t, src: 'own' };
+    const got = await collect(t, (step, kind) => getMedia(own, step, kind), x.tr);
+    if (got.missing.length && !part) d.missing = got.missing;
+    else {
+      d.file = await buildZip(t, got, { author: store.publicName(), tr: x.tr, lang: x.state.lang, rtl: !!x.langs[x.state.lang]?.rtl });
+      // iPhone kräver ett nytt tryck för att spara. Övriga laddar ner direkt, om man är kvar på sidan.
+      if (!needsTap && D === d && T.screen === 'detail' && T.open?.id === t.id) d.saved = await saveFile(d.file);
+    }
+  } catch (e) { console.warn('Ladda ner', e); if (D === d) D = null; x.toast('Filen kunde inte skapas. Är berättelsen lång kan det gå bättre på en dator.'); if (T.screen === 'detail' && T.open?.id === t.id) draw(); return; }
+  d.busy = false; show();
+}
 function sharePanel(t) {
   if (!user()) return `<div class="card"><h2>Dela turen</h2><p class="meta">Logga in för att dela turen med vänner eller skicka in den för granskning.</p><button type="button" class="primary" data-acct="open">Logga in</button>${delBtn}</div>`;
   const miss = problems(t);
@@ -801,7 +835,9 @@ const actions = {
   'photo-del': (b) => { if (x.confirmDelete(b)) change((t, s) => { if (t.steps.find((a) => a.img)?.id === s.id) t.thumb = ''; s.img = false; dirty(t, s.id, 'img'); mediaDel(mediaKey({ id: t.id, src: 'own' }, s.id, 'img')); }); },
   ch: (b) => change((t, s) => { const o = s.ch || {}, type = b.dataset.v; s.ch = type ? { type, q: o.q || '', pts: o.pts || 10, hint: o.hint || '', ...(type === 'quiz' ? { options: o.options || ['', '', '', ''], correct: o.correct || 0 } : {}), ...(type === 'text' ? { answer: o.answer || '' } : {}) } : null; }),
   pts: (b) => change((t, s) => { s.ch.pts = Number(b.dataset.v); }),
-  // Dela och granska
+  // Ladda ner, dela och granska
+  keep: (b) => { if (!D?.busy) keep(b.dataset.v === 'part'); },
+  'keep-save': async () => { const d = D; if (d?.file && await saveFile(d.file)) { d.saved = true; if (T.screen === 'detail') draw(); } },
   share: () => sendLink(T.open.id, T.open.title),
   'share-link': (b) => run(b, async () => { const t = T.open; if (!t.shared) { await updateOwn({ shared: true }); x.toast('Turen kan nu öppnas av alla som har länken.'); } await sendLink(t.id, t.title); }),
   unshare: (b) => run(b, () => updateOwn({ shared: false })),
