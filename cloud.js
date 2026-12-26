@@ -3,8 +3,8 @@
 //   users/{uid}            dina nycklar, inställningar och egna platser (bara du kan läsa)
 //                          leftGroups och reviewed: grupper du lämnat och turer du betygsatt, så att allt hittas när kontot tas bort
 //   groups/{kod}           grupper; koden är inbjudan. groups/{kod}/places = gruppens platser
-//   submissions/{id}       platser som väntar på granskning
-//   public/{id}            granskade platser som alla ser
+//   submissions/{id}       platser som har skickats in, med resultatet av granskningen (se firebase/places)
+//   public/{id}            platser som alla ser. check säger om uppgifterna är bekräftade
 //   admins/{uid}           granskare (läggs till i Firebase-konsolen)
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
@@ -31,7 +31,7 @@ const VAULT_KEY = 'vault-key'; // den härledda krypteringsnyckeln, bara i den h
 let fb = null;       // { app, auth, db, a: auth-funktioner, f: firestore-funktioner }
 let applying = false; // sant medan kontots data skrivs in i telefonen (då ska inget skickas tillbaka)
 let loading = null;
-export const account = { user: null, admin: false, ready: false, groups: [], error: '', vault: 'none' }; // vault: none | locked | open
+export const account = { user: null, admin: false, ready: false, groups: [], subs: [], error: '', vault: 'none' }; // vault: none | locked | open
 let onChange = () => {};
 let accountOnly = false; // sant på sidan där man tar bort sitt konto: då hämtas inget från kontot till telefonen
 let docSeen = false;     // sant när kontots dokument finns (se push)
@@ -102,7 +102,7 @@ async function watch() {
       handlePendingJoin();
     } else {
       localStorage.removeItem('cloud-uid');
-      account.admin = false; account.groups = []; account.vault = 'none'; cloudVault = null;
+      account.admin = false; account.groups = []; account.subs = []; account.vault = 'none'; cloudVault = null;
     }
     onChange();
   });
@@ -314,6 +314,7 @@ export async function loadShared() {
       ps.forEach((d) => out.push({ ...d.data(), id: `g_${g.id}_${d.id}`, pid: d.id, gid: g.id, group: g.name, src: 'group' }));
     }
   }
+  if (account.user) account.subs = await mySubmissions();
   localStorage.setItem('shared-pois', JSON.stringify(out));
   onChange();
   return out;
@@ -365,20 +366,65 @@ export function requestJoin(id) {
   else watch().catch(() => {});
 }
 
-export async function submitForReview(p) {
+// Platser för alla. Servern granskar dem direkt (firebase/places); det den inte kan avgöra hamnar i granskarens kö.
+// E-postadressen används aldrig som namn här, inte ens början av den.
+export async function submitPlace(p) {
   const { db, f } = await load();
-  const r = await f.addDoc(f.collection(db, 'submissions'), { ...clean(p), by: account.user.uid, byName: shareName(), status: 'pending', at: Date.now() });
+  const byName = (localStorage.getItem('own-name') || account.user.name || '').trim().slice(0, 60);
+  const r = await f.addDoc(f.collection(db, 'submissions'), { ...clean(p), how: String(p.how || '').slice(0, 500), by: account.user.uid, byName, status: 'pending', at: Date.now() });
   return r.id;
 }
-export async function mySubmissions() {
+// Hör av sig när den automatiska granskningen är klar. Ger upp efter en stund om servern inte svarar.
+export async function watchSubmission(id, cb) {
   const { db, f } = await load();
+  let stop = () => {};
+  const timer = setTimeout(() => stop(), 180000);
+  stop = f.onSnapshot(f.doc(db, 'submissions', id), async (s) => {
+    const d = s.data();
+    if (d && d.status === 'pending' && !d.auto) return;
+    clearTimeout(timer); stop();
+    if (d) { await loadShared().catch(() => {}); cb({ id, ...d }); }
+  }, () => clearTimeout(timer));
+}
+export async function withdrawPlace(id) {
+  const { db, f } = await load();
+  // Reglerna behöver inskicket för att veta vem som får ta bort den publika platsen, så den tas bort först.
+  await f.deleteDoc(f.doc(db, 'public', id));
+  await f.deleteDoc(f.doc(db, 'submissions', id));
+  await loadShared();
+}
+async function mySubmissions() {
+  const { db, f } = fb;
   const s = await f.getDocs(f.query(f.collection(db, 'submissions'), f.where('by', '==', account.user.uid)));
   return s.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
-export async function pendingReviews() {
+
+// Granskarens kö: det som väntar på beslut och det som syns men inte är bekräftat. Äldst först.
+export async function placeQueue() {
   const { db, f } = await load();
-  const s = await f.getDocs(f.query(f.collection(db, 'submissions'), f.where('status', '==', 'pending'), f.limit(100)));
-  return s.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const find = async (field, value) => (await f.getDocs(f.query(f.collection(db, 'submissions'), f.where(field, '==', value), f.limit(100)))).docs.map((d) => ({ id: d.id, ...d.data() }));
+  const [wait, facts] = await Promise.all([find('status', 'pending'), find('todo', 'facts')]);
+  return [...wait, ...facts].sort((a, b) => a.at - b.at);
+}
+// act: release (visa för alla) | reject (avslå eller ta bort) | confirm (note = källan) | leave (går inte att bekräfta)
+export async function decidePlace(sub, act, note = '') {
+  const { db, f } = await load();
+  const ref = f.doc(db, 'submissions', sub.id), pub = f.doc(db, 'public', sub.id), at = Date.now(), b = f.writeBatch(db);
+  const text = String(note).trim().slice(0, 300);
+  if (act === 'release') {
+    const mark = { check: sub.check || 'none', checkedBy: sub.checkedBy || '', sources: sub.sources || [] };
+    b.set(pub, { ...clean(sub), byName: sub.byName || '', at, ...mark });
+    b.update(ref, { status: 'approved', todo: mark.check === 'source' ? '' : 'facts', reviewedAt: at });
+  } else if (act === 'reject') {
+    b.delete(pub);
+    b.update(ref, { status: 'rejected', todo: '', note: text, reviewedAt: at });
+  } else if (act === 'confirm') {
+    const mark = { check: 'source', checkedBy: 'person', sources: [{ name: '', title: text.replace(/^https?:\/\/(www\.)?/, '').slice(0, 80), url: /^https?:\/\/\S+$/.test(text) ? text : '' }] };
+    b.update(pub, mark);
+    b.update(ref, { ...mark, todo: '', reviewedAt: at });
+  } else b.update(ref, { todo: '', reviewedAt: at });
+  await b.commit();
+  await loadShared();
 }
 // Felrapporter från testare. Vem som helst kan skicka (även utan konto); bara granskare kan läsa.
 export async function sendReport(r) {
@@ -405,13 +451,6 @@ export async function watchReports(cb) {
 export async function closeReport(id) {
   const { db, f } = await load();
   await f.updateDoc(f.doc(db, 'reports', id), { status: 'done' });
-}
-
-export async function review(sub, ok, note = '') {
-  const { db, f } = await load();
-  if (ok) await f.setDoc(f.doc(db, 'public', sub.id), { ...clean(sub), byName: sub.byName || '', at: Date.now() });
-  await f.updateDoc(f.doc(db, 'submissions', sub.id), { status: ok ? 'approved' : 'rejected', note: String(note).slice(0, 300), reviewedAt: Date.now() });
-  if (ok) await loadShared();
 }
 
 // ---------- Ta bort kontot ----------
@@ -480,6 +519,9 @@ async function eraseData() {
   // Köp, presenter och bekräftelser kan bara servern ta bort. Den som inte har några behöver inte servern.
   const some = async (col) => !(await f.getDocs(f.query(f.collection(db, col), f.where('buyer', '==', uid), f.limit(1)))).empty;
   if (await some('purchases') || await some('gifts') || await some('receipts') || (await f.getDoc(f.doc(db, 'creators', uid))).exists()) await callServer('forgetMe');
+  // Quizrum man har startat (games-quiz.js), med allas svar. Nekas frågan är reglerna för quizrum inte publicerade, och då finns inga.
+  const rooms = await mine(['quizrooms'], 'host').catch((e) => { if (e.code === 'permission-denied') return []; throw e; });
+  for (const r of rooms) { await drop(await all('quizrooms', r.id, 'secret')); await f.deleteDoc(r.ref); }
 
   await f.deleteDoc(me);
 }
