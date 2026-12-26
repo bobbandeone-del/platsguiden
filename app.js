@@ -3,10 +3,11 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=12';
+import * as cloud from './cloud.js?v=14';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=6';
-import * as i18n from './i18n.js?v=21';
+import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount } from './games.js?v=1';
+import * as i18n from './i18n.js?v=24';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
 import * as places from './places.js?v=1';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=3';
@@ -3315,7 +3316,7 @@ function walkCard() {
 function renderTrip() {
   const r = trip.route;
   const modeTabs = `<div class="segmented three" role="tablist">${[['resa', 'Resa till'], ['utflykt', 'Utflykt'], ['turer', 'Turer']].map(([k, l]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${l}</button>`).join('')}</div>`;
-  if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Turer & äventyr</h1></div></div>${modeTabs}${tours.render()}`;
+  if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Turer & äventyr</h1></div></div>${modeTabs}${tours.render()}${gamesCard()}`;
   if (trip.mode === 'utflykt') return `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Utflykt</h1></div></div>${modeTabs}${walkCard()}${renderOuting()}`;
   const stopRows = trip.stops.map((st, i) => `<div class="trip-row"><span class="dot stop${st.sleep ? ' sleep' : ''}"></span><span class="trip-name">${esc(st.name)}${st.sleep ? ' <span class="badge">Övernattning</span>' : ''}</span><button type="button" class="link inline" data-trip="rmstop" data-i="${i}">Ta bort</button></div>`).join('');
   let html = `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Resan</h1></div>${r && trip.sights ? listenBtn(tripNarration(), 'Läs upp') : ''}</div>${modeTabs}
@@ -3919,6 +3920,7 @@ function initAccount() {
     renderAccount();
     syncReportWatch();
     tours.onAccount();
+    gamesAccount();
     render();
   });
   renderAccount();
@@ -5236,6 +5238,7 @@ function init() {
       return render();
     }
     if (e.target.closest('[data-create="open"]')) return openCreate();
+    if (e.target.closest('[data-games="open"]')) return openGames();
     const ow = e.target.closest('[data-own]');
     if (ow) {
       const a = ow.dataset.own;
@@ -5433,11 +5436,12 @@ function init() {
   places.initPlaces({ esc, mapsUrl });
   tours.initTours({ state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
     distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey });
+  initGames({ state, cloud, esc });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: () => !!cloudCfg().gkey, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
   setView('har');
   if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;
-  if (tours.openFromLink()) $('#welcome').hidden = true;
+  if (tours.openFromLink() || gamesFromLink()) $('#welcome').hidden = true;
   // Länken "skriv till oss" på integritetssidan.
   if (new URLSearchParams(location.search).has('synpunkt')) { history.replaceState(null, '', location.pathname); openReport('general'); }
   // Testläge: ?lat=..&lon=.. hoppar över GPS (bra för att prova andra platser).

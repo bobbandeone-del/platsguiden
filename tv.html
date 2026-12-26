@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Storiway tv</title>
+  <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body { background: #17131f; color: #fbf3e6; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 2.2vw; line-height: 1.35; }
+    #tv { box-sizing: border-box; min-height: 100%; padding: 4vh 6vw; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+    h1 { font-size: 5vw; line-height: 1.15; margin: 0 0 2vh; }
+    p { margin: 1vh 0; }
+    .soft { color: #b9afc2; } .hot { color: #7fb4ff; font-weight: 700; }
+    .big { font-size: 5vw; line-height: 1.2; font-weight: 750; overflow-wrap: anywhere; word-wrap: break-word; }
+    .code { font-size: 8vw; font-weight: 800; letter-spacing: .12em; line-height: 1.2; }
+    .names span { display: inline-block; margin: .8vh .6vw; padding: 1vh 1.6vw; border-radius: 3vw; background: #352c45; font-weight: 650; }
+    .names .on { background: #7fb4ff; color: #17131f; }
+    .cols { display: flex; align-items: center; justify-content: center; } .cols > div { margin: 0 3vw; }
+    #qr { width: 24vw; height: 24vw; background: #fff; border-radius: 1.4vw; overflow: hidden; } #qr svg { width: 100%; height: 100%; }
+    input { font: inherit; font-size: 5vw; width: 8em; text-align: center; letter-spacing: .12em; text-transform: uppercase; padding: 1vh 1vw; border-radius: 1vw; border: .3vw solid #7fb4ff; background: #241e30; color: inherit; }
+    button { font: inherit; font-weight: 700; margin: 3vh 0 0; padding: 1.4vh 3vw; border: 0; border-radius: 1vw; background: #7fb4ff; color: #17131f; }
+    button:focus, input:focus { outline: .4vw solid #fbf3e6; }
+    ol { list-style: none; margin: 2vh auto; padding: 0; width: 46vw; } li { display: flex; justify-content: space-between; padding: 1vh 2vw; margin: .8vh 0; border-radius: 1vw; background: #241e30; font-weight: 650; }
+    li.on { background: #7fb4ff; color: #17131f; }
+  </style>
+</head>
+<body>
+  <div id="tv" aria-live="polite"></div>
+  <script src="tv.js?v=1"></script>
+</body>
+</html>
