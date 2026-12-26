@@ -64,4 +64,5 @@ export default {
   dC: "Spårvagn genom hundra år",
   dR1: "Vi bor här och hade ingen aning om hälften.",
   dR2: "Barnen ville göra om den direkt.",
+  bOk: "Tack! Vi läser er förfrågan och svarar via e-post.",
 };
