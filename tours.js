@@ -324,9 +324,9 @@ function viewDetail() {
     ${t.src === 'tours' && !t.inspect ? '<p class="meta">Du ser upplevelsen via en länk från skaparen. Den är inte granskad.</p>' : ''}
     ${t.offline ? '<p class="meta err">Kunde inte hämta stoppen. Kontrollera nätet.</p>' : ''}
     ${room.roleList(t)}
-    ${steps.length && t.roles?.length && !t.inspect ? together('primary', 'Spela tillsammans') : ''}
+    ${steps.length && t.roles?.length && !t.inspect && !t.locked ? together('primary', 'Spela tillsammans') : ''}
     ${steps.length ? `<button type="button" class="${t.roles?.length && !t.inspect ? 'link' : 'primary'}" data-tur="start">${mine || t.inspect || t.roles?.length ? 'Prova själv' : 'Starta'}</button>` : ''}
-    ${steps.length && !t.roles?.length && !t.inspect ? together('link', 'Spela tillsammans på flera telefoner') : ''}
+    ${steps.length && !t.roles?.length && !t.inspect && !t.locked ? together('link', 'Spela tillsammans på flera telefoner') : ''}
     <div class="tur-row">${mine ? '<button type="button" class="link inline" data-tur="edit">Ändra</button>' : ''}
       ${!mine && !t.inspect ? '<button type="button" class="link inline" data-tur="share">Dela</button><button type="button" class="link inline" data-report="tour">Anmäl</button>' : ''}</div></div>`;
   if (steps.some(placed) && !(t.secret && !mine && !t.inspect)) h += '<div class="tur-map-slot"></div>';
