@@ -9,7 +9,7 @@
   var lang = wish.filter(function (l) { return all.indexOf(l) >= 0; })[0] || 'en', html = document.documentElement;
   html.dir = lang === 'ar' ? 'rtl' : 'ltr';
   html.dataset.lang = lang;
-  if (lang === 'sv') return;
+  if (lang === 'en') return; // engelska står redan i html-filerna
   html.className = 'wait';
-  setTimeout(function () { html.className = ''; }, 2500); // visa svenskan om språkfilen inte kommer fram
+  setTimeout(function () { html.className = ''; }, 2500); // visa engelskan om språkfilen inte kommer fram
 }());

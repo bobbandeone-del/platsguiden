@@ -95,7 +95,7 @@ Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k`
 `web/` är säljsidan för storiway.com och kreatörernas kontosida. Den är fristående från appen men använder samma Firebase-konton.
 
 - `index.html` har två vägar in: `explore.html` för den som vill uppleva och `create.html` för den som vill skapa. Partneranmälan ligger på startsidan.
-- Tio språk. Svenska står i html-filerna (`data-t`), övriga i `lang/<kod>.js`. Texter som skripten skriver ut finns i alla tio, även `lang/sv.js`. Ändras en text ska den ändras i alla. Översättningarna är inte granskade av modersmålstalare.
+- Tio språk, med engelska som grund. Engelskan står i html-filerna (`data-t`) och alla tio språk i `lang/<kod>.js`. Ändras en text ska den ändras i alla, och engelskan även i html-filen. Översättningarna är inte granskade av modersmålstalare.
 - `start.js` väljer språk: det valda i menyn, annars det första av enhetens språk som finns, annars engelska. `lang.js` fyller i texterna.
 - `img/app-<kod>.webp` och `img/skapa-<kod>.webp` är skärmbilder av appen på varje språk.
 - `konto.html` och `konto.js`: inloggning, det man skapat, status, betyg och intäkter. `konto.html#exempel` visar påhittade uppgifter.
