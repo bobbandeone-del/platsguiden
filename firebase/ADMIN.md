@@ -1,0 +1,21 @@
+# Adminsidan
+
+`storiway.com/admin` (filerna `web/admin*`) visar användare, försäljning, intäkter, utgifter, kampanjer och förslag. Prova utan inloggning: `storiway.com/admin#exempel`, med påhittade siffror.
+
+Siffrorna kommer från servern i `admin/`. Den är en egen del (codebase `admin`), så att den kan läggas upp utan försäljningsservern och utan hemligheter. Den läser det som försäljningsservern skriver och visar nollor tills dess. Webbläsaren har ingen egen läsrätt till siffrorna: `firestore.rules` nekar `sales`, `passes`, `payouts`, `meter` och `ledger`.
+
+## Lägga upp
+
+1. Skapa fältet `owner` med värdet `true` (boolean) i ägarens dokument under `admins` i Firebase-konsolen. Granskare utan fältet kommer inte in.
+2. Kör `npm install` i `admin/` och sedan `firebase deploy --only functions:admin --project platsguiden` i den här mappen.
+3. Logga in på `storiway.com/admin`.
+
+## Testa
+
+Starta Firestore-emulatorn och kör `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 npm test` i `admin/`.
+
+## När något ändras
+
+- Nya fält eller lägen i `sales` eller `passes`: ändra `admin/overview.js`.
+- Kortavgiften är uppskattad (`cardFee`). Provision från partner och fasta utgifter skrivs in på sidan och sparas i `ledger`.
+- Förslagen är fasta regler i `web/admin-tips.js`.

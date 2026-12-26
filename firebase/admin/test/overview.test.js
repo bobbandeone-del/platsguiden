@@ -1,0 +1,112 @@
+// Körs mot Firestore-emulatorn, se firebase/ADMIN.md.
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { makeAdmin, ledgerMonths, cardFee } from '../overview.js';
+
+if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Kör bara mot emulatorn: sätt FIRESTORE_EMULATOR_HOST');
+const projectId = 'demo-admin';
+initializeApp({ projectId });
+const db = getFirestore();
+const DAY = 86400000, T = Date.UTC(2027, 1, 10, 12);
+const admin = makeAdmin({ db, now: () => T, listUsers: async () => [{ created: T - 5 * DAY, seen: T - DAY }, { created: T - 45 * DAY, seen: T - 40 * DAY }] });
+const put = (path, d) => db.doc(path).set(d);
+const reason = (r) => (e) => e.reason === r;
+const sale = (id, d) => put(`sales/${id}`, { buyer: 'k', seller: 'anna', tour: 'tur1', title: 'Haga', total: 9900, vat: 1980, creator: 5544, at: T - DAY, test: false, status: 'paid', ...d });
+
+beforeEach(async () => {
+  await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${projectId}/databases/(default)/documents`, { method: 'DELETE' });
+});
+
+test('bara ägaren släpps in, inte en vanlig granskare', async () => {
+  await put('admins/robert', { owner: true });
+  await put('admins/granskare', {});
+  await put('admins/luring', { owner: 'true' });
+  await admin.guard('robert');
+  for (const uid of ['granskare', 'luring', 'ingen']) await assert.rejects(admin.guard(uid), reason('owner'));
+});
+
+test('tom databas ger nollor och stängd försäljning', async () => {
+  const o = await admin.overview();
+  assert.deepEqual(o.state, { sales: 'closed', premium: 'closed', sell: 'closed' });
+  assert.equal(o.months.at(-1).m, '2027-02');
+  assert.equal(o.months.at(-1).tours.n, 0);
+  assert.deepEqual(o.users, { total: 2, active7: 1, active30: 1, new30: 1, prev30: 1 });
+  assert.deepEqual(o.months.map((m) => [m.m, m.users]), [['2026-12', 1], ['2027-01', 0], ['2027-02', 1]]);
+});
+
+test('försäljning: moms, skaparens del, återbetalningar och testköp hålls isär', async () => {
+  await put('market/tur1', { owner: 'anna', ownerName: 'Anna', title: 'Haga', price: 99, status: 'live', ratingSum: 9, ratingCount: 2, at: T - 90 * DAY });
+  await sale('a', { campaign: 'vinter-2027', full: 12900 });
+  await sale('b', { status: 'paid_out', at: T - 40 * DAY });
+  await sale('c', { status: 'refunded' });
+  await sale('d', { status: 'clawback', at: T - 40 * DAY });
+  await sale('e', { status: 'disputed' });
+  await sale('f', { status: 'refunded', double: true });
+  await sale('g', { test: true });
+  const o = await admin.overview(), feb = o.months.at(-1), jan = o.months.at(-2);
+  assert.deepEqual(feb.tours, { n: 1, total: 9900, vat: 1980, creator: 5544, fee: 4 * cardFee(9900) });
+  assert.deepEqual(feb.back, { n: 1, total: 9900 });
+  assert.equal(jan.m, '2027-01');
+  assert.equal(jan.tours.n, 1);
+  assert.deepEqual(o.creators, [{ name: 'Anna', sold: 2, owed: 0, paid: 5544 }]); // 5544 väntar, 5544 dras av
+  assert.equal(o.disputes, 1);
+  assert.equal(o.tours[0].sold, 2);
+  assert.deepEqual(o.campaigns, { 'vinter-2027': { n: 1, total: 9900, full: 12900, left: 9900 - 1980 - 5544 - cardFee(9900) } });
+  assert.equal(o.hasTest, true);
+  assert.equal((await admin.overview({ test: true })).months.at(-1).tours.n, 1);
+});
+
+test('respass: delvis återbetalning ger bara det som behålls', async () => {
+  await put('passes/a', { plan: 'week', total: 3900, status: 'paid', at: T, test: false });
+  await put('passes/b', { plan: 'year', total: 29900, status: 'refunded', refunded: 19900, at: T, test: false });
+  await put('passes/c', { plan: 'week', total: 3900, status: 'refunded', at: T, test: false });
+  const m = (await admin.overview()).months.at(-1);
+  assert.equal(m.passes.total, 13900);
+  assert.equal(m.passes.vat, 780 + 2000);
+  assert.equal(m.passes.n, 2);
+  assert.deepEqual(m.back, { n: 2, total: 23800 });
+});
+
+test('Google-kostnaden räknas en gång, även när prov finns med', async () => {
+  await put('meter/2027-02-01_3', { spent: 12_500_000 });
+  await put('meter/2027-02-02_0', { spent: 2_500_000 });
+  await put('meter/prov-2027-02_3', { spent: 12_500_000 });
+  assert.equal((await admin.overview()).months.at(-1).api, 1500);
+});
+
+test('egna rader: engång, varje månad, varje år, avslut och borttagning', async () => {
+  const row = { kind: 'out', cat: 'drift', text: 'Domän', amount: 12000, every: 'month', from: '2026-12-31' };
+  assert.deepEqual(ledgerMonths(row, '2027-02-10'), ['2026-12', '2027-01', '2027-02']);
+  assert.deepEqual(ledgerMonths({ ...row, end: '2027-01' }, '2027-02-10'), ['2026-12', '2027-01']);
+  assert.deepEqual(ledgerMonths({ ...row, every: 'year', from: '2026-02-01' }, '2027-02-10'), ['2026-02', '2027-02']);
+  assert.deepEqual(ledgerMonths({ ...row, every: 'once', from: '2027-03-01' }, '2027-02-10'), []);
+  const { id } = await admin.ledger({ do: 'save', row });
+  await admin.ledger({ do: 'save', row: { ...row, kind: 'in', cat: 'partner', text: 'Viator', every: 'once', from: '2027-02-01', amount: 5000 } });
+  let o = await admin.overview();
+  assert.deepEqual(o.months.map((m) => m.out.drift), [12000, 12000, 12000]);
+  assert.equal(o.months.at(-1).in.partner, 5000);
+  await admin.ledger({ do: 'end', id });
+  assert.equal((await db.doc(`ledger/${id}`).get()).data().end, '2027-02');
+  await admin.ledger({ do: 'remove', id });
+  o = await admin.overview();
+  assert.equal(o.months.at(-1).out.drift, undefined);
+  for (const [k, v] of [['amount', 1.5], ['amount', -1], ['kind', 'constructor'], ['cat', 'partner'], ['from', '2027-13-40'], ['every', 'day'], ['text', ' ']])
+    await assert.rejects(admin.ledger({ do: 'save', row: { ...row, [k]: v } }), reason(k));
+  await assert.rejects(admin.ledger({ do: 'remove', id: '../x' }), reason('id'));
+});
+
+test('väntande ärenden', async () => {
+  await put('tours/a', { owner: 'x', review: 'pending' });
+  await put('tours/b', { owner: 'x', review: 'approved' });
+  await put('submissions/a', { status: 'pending' });
+  await put('reports/a', { status: 'new', what: '💡 Saknas: karta', at: T });
+  await put('reports/b', { status: 'new', what: 'Intresse: partnerprogram', at: T });
+  await put('reports/c', { status: 'done', what: '🐞 Fel', at: T });
+  await put('payouts/x', { seller: 'x', amount: 40000, status: 'sending', at: T - 9 * DAY, test: false });
+  const o = await admin.overview();
+  assert.deepEqual(o.inbox, { tours: 1, places: 1, reports: { saknas: 1, partner: 1 } });
+  assert.deepEqual(o.stuck, { n: 1, amount: 40000 });
+  assert.equal(o.makers.all, 1);
+});
