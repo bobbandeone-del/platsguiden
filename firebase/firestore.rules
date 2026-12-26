@@ -167,6 +167,16 @@ service cloud.firestore {
       allow read: if signedIn() && resource.data.buyer == request.auth.uid;
       allow write: if false;
     }
+    // Det Storiway säljer självt, till exempel sällskapsspel. Köpet är märkt product, så att en tur med samma id aldrig låser upp det.
+    function openedProduct(p) { return hasOpened(p) && get(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + p)).data.get('product', false) == true; }
+    match /products/{p} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /content/{lang} {
+        allow read: if isAdmin() || openedProduct(p) || openedProduct('allaspel');
+        allow write: if isAdmin();
+      }
+    }
     // En present: den som har koden ser hälsningen. Koden går inte att gissa och presenterna går inte att bläddra i.
     match /gifts/{g} {
       allow get: if resource.data.status in ['ready', 'redeemed'] || (signedIn() && resource.data.buyer == request.auth.uid);
