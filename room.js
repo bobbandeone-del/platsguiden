@@ -3,7 +3,7 @@
 //   t.roles = [{ id, icon, name, desc }]   t.players = { min, max }   t.mole = hemligt uppdrag till en slumpad spelare
 //   steg.clues = { rollens id: text }
 
-import { MAX_PLAYERS } from './room-cloud.js?v=82';
+import { MAX_PLAYERS } from './room-cloud.js?v=83';
 
 let x = null;
 export function initRoom(ctx) { x = ctx; }

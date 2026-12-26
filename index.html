@@ -14,8 +14,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=82">
-  <link rel="stylesheet" href="tours.css?v=82">
+  <link rel="stylesheet" href="styles.css?v=83">
+  <link rel="stylesheet" href="tours.css?v=83">
   <link rel="stylesheet" href="games.css?v=1">
 </head>
 <body>
@@ -59,6 +59,7 @@
   </div>
 
   <section id="welcome" class="welcome" hidden aria-labelledby="welcome-title">
+    <button type="button" id="welcome-x" class="welcome-x" aria-label="Stäng">✕</button>
     <label class="lang-pick on-dark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><b class="lang-code no-i18n" aria-hidden="true"></b><select data-lang-pick aria-label="Innehållsspråk"></select></label>
     <div class="welcome-inner">
       <img class="logo" src="icons/storiway.svg" alt="">
@@ -81,7 +82,8 @@
     </div>
   </section>
 
-  <dialog id="settings" class="sheet">
+  <dialog id="settings" class="sheet" aria-label="Inställningar">
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2>Inställningar</h2>
     <h3>Ditt konto</h3>
     <div id="account"></div>
@@ -222,7 +224,8 @@
     <button id="settings-close" class="primary">Klar</button>
   </dialog>
 
-  <dialog id="help" class="sheet help">
+  <dialog id="help" class="sheet help" aria-label="Så fungerar appen">
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2>Så fungerar appen</h2>
     <p class="meta">Storiway berättar om platsen där du är, med hjälp av din position, Wikipedia, Wikidata och OpenStreetMap.</p>
     <h3>Flikarna längst ner</h3>
@@ -253,6 +256,7 @@
   </dialog>
 
   <dialog id="report" class="sheet" aria-label="Tyck till">
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2>Tyck till</h2>
     <p class="meta" id="report-what"></p>
     <form id="report-form">
@@ -271,6 +275,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=82" type="module"></script>
+  <script src="app.js?v=83" type="module"></script>
 </body>
 </html>
