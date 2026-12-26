@@ -669,6 +669,21 @@ const ROWS = [
   ['Platsen', 'The place', 'Der Ort'],
   ['Svar', 'Answer', 'Antwort'],
   ['invånare', 'inhabitants', 'Einwohner'],
+  // Mindre platser i närheten
+  ['Udde', 'Headland', 'Landzunge'],
+  ['Grotta', 'Cave', 'Höhle'],
+  ['Bergstopp', 'Peak', 'Gipfel'],
+  ['Strand', 'Beach', 'Strand'],
+  ['Källa', 'Spring', 'Quelle'],
+  ['Klippa', 'Rock', 'Felsen'],
+  ['Park', 'Park', 'Park'],
+  ['Trädgård', 'Garden', 'Garten'],
+  ['Naturreservat', 'Nature reserve', 'Naturschutzgebiet'],
+  ['Fontän', 'Fountain', 'Brunnen'],
+  ['Helig plats', 'Place of worship', 'Gotteshaus'],
+  ['Plats', 'Place', 'Ort'],
+  ['Historisk plats', 'Historic site', 'Historischer Ort'],
+  ['Ur', 'From', 'Aus'],
   ['yta', 'area', 'Fläche'],
   ['grundad', 'founded', 'gegründet'],
   ['blev kommun', 'became municipality', 'Gemeinde seit'],
@@ -989,6 +1004,7 @@ const SPOKEN = [
   [/I (.+?) bor ungefär ([\d\s ]+) personer, enligt siffror från (\d{4})\./g, 'About $2 people live in $1, according to figures from $3.', 'In $1 leben etwa $2 Menschen, laut Zahlen von $3.'],
   [/I (.+?) bor ungefär ([\d\s ]+) personer\./g, 'About $2 people live in $1.', 'In $1 leben etwa $2 Menschen.'],
   [/Precis där du står: /g, 'Right where you are: ', 'Genau dort, wo du stehst: '],
+  [/Närmast dig: /g, 'Closest to you: ', 'Am nächsten bei dir: '],
   [/I närheten finns (.+?)\./g, 'Nearby you will find {1}.', 'In der Nähe gibt es {1}.'],
   [/Visste du det här om (.+?)\? /g, 'Did you know this about $1? ', 'Wusstest du das über $1? '],
   [/Historiska händelser i närheten\. /g, 'Historic events nearby. ', 'Historische Ereignisse in der Nähe. '],
@@ -1100,7 +1116,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 8; // höj när en fil i lang/ ändras
+const PACK_VERSION = 9; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
