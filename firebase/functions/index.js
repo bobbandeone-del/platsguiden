@@ -12,6 +12,7 @@ import Stripe from 'stripe';
 import { makeSales, SalesError } from './sales.js';
 import { makeUsage, UsageError } from './usage.js';
 import { makeAI } from './ai.js';
+import { makePasses } from './passes.js';
 
 initializeApp();
 const KEY = defineSecret('STRIPE_KEY'), HOOK = defineSecret('STRIPE_WEBHOOK');
@@ -50,7 +51,7 @@ export const stripeEvents = onRequest({ region, secrets: [KEY, HOOK], maxInstanc
   let e;
   try { e = setup().stripe.webhooks.constructEvent(req.rawBody, req.headers['stripe-signature'], HOOK.value()); } catch { res.status(400).send('signature'); return; }
   // Vid fel svarar servern 500, och då skickar Stripe händelsen igen.
-  try { await setup().sales.event(e); res.send('ok'); } catch (err) { logError(err); res.status(500).send('error'); }
+  try { await setup().sales.event(e); await setupPasses().event(e); res.send('ok'); } catch (err) { logError(err); res.status(500).send('error'); }
 });
 
 export const payCreators = onSchedule({ schedule: '0 6 * * *', timeZone: 'Europe/Stockholm', region, secrets: [KEY], timeoutSeconds: 540, maxInstances: 1 }, async () => {
@@ -75,7 +76,7 @@ function setupPaid() {
 }
 const paidCall = (secrets, fn) => onCall({ region, secrets, cors: origins, maxInstances: 5, timeoutSeconds: 60 }, async (r) => {
   if (!r.auth) throw new HttpsError('unauthenticated', 'login');
-  try { return await fn(setupPaid(), { uid: r.auth.uid, verified: r.auth.token.email_verified === true }, r.data); } catch (e) {
+  try { return await fn(setupPaid(), { uid: r.auth.uid, verified: r.auth.token.email_verified === true, email: r.auth.token.email }, r.data); } catch (e) {
     if (e instanceof UsageError) throw new HttpsError(e.code, e.reason);
     logError(e);
     throw new HttpsError('internal', 'error');
@@ -85,6 +86,17 @@ const paidCall = (secrets, fn) => onCall({ region, secrets, cors: origins, maxIn
 export const aiText = paidCall([GEMINI], (s, u, d) => s.ai.generate(u, d));
 export const aiSpeak = paidCall([], (s, u, d) => s.ai.speak(u, d));
 export const aiTranslate = paidCall([], (s, u, d) => s.ai.translate(u, d));
+
+// Respass och Premium. Använder samma Stripe-konto och samma webhook som turerna.
+let passes = null;
+function setupPasses() {
+  const userExists = (uid) => getAuth().getUser(uid).then(() => true, (e) => { if (e.code === 'auth/user-not-found') return false; throw e; });
+  return passes ||= makePasses({ db: getFirestore(), stripe: setup().stripe, usage: setupPaid().usage, appUrl, live: !KEY.value().includes('_test_'), userExists });
+}
+export const buyPass = paidCall([KEY], (s, u, d) => setupPasses().checkout(u, u.email, d));
+export const managePass = paidCall([KEY], (s, u) => setupPasses().manage(u));
+export const regretPass = paidCall([KEY], (s, u) => setupPasses().regret(u));
+export const forgetPass = paidCall([KEY], (s, u) => setupPasses().forget(u));
 
 // Granskare kan ge en testare en period gratis: { email, plan: 'week' | 'month' | 'year' }.
 export const giveAccess = paidCall([], async (s, u, d) => {

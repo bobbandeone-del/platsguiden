@@ -3884,7 +3884,7 @@ function renderAccount() {
   const err = a.error ? `<p class="meta err">${esc(a.error)}</p>` : '';
   if (!a.ready) { el.innerHTML = '<p class="meta">Ansluter till ditt konto…</p>'; return; }
   if (a.user) {
-    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.admin ? ' Du är granskare.' : ''}</p>${accessHtml()}${vaultHtml(a)}${err}
+    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.admin ? ' Du är granskare.' : ''}</p>${accessHtml()}${passHtml()}${vaultHtml(a)}${err}
       <button type="button" class="link inline" id="acct-out">Logga ut</button>`;
     return;
   }
@@ -3913,6 +3913,55 @@ function accessHtml() {
   if (server.reason === 'verify') return row('Logga in med Google för att prova AI-berättelser med naturlig röst.');
   return row(`Du har ${Math.max(0, TRIAL_STORIES - trial.used)} av ${TRIAL_STORIES} provberättelser kvar.`);
 }
+// Köp, uppsägning och ånger. Betalningen sker på Stripes sida och servern lägger in den (firebase/functions/passes.js).
+const PASSES = [['week', 'Respass 7 dagar, 39 kr', 250], ['month', 'Premium 49 kr per månad', 380], ['year', 'Premium 299 kr per år']]; // antal berättelser är ungefärligt
+const pass = { busy: false, msg: '', waiting: 0 };
+function passHtml() {
+  const { on, sell, company, paid, billing = {} } = server.access;
+  if (!on) return '';
+  const row = (t) => `<p class="meta">${t}</p>`;
+  const regret = billing.last && Date.now() - billing.last.at < 14 * 86400000;
+  let h = pass.msg ? row(esc(pass.msg)) : '';
+  if (sell && !billing.sub && !pass.waiting) {
+    h += `<h3>${paid?.until > Date.now() ? 'Förläng eller byt' : 'Naturlig röst och AI utan egna nycklar'}</h3>` + row('Berättelser med mänsklig röst, svar på dina frågor och översättning.')
+      + PASSES.map(([k, label, n]) => `<button type="button" class="primary small" data-pass="${k}" ${pass.busy ? 'disabled' : ''}>${label}</button>${row(k === 'year' ? 'Räcker till ungefär 2 500 berättelser, högst 500 i månaden. Sedan tar telefonens röst över.' : `Räcker till ungefär ${n} berättelser. Sedan tar telefonens röst över.`)}`).join('')
+      + row('Priset är med moms. Du betalar på Stripes säkra sida.') + row('Premium förnyas automatiskt tills du säger upp det.')
+      + row('När du betalar ber du om att få börja direkt. Du kan ändå ångra köpet i 14 dagar och får då tillbaka pengarna för den del du inte har använt.')
+      + (company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(company)}</span></p>` : '');
+  }
+  if (billing.sub) h += row(billing.ends ? `Premium är uppsagt och slutar ${esc(fmtDay(billing.ends))}.` : 'Premium förnyas automatiskt tills du säger upp det.');
+  if (billing.customer) h += '<button type="button" class="link inline" data-pass="manage">Kvitton, kort och uppsägning</button>';
+  if (regret) h += '<button type="button" class="link inline" data-pass="regret">Ångra köpet</button>';
+  return h && `<div class="vault">${h}</div>`;
+}
+async function passAction(k, btn) {
+  if (pass.busy || (k === 'regret' && !confirmDelete(btn, 'Tryck igen för att ångra köpet'))) return;
+  pass.busy = true; pass.msg = ''; btn.disabled = true;
+  try {
+    if (k === 'regret') {
+      const { back } = await cloud.callServer('regretPass');
+      await refreshAccess();
+      pass.msg = back ? `Köpet är ångrat. Du får tillbaka ${(back / 100).toLocaleString('sv-SE')} kr inom några dagar.` : 'Köpet är ångrat. Allt var redan använt, så det finns inget att betala tillbaka.';
+    } else {
+      const { url } = await cloud.callServer(...(k === 'manage' ? ['managePass'] : ['buyPass', { plan: k }]));
+      location.href = url;
+    }
+  } catch (e) {
+    pass.msg = e.reason === 'bought' ? 'Du har redan Premium.' : e.reason === 'late' ? 'Ångertiden på 14 dagar har gått ut.' : 'Det gick inte. Försök igen.';
+  }
+  pass.busy = false; renderAccount();
+}
+// Tillbaka från Stripe. Betalningen kommer till servern några sekunder senare.
+async function waitForPass() {
+  const before = server.access.paid?.id;
+  for (pass.waiting = 1; pass.waiting <= 15; pass.waiting++) {
+    pass.msg = 'Betalningen behandlas'; await refreshAccess();
+    if (server.access.paid?.until > Date.now() && (server.access.paid.id !== before || server.access.billing?.last?.at > Date.now() - 300000)) { pass.msg = 'Klart. Nu berättar appen med naturlig röst.'; server.quietUntil = 0; server.reason = ''; break; }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  if (pass.waiting > 15) pass.msg = 'Betalningen syns inte än. Öppna inställningarna igen om en stund.';
+  pass.waiting = 0; renderAccount(); render();
+}
 // Nyckelkoden: API-nycklarna krypteras i telefonen innan de sparas i kontot.
 function vaultHtml(a) {
   const form = (btn, ph) => `<form id="vault-form" class="vault-form"><input id="vault-code" type="password" autocomplete="off" minlength="6" placeholder="${ph}" aria-label="Nyckelkod" required><button type="submit" class="primary small">${btn}</button></form>`;
@@ -3926,6 +3975,7 @@ function initAccount() {
   box.addEventListener('click', async (e) => {
     const t = e.target.closest('button');
     if (!t) return;
+    if (t.dataset.pass) return passAction(t.dataset.pass, t);
     if (t.id === 'acct-google') { t.disabled = true; t.textContent = 'Öppnar Google…'; await cloud.signInGoogle(); renderAccount(); }
     if (t.id === 'acct-out') { await cloud.signOutCloud(); renderAccount(); render(); }
     if (t.id === 'vault-reset') {
@@ -3966,7 +4016,14 @@ function initAccount() {
       // Nycklar och inställningar kan ha kommit från kontot: visa dem.
       if (uid) refreshSettingsFields();
       server.access = { on: false };
-      loadAccess().then(() => { renderAccount(); render(); });
+      loadAccess().then(() => {
+        renderAccount(); render();
+        if (uid && new URLSearchParams(location.search).get('pass') === 'klar') {
+          history.replaceState(null, '', location.pathname);
+          $('#settings').showModal(); $('#account').scrollIntoView({ block: 'start' });
+          waitForPass();
+        }
+      });
     }
     renderAccount();
     syncReportWatch();
@@ -4567,7 +4624,10 @@ function renderHomeContent() {
   let html = '';
   if (!state.lat) return tours.homeCard() + renderMine();
   // Nycklar när de behövs: tips om mänsklig röst först när man har använt uppläsningen några gånger.
-  if (!cloudEnabled() && Number(localStorage.getItem('reads') || 0) >= 2 && !localStorage.getItem('hint-voice-off')) {
+  if (server.access.sell && !aiKey() && !(server.access.paid?.until > Date.now()) && server.access.trial?.used >= TRIAL_STORIES && !localStorage.getItem('hint-pass-off')) {
+    html += `<div class="card hint"><h2>Vill du höra fler berättelser?</h2><p>Dina fem provberättelser är slut. Med ett respass för 39 kr fortsätter appen med naturlig röst i sju dagar.</p>
+      <div class="trip-buttons"><button type="button" class="primary small" data-hint="pass">Visa alternativen</button><button type="button" class="link inline" data-hint="pass-off">Inte nu</button></div></div>`;
+  } else if (!cloudEnabled() && Number(localStorage.getItem('reads') || 0) >= 2 && !localStorage.getItem('hint-voice-off')) {
     html += `<div class="card hint"><h2>Vill du ha en mer mänsklig röst?</h2><p>Telefonens röst kan låta robotaktig. Med en egen gratis Google-nyckel läser appen upp med en naturlig röst. Det tar ungefär 10 minuter att ordna, enklast på en dator.</p>
       <div class="trip-buttons"><button type="button" class="primary small" data-hint="voice">Visa hur</button><button type="button" class="link inline" data-hint="off">Inte nu</button></div></div>`;
   }
@@ -5261,7 +5321,8 @@ function init() {
     if (e.target.closest('[data-guide]')) return toggleGuide();
     const hi = e.target.closest('[data-hint]');
     if (hi) {
-      localStorage.setItem('hint-voice-off', '1');
+      if (hi.dataset.hint === 'pass') { $('#btn-settings').click(); $('#account').scrollIntoView({ block: 'start' }); return; }
+      localStorage.setItem(hi.dataset.hint === 'pass-off' ? 'hint-pass-off' : 'hint-voice-off', '1');
       if (hi.dataset.hint === 'voice') { refreshSettingsFields(); $('#settings').showModal(); setTimeout(() => $('#tts-provider')?.scrollIntoView({ block: 'center' }), 100); }
       return render();
     }

@@ -44,14 +44,15 @@ export async function callServer(name, data = {}, ms = 30000) {
   if (!r.ok || j.error) throw Object.assign(new Error(j.error?.message || `HTTP ${r.status}`), { reason: j.error?.message || '' });
   return j.result;
 }
-// Betald röst och AI: { on, paid, trial } för den inloggade. Finns inte config/premium är det avstängt för alla.
+// Betald röst och AI: { on, paid, trial, sell, company, billing } för den inloggade. Finns inte config/premium är det avstängt för alla.
 export async function premiumAccess() {
   if (!account.user) return { on: false };
   const { db, f } = await load();
   const c = (await f.getDoc(f.doc(db, 'config', 'premium'))).data() || {};
   if (c.on !== true && c.test !== true) return { on: false };
-  const a = (await f.getDoc(f.doc(db, 'access', account.user.uid))).data() || {};
-  return { on: c.on === true || account.admin || a.paid?.until > Date.now(), paid: a.paid || null, trial: { used: 0, chars: 0, ...a.trial } };
+  const mine = async (col) => (await f.getDoc(f.doc(db, col, account.user.uid))).data() || {};
+  const [a, billing] = await Promise.all([mine('access'), mine('billing')]);
+  return { sell: c.sell === true && (c.on === true || account.admin), company: c.company || '', billing, on: c.on === true || account.admin || a.paid?.until > Date.now(), paid: a.paid || null, trial: { used: 0, chars: 0, ...a.trial } };
 }
 async function load() {
   if (fb) return fb;

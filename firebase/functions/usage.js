@@ -1,12 +1,13 @@
 // Betald röst och AI: vem som får använda, och hur mycket det får kosta.
 // Ren logik utan Firebase-omslag. index.js kopplar in den, ai.js gör själva anropen till Google.
 //
-//   config/premium            { on, test, dayCap, trialCap, rate, voices }
+//   config/premium            { on, test, dayCap, trialCap, rate, voices, sell, company }
 //                             on = alla, test = bara granskare och de som har fått tillgång. Saknas dokumentet är allt avstängt.
+//                             sell, company = försäljning, se passes.js
 //                             dayCap = högsta kostnad per dygn för hela appen, trialCap = per månad för alla prov (kronor)
 //                             rate = kronor per dollar, räkna högt. voices = { 'sv-SE': röstnamn } om en viss röst ska användas
 //   access/{uid}              { paid: { id, plan, until, pot, spent, monthCap, month, monthSpent }, trial: { used, chars } }
-//   grants/{id}               finns = betalningen eller gåvan är redan inlagd
+//   grants/{id}               finns = betalningen eller gåvan är redan inlagd. added = tiden den gav, revoked = återkallad
 //   meter/{dag eller prov}_N  vad hela appen har kostat, delat på flera dokument så att många kan använda den samtidigt
 //
 // Alla belopp i databasen är i miljondels kronor (utom i config). Före varje anrop reserveras det mesta det kan kosta,
@@ -124,8 +125,8 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
   }
 
   // Lägger in en betald period. id är betalningens id, så att samma betalning aldrig räknas två gånger.
-  // Köper man mer medan en period pågår läggs tid och pott ihop.
-  const grant = async (uid, plan, id) => {
+  // Köper man mer medan en period pågår läggs tid och pott ihop. Ett abonnemang anger själv när perioden slutar (until).
+  const grant = async (uid, plan, id, { until } = {}) => {
     if (!Object.hasOwn(PLANS, plan)) fail('invalid-argument', 'plan');
     const p = PLANS[plan];
     return db.runTransaction(async (tx) => {
@@ -133,10 +134,11 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
       const [seen, cur] = [await tx.get(g), await tx.get(ref)];
       if (seen.exists) return false;
       const old = cur.data()?.paid, active = old && old.until > now();
-      tx.set(g, { uid, plan, at: now() });
+      const from = active ? old.until : now(), to = Math.max(from, until || from + p.days * DAY);
+      tx.set(g, { uid, plan, at: now(), added: to - from });
       tx.set(ref, { paid: {
         id, plan,
-        until: (active ? old.until : now()) + p.days * DAY,
+        until: to,
         pot: p.pot + (active ? Math.max(0, old.pot - old.spent) : 0), spent: 0,
         monthCap: active && !old.monthCap ? null : p.monthCap,
         month: month(), monthSpent: 0,
@@ -145,5 +147,23 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
     });
   };
 
-  return { config, spend, reserve, settle, grant };
+  // Tar tillbaka en period, till exempel när pengarna betalas tillbaka. Svarar hur stor del av den som hann användas (0–1).
+  // Går att köra igen: svaret är detsamma som första gången.
+  const revoke = (id) => db.runTransaction(async (tx) => {
+    const g = doc('grants', id), row = (await tx.get(g)).data();
+    if (!row) return 0;
+    if (row.revoked) return row.used;
+    const ref = doc('access', row.uid), p = (await tx.get(ref)).data()?.paid, pot = PLANS[row.plan].pot;
+    let used = 1;
+    if (p && p.until > now()) {
+      // Det som fanns kvar sedan tidigare räknas som använt först.
+      const spent = p.id === id ? Math.max(0, p.spent - (p.pot - pot)) : 0;
+      used = spent ? Math.min(1, Math.max(spent / pot, (now() - row.at) / (PLANS[row.plan].days * DAY))) : 0;
+      tx.update(ref, { 'paid.until': p.until - row.added, 'paid.pot': Math.max(0, p.pot - pot) });
+    }
+    tx.update(g, { revoked: now(), used });
+    return used;
+  });
+
+  return { config, spend, reserve, settle, grant, revoke };
 }
