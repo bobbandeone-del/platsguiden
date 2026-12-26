@@ -24,6 +24,12 @@ Svenska är grundspråket i koden. `i18n.js` innehåller språklistan (`LANGS`),
 Ny text i appen: lägg en rad i `ROWS` i `i18n.js` och en rad under `rows` i varje fil i `lang/`, och höj `PACK_VERSION`.
 Saknas en text visas den på engelska. Nytt språk: en rad i `LANGS` och en fil i `lang/`.
 
+## Upplevelser: byggstenar och mallar
+`blocks.js` innehåller byggstenarna (berättelse, quizfråga, gåta, gissa siffran, rätt ordning, uppdrag, fotouppdrag) och startmallarna.
+Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förra. Ny byggsten eller mall: en ny rad i listan.
+Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).
+När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
+
 ## Upplev landet
 `lands.js` innehåller färdiga förslag per land (mat, dryck, traditioner, att göra, historia) med Wikidata-id. `land.js` visar dem och hämtar
 bilder och texter. Länder som saknas i `lands.js` får förslag från Wikidata. På andra språk än svenska visas Wikipedias texter.
@@ -54,6 +60,15 @@ För att installera på mobilen behöver appen ligga på en https-adress (t.ex. 
 Användare skapar egna turer och spel (Resa › Turer). Koden ligger i `tours.js` (vyer), `tours-cloud.js` (Firestore) och `tours.css`. Datamodellen och behörigheterna beskrivs i `tours-cloud.js` och `firebase/firestore.rules`. Reglerna måste publiceras i Firebase-konsolen när filen ändras.
 
 Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`, kör den och lägg upp med `publicera.js` (se kommentaren i filen).
+
+### Gruppspel med roller
+
+En grupp spelar samma upplevelse på var sin telefon, och varje roll ser egna ledtrådar.
+
+- `room.js` är vyerna, `room-cloud.js` spelrummet i Firestore (`rooms/{kod}`) och hur rollerna delas ut. Det som händer när man trycker ligger under "Gruppspel" i `tours.js`.
+- Bara värden behöver konto. Inbjudan är länken `?spel=kod`. Värdens telefon lägger en kopia av spelet i rummet, så gästerna behöver inte ha tillgång till (eller ha köpt) originalet.
+- Rummet i nätet styr: en telefon ändrar det, och alla följer efter i `followRoom`. Reglerna i `firebase/firestore.rules` ser till att spelet bara går framåt och att ett svar inte kan ändras.
+- `rollspel.js` är det färdiga mordfallet. Det skapas från mallen "Gruppspel med roller" i `blocks.js`.
 
 ### Ladda ner och bevara
 

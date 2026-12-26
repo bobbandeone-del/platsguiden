@@ -5,6 +5,7 @@
 //   groups/{kod}           grupper; koden är inbjudan. groups/{kod}/places = gruppens platser
 //   submissions/{id}       platser som väntar på granskning
 //   public/{id}            granskade platser som alla ser
+//   rooms/{kod}            gruppspel, se room-cloud.js
 //   admins/{uid}           granskare (läggs till i Firebase-konsolen)
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
@@ -464,6 +465,8 @@ async function eraseData() {
     for (const sub of ['reviews', 'media', 'content']) await drop(await all('market', t.id, sub));
     await f.deleteDoc(t.ref);
   }
+  // Spelrum man är värd för
+  for (const r of await mine(['rooms'], 'host')) { for (const sub of ['media', 'content']) await drop(await all('rooms', r.id, sub)); await f.deleteDoc(r.ref); }
   for (const t of await mine(['tours'], 'owner')) { await drop(await all('tours', t.id, 'media')); await f.deleteDoc(t.ref); }
 
   await f.deleteDoc(me);
