@@ -24,6 +24,11 @@ Svenska är grundspråket i koden. `i18n.js` innehåller språklistan (`LANGS`),
 Ny text i appen: lägg en rad i `ROWS` i `i18n.js` och en rad under `rows` i varje fil i `lang/`, och höj `PACK_VERSION`.
 Saknas en text visas den på engelska. Nytt språk: en rad i `LANGS` och en fil i `lang/`.
 
+## Vad ska vi göra?
+`goda.js` ställer tre frågor och ger tre förslag (dejt, vänner, familj, ensam). Där visas bara sådant som ger intäkter: Viator, Stay22,
+turer till försäljning och sällskapsspelen. Det står alltid vid förslagen. Raden syns överst bland turerna först när Viator, spelen eller
+turförsäljningen är påslagen. Förhandsvisa med `?annonstest`. Spelen kopplas in där `initGoda` anropas i `app.js`.
+
 ## Upplev landet
 `lands.js` innehåller färdiga förslag per land (mat, dryck, traditioner, att göra, historia) med Wikidata-id. `land.js` visar dem och hämtar
 bilder och texter. Länder som saknas i `lands.js` får förslag från Wikidata. På andra språk än svenska visas Wikipedias texter.

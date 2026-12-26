@@ -592,3 +592,27 @@ h1, h2, h3 { letter-spacing: -0.02em; }
   .lang-pick.icon .i { display: none; }
 }
 @media (max-width: 339px) { .brand img { display: none; } }
+
+/* Vad ska vi göra? */
+.goda-q { padding: 4px 2px; }
+.goda-q h1 { margin: 0 0 18px; font-size: 30px; line-height: 1.1; }
+#goda-h:focus { outline: none; }
+.goda-dots { display: flex; gap: 6px; margin: 10px 0 18px; }
+.goda-dots i { flex: 1; height: 5px; border-radius: 99px; background: var(--accent-soft); }
+.goda-dots i.on { background: var(--accent); }
+.goda-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
+.goda-opt { display: grid; align-content: center; gap: 8px; min-height: 124px; padding: 14px 10px; text-align: center; border-radius: var(--radius); background: var(--surface); border: 1.5px solid var(--line); box-shadow: var(--shadow); font-size: 16px; line-height: 1.25; }
+.goda-opt > span { font-size: 34px; line-height: 1; }
+.goda-opt.on { border-color: var(--accent); }
+.goda-opt:active { transform: scale(.98); }
+.goda-src { margin: 6px 2px 14px; }
+.goda-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 2px 10px; }
+.goda-chips .badge { margin: 0; }
+.goda-offer { display: flex; gap: 14px; }
+.goda-offer > div { flex: 1; min-width: 0; }
+.goda-offer h2 { margin: 0 0 2px; }
+.goda-offer .meta i { font-style: normal; }
+.goda-offer .book { white-space: normal; }
+@media (max-width: 339px) { .goda-offer { gap: 10px; padding-inline: 14px; } .goda-offer .goda-ic { font-size: 28px; } }
+.goda-ic { font-size: 34px; line-height: 1.1; flex: 0 0 auto; }
+.goda-end { display: grid; justify-items: center; gap: 4px; }

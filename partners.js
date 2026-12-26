@@ -2,7 +2,8 @@
 //
 // Regler som gäller alla partner:
 // - Varje partnerlänk märks med ordet "Annons" (se bookBtn i app.js).
-// - Partner påverkar aldrig vad guiden berättar eller hur platser sorteras.
+// - Partner påverkar aldrig vad guiden berättar eller hur platser sorteras. "Vad ska vi göra?" (goda.js) visar bara
+//   sådant vi tjänar på, och det står vid förslagen.
 // - En partner utan "tracking" är inte aktiv, och då visas ingen knapp.
 //
 // Lägg till en partner: en rad i PARTNERS med namn, tracking och url(b), där b är det som skickas till bookBtn (query, lat, lon …).
@@ -21,7 +22,8 @@ export const PARTNERS = {
     name: 'Stay22',
     tracking: { aid: 'holsitab' }, // från Stay22 Hub
     campaignParam: 'campaign',
-    url: (b) => `https://www.stay22.com/allez/roam?${new URLSearchParams({ lat: b.lat.toFixed(5), lng: b.lon.toFixed(5), hotelname: b.hotel, address: b.town })}`,
+    // Utan b.hotel öppnas en sökning i orten.
+    url: (b) => `https://www.stay22.com/allez/roam?${new URLSearchParams(b.hotel ? { lat: b.lat.toFixed(5), lng: b.lon.toFixed(5), hotelname: b.hotel, address: b.town } : { address: b.town })}`,
   },
 };
 

@@ -237,6 +237,7 @@ function viewList() {
   let h = '';
   if (P) h += `<div class="card tur-resume"><h2 class="no-i18n">${esc(P.tour.title)}</h2><p class="meta">Du är mitt i den här turen.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta turen</button></div></div>`;
   h += `<div class="segmented two" role="tablist">${[['hitta', 'Hitta turer'], ['mina', 'Mina turer']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${T.tab === k}" data-tur="tab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if (T.tab === 'hitta') h += x.godaCard();
   h += CREATE_CTA;
   if (T.tab === 'hitta') {
     if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
@@ -773,6 +774,17 @@ export function homeCard() {
     ${near.length ? near.map(({ t, d }) => cardHtml(t, d)).join('') : '<p class="meta">Gå en tur eller ett spel som någon annan har skapat, eller gör en egen om din stad.</p>'}
     ${CREATE_CTA}</div>`;
 }
+// Till "Vad ska vi göra?" (goda.js): turerna som går att köpa. Tom lista tills försäljningen är byggd och påslagen.
+const onSale = () => !!T.sales?.on || (!!T.sales?.test && !!x.cloud.account.admin); // i testläge bara för granskare
+export const hasPaid = () => onSale() && T.market.some((t) => t.price > 0);
+export async function forSale() {
+  if (!store.salesConfig) return [];
+  if (!T.sales) T.sales = await store.salesConfig();
+  if (!onSale()) return [];
+  if (!T.loadedAt) await loadMarket();
+  return T.market.filter((t) => t.price > 0 && t.owner !== user()?.uid);
+}
+export function show(id) { T.tab = 'hitta'; showResa(); openTour(id); }
 export const reportInfo = () => (T.open?.title ? { what: `Tur: ${T.open.title}`.slice(0, 190), place: `?tur=${T.open.id}` } : null);
 export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') draw(); }
 
@@ -918,6 +930,6 @@ export function initTours(ctx) {
 // Länken från "Dela": ?tur=id
 export function openFromLink() {
   const id = new URLSearchParams(location.search).get('tur');
-  if (id && /^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); T.tab = 'hitta'; showResa(); openTour(id); return true; }
+  if (id && /^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); show(id); return true; }
   return false;
 }
