@@ -1,4 +1,4 @@
-// Texterna: svenska står i html-filerna (data-t), övriga språk i lang/<kod>.js. start.js har redan valt språk.
+// Texterna: grundspråket engelska står i html-filerna (data-t), alla språk i lang/<kod>.js. start.js har redan valt språk.
 const NAMES = { sv: 'Svenska', en: 'English', de: 'Deutsch', es: 'Español', pl: 'Polski', zh: '中文', fr: 'Français', pt: 'Português', hi: 'हिन्दी', ar: 'العربية' };
 const LOCALE = { sv: 'sv-SE', en: 'en-GB', pt: 'pt-BR', zh: 'zh-CN', ar: 'ar-u-nu-latn' };
 const html = document.documentElement;
@@ -6,7 +6,7 @@ const load = (l) => import(`./lang/${l}.js`).then((m) => m.default);
 
 export let lang = html.dataset.lang;
 let texts;
-try { texts = await load(lang); } catch { lang = 'sv'; html.dir = 'ltr'; texts = await load('sv'); }
+try { texts = await load(lang); } catch { lang = 'en'; html.dir = 'ltr'; texts = await load('en'); }
 
 export const T = (key, v = {}) => texts[key].replace(/\{(\w+)\}/g, (_, k) => v[k]);
 const loc = LOCALE[lang] || lang;
@@ -14,7 +14,7 @@ export const num = (n, d = 0) => new Intl.NumberFormat(loc, { minimumFractionDig
 export const money = (n, d = 0) => new Intl.NumberFormat(loc, { style: 'currency', currency: 'SEK', minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
 
 html.lang = lang;
-if (lang !== 'sv') {
+if (lang !== 'en') {
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = T(el.dataset.t);
   for (const el of document.querySelectorAll('[data-stops]')) el.textContent = T('stops', { n: el.dataset.stops });
   for (const img of document.querySelectorAll('[data-shot]')) img.src = `img/${img.dataset.shot}-${lang}.webp`;
