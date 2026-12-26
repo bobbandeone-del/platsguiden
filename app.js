@@ -3792,7 +3792,7 @@ async function guideSay(text, title, at) {
   if (mode !== 'speak' && 'Notification' in window && Notification.permission === 'granted') {
     try {
       const reg = await navigator.serviceWorker?.ready;
-      const opts = { body: (firstSentences(text.replace(/^[^.]*\.\s*/, ''), 2) || text).replace(/\s+/g, ' '), tag: 'platsguiden-guide', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { text, offer, go: offer ? offerUrl(offer) : '' }, actions: offer ? [{ action: 'go', title: 'Åk dit' }, { action: 'listen', title: 'Lyssna' }] : [] };
+      const opts = { body: (firstSentences(text.replace(/^[^.]*\.\s*/, ''), 2) || text).replace(/\s+/g, ' '), tag: 'platsguiden-guide', renotify: true, icon: 'icons/storiway-192.png', badge: 'icons/storiway-192.png', data: { text, offer, go: offer ? offerUrl(offer) : '' }, actions: offer ? [{ action: 'go', title: 'Åk dit' }, { action: 'listen', title: 'Lyssna' }] : [] };
       if (reg?.showNotification) await reg.showNotification(title, opts);
       else new Notification(title, opts);
     } catch { if (mode === 'notify') speak(text, 'Reseguide'); }
@@ -4102,7 +4102,7 @@ async function notifyReports(fresh) {
   const title = fresh.length > 1 ? `${fresh.length} nya felrapporter` : `Ny felrapport${x.place ? ` från ${x.place}` : ''}`;
   const body = `${x.byName || 'Anonym'}: ${String(x.text).slice(0, 120)}`;
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  try { (await navigator.serviceWorker?.ready)?.showNotification(title, { body, tag: 'platsguiden-report', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { report: true } }); }
+  try { (await navigator.serviceWorker?.ready)?.showNotification(title, { body, tag: 'platsguiden-report', icon: 'icons/storiway-192.png', badge: 'icons/storiway-192.png', data: { report: true } }); }
   catch { try { new Notification(title, { body }); } catch { /* ingen notis */ } }
 }
 function reportsCard() {
