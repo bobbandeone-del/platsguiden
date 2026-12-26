@@ -464,6 +464,7 @@ async function eraseData() {
     for (const sub of ['reviews', 'media', 'content']) await drop(await all('market', t.id, sub));
     await f.deleteDoc(t.ref);
   }
+  await f.deleteDoc(f.doc(db, 'creators', uid)).catch((e) => { if (e.code !== 'permission-denied') throw e; }); // den öppna kreatörssidan
   for (const t of await mine(['tours'], 'owner')) { await drop(await all('tours', t.id, 'media')); await f.deleteDoc(t.ref); }
 
   await f.deleteDoc(me);

@@ -140,7 +140,8 @@ service cloud.firestore {
         allow delete: if erasing(t);
       }
       match /media/{m} {
-        allow read: if canPlay(t);
+        // Omslagsbilden är öppen även när turen kostar, så att den syns när länken delas
+        allow read: if canPlay(t) || (marketDoc(t).status == 'live' && m == marketDoc(t).get('cover', '') + '_img');
         allow write: if isAdmin();
         allow delete: if erasing(t);
       }
@@ -156,6 +157,19 @@ service cloud.firestore {
         allow delete: if isAdmin() || erasing(t) || (signedIn() && u == request.auth.uid
           && ratingMatches(t, marketDoc(t), getAfter(/databases/$(database)/documents/market/$(t)).data));
       }
+    }
+
+    // Kreatörens öppna sida (storiway.com/k/{uid}): bild, presentation och länk. Namnet tas från de granskade turerna,
+    // och sidan visas bara för den som har minst en publicerad tur.
+    match /creators/{uid} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['bio', 'link', 'img', 'at'])
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 600
+        && request.resource.data.link is string && request.resource.data.link.size() <= 200 && request.resource.data.link.matches('(https://.*)?')
+        && request.resource.data.img is string && request.resource.data.img.size() <= 200000 && request.resource.data.img.matches('(data:image/jpeg;base64,.*)?')
+        && request.resource.data.at is int;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
     }
 
     // Köp skrivs bara av servern när betalningen är klar

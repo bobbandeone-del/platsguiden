@@ -229,6 +229,10 @@ const ROWS = [
   ['Bilden gick inte att läsa. Prova en annan.', 'The picture could not be read. Try another one.', 'Das Bild konnte nicht gelesen werden. Versuch ein anderes.'],
   ['Den här webbläsaren kan inte spela in ljud.', 'This browser cannot record audio.', 'Dieser Browser kann keinen Ton aufnehmen.'],
   ['Appen får inte använda mikrofonen. Tillåt det i telefonens inställningar.', 'The app may not use the microphone. Allow it in your phone settings.', 'Die App darf das Mikrofon nicht verwenden. Erlaube es in den Handyeinstellungen.'],
+  ['Lägg in ljudfil', 'Add audio file', 'Audiodatei hinzufügen'],
+  ['Spela in upp till 10 minuter, eller lägg in ett klipp som mp3 eller m4a.', 'Record up to 10 minutes, or add a clip as mp3 or m4a.', 'Nimm bis zu 10 Minuten auf oder füge einen Clip als mp3 oder m4a hinzu.'],
+  ['Ljudfilen är för stor. Spara den som mp3 eller m4a, högst 8 MB.', 'The audio file is too large. Save it as mp3 or m4a, 8 MB at most.', 'Die Audiodatei ist zu groß. Speichere sie als mp3 oder m4a, höchstens 8 MB.'],
+  ['Ljudfilen gick inte att läsa. Använd mp3 eller m4a.', 'The audio file could not be read. Use mp3 or m4a.', 'Die Audiodatei konnte nicht gelesen werden. Verwende mp3 oder m4a.'],
   ['Inspelningen blev för stor. Gör den lite kortare.', 'The recording is too large. Make it a bit shorter.', 'Die Aufnahme ist zu groß. Mach sie etwas kürzer.'],
   ['Turen har inga stopp på kartan än.', 'The tour has no stops on the map yet.', 'Die Tour hat noch keine Stopps auf der Karte.'],
   ['Finns under', 'Found under', 'Zu finden unter'],
@@ -984,7 +988,6 @@ const PATTERNS = [
   [/^Rätt! (\d+) poäng\.$/, 'Right! $1 points.', 'Richtig! $1 Punkte.'],
   [/^(\d+) av (\d+) poäng$/, '$1 of $2 points', '$1 von $2 Punkten'],
   [/^mot (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)$/, 'to the {1}', 'Richtung {1}'],
-  [/^Spelar in… (\d+) av (\d+) sekunder$/, 'Recording… $1 of $2 seconds', 'Aufnahme… $1 von $2 Sekunden'],
   [/^En tur kan ha högst (\d+) steg\.$/, 'A tour can have at most $1 steps.', 'Eine Tour kann höchstens $1 Schritte haben.'],
 ];
 
@@ -1143,7 +1146,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 11; // höj när en fil i lang/ ändras
+const PACK_VERSION = 12; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

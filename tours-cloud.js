@@ -1,6 +1,6 @@
 // Turer i Firebase (se firebase/firestore.rules).
 //   tours/{id}               skaparens egen version, med alla steg. shared = alla med länken kan läsa
-//   tours/{id}/media/{m}     bild ({steg}_img) och inspelad röst ({steg}_aud) som data-URL, högst ca 700 kB var
+//   tours/{id}/media/{m}     bild ({steg}_img) och inspelad röst ({steg}_aud) som data-URL, högst ca 700 kB per dokument, längre ljud i flera delar
 //   market/{id}              granskad tur: det öppna kortet med betyg
 //   market/{id}/content/main stegen, market/{id}/media/{m} bild och ljud, market/{id}/reviews/{uid} recensioner
 // Skaparen kan alltså ändra sin tur utan att den publicerade versionen påverkas förrän den har granskats igen.
@@ -15,6 +15,20 @@ export const publicName = () => (localStorage.getItem('own-name') || cloud.accou
 const TOUR_FIELDS = ['title', 'desc', 'types', 'mode', 'secret', 'lang', 'city', 'country', 'steps', 'price', 'shared', 'review', 'thumb', 'updatedAt'];
 export const mediaId = (step, kind) => `${step}_${kind}`;
 
+// Ett dokument rymmer högst 1 MB. Längre ljud delas: huvuddokumentet säger hur många delar det är, och delarna heter {id}_1, {id}_2 ...
+// Stämpeln finns i varje del, så att delar från två olika inspelningar aldrig blandas. Äldre appar läser upp texten i stället.
+const PART = 900000;
+const HEAD = /^parts:(\d+):(\w+)$/;
+async function putMedia(d, f, tour, m) {
+  const ref = (id) => f.doc(d, 'tours', tour, 'media', id);
+  const old = await f.getDoc(ref(m.id)), had = Number(HEAD.exec(old.data()?.data || '')?.[1] || 0);
+  const n = m.data && m.data.length > PART ? Math.ceil(m.data.length / PART) : 0, stamp = Date.now().toString(36);
+  for (let i = 1; i <= n; i++) await f.setDoc(ref(`${m.id}_${i}`), { data: `${stamp}|${m.data.slice((i - 1) * PART, i * PART)}`, at: Date.now() });
+  if (m.data) await f.setDoc(ref(m.id), { data: n ? `parts:${n}:${stamp}` : m.data, at: Date.now() });
+  else await f.deleteDoc(ref(m.id));
+  for (let i = n + 1; i <= had; i++) await f.deleteDoc(ref(`${m.id}_${i}`));
+}
+
 // Sparar turen. media: [{ id, data }] som är nya, remove: [id] som ska bort.
 export async function saveTour(t, { media = [], remove = [] } = {}) {
   const { db: d, f } = await db();
@@ -25,8 +39,7 @@ export async function saveTour(t, { media = [], remove = [] } = {}) {
   // Granskarens beslut får inte skrivas över av en telefon med äldre uppgifter.
   if (cur.exists() && (cur.data().review === 'blocked' || !['none', 'pending'].includes(doc.review))) doc.review = cur.data().review;
   await f.setDoc(ref, doc);
-  for (const m of media) await f.setDoc(f.doc(d, 'tours', t.id, 'media', m.id), { data: m.data, at: Date.now() });
-  for (const id of remove) await f.deleteDoc(f.doc(d, 'tours', t.id, 'media', id));
+  for (const m of [...media, ...remove.map((id) => ({ id }))]) await putMedia(d, f, t.id, m);
 }
 export async function myTours() {
   const { db: d, f } = await db();
@@ -43,8 +56,12 @@ export async function deleteTour(id) {
 }
 export async function getMedia(where, id, mid) {
   const { db: d, f } = await db();
-  const s = await f.getDoc(f.doc(d, where, id, 'media', mid));
-  return s.exists() ? s.data().data : null;
+  const one = async (m) => (await f.getDoc(f.doc(d, where, id, 'media', m))).data()?.data ?? null;
+  const v = await one(mid), head = HEAD.exec(v || '');
+  if (!head) return v;
+  const parts = await Promise.all(Array.from({ length: Number(head[1]) }, (_, i) => one(`${mid}_${i + 1}`)));
+  if (parts.some((p) => !p?.startsWith(`${head[2]}|`))) return null;
+  return parts.map((p) => p.slice(head[2].length + 1)).join('');
 }
 
 // ---------- Publicerade turer ----------
