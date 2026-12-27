@@ -1722,7 +1722,7 @@ const SPOKEN = [
   [/Jag hittade (\d+) ([^.]+?)\. (?=Först: |Närmast: )/g, 'Found: {2}, $1. ', 'Gefunden: {2}, $1. '],
   [/(^|\. ?|。)Först: /g, '$1First: ', '$1Zuerst: '],
   [/(^|\. ?|。)Närmast: /g, '$1Nearest: ', '$1Am nächsten: '],
-  [/om ungefär ([^,]+?), /g, 'in about $1, ', 'in etwa $1, '],
+  [/om ungefär ((?:[^,.]|\.(?! ?[A-ZÅÄÖ]))+), /g, 'in about $1, ', 'in etwa $1, '],
   [/precis vid vägen/g, 'right by the road', 'direkt an der Straße'],
   [/(\d) kilometer från vägen/g, '$1 kilometres from the road', '$1 Kilometer von der Straße'],
   [/(\d) meter från vägen/g, '$1 metres from the road', '$1 Meter von der Straße'],
