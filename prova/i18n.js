@@ -1,5 +1,5 @@
 // Appens texter på engelska och tyska, och motorn för alla språk. Svenska är grundspråket i koden; här översätts det som syns och hörs.
-// Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska, eller översätts med
+// Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
   // Startsidan, platsens sida, Mitt och Skapa (enklare app)
@@ -253,6 +253,130 @@ const ROWS = [
   ['Delat med dig', 'Shared with you', 'Mit dir geteilt'],
   ['Bara du och andra inbjudna kan se det här.', 'Only you and other invited people can see this.', 'Nur du und andere Eingeladene können das sehen.'],
   ['Skriv vem du vill bjuda in.', 'Write who you want to invite.', 'Schreib, wen du einladen möchtest.'],
+  ['Förslag finns under Sova.', 'You will find suggestions under Sleep.', 'Vorschläge findest du unter Schlafen.'],
+  // Texter som saknades på andra språk än svenska (hittade med tools/sprakkoll.mjs)
+  ['Du har inte gett appen tillåtelse att se din position.', 'You have not allowed the app to see your location.', 'Du hast der App nicht erlaubt, deinen Standort zu sehen.'],
+  ['Telefonen kan inte ge din position.', 'The phone cannot give your location.', 'Das Handy kann deinen Standort nicht ermitteln.'],
+  ['Hittar inte din position.', 'Cannot find your location.', 'Dein Standort wurde nicht gefunden.'],
+  ['Du kan söka efter en plats under inställningar (⚙).', 'You can search for a place in the settings (⚙).', 'Du kannst in den Einstellungen (⚙) nach einem Ort suchen.'],
+  ['Du kan söka efter en plats under Inställningar, som finns i Mitt.', 'You can search for a place under Settings, which is in Mine.', 'Du kannst unter Einstellungen in „Meins“ nach einem Ort suchen.'],
+  ['Jag vet inte var du är än. Tryck på Var är jag? först.', 'I don\'t know where you are yet. Tap Where am I? first.', 'Ich weiß noch nicht, wo du bist. Tippe zuerst auf Wo bin ich?'],
+  ['Jag vet inte var du är. Skriv in en plats.', 'I don\'t know where you are. Enter a place.', 'Ich weiß nicht, wo du bist. Gib einen Ort ein.'],
+  ['Läs översatt med Google', 'Read it translated by Google', 'Mit Google übersetzt lesen'],
+  ['titeln finns bara på svenska', 'title only in Swedish', 'Titel nur auf Schwedisch'],
+  ['Vägkors', 'Wayside cross', 'Wegkreuz'],
+  ['Historiskt fartyg', 'Historic ship', 'Historisches Schiff'],
+  ['Stadsport', 'City gate', 'Stadttor'],
+  ['Delad plats', 'Shared place', 'Geteilter Ort'],
+  ['Mässa', 'Fair', 'Messe'],
+  ['Humor', 'Comedy', 'Comedy'],
+  ['Dans', 'Dance', 'Tanz'],
+  ['Litteratur', 'Literature', 'Literatur'],
+  ['Sport', 'Sport', 'Sport'],
+  ['Festival', 'Festival', 'Festival'],
+  ['thailändskt', 'Thai', 'thailändisch'],
+  ['smörgåsar', 'sandwiches', 'belegte Brote'],
+  ['fisk och skaldjur', 'fish and seafood', 'Fisch und Meeresfrüchte'],
+  ['kött', 'meat', 'Fleisch'],
+  ['svensk husmanskost', 'Swedish home cooking', 'schwedische Hausmannskost'],
+  ['Pizzeria', 'Pizzeria', 'Pizzeria'],
+  ['Hamburgare', 'Burgers', 'Burger'],
+  ['stängt', 'closed', 'geschlossen'],
+  ['helgdag', 'public holiday', 'Feiertag'],
+  ['Mat längs vägen', 'Food along the way', 'Essen unterwegs'],
+  ['Pauser längs vägen', 'Breaks along the way', 'Pausen unterwegs'],
+  ['laddstolpar', 'charging stations', 'Ladestationen'],
+  ['toaletter', 'toilets', 'Toiletten'],
+  ['rastplatser', 'rest areas', 'Rastplätze'],
+  ['lekplatser', 'playgrounds', 'Spielplätze'],
+  ['badplatser', 'bathing spots', 'Badestellen'],
+  ['tillgänglig med rullstol', 'wheelchair accessible', 'rollstuhlgerecht'],
+  ['skötbord', 'changing table', 'Wickeltisch'],
+  ['Typ 2 (kabel)', 'Type 2 (cable)', 'Typ 2 (Kabel)'],
+  ['Inga betyg: din nyckel har inte Places API (New) påslaget.', 'No ratings: your key does not have Places API (New) enabled.', 'Keine Bewertungen: Bei deinem Schlüssel ist die Places API (New) nicht aktiviert.'],
+  ['Data från OpenStreetMap och Google (betyg).', 'Data from OpenStreetMap and Google (ratings).', 'Daten von OpenStreetMap und Google (Bewertungen).'],
+  ['Data från OpenStreetMap.', 'Data from OpenStreetMap.', 'Daten von OpenStreetMap.'],
+  ['Kontrollera öppettiderna innan du svänger av.', 'Check the opening hours before you turn off.', 'Prüfe die Öffnungszeiten, bevor du abbiegst.'],
+  ['Google Maps tar högst 9 stopp.', 'Google Maps allows at most 9 stops.', 'Google Maps erlaubt höchstens 9 Stopps.'],
+  ['Förbereder…', 'Preparing…', 'Wird vorbereitet…'],
+  ['Sparar texter om sevärdheterna…', 'Saving texts about the sights…', 'Texte zu den Sehenswürdigkeiten werden gespeichert…'],
+  ['Telefonen har inte plats för mer. Ta bort en gammal nedladdning först.', 'The phone has no room for more. Remove an old download first.', 'Auf dem Handy ist kein Platz mehr. Lösche zuerst einen alten Download.'],
+  ['Nedladdningen avbröts. Försök igen när du har bra täckning.', 'The download was interrupted. Try again when you have good coverage.', 'Der Download wurde abgebrochen. Versuche es bei gutem Empfang noch einmal.'],
+  ['Reseguiden använder den när nätet är dåligt. Kartan och Google-rösten behöver fortfarande nät; då används telefonens röst.', 'The travel guide uses it when the network is poor. The map and the Google voice still need a connection; the phone\'s voice is used instead.', 'Der Reiseführer nutzt sie bei schlechtem Netz. Karte und Google-Stimme brauchen weiterhin Netz; dann wird die Stimme des Handys verwendet.'],
+  ['slott och borgar', 'castles and fortresses', 'Schlösser und Burgen'],
+  ['vikingar och forntid', 'Vikings and prehistory', 'Wikinger und Vorzeit'],
+  ['kyrkor och kloster', 'churches and monasteries', 'Kirchen und Klöster'],
+  ['natur och utsikter', 'nature and views', 'Natur und Aussichten'],
+  ['museer', 'museums', 'Museen'],
+  ['filmplatser', 'film locations', 'Drehorte'],
+  ['Tryck igen för att ta bort', 'Tap again to delete', 'Zum Löschen erneut tippen'],
+  ['Var i 10 olika orter', 'Visit 10 different towns', 'Besuche 10 verschiedene Orte'],
+  ['Spara sådant som inte finns i kartor och uppslagsverk, till exempel en gammal kvarngrund eller en historia du har hört.', 'Save things that are not on maps or in encyclopedias, such as the remains of an old mill or a story you have heard.', 'Speichere, was in keiner Karte und keinem Lexikon steht, zum Beispiel die Reste einer alten Mühle oder eine Geschichte, die du gehört hast.'],
+  ['Sparat i dagboken.', 'Saved in the diary.', 'Im Tagebuch gespeichert.'],
+  ['Skapad med Storiway.', 'Made with Storiway.', 'Erstellt mit Storiway.'],
+  ['Dela…', 'Share…', 'Teilen…'],
+  ['Delad', 'Shared', 'Geteilt'],
+  ['Egen', 'Own', 'Eigener'],
+  ['Ta bort från gruppen', 'Remove from the group', 'Aus der Gruppe entfernen'],
+  ['Gruppens namn', 'Group name', 'Name der Gruppe'],
+  ['gruppen', 'the group', 'der Gruppe'],
+  ['Kopiera länken och skicka den:', 'Copy the link and send it:', 'Kopiere den Link und verschicke ihn:'],
+  ['Länken är kopierad. Skicka den till dem du vill bjuda in.', 'The link is copied. Send it to the people you want to invite.', 'Der Link ist kopiert. Schick ihn an alle, die du einladen möchtest.'],
+  ['Det gick inte just nu. Försök igen.', 'It did not work right now. Try again.', 'Das hat gerade nicht geklappt. Versuche es noch einmal.'],
+  ['Det gick inte att dela just nu. Försök igen.', 'Could not share right now. Try again.', 'Teilen ist gerade nicht möglich. Versuche es noch einmal.'],
+  ['Gruppen kunde inte skapas just nu.', 'The group could not be created right now.', 'Die Gruppe konnte gerade nicht erstellt werden.'],
+  ['Mina platser i Storiway', 'My places in Storiway', 'Meine Orte in Storiway'],
+  ['Öppna Storiway, gå till Här › Egna platser › Hämta delade platser och välj filen.', 'Open Storiway, go to your own places, choose to fetch shared places and select the file.', 'Öffne Storiway, geh zu deinen eigenen Orten, wähle geteilte Orte laden und dann die Datei.'],
+  ['Öppna Storiway, gå till Mitt › Sparat › Egna platser › Hämta delade platser och välj filen.', 'Open Storiway, go to your own places, choose to fetch shared places and select the file.', 'Öffne Storiway, geh zu deinen eigenen Orten, wähle geteilte Orte laden und dann die Datei.'],
+  ['en vän', 'a friend', 'einem Freund'],
+  ['Det fanns inga nya platser i filen.', 'There were no new places in the file.', 'In der Datei waren keine neuen Orte.'],
+  ['Filen gick inte att läsa. Den ska komma från Storiway.', 'The file could not be read. It must come from Storiway.', 'Die Datei konnte nicht gelesen werden. Sie muss aus Storiway stammen.'],
+  ['Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.', 'Settings, favourites and your own places are saved in the account, so they follow you when you sign in on another phone.', 'Einstellungen, Favoriten und eigene Orte werden im Konto gespeichert und sind da, wenn du dich auf einem anderen Handy anmeldest.'],
+  ['Du är granskare.', 'You are a reviewer.', 'Du bist Prüfer.'],
+  ['Du har fått en inbjudan till en grupp. Logga in för att gå med.', 'You have been invited to a group. Sign in to join.', 'Du wurdest in eine Gruppe eingeladen. Melde dich an, um beizutreten.'],
+  ['Tryck igen: nycklarna i kontot tas bort (de i telefonen finns kvar)', 'Tap again: the keys in the account are deleted (those on the phone remain)', 'Erneut tippen: Die Schlüssel im Konto werden gelöscht (die auf dem Handy bleiben)'],
+  ['Det finns redan ett konto med den e-posten. Logga in i stället.', 'There is already an account with that email. Sign in instead.', 'Mit dieser E-Mail gibt es schon ein Konto. Melde dich stattdessen an.'],
+  ['Lösenordet måste ha minst 6 tecken.', 'The password must have at least 6 characters.', 'Das Passwort muss mindestens 6 Zeichen haben.'],
+  ['Koden måste ha minst 6 tecken.', 'The code must have at least 6 characters.', 'Der Code muss mindestens 6 Zeichen haben.'],
+  ['E-postadressen ser inte rätt ut.', 'The email address does not look right.', 'Die E-Mail-Adresse sieht nicht richtig aus.'],
+  ['För många försök. Vänta en stund.', 'Too many attempts. Wait a while.', 'Zu viele Versuche. Warte einen Moment.'],
+  ['Hittade ingen grupp med den inbjudan.', 'No group was found for that invitation.', 'Zu dieser Einladung wurde keine Gruppe gefunden.'],
+  ['Krypterar…', 'Encrypting…', 'Wird verschlüsselt…'],
+  ['Nyckelkod', 'Key code', 'Schlüsselcode'],
+  ['💡 Saknas', '💡 Missing', '💡 Fehlt'],
+  ['✨ Kan bli bättre', '✨ Could be better', '✨ Verbesserung'],
+  ['🐞 Fel', '🐞 Error', '🐞 Fehler'],
+  ['Historiska händelser', 'Historic events', 'Historische Ereignisse'],
+  ['okänd', 'unknown', 'unbekannt'],
+  ['fri licens', 'free licence', 'freie Lizenz'],
+  ['Artikel', 'Article', 'Artikel'],
+  ['AI-nyckeln fungerade inte (kontrollera nyckeln och att betalning är påslagen).', 'The AI key did not work (check the key and that billing is enabled).', 'Der KI-Schlüssel hat nicht funktioniert (prüfe den Schlüssel und ob die Abrechnung aktiviert ist).'],
+  ['Det gick inte att titta på bilden just nu.', 'Could not look at the picture right now.', 'Das Bild konnte gerade nicht angesehen werden.'],
+  ['Prova 🧭 Peka i stället.', 'Try 🧭 Point instead.', 'Versuche stattdessen 🧭 Zeigen.'],
+  ['Kartan kunde inte laddas just nu.', 'The map could not be loaded right now.', 'Die Karte konnte gerade nicht geladen werden.'],
+  ['Läs frågan igen', 'Read the question again', 'Frage noch einmal vorlesen'],
+  ['Nyckeln godtogs inte eller tjänsten är inte påslagen', 'The key was not accepted or the service is not enabled', 'Der Schlüssel wurde nicht akzeptiert oder der Dienst ist nicht aktiviert'],
+  ['Nyckeln godtogs inte', 'The key was not accepted', 'Der Schlüssel wurde nicht akzeptiert'],
+  ['Gratiskvoten är slut för tillfället', 'The free quota has run out for now', 'Das kostenlose Kontingent ist vorerst aufgebraucht'],
+  ['Inga röster hittades', 'No voices found', 'Keine Stimmen gefunden'],
+  ['Nyckeln fungerar, men inga röster hittades.', 'The key works, but no voices were found.', 'Der Schlüssel funktioniert, aber es wurden keine Stimmen gefunden.'],
+  ['Kunde inte hämta röster – kontrollera nyckeln', 'Could not fetch voices – check the key', 'Stimmen konnten nicht geladen werden – prüfe den Schlüssel'],
+  ['Wikidata svarar inte', 'Wikidata is not responding', 'Wikidata antwortet nicht'],
+  ['Översatt från engelska', 'Translated from English', 'Aus dem Englischen übersetzt'],
+  ['klar', 'done', 'fertig'],
+  ['Telefonens lagring är full. Ta bort något och försök igen.', 'The phone\'s storage is full. Remove something and try again.', 'Der Speicher des Handys ist voll. Lösche etwas und versuche es noch einmal.'],
+  ['Logga in för att ta bort turen, den finns i ditt konto.', 'Sign in to delete the tour; it is in your account.', 'Melde dich an, um die Tour zu löschen. Sie liegt in deinem Konto.'],
+  ['Visa alla', 'Show all', 'Alle zeigen'],
+  ['Visa', 'Show', 'Anzeigen'],
+  ['Ljudguide', 'Audio guide', 'Audioguide'],
+  ['Dagbok', 'Diary', 'Tagebuch'],
+  ['Inbjudan', 'Invitation', 'Einladung'],
+  ['Fel', 'Error', 'Fehler'],
+  ['Sparad', 'Saved', 'Gespeichert'],
+  ['Delat', 'Shared', 'Geteilt'],
+  ['Skickat', 'Sent', 'Gesendet'],
+  ['Hämtat', 'Fetched', 'Geladen'],
+  ['Nedladdat', 'Downloaded', 'Heruntergeladen'],
   // Platser för alla: inskick, märkning och granskarens kö
   ['Visa för alla på Storiway', 'Show to everyone on Storiway', 'Allen auf Storiway zeigen'],
   ['Du behöver inte kunna bevisa det. Vi letar efter källor automatiskt, och tills uppgifterna är bekräftade står det Inte verifierad.', 'You do not need to be able to prove it. We look for sources automatically, and until the details are confirmed it says Not verified.', 'Du musst es nicht beweisen können. Wir suchen automatisch nach Quellen, und bis die Angaben bestätigt sind, steht dort „Nicht verifiziert“.'],
@@ -1488,6 +1612,31 @@ const PATTERNS = [
   [/^En upplevelse kan ha högst (\d+) delar\.$/, 'An experience can have at most $1 parts.', 'Ein Erlebnis kann höchstens $1 Teile haben.'],
   [/^±(\d+) räknas som rätt\.$/, '±$1 counts as correct.', '±$1 zählt als richtig.'],
   [/^⏱ Starta klockan: ([\d:]+)$/, '⏱ Start the clock: $1', '⏱ Uhr starten: $1'],
+  [/^Molnrösten svarade inte \((.*)\), så telefonens röst används\.$/, 'The cloud voice did not respond ($1), so the phone\'s voice is used.', 'Die Cloud-Stimme hat nicht geantwortet ($1), daher wird die Stimme des Handys verwendet.'],
+  [/^Fel (\d+)(.*)$/, 'Error $1$2', 'Fehler $1$2'],
+  [/^(.+) \(kvinna\)$/, '$1 (female)', '$1 (weiblich)'],
+  [/^(.+) \(man\)$/, '$1 (male)', '$1 (männlich)'],
+  [/^(\d+) (?:natt|nätter)$/, 'Nights: $1', 'Nächte: $1'],
+  [/^([\d\s]+) invånare$/, '$1 inhabitants', '$1 Einwohner'],
+  [/^(\d+) (?:medlem|medlemmar)$/, 'Members: $1', 'Mitglieder: $1'],
+  [/^(\d+) (?:plats|platser)$/, 'Places: $1', 'Orte: $1'],
+  [/^✓ Nedladdad (.+?): (\d+) orter och (\d+) platser\.$/, '✓ Downloaded $1: $2 towns and $3 places.', '✓ Heruntergeladen $1: $2 Orte und $3 Plätze.'],
+  [/^Laddar ner (\d+) av (\d+)…$/, 'Downloading $1 of $2…', 'Lade $1 von $2…'],
+  [/^Här spelades (.+) in\.$/, 'Filmed here: {1}.', 'Hier gedreht: {1}.'],
+  [/^Jag hittade inga (.+) där\. Prova en annan tid\.$/, 'Nothing found there: {1}. Try another time.', 'Dort nichts gefunden: {1}. Versuche eine andere Zeit.'],
+  [/^upp till (\d+) kW$/, 'up to $1 kW', 'bis zu $1 kW'],
+  [/^(.+) åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)$/, '$1 to the {2}', '$1 Richtung {2}'],
+  [/^(\S+) Nytt märke: (.+)$/, '$1 New badge: {2}', '$1 Neues Abzeichen: {2}'],
+  [/^Från (.+)$/, 'From $1', 'Von $1'],
+  [/^Du är nu med i (.+)\.$/, 'You are now a member of $1.', 'Du bist jetzt Mitglied in $1.'],
+  [/^Gå med i (.+) i Storiway$/, 'Join $1 on Storiway', 'Komm zu $1 bei Storiway'],
+  [/^Vi har skickat ett mejl till (.+) så att du kan välja ett nytt lösenord\.$/, 'We have sent an email to $1 so you can choose a new password.', 'Wir haben eine E-Mail an $1 geschickt, damit du ein neues Passwort wählen kannst.'],
+  [/^Gäller: (.+) \(nära (.+)\)$/, 'About: $1 (near $2)', 'Betrifft: $1 (bei $2)'],
+  [/^Också åt det hållet: (.+)$/, 'Also in that direction: $1', 'Auch in dieser Richtung: $1'],
+  [/^Foto: (.+)$/, 'Photo: {1}', 'Foto: {1}'],
+  [/^Snart: (.+)$/, 'Soon: $1', 'Gleich: $1'],
+  [/^Tur: (.+)$/, 'Tour: $1', 'Tour: $1'],
+  [/^Hittade ingen plats som heter (.+)\.$/, 'No place called $1 was found.', 'Kein Ort namens $1 gefunden.'],
   [/^(\d+) av (\d+) provade$/, '$1 of $2 tried', '$1 von $2 probiert'],
   [/^Jag hittade inget om (.+) inom räckhåll\. Prova längre tid eller ett annat tema\.$/, 'I found nothing about $1 within reach. Try more time or another theme.', 'Ich habe nichts zu $1 in Reichweite gefunden. Versuche es mit mehr Zeit oder einem anderen Thema.'],
   [/^till (.+)$/, 'to $1', 'nach $1'],
@@ -1530,8 +1679,8 @@ const PATTERNS = [
   [/^Visa alla (\d+) dagar$/, 'Show all $1 days', 'Alle $1 Tage zeigen'],
   [/^Dela med (.+)$/, 'Share with $1', 'Teilen mit $1'],
   [/^Lägg till (.+)$/, 'Add $1', '$1 hinzufügen'],
-  [/^Vägbeskrivning till (.+) i Google Maps$/, 'Directions to $1 in Google Maps', 'Route zu $1 in Google Maps'],
-  [/^Hör mer om (.+)$/, 'Hear more about $1', 'Mehr hören über $1'],
+  [/^Vägbeskrivning till ?(.*) i Google Maps$/, 'Directions to $1 in Google Maps', 'Route zu $1 in Google Maps'],
+  [/^Hör mer om ?(.*)$/, 'Hear more about $1', 'Mehr hören über $1'],
   [/^Ur$/, 'From', 'Aus'],
   [/^från (.+)$/, 'from $1', 'von $1'],
   [/^(\d+)00-talet$/, '$100s', '{c1}. Jh.'],
@@ -1562,6 +1711,23 @@ const SPOKEN = [
   [/Nu är du i mål\. Bra jobbat!/g, 'You have finished. Well done!', 'Du bist am Ziel. Gut gemacht!'],
   [/Nu ska du till en hemlig plats\. Titta på skärmen\./g, 'Now you are going to a secret place. Look at the screen.', 'Jetzt geht es zu einem geheimen Ort. Schau auf den Bildschirm.'],
   [/Tiden är ute!/g, 'Time is up!', 'Die Zeit ist um!'],
+  [/upp till (\d+) kW/g, 'up to $1 kW', 'bis zu $1 kW'],
+  [/(^|[^\d,.])1 timme och (\d+) minut(?:er)?\b/g, '$11 hour and $2 minutes', '$11 Stunde und $2 Minuten'],
+  [/(^|[^\d,.])1 timme\b/g, '$11 hour', '$11 Stunde'],
+  [/Jag hämtade (\d+) plats(?:er)?\./g, 'Places fetched: $1.', 'Geladene Orte: $1.'],
+  [/^([^.!?]+) är sparad\./g, '$1 is saved.', '$1 ist gespeichert.'],
+  [/^([^.!?]+) är delad med ([^.]+)\./g, '$1 is shared with {2}.', '$1 ist geteilt mit {2}.'],
+  [/Sparat i dagboken med (\d+) bild(?:er)?\./g, 'Saved in the diary, pictures: $1.', 'Im Tagebuch gespeichert, Bilder: $1.'],
+  [/Ljudguiden är igång\. Vi har (\d+) stopp\./g, 'The audio guide is on. We have $1 stops.', 'Der Audioguide läuft. Wir haben $1 Stopps.'],
+  [/Jag hittade (\d+) ([^.]+?)\. (?=Först: |Närmast: )/g, 'Found: {2}, $1. ', 'Gefunden: {2}, $1. '],
+  [/(^|\. ?|。)Först: /g, '$1First: ', '$1Zuerst: '],
+  [/(^|\. ?|。)Närmast: /g, '$1Nearest: ', '$1Am nächsten: '],
+  [/om ungefär ([^,]+?), /g, 'in about $1, ', 'in etwa $1, '],
+  [/precis vid vägen/g, 'right by the road', 'direkt an der Straße'],
+  [/(\d) kilometer från vägen/g, '$1 kilometres from the road', '$1 Kilometer von der Straße'],
+  [/(\d) meter från vägen/g, '$1 metres from the road', '$1 Meter von der Straße'],
+  [/([^.!?]+?) var år (\d+)(, [^.]+?)?\. Det var ([^.]+)\./g, '$1: $2$3. It was $4.', '$1: $2$3. Es war $4.'],
+  [/(\d+) minut\b/g, '$1 minute', '$1 Minute'],
   [/Här finns bara tips från användare\. De är inte verifierade\. Tryck på ett för att höra mer\./g, 'There are only tips from users here. They have not been verified. Tap one to hear more.', 'Hier gibt es nur Tipps von Nutzern. Sie sind nicht verifiziert. Tippe auf einen, um mehr zu hören.'],
   [/Berättelsen om ([^.!?]+) kommer från en användare och är inte verifierad\./g, 'The story about $1 comes from a user and has not been verified.', 'Die Geschichte über $1 stammt von einem Nutzer und ist nicht verifiziert.'],
   [/Tack! (.+?) är skickad och kontrolleras nu\./g, 'Thanks! $1 has been sent and is being checked now.', 'Danke! $1 wurde gesendet und wird jetzt geprüft.'],
@@ -1581,12 +1747,12 @@ const SPOKEN = [
   [/Åt (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst), /g, 'To the {1}, ', 'Richtung {1}, '],
   [/ligger troligen ([^.]+)\./g, 'is probably $1.', 'liegt wahrscheinlich $1.'],
   [/, ([\d,]+ (?:meter|kilometer|metres|kilometres|Meter|Kilometer)) bort, /g, ', $1 away, ', ', $1 entfernt, '],
-  [/Grattis! Du har fått märket ([^.]+)\./g, 'Congratulations! You earned the badge $1.', 'Glückwunsch! Du hast das Abzeichen $1 bekommen.'],
+  [/Grattis! Du har fått märket ([^.]+)\./g, 'Congratulations! You earned the badge {1}.', 'Glückwunsch! Du hast das Abzeichen {1} bekommen.'],
   [/Ljudguiden är igång\. Vi har (\d+) stopp\. Första stoppet är (.+?)\. Jag berättar när du är framme\./g, 'The audio guide is on. We have $1 stops. The first stop is $2. I will tell you when you get there.', 'Der Audioguide läuft. Wir haben $1 Stopps. Der erste Stopp ist $2. Ich erzähle, wenn du da bist.'],
   [/Nu är du framme vid (.+?)\. /g, 'You have arrived at $1. ', 'Du bist jetzt bei $1. '],
   [/När du är klar: nästa stopp är (.+?)\./g, 'When you are ready: the next stop is $1.', 'Wenn du so weit bist: der nächste Stopp ist $1.'],
   [/Det var sista stoppet\. Tack för promenaden!/g, 'That was the last stop. Thanks for the walk!', 'Das war der letzte Stopp. Danke für den Spaziergang!'],
-  [/Här är en temaresa om /g, 'Here is a themed tour about ', 'Hier ist eine Thementour über '],
+  [/Här är en temaresa om ([^.]+?)( för hela familjen)?\. /g, 'Here is a themed tour about {1}. ', 'Hier ist eine Thementour über {1}. '],
   [/Klart, (.+?) är tillagt som stopp\. Tryck på den stora knappen så startar Google Maps\./g, 'Done, $1 is added as a stop. Tap the big button to start Google Maps.', 'Erledigt, $1 ist als Stopp hinzugefügt. Tippe auf die große Taste, dann startet Google Maps.'],
   [/Okej\. Tryck på den stora knappen så startar Google Maps mot (.+?)\./g, 'Okay. Tap the big button to start Google Maps to $1.', 'Okay. Tippe auf die große Taste, dann startet Google Maps nach $1.'],
   [/Ett ögonblick, jag kollar var du är\./g, 'One moment, I am checking where you are.', 'Einen Moment, ich prüfe, wo du bist.'],
@@ -1629,6 +1795,7 @@ const SPOKEN = [
   [/Jag hittade inte mer om (.+?)\./g, 'I found nothing more about $1.', 'Ich habe nichts weiter über $1 gefunden.'],
   [/Reseguiden är på\. Jag [^.]*?, även längs din rutt\. Låt appen vara öppen med skärmen tänd\./g, 'The travel guide is on. I will tell you when you approach something interesting, also along your route. Keep the app open with the screen on.', 'Der Reiseführer ist an. Ich erzähle, wenn du dich etwas Interessantem näherst, auch entlang deiner Route. Lass die App mit eingeschaltetem Bildschirm offen.'],
   [/Reseguiden är på\. Jag [^.]*?\. Låt appen vara öppen med skärmen tänd\./g, 'The travel guide is on. I will tell you when you approach something interesting. Keep the app open with the screen on.', 'Der Reiseführer ist an. Ich erzähle, wenn du dich etwas Interessantem näherst. Lass die App mit eingeschaltetem Bildschirm offen.'],
+  [/Reseguiden är på\.\s+Jag [^.]*\./g, 'The travel guide is on. I will tell you when you approach something interesting.', 'Der Reiseführer ist an. Ich erzähle, wenn du dich etwas Interessantem näherst.'],
   [/Reseguiden är redan på\./g, 'The travel guide is already on.', 'Der Reiseführer ist schon an.'],
   [/En sevärdhet i närheten: (.+?)\. (?=Tryck)/g, 'One sight nearby: {1}. ', 'Eine Sehenswürdigkeit in der Nähe: {1}. '],
   [/(\d+) sevärdheter i närheten: (.+?)\. (?=Tryck)/g, '$1 sights nearby: {2}. ', '$1 Sehenswürdigkeiten in der Nähe: {2}. '],
@@ -1692,7 +1859,7 @@ const SPOKEN = [
   [/, (\S+) meter bort\./g, ', $1 metres away.', ', $1 Meter entfernt.'],
   [/Jag hittade inga sevärdheter i närheten\./g, 'I found no sights nearby.', 'Ich habe keine Sehenswürdigkeiten in der Nähe gefunden.'],
   [/På gång i närheten: /g, 'Happening nearby: ', 'In der Nähe los: '],
-  [/(\d+) timm(?:e|ar) och (\d+) minuter/g, '$1 hours and $2 minutes', '$1 Stunden und $2 Minuten'],
+  [/(\d+) timm(?:e|ar) och (\d+) minut(?:er)?\b/g, '$1 hours and $2 minutes', '$1 Stunden und $2 Minuten'],
   [/(\d+) timm(?:e|ar)\b/g, '$1 hours', '$1 Stunden'],
   [/(\d+) minuter\b/g, '$1 minutes', '$1 Minuten'],
   [/(\d+)00-talet/g, 'the $100s', '{c1}. Jahrhundert'],
@@ -1718,7 +1885,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 83; // höj när en fil i lang/ ändras
+const PACK_VERSION = 84; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
@@ -1770,6 +1937,33 @@ function part(s) {
 // $1 = texten som den är, {1} = översatt, {c1} = århundrade (12 av "1100-talet"), {r1} = århundrade med romerska siffror.
 const fill = (tpl, m, sub) => tpl.replace(/\{(\d)\}|\{c(\d)\}|\{r(\d)\}|\$(\d)/g, (_, p, c, r, d) => (p ? part(m[p]) : c ? Number(m[c]) + 1 : r ? roman(Number(m[r]) + 1) : sub(m[d] ?? '')));
 
+// Text som byggs av flera meningar: varje mening som finns i ordlistan byts för sig, den längsta träffen först.
+const SENT = /[^.!?]*[.!?]+["”»)]*\s*|[^.!?]+$/g;
+const SENT_PATTERNS = PATTERNS.filter((row) => /\\\.\$$/.test(row[0].source));
+function knownSentence(s, final) {
+  const hit = lookup(s);
+  if (hit != null) return hit;
+  for (const row of SENT_PATTERNS) {
+    const m = s.match(row[0]);
+    if (m) return fill(template(row), m, (x) => t(x, final));
+  }
+  return final ? dict.en.get(s) : undefined;
+}
+function bySentence(text, final) {
+  const parts = text.match(SENT) || [text];
+  let out = '', changed = false;
+  for (let i = 0; i < parts.length;) {
+    let hit, j = parts.length;
+    for (; j > i; j--) { hit = knownSentence(parts.slice(i, j).join('').trim(), final); if (hit != null) break; }
+    if (hit != null) { out += hit + parts[j - 1].match(/\s*$/)[0]; changed = true; i = j; } else out += parts[i++];
+  }
+  return changed ? out : text;
+}
+
+// Texten är troligen på svenska: innehåll som någon har skrivit, t.ex. en bildtext. Ortnamn med å, ä och ö räknas inte.
+const SV_WORDS = new Set(['och', 'är', 'från', 'för', 'på', 'ett', 'av', 'som', 'att', 'det', 'inte', 'vid', 'med', 'till', 'var']);
+export const looksSwedish = (s) => String(s || '').toLowerCase().split(/[^\p{L}]+/u).filter((w) => SV_WORDS.has(w)).length > 1;
+
 // Översätt en enskild sträng (det som syns på skärmen). final = visa engelska om språket saknar texten.
 export function t(s, final = !hasKey()) {
   if (current === 'sv' || !s) return s;
@@ -1786,7 +1980,7 @@ export function t(s, final = !hasKey()) {
   }
   const c = cache.get(`${current}:${trimmed}`);
   if (c) return s.replace(trimmed, () => c);
-  if (trimmed.length > 15) { const sp = applySpoken(trimmed); if (sp !== trimmed) return s.replace(trimmed, () => sp); }
+  if (trimmed.length > 15) { const sp = applySpoken(trimmed, final); if (sp !== trimmed) return s.replace(trimmed, () => sp); }
   if (final && dict.en.has(trimmed)) return s.replace(trimmed, () => dict.en.get(trimmed));
   return s;
 }
@@ -1859,12 +2053,12 @@ export function watchDom() {
   observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 }
 
-export function applySpoken(text) {
-  let out = text;
+export function applySpoken(text, final = !hasKey()) {
+  let out = bySentence(text, final);
   // Språkets egen interpunktion görs om till vanlig medan meningarna byts, så att nästa mönster känner igen sig.
   const plain = pack.noSpaces ? (x) => x.replace(/。/g, '. ').replace(/，/g, ', ') : (x) => x.replace(/।/g, '.').replace(/،/g, ',').replace(/؟/g, '?');
   for (const row of SPOKEN) out = out.replace(row[0], (...m) => fill(plain(template(row)), m, (x) => x));
-  out = out.replace(/, ([a-zåäö]+)(?=[.,])/g, (m, w) => { const k = kindWord(w); return k ? `, ${k}` : m; });
+  out = out.replace(/, ([a-zåäö]+(?: [a-zåäö]+){0,2})(?=[.,])/g, (m, w) => { const k = lookup(w) ?? kindWord(w); return k ? `, ${k}` : m; });
   if (pack.noSpaces) {
     const full = { '.': '。', ',': '，', '?': '？', '!': '！' };
     out = out.replace(/([\p{Script=Han}”）])([.,?!])\s*/gu, (_, a, b) => a + full[b]).replace(/([.,])\s+(?=[\p{Script=Han}“])/gu, (_, a) => full[a]).replace(/([。，？！])\s+/g, '$1').trimEnd();
