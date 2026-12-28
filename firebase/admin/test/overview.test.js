@@ -105,9 +105,12 @@ test('väntande ärenden', async () => {
   await put('reports/a', { status: 'new', what: '💡 Saknas: karta', at: T });
   await put('reports/b', { status: 'new', what: 'Intresse: partnerprogram', at: T });
   await put('reports/c', { status: 'done', what: '🐞 Fel', at: T });
+  await put('sellers/x', { account: 'acct_1', ready: true, test: false });
+  await put('sellers/y', { account: 'acct_2', ready: true, test: true });
   await put('payouts/x', { seller: 'x', amount: 40000, status: 'sending', at: T - 9 * DAY, test: false });
   const o = await admin.overview();
   assert.deepEqual(o.inbox, { tours: 1, places: 1, unsure: 1, reports: { saknas: 1, partner: 1 } });
   assert.deepEqual(o.stuck, { n: 1, amount: 40000 });
   assert.equal(o.makers.all, 1);
+  assert.equal(o.makers.ready, 1);
 });

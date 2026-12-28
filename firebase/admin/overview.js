@@ -56,7 +56,7 @@ export function makeAdmin({ db, listUsers, now = () => Date.now() }) {
       rows(col('meter').select('spent')), rows(col('ledger')),
       rows(col('market').select('owner', 'ownerName', 'title', 'city', 'price', 'status', 'ratingSum', 'ratingCount', 'at')),
       rows(col('tours').select('owner', 'ownerName', 'review')),
-      rows(col('creators').select('ready', 'test')),
+      rows(col('sellers').select('ready', 'test')),
       rows(col('reports').where('status', '==', 'new').select('what', 'at')),
       count(col('submissions').where('status', '==', 'pending')),
       count(col('submissions').where('todo', '==', 'facts')), // syns redan för alla men är inte bekräftade
