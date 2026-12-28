@@ -8,7 +8,7 @@
 // - Raden överst bland turerna syns först när det finns mer än boende att föreslå. ?annonstest visar det ändå.
 // Allt räknas ut i telefonen. Svaren sparas inte och skickas ingenstans, och ingen AI används.
 
-import { row } from './icons.js?v=92';
+import { row } from './icons.js?v=93';
 
 let d = null; // hjälpfunktioner från app.js
 export function initGoda(deps) { d = deps; }

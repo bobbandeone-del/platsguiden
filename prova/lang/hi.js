@@ -1547,6 +1547,7 @@ export default {
     "Tar reda på var du är…": "पता लगाया जा रहा है कि आप कहाँ हैं…",
     "Tar reda på var du är.": "पता लगाया जा रहा है कि आप कहाँ हैं।",
     "Hämtar din position…": "आपका स्थान लिया जा रहा है…",
+    "Hämtar din position… Du kan söka efter en plats under Inställningar, som finns i Mitt.": "आपका स्थान लिया जा रहा है… आप मेरा में दी गई सेटिंग में जगह खोज सकते हैं।",
     "översatt från engelska": "अंग्रेज़ी से अनूदित",
     "finns bara på engelska": "सिर्फ़ अंग्रेज़ी में उपलब्ध",
     "titeln finns bara på engelska": "शीर्षक सिर्फ़ अंग्रेज़ी में है",
