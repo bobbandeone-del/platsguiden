@@ -3,6 +3,30 @@
 // Google (om användaren har en egen nyckel).
 const ROWS = [
   // Granskarens sidor. Finns bara på svenska, engelska och tyska; övriga språk visar engelska (se tools/sprakkoll-undantag.txt)
+  ['Utkast. Det du skriver sparas automatiskt, och bara du ser det.', 'Draft. What you write is saved automatically, and only you can see it.', 'Entwurf. Was du schreibst, wird automatisch gespeichert, und nur du siehst es.'],
+  ['Upplevelsen är inte klar än', 'The experience is not finished yet', 'Das Erlebnis ist noch nicht fertig'],
+  ['Vill du spara den som utkast? Bara du ser ett utkast, och du kan fortsätta när du vill.', 'Do you want to save it as a draft? Only you can see a draft, and you can continue whenever you like.', 'Möchtest du sie als Entwurf speichern? Einen Entwurf siehst nur du, und du kannst jederzeit weitermachen.'],
+  ['Det här saknas:', 'Still missing:', 'Das fehlt noch:'],
+  ['Spara utkast och avsluta', 'Save draft and exit', 'Entwurf speichern und beenden'],
+  ['Fortsätt redigera', 'Keep editing', 'Weiter bearbeiten'],
+  ['Kasta utkastet', 'Discard the draft', 'Entwurf verwerfen'],
+  ['Utkastet är sparat under Mina upplevelser.', 'The draft is saved under My experiences.', 'Der Entwurf ist unter Meine Erlebnisse gespeichert.'],
+  ['Utkastet är borttaget.', 'The draft has been deleted.', 'Der Entwurf wurde gelöscht.'],
+  ['Inget var ifyllt, så inget sparades.', 'Nothing was filled in, so nothing was saved.', 'Es war nichts ausgefüllt, deshalb wurde nichts gespeichert.'],
+  ['Upplevelsen är sparad. Bara du ser den tills du delar den.', 'The experience is saved. Only you can see it until you share it.', 'Das Erlebnis ist gespeichert. Nur du siehst es, bis du es teilst.'],
+  ['Ändringarna är sparade.', 'Your changes are saved.', 'Deine Änderungen sind gespeichert.'],
+  ['Utkast, inte klart', 'Draft, not finished', 'Entwurf, nicht fertig'],
+  ['Det här är ett utkast som inte är klart. Bara du ser det.', 'This is an unfinished draft. Only you can see it.', 'Das ist ein unfertiger Entwurf. Nur du siehst ihn.'],
+  ['Utan namn', 'Untitled', 'Ohne Namen'],
+  ['beskrivningen är översatt', 'description translated', 'Beschreibung übersetzt'],
+  ['Badland', 'Water park', 'Erlebnisbad'],
+  ['Sök längre bort, eller välj en annan tid ovanför.', 'Search further away, or choose another time above.', 'Such weiter weg oder wähle oben eine andere Zeit.'],
+  ['Kartan kan sakna ställen. Välj en annan tid eller ändra resan.', 'The map may be missing places. Choose another time or change the trip.', 'Auf der Karte können Orte fehlen. Wähle eine andere Zeit oder ändere die Reise.'],
+  ['Sök längre bort, eller lägg in ett mål så letar jag längs vägen.', 'Search further away, or enter a destination and I will look along the way.', 'Such weiter weg oder gib ein Ziel ein, dann suche ich entlang der Strecke.'],
+  ['Kartan kan sakna ställen. Lägg in ett mål så letar jag längs vägen.', 'The map may be missing places. Enter a destination and I will look along the way.', 'Auf der Karte können Orte fehlen. Gib ein Ziel ein, dann suche ich entlang der Strecke.'],
+  // Granskarens sidor
+  ['Granskare', 'Reviewer', 'Prüfer'],
+  ['Utmaning:', 'Challenge:', 'Aufgabe:'],
   ['Inga nya rapporter.', 'No new reports.', 'Keine neuen Meldungen.'],
   ['Det testarna rapporterar hamnar här.', 'What people report ends up here.', 'Was gemeldet wird, landet hier.'],
   ['Kunde inte hämta rapporterna.', 'Could not load the reports.', 'Die Meldungen konnten nicht geladen werden.'],
@@ -640,6 +664,8 @@ const ROWS = [
   ['Stoppad', 'Blocked', 'Gesperrt'],
   ['Delad med länk', 'Shared by link', 'Per Link geteilt'],
   ['Utkast', 'Draft', 'Entwurf'],
+  ['1 del', '1 part', '1 Teil'],
+  ['1 stopp', '1 stop', '1 Stopp'],
   ['Den kan vara borttagen, eller så har skaparen slutat dela den.', 'It may have been removed, or the creator has stopped sharing it.', 'Sie wurde vielleicht gelöscht oder wird nicht mehr geteilt.'],
   ['Kunde inte hämta stoppen. Kontrollera nätet.', 'Could not load the stops. Check your connection.', 'Die Stopps konnten nicht geladen werden. Prüfe die Verbindung.'],
   ['Skapad av', 'Created by', 'Erstellt von'],
@@ -1321,7 +1347,6 @@ const ROWS = [
   ['Vill du se betyg från Google? Lägg in en egen nyckel.', 'Want to see ratings from Google? Add your own key.', 'Möchtest du Google-Bewertungen sehen? Hinterlege einen eigenen Schlüssel.'],
   ['Så fixar du', 'How to fix it', 'So geht’s'],
   ['Jag hittade inga matställen där.', 'I found no places to eat there.', 'Ich habe dort keine Restaurants gefunden.'],
-  ['Jag hittade inga matställen där. Prova en annan tid.', 'I found no places to eat there. Try another time.', 'Ich habe dort keine Restaurants gefunden. Versuch eine andere Zeit.'],
   ['Kartdatabasen svarar inte just nu. Försök igen om en liten stund.', 'The map database is not responding right now. Try again in a moment.', 'Die Kartendatenbank antwortet gerade nicht. Versuch es gleich noch einmal.'],
   ['Kartdatabaserna svarar inte just nu. Försök igen om en stund.', 'The map databases are not responding right now. Try again in a moment.', 'Die Kartendatenbanken antworten gerade nicht. Versuch es gleich noch einmal.'],
   ['Kartdatabasen svarade inte just nu, så listan bygger på Wikipedia.', 'The map database did not respond, so the list is based on Wikipedia.', 'Die Kartendatenbank hat nicht geantwortet, daher basiert die Liste auf Wikipedia.'],
@@ -1457,6 +1482,11 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^Jag hittade inga matställen inom ([\d,]+) km från vägen\.$/, 'I found no places to eat within $1 km of the road.', 'Ich habe im Umkreis von $1 km um die Strecke keine Restaurants gefunden.'],
+  [/^Jag hittade inga matställen inom ([\d,]+) km från dig\.$/, 'I found no places to eat within $1 km of you.', 'Ich habe im Umkreis von $1 km um dich keine Restaurants gefunden.'],
+  [/^Inget fanns inom ([\d,]+) km, så jag letade upp till ([\d,]+) km bort\.$/, 'Nothing was found within $1 km, so I looked up to $2 km away.', 'Im Umkreis von $1 km gab es nichts, deshalb habe ich bis zu $2 km weit gesucht.'],
+  [/^Sök inom (\d+) km$/, 'Search within $1 km', 'Im Umkreis von $1 km suchen'],
+  [/^(.+) \((svenska|engelska)\)$/, '$1 ({2})', '$1 ({2})'],
   [/^Välj högst (\d+) teman\.$/, 'Choose at most $1 themes.', 'Wähle höchstens $1 Themen.'],
   [/^(\d+) delar$/, '$1 parts', '$1 Teile'],
   [/^Del (\d+) av (\d+)$/, 'Part $1 of $2', 'Teil $1 von $2'],
@@ -1571,6 +1601,7 @@ const PATTERNS = [
 
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
 const SPOKEN = [
+  [/Resan tar ungefär (\d+) minuter, kortare än tiden du valde\. Därför visas ställen längs hela vägen\./g, 'The trip takes about $1 minutes, less than the time you chose. So these are places along the whole route.', 'Die Fahrt dauert etwa $1 Minuten, kürzer als die gewählte Zeit. Deshalb siehst du Orte entlang der ganzen Strecke.'],
   [/Nu är du i mål\. Bra jobbat!/g, 'You have finished. Well done!', 'Du bist am Ziel. Gut gemacht!'],
   [/Nu ska du till en hemlig plats\. Titta på skärmen\./g, 'Now you are going to a secret place. Look at the screen.', 'Jetzt geht es zu einem geheimen Ort. Schau auf den Bildschirm.'],
   [/Tiden är ute!/g, 'Time is up!', 'Die Zeit ist um!'],
@@ -1749,7 +1780,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 22; // höj när en fil i lang/ ändras
+const PACK_VERSION = 23; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
@@ -1757,9 +1788,9 @@ for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 // words (ord som känner igen slott, kyrkor m.m. i titlar) och hear (det man säger → svenska kommandon).
 let pack = {};
 let current = 'sv';
-let fallback = null; // (texter, språk) => Promise<översättningar>, via Google
+let fallback = null; // (texter, språk) => Promise<översättningar>, via Google. Bara för uppläsning.
+let noNames = (s) => s; // texten utan kända egennamn
 let hasKey = () => false; // fallback används bara när användaren har en Google-nyckel
-const cache = new Map();
 // Hämtar språkfilen om språket har en. Går det inte visas appen på engelska.
 export async function loadLang(l) {
   pack = {};
@@ -1767,7 +1798,8 @@ export async function loadLang(l) {
   try { pack = (await import(`./lang/${l}.js?v=${PACK_VERSION}`)).default; } catch (e) { console.warn('Språkfil', e); return; }
   if (pack.rows) dict[l] = new Map(Object.entries(pack.rows));
 }
-export function setLang(l, fb, keyed) {
+export function setLang(l, fb, keyed, strip) {
+  noNames = strip || noNames;
   current = LANGS[l] ? l : 'sv'; fallback = fb || null; hasKey = fallback && keyed ? keyed : () => false;
   document.documentElement.lang = current;
   document.documentElement.dir = LANGS[current].rtl ? 'rtl' : 'ltr';
@@ -1789,6 +1821,7 @@ export function hear(text) {
 
 const template = (row) => (current === 'de' ? row[2] : pack.templates?.[row[1]] ?? row[1]);
 const lookup = (s) => dict[current]?.get(s);
+export const known = (s) => dict.en.has(s);
 const ROMAN = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
 const roman = (n) => { let r = ''; for (const [v, c] of ROMAN) while (n >= v) { r += c; n -= v; } return r; };
 // Platstyper står med liten bokstav i meningar ("Brahehus, ruin"). Tyska substantiv behåller den stora.
@@ -1842,35 +1875,12 @@ export function t(s, final = !hasKey()) {
     const m = trimmed.match(row[0]);
     if (m) return s.replace(trimmed, () => trimmed.replace(m[0], () => fill(template(row), m, (x) => t(x, final))));
   }
-  const c = cache.get(`${current}:${trimmed}`);
-  if (c) return s.replace(trimmed, () => c);
   if (trimmed.length > 15) { const sp = applySpoken(trimmed, final); if (sp !== trimmed) return s.replace(trimmed, () => sp); }
   if (final && dict.en.has(trimmed)) return s.replace(trimmed, () => dict.en.get(trimmed));
   return s;
 }
 
-const SV_HINT = /[åäöÅÄÖ]|\b(och|är|det|att|för|som|med|till|från|inte|finns|kan|har|du|jag|på)\b/;
-const pending = new Set();
-let pendingTimer = 0;
-function queueFallback(text) {
-  if (!hasKey() || cache.has(`${current}:${text}`) || text.length < 3 || !SV_HINT.test(text)) return;
-  pending.add(text);
-  clearTimeout(pendingTimer);
-  pendingTimer = setTimeout(async () => {
-    const list = [...pending].slice(0, 80);
-    list.forEach((x) => pending.delete(x));
-    try {
-      const out = await fallback(list, current);
-      list.forEach((x, i) => out[i] && cache.set(`${current}:${x}`, out[i]));
-      translateTree(document.body);
-    } catch {
-      list.forEach((x) => dict.en.has(x) && cache.set(`${current}:${x}`, dict.en.get(x)));
-      translateTree(document.body);
-    }
-  }, 300);
-}
-
-const done = new Set(); // redan översatta texter, så att de inte skickas till Google igen
+const done = new Set(); // redan översatta texter
 const ATTRS = ['placeholder', 'aria-label', 'title'];
 const SKIP = 'script,style,textarea,input,.no-i18n,[contenteditable]';
 export function translateTree(root) {
@@ -1894,13 +1904,11 @@ function translateText(node) {
   if (!p || p.closest(SKIP)) return;
   const v = node.nodeValue;
   if (done.has(v)) return;
-  let tv = t(v);
-  // Saknas texten i ordlistan: Google om det finns en nyckel, annars engelska.
-  const ask = tv === v && hasKey() && v.trim().length > 2 && SV_HINT.test(v) && !p.closest('.answer,.more-box,.item-main p,.belongs-src');
-  if (tv === v && !ask) tv = t(v, true);
+  // Text som saknas i ordlistan lämnas som den är. Den skickas aldrig till Google, för det är oftast ett egennamn.
+  // Innehåll på svenska översätts där det hämtas (se translate och fromSwedish i app.js).
+  let tv = t(v, true);
   if (LANGS[current].point) tv = tv.replace(/(\d),(\d)(?= (?:km|m)\b)/g, '$1.$2');
   if (tv !== v) { done.add(tv); node.nodeValue = tv; }
-  else if (ask) queueFallback(v.trim());
 }
 
 let observer = null;
@@ -1934,14 +1942,15 @@ export function applySpoken(text, final = !hasKey()) {
   return out;
 }
 
+const SV_LEFT = /(?<!\p{L})(?:och|är|det|att|för|som|med|till|från|inte|finns|på|ett|av|byggdes|\p{Ll}*[åäö]\p{Ll}*)(?!\p{L})/u;
 // Uppläsning: kända meningar översätts här; resten (om Google-nyckel finns) via Google.
 export async function tSpoken(text) {
   if (current === 'sv' || !text) return text;
   let out = applySpoken(text);
-  if (hasKey() && SV_HINT.test(out)) {
-    // Översätt bara de meningar som fortfarande ser svenska ut.
+  if (hasKey()) {
+    // Översätt bara de meningar som fortfarande ser svenska ut. Ett egennamn med å, ä eller ö räcker inte.
     const parts = out.match(/[^.!?。！？।؟]+[.!?。！？।؟]*\s*/g) || [out];
-    const sv = parts.filter((p) => /[åäöÅÄÖ]|\b(och|är|det|att|för|som|med|till|från|inte|finns|har|du|jag)\b/.test(p));
+    const sv = parts.filter((p) => SV_LEFT.test(noNames(p)));
     if (sv.length) {
       try {
         const tr = await fallback(sv.map((p) => p.trim()), current);

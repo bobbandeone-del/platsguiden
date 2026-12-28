@@ -17,7 +17,7 @@
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
   <link rel="stylesheet" href="styles.css?v=44">
-  <link rel="stylesheet" href="tours.css?v=7">
+  <link rel="stylesheet" href="tours.css?v=8">
   <link rel="stylesheet" href="games.css?v=1">
 </head>
 <body>
@@ -233,6 +233,17 @@
     <div id="create-list"></div>
   </dialog>
 
+  <dialog id="tur-leave" class="sheet" aria-labelledby="tur-leave-title">
+    <button type="button" class="sheet-x" data-leave="stay" aria-label="Stäng">✕</button>
+    <h2 id="tur-leave-title">Upplevelsen är inte klar än</h2>
+    <p>Vill du spara den som utkast? Bara du ser ett utkast, och du kan fortsätta när du vill.</p>
+    <p class="meta">Det här saknas:</p>
+    <ul class="tur-miss" id="tur-leave-miss"></ul>
+    <button type="button" class="primary" data-leave="save">Spara utkast och avsluta</button>
+    <div class="tur-row"><button type="button" class="link inline" data-leave="stay">Fortsätt redigera</button>
+      <button type="button" class="link inline tur-del" data-leave="drop">Kasta utkastet</button></div>
+  </dialog>
+
   <dialog id="help" class="sheet help">
     <h2>Så fungerar appen</h2>
     <p class="meta">Storiway berättar om platsen där du är, med hjälp av din position, Wikipedia, Wikidata och OpenStreetMap.</p>
@@ -287,6 +298,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=79" type="module"></script>
+  <script src="app.js?v=80" type="module"></script>
 </body>
 </html>
