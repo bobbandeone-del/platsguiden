@@ -206,7 +206,7 @@ const ROWS = [
   ['Säljare:', 'Seller:', 'Verkäufer:'],
   ['personer', 'people', 'Personen'],
   ['ungefär', 'about', 'etwa'],
-  ['Korten finns på svenska och engelska.', 'The cards are available in Swedish and English.', 'Die Karten gibt es auf Schwedisch und Englisch.'],
+  ['De betalda korten finns på svenska och engelska.', 'The paid cards are available in Swedish and English.', 'Die kostenpflichtigen Karten gibt es auf Schwedisch und Englisch.'],
   ['Vad vill ni spela?', 'What do you want to play?', 'Was wollt ihr spielen?'],
   ['En telefon räcker. Ingen behöver konto för att prova.', 'One phone is enough. Nobody needs an account to try.', 'Ein Handy reicht. Zum Ausprobieren braucht niemand ein Konto.'],
   ['Fortsätt quizet', 'Continue the quiz', 'Quiz fortsetzen'],
@@ -484,6 +484,10 @@ const ROWS = [
   ['Skapad av', 'Created by', 'Erstellt von'],
   ['Okänd', 'Unknown', 'Unbekannt'],
   ['Den översätts när du går den.', 'It is translated as you go.', 'Sie wird unterwegs übersetzt.'],
+  ['Turens språk', 'Tour language', 'Sprache der Tour'],
+  ['Alla språk', 'All languages', 'Alle Sprachen'],
+  ['Översatt', 'Translated', 'Übersetzt'],
+  ['Det kan bli lite fel.', 'There may be a few mistakes.', 'Kleine Fehler sind möglich.'],
   ['Du ser turen via en länk från skaparen. Den är inte granskad.', 'You are viewing this tour through a link from its creator. It has not been reviewed.', 'Du siehst diese Tour über einen Link. Sie wurde nicht geprüft.'],
   ['Provgå turen', 'Try the tour', 'Tour ausprobieren'],
   ['Starta turen', 'Start the tour', 'Tour starten'],
@@ -1291,7 +1295,6 @@ const ROWS = [
   ['Rätt!', 'Correct!', 'Richtig!'],
   ['Hittar på frågor om trakten…', 'Making up questions about the area…', 'Fragen zur Gegend werden erstellt…'],
   ['Jag vet för lite om platsen just nu. Tryck på Var är jag? först, eller välj ett annat tema.', 'I know too little about the place right now. Tap Where am I? first, or choose another theme.', 'Ich weiß gerade zu wenig über den Ort. Tippe zuerst auf Wo bin ich? oder wähle ein anderes Thema.'],
-  ['De här frågorna finns på ditt språk om du lägger in en AI-nyckel. Utan nyckel gäller frågorna platsen du är på.', 'These questions are available in your language if you add an AI key. Without a key the questions are about the place where you are.', 'Diese Fragen gibt es in deiner Sprache, wenn du einen KI-Schlüssel hinterlegst. Ohne Schlüssel geht es um den Ort, an dem du bist.'],
   ['Stad', 'City', 'Stadt'],
   ['Ort', 'Town', 'Ort'],
   ['Galleri', 'Gallery', 'Galerie'],
@@ -1403,7 +1406,7 @@ const PATTERNS = [
   [/^(\d+) sevärdheter$/, '$1 sights', '$1 Sehenswürdigkeiten'],
   [/^(\d+) stopp$/, '$1 stops', '$1 Stopps'],
   [/^Turen är på (.+)\.$/, 'The tour is in {1}.', 'Die Tour ist auf {1}.'],
-  [/^Översatt från (.+)\.$/, 'Translated from {1}.', 'Übersetzt aus: {1}.'],
+  [/^Översatt automatiskt från (.+)\.$/, 'Automatically translated from {1}.', 'Automatisch übersetzt aus: {1}.'],
   [/^Innehåller (\d+) utmaning(?:ar)? med poäng\.$/, 'Challenges with points: $1.', 'Herausforderungen mit Punkten: $1.'],
   [/^Steg (\d+)$/, 'Step $1', 'Schritt $1'],
   [/^Steg (\d+): ge stoppet ett namn$/, 'Step $1: name the stop', 'Schritt $1: Gib dem Stopp einen Namen'],
@@ -1596,7 +1599,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 18; // höj när en fil i lang/ ändras
+const PACK_VERSION = 19; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
