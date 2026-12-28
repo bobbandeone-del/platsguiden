@@ -1225,7 +1225,7 @@ export default {
     "Google kräver det, men varje månad ingår en gratiskvot som räcker långt för en person (ungefär en miljon tecken uppläsning). Du får en fråga om det i nästa steg om det behövs.": "Google lo exige, pero cada mes incluye una cuota gratuita más que suficiente para una persona (cerca de un millón de caracteres leídos). Si hace falta, te lo preguntará en el siguiente paso.",
     "Google-nyckel": "Clave de Google",
     "Gå till": "Ve a",
-    "Gör ett förslag": "Haz una sugerencia",
+    "Gör ett förslag": "Proponme una excursión",
     "Gör förslag": "Sugerir",
     "Halvdag": "Medio día",
     "Heldag": "Todo el día",
