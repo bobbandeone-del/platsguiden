@@ -4,7 +4,7 @@
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
 import * as store from './tours-cloud.js?v=4';
-import { START, initTourLang, loc, langsOf, nameOf, aiName, listLang, setListLang, setTourLang, pickedLang, keepText, cost, translateTour } from './tour-lang.js?v=2';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, listLang, setListLang, setTourLang, pickedLang, keepText, cost, translateTour } from './tour-lang.js?v=3';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=1';
 
 let x = null; // hjälpfunktioner från app.js
@@ -959,9 +959,9 @@ export function initTours(ctx) {
   // Skärmlåset släpps när appen göms; ta tillbaka det när man kommer tillbaka mitt i en tur.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && watch != null) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); });
 }
-// Länken från "Dela": ?tur=id
+// Länken från "Dela": ?tur=id. Från storiway.com följer språket med (&sprak=de), och då visas turen på det.
 export function openFromLink() {
-  const id = new URLSearchParams(location.search).get('tur');
-  if (id && /^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); T.tab = 'hitta'; showResa(); openTour(id); return true; }
+  const q = new URLSearchParams(location.search), id = q.get('tur');
+  if (id && /^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (q.get('sprak')) setTourLang(id, q.get('sprak')); T.tab = 'hitta'; showResa(); openTour(id); return true; }
   return false;
 }

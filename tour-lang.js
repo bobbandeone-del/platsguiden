@@ -25,7 +25,7 @@ export function langsOf(t) {
 }
 export const listLang = () => pick.list;
 export function setListLang(l) { pick.list = known(l) ? l : ''; pick.id = ''; }
-export function setTourLang(id, l) { pick.id = id; pick.lang = l; }
+export function setTourLang(id, l) { pick.id = id; pick.lang = known(l) ? l : ''; }
 export const pickedLang = (t) => t.to || (pick.id === t.id ? pick.lang : langsOf(t).includes(pick.list) ? pick.list : '');
 const wanted = (t) => pickedLang(t) || x.state.lang;
 
