@@ -6,6 +6,7 @@
   <title>Integritetspolicy (Privacy policy) – Storiway</title>
   <meta name="theme-color" content="#0f5c6e">
   <link rel="icon" href="icons/storiway.svg">
+  <script src="start.js?v=89"></script>
   <link rel="stylesheet" href="sidor.css?v=1">
 </head>
 <body>
@@ -174,10 +175,7 @@
   function pick() {
     var h = location.hash.slice(1);
     if (h === 'sv' || h === 'en') return h;
-    // Samma språkval som i appen. Texten finns bara på svenska och engelska.
-    var l = [localStorage.getItem('lang')].concat(navigator.languages || [navigator.language]).map(function (x) { return String(x || '').slice(0, 2).toLowerCase(); })
-      .filter(function (x) { return ['sv', 'en', 'de', 'es', 'pl', 'zh', 'fr', 'pt', 'hi', 'ar'].indexOf(x) >= 0; })[0];
-    return l === 'sv' ? 'sv' : 'en';
+    return pickLang() === 'sv' ? 'sv' : 'en'; // start.js
   }
   addEventListener('hashchange', function () { show(pick()); });
   show(pick());

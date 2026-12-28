@@ -190,3 +190,4 @@
 .tur-langs { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; font-weight: 650; }
 .tur-langs select { min-height: 44px; max-width: 62%; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 500; }
 .badge.tur-lang { background: var(--surface-2); color: var(--muted); }
+.tur-txt .skeleton { display: block; margin: 5px 0; }

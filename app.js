@@ -3,13 +3,13 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=88';
+import * as cloud from './cloud.js?v=89';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=88';
-import { initGames, openGames, gamesFromLink, gamesAccount } from './games.js?v=88';
-import * as i18n from './i18n.js?v=88';
-import { renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=88';
-import { icon, row, iconChip } from './icons.js?v=88';
+import * as tours from './tours.js?v=89';
+import { initGames, openGames, gamesFromLink, gamesAccount } from './games.js?v=89';
+import * as i18n from './i18n.js?v=89';
+import { renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=89';
+import { icon, row, iconChip } from './icons.js?v=89';
 import * as places from './places.js?v=1';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=3';
 // Talspråk för röst och taligenkänning.
@@ -243,7 +243,6 @@ let placeRun = 0;
 async function loadPlace(lat, lon) {
   const run = ++placeRun, stale = () => run !== placeRun;
   state.lat = lat; state.lon = lon;
-  state.lang = resolveLang();
   Object.assign(state, { place: null, settlement: null, admin: [], nearestTowns: [], cityEntity: null, cityArticle: null, nearby: [], spots: [], wide: [], spotsAt: null, sights: [], events: null, corePromise: null, sightsPromise: null, fact: undefined, fromSnap: false });
   const snap = await loadSnap(lat, lon);
   if (stale()) return;
@@ -511,9 +510,7 @@ async function preferLocal(items, nameKey = 'title') {
       for (const pg of res.query?.pages || []) { const local = pg.langlinks?.[0]?.title; if (local) map.set(pg.title, local); }
     } catch { /* behåll engelska */ }
   }
-  const toLocal = en.filter((x) => map.has(titleOf(x)));
-  // Räknas ut innan titlarna byts, annars hamnar redan utbytta artiklar också bland de engelska.
-  const rest = en.filter((x) => !map.has(titleOf(x)));
+  let toLocal = en.filter((x) => map.has(titleOf(x)));
   const extracts = new Map(), descs = new Map();
   for (let i = 0; i < toLocal.length; i += 20) {
     try {
@@ -522,12 +519,16 @@ async function preferLocal(items, nameKey = 'title') {
       for (const pg of ex.query?.pages || []) { extracts.set(pg.title, pg.extract || ''); descs.set(pg.title, pg.description || ''); }
     } catch { /* ok */ }
   }
+  // Gick det inte att hämta texten på valt språk behålls den engelska artikeln, så att texten och länken hör ihop.
+  toLocal = toLocal.filter((x) => !('extract' in x) || extracts.get(map.get(titleOf(x))));
+  // Räknas ut innan titlarna byts, annars hamnar redan utbytta artiklar också bland de engelska.
+  const rest = en.filter((x) => !toLocal.includes(x));
   for (const x of toLocal) {
     const local = map.get(titleOf(x));
     x[nameKey] = local; x.lang = to;
     if ('url' in x) x.url = wikiUrl(to, local);
     if ('wiki' in x) x.wiki = wikiUrl(to, local);
-    if ('extract' in x && extracts.get(local)) x.extract = extracts.get(local);
+    if ('extract' in x) x.extract = extracts.get(local);
     if ('description' in x) x.description = descs.get(local) || '';
     x.foreign = false;
   }
@@ -1710,15 +1711,23 @@ function firstSentences(text, n = 3) {
   return s.slice(0, n).join(' ').trim();
 }
 
+// "Visste du?" ska handla om platsen man är på. Wikipedia söks inom en mil, så här räknas bara det som ligger nära,
+// och i andra hand artikeln om själva orten. p är alltid artikeln som meningen är hämtad ur.
+const FACT_KM = 2;
+const factNear = (p) => p === state.cityArticle || (p.dist != null && p.dist <= FACT_KM && state.nearby.includes(p));
+const factsIn = (p, text) => (text.replace(/\n+/g, ' ').match(/[^.!?。！？।؟]+[.!?。！？।؟]+/g) || []).slice(1)
+  .filter((s) => /\b(1\d{3}|20\d\d|\d+ ?(meter|m|km|år))\b/.test(s) && s.length < 260).map((s) => ({ s: s.trim(), p }));
 function funFact() {
-  if (state.fact !== undefined) return state.fact;
-  const pool = [];
-  for (const p of nearbyList().filter(readable).slice(0, 15)) {
-    const sens = p.extract.replace(/\n+/g, ' ').match(/[^.!?。！？।؟]+[.!?。！？।؟]+/g) || [];
-    for (const s of sens.slice(1)) if (/\b(1\d{3}|20\d\d|\d+ ?(meter|m|km|år))\b/.test(s) && s.length < 260) pool.push({ s: s.trim(), p });
-  }
+  // Har man rört sig eller bytt plats sedan faktan valdes gäller den kanske inte längre.
+  if (state.fact && !factNear(state.fact.p)) state.fact = undefined;
+  if (state.fact) return state.fact;
+  let pool = nearbyList().filter((p) => readable(p) && factNear(p)).slice(0, 15).flatMap((p) => factsIn(p, p.extract));
+  const ca = state.cityArticle;
+  // Ortens första meningar står redan i kortet ovanför.
+  if (!pool.length && !state.loading && readable(ca)) pool = factsIn(ca, ca.intro).filter(({ s }) => !firstSentences(ca.intro, 4).includes(s));
   const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
-  if (pick || !state.loading) state.fact = pick; // spara valet så att samma fakta visas och läses upp
+  // Spara valet så att samma fakta visas och läses upp. Inget val sparas inte: artiklarna kan komma senare.
+  if (pick) state.fact = pick;
   return pick;
 }
 
@@ -1885,8 +1894,10 @@ async function playMore(btn) {
   const { text, note, link, translated } = await moreText(it);
   btn.classList.remove('busy');
   if (box) {
-    box.hidden = false;
-    box.innerHTML = text ? `${note ? `<p class="meta">${esc(note)}</p>` : ''}${text.split('\n').map((p) => `<p>${esc(p)}</p>`).join('')}${srcLine(it)}` : link ? `<p class="meta">${esc(note)}</p><p><a href="${esc(link)}" target="_blank" rel="noopener">Läs översatt med Google</a></p>` : '<p class="meta">Jag hittade ingen mer text om det här.</p>';
+    // Hopfällbara kort fälls ihop som vanligt. Övriga får en egen knapp, annars går texten inte att få bort.
+    const card = btn.closest('.item'), folds = foldable(card);
+    box.hidden = !!folds && !card.classList.contains('open');
+    box.innerHTML = (text ? `${note ? `<p class="meta">${esc(note)}</p>` : ''}${text.split('\n').map((p) => `<p>${esc(p)}</p>`).join('')}${srcLine(it)}` : link ? `<p class="meta">${esc(note)}</p><p><a href="${esc(link)}" target="_blank" rel="noopener">Läs översatt med Google</a></p>` : '<p class="meta">Jag hittade ingen mer text om det här.</p>') + (folds ? '' : '<button type="button" class="link inline" data-more-close>Stäng</button>');
   }
   const where = it.dist != null ? ` Det ligger ${fmtDist(it.dist).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån.` : '';
   const desc = !text && (it.desc || it.description) ? ` ${it.desc || it.description}.` : '';
@@ -3735,7 +3746,7 @@ function renderOwn() {
   const own = getOwn();
   return `<div class="card"><div class="card-head"><h2>Egna platser</h2><button class="link inline" data-own="new">+ Lägg till</button></div>
     ${ownForm ? renderOwnForm() : ''}
-    ${own.length ? own.map(ownItem).join('') : (ownForm ? '' : `<p class="meta">Spara sådant som inte finns i kartor och uppslagsverk, till exempel en gammal kvarngrund eller en historia du har hört. ${cloud.account.user ? 'Platserna sparas i telefonen och i ditt konto, och bara du ser dem tills du delar dem.' : 'Platserna sparas bara i din telefon.'}</p>`)}
+    ${own.length ? own.map(ownItem).join('') : (ownForm ? '' : `<p class="meta">Spara sådant som inte finns i kartor och uppslagsverk, till exempel en gammal kvarngrund eller en historia du har hört. ${OWN_SAVED[cloud.savedIn()]}</p>`)}
     ${own.length ? '<div class="trip-buttons"><button class="link inline" data-own="export">Dela mina platser</button><button class="link inline" data-own="import">Hämta delade platser</button></div>' : '<div class="trip-buttons"><span></span><button class="link inline" data-own="import">Hämta delade platser</button></div>'}
   </div>`;
 }
@@ -3846,7 +3857,13 @@ async function shareDiary() {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
-// ---------- Egna platser (bara i telefonen) ----------
+// ---------- Egna platser (i telefonen, och i kontot om man är inloggad) ----------
+
+const OWN_SAVED = {
+  phone: 'Platserna sparas bara i din telefon.',
+  account: 'Platserna sparas i telefonen och i ditt konto, och bara du ser dem tills du delar dem.',
+  waiting: 'Kontot går inte att nå just nu. Platserna sparas i telefonen och läggs i ditt konto nästa gång det går.',
+};
 
 let ownForm = false;
 const ALL_INFO = 'Du behöver inte kunna bevisa det. Vi letar efter källor automatiskt, och tills uppgifterna är bekräftade står det Inte verifierad.';
@@ -3916,6 +3933,7 @@ let groupForm = false;
 const reviews = { list: null, loading: false, error: '' };
 function renderGroups() {
   const acc = cloud.account;
+  if (!acc.user && cloud.savedIn() !== 'phone') return card('Dela med vänner', `<p class="meta">${acc.ready ? 'Kontot går inte att nå just nu.' : 'Ansluter till ditt konto…'}</p>`);
   if (!acc.user) return card('Dela med vänner', `<p class="meta">Logga in för att skapa en grupp, bjuda in vänner och se varandras platser, eller visa en plats för alla.</p><div class="trip-buttons"><span></span><button class="link inline" data-acct="open">Logga in</button></div>`);
   const gl = acc.groups.map((g) => {
     const n = getShared().filter((x) => x.gid === g.id).length;
@@ -4091,8 +4109,8 @@ function initAccount() {
   const set = localStorage.setItem.bind(localStorage), del = localStorage.removeItem.bind(localStorage);
   const watched = new Set(cloud.SYNC_KEYS);
   try {
-    localStorage.setItem = (k, v) => { set(k, v); if (watched.has(k)) cloud.scheduleSync(); };
-    localStorage.removeItem = (k) => { del(k); if (watched.has(k)) cloud.scheduleSync(); };
+    localStorage.setItem = (k, v) => { set(k, v); if (watched.has(k)) cloud.scheduleSync(k); };
+    localStorage.removeItem = (k) => { del(k); if (watched.has(k)) cloud.scheduleSync(k); };
   } catch { /* vissa webbläsare tillåter inte detta; då synkas det vid nästa ändring */ }
   let wasUser = null;
   cloud.initCloud(() => {
@@ -4599,19 +4617,26 @@ async function syncReportWatch() {
 }
 async function notifyReports(fresh) {
   const x = fresh[0];
-  const title = fresh.length > 1 ? `${fresh.length} nya synpunkter` : `Ny synpunkt${x.place ? ` från ${x.place}` : ''}`;
-  const body = `${x.byName || 'Anonym'}: ${String(x.text).slice(0, 120)}`;
+  const title = i18n.t(fresh.length > 1 ? `${fresh.length} nya synpunkter` : `Ny synpunkt${x.place ? ` från ${x.place}` : ''}`, true);
+  const body = `${x.byName || i18n.t('Anonym', true)}: ${String(x.text).slice(0, 120)}`;
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   try { (await navigator.serviceWorker?.ready)?.showNotification(title, { body, tag: 'platsguiden-report', icon: 'icons/storiway-192.png', badge: 'icons/storiway-192.png', data: { report: true } }); }
   catch { try { new Notification(title, { body }); } catch { /* ingen notis */ } }
 }
+const REPORT_VIEWS = { har: 'Här', historia: 'Historia', sevart: 'Sevärt', resa: 'Resa', fraga: 'Fråga', land: 'Upplev landet', hemsida: 'Hemsidan' };
+// Rubriken sparas på svenska: typen först och sedan det som rapporten gäller, t.ex. en titel som någon har skrivit.
+function reportHead(x) {
+  const kind = Object.values(REPORT_KINDS).find((k) => (x.what || '').startsWith(k)), rest = kind ? x.what.slice(kind.length).replace(/^: /, '') : x.what;
+  const own = rest || (kind ? '' : x.place);
+  return [kind && `<span>${kind}</span>`, own && `<span class="${/^(Tur|Intresse): /.test(own) ? '' : 'no-i18n'}">${esc(own)}</span>`].filter(Boolean).join(': ') || 'Allmänt';
+}
 function reportsCard() {
   const r = reports.list;
   const notifyOn = 'Notification' in window && Notification.permission === 'granted';
-  const d = (t) => new Date(t).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const d = (t) => new Date(t).toLocaleString(dateLang(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return `<div class="card" id="reports-card"><div class="card-head"><h2>Synpunkter och felrapporter</h2><button class="link inline" data-rep="load">${r ? 'Uppdatera' : 'Visa'}</button></div>
     ${reports.loading ? '<p class="meta">Hämtar…</p>' : ''}${reports.error ? `<p class="meta err">${esc(reports.error)}</p>` : ''}
-    ${r ? (r.length ? r.map((x) => `<div class="item nofold"><div class="item-main"><h3>${esc(x.what || x.place || 'Allmänt')}</h3><div class="meta">${esc(x.byName || 'anonym')} · ${d(x.at)} · ${esc(x.view)}${x.lat ? ` · <a href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">plats</a>` : ''}</div><p>${esc(x.text)}</p></div>
+    ${r ? (r.length ? r.map((x) => `<div class="item nofold"><div class="item-main"><h3>${reportHead(x)}</h3><div class="meta">${x.byName ? `<span class="no-i18n">${esc(x.byName)}</span>` : '<span>anonym</span>'} · <span class="no-i18n">${d(x.at)}</span> · <span>${esc(REPORT_VIEWS[x.view] || x.view)}</span>${x.lat ? ` · <a href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">plats</a>` : ''}</div><p class="no-i18n">${esc(x.text)}</p></div>
       <div class="item-actions"><button class="link inline" data-rep="done" data-id="${esc(x.id)}">Klar</button></div></div>`).join('') : '<p class="meta">Inga nya rapporter.</p>') : '<p class="meta">Det testarna rapporterar hamnar här.</p>'}
     <p class="meta">${notifyOn ? '🔔 Du får en notis när en ny rapport kommer, så länge appen är öppen eller ligger i bakgrunden.' : '<button class="link inline" data-rep="notify">🔔 Få en notis vid nya rapporter</button>'}</p></div>`;
 }
@@ -4785,7 +4810,7 @@ function renderNear() {
   if (ca) html += card(`Om ${ca.title}`, `${state.place ? `<p>${esc(belongsSentence())}</p>` : ''}${ca.intro ? `<p>${esc(firstSentences(ca.intro, 4))}</p>` : ''}${factsHtml()}${sourceLink(ca)}${foreignArticle(ca) ? `<p class="meta">${foreignArticle(ca)}</p>` : ''}`);
   else if (state.loading) html += skeleton('Om platsen');
   const ff = funFact();
-  if (ff) html += card('Visste du?', `<p>${esc(ff.s)}</p><p class="meta">Ur <a href="${esc(ff.p.url)}" target="_blank" rel="noopener">${esc(ff.p.title)}</a></p>`);
+  if (ff) html += card('Visste du?', `<p>${esc(ff.s)}</p><p class="meta"><span>Ur</span> <a href="${esc(ff.p.url)}" target="_blank" rel="noopener">${esc(ff.p.title)}</a>${ff.p.dist != null ? ` · <span>${fmtDist(ff.p.dist)} bort</span>` : ''}</p>`);
   html += toursCard();
   if (state.place) html += '<button type="button" class="link" data-report="place">Något fel här? Rapportera</button>';
   return html;
@@ -5173,6 +5198,9 @@ function toggleItem(el) {
   const on = el.classList.toggle('open');
   if (on) addReportBtn(el);
   if (on) openItems.add(k); else openItems.delete(k);
+  // Texten från "Hör mer" följer med när kortet fälls ihop och kommer tillbaka när det öppnas.
+  const box = el.querySelector('.more-box');
+  if (box) box.hidden = !on || !box.innerHTML;
   el.querySelector('.fold-btn')?.setAttribute('aria-expanded', String(on));
 }
 
@@ -5260,16 +5288,8 @@ function readChip() {
 
 // ---------- Språk ----------
 
-// Länkar från storiway.com har med besökarens språk (?sprak=de). Det gäller medan fliken är öppen, om man inte har valt språk i appen.
-function linkLang() {
-  const l = new URLSearchParams(location.search).get('sprak');
-  if (i18n.LANGS[l]) sessionStorage.setItem('link-lang', l);
-  return sessionStorage.getItem('link-lang') || '';
-}
-function resolveLang() {
-  // Det egna valet gäller, annars språket i länken, annars det första av enhetens språk som appen har, annars engelska. Samma regel som i web/start.js.
-  return [localStorage.getItem('lang'), linkLang(), ...(navigator.languages || [navigator.language])].map((l) => String(l || '').slice(0, 2).toLowerCase()).find((l) => Object.hasOwn(i18n.LANGS, l)) || 'en';
-}
+// Språket väljs i start.js, som körs innan sidan ritas. Det ändras aldrig medan appen är öppen, annars blandas språken.
+const resolveLang = () => window.pickLang();
 
 // Språket kan bytas högst upp i appen, på välkomstskärmen och under ⚙. Alla tre listorna visar samma val.
 const langPicks = () => document.querySelectorAll('[data-lang-pick]');
@@ -5281,6 +5301,9 @@ function chooseLang(value) {
   localStorage.setItem('lang', value);
   sessionStorage.removeItem('link-lang');
   showLangChoice();
+  // Länkens språk (?sprak=) gäller inte längre när man har valt själv, inte ens "Automatiskt".
+  const url = new URL(location.href);
+  if (url.searchParams.has('sprak')) { url.searchParams.delete('sprak'); history.replaceState(null, '', url); }
   if (resolveLang() === state.lang) return;
   // Ett nytt språk gäller hela appen, så den laddas om. Man kommer tillbaka till samma flik.
   sessionStorage.setItem('after-update', JSON.stringify({ view: state.view, mode: trip.mode, quiet: true }));
@@ -5619,6 +5642,8 @@ function init() {
       if (a === 'unpick') { trip.picked.splice(i, 1); saveTrip(); return render(); }
       if (a === 'clear') { Object.assign(trip, { from: null, to: null, stops: [], picked: [], passed: [], route: null, sights: null, error: '', addingStop: false, addingSleep: false }); sleep.nights = []; sleep.open = ''; food.results = null; saveTrip(); return render(); }
     }
+    const mc = e.target.closest('[data-more-close]');
+    if (mc) { mc.closest('.more-box').hidden = true; return; }
     const mb = e.target.closest('[data-more]');
     if (mb) { unlockSpeech(); return playMore(mb); }
     const sp = e.target.closest('[data-speak]');
@@ -5780,4 +5805,6 @@ function showUpdateBtn() {
 }
 
 // Språkfilen hämtas först, så att texterna är på rätt språk från början.
-i18n.loadLang(resolveLang()).finally(init);
+i18n.loadLang(resolveLang()).finally(() => {
+  try { init(); } finally { requestAnimationFrame(window.showPage); }
+});

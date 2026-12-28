@@ -24,7 +24,8 @@ Svenska är grundspråket i koden. `i18n.js` innehåller språklistan (`LANGS`),
 
 Ny text i appen: lägg en rad i `ROWS` i `i18n.js` och en rad under `rows` i varje fil i `lang/`, och höj `PACK_VERSION`.
 Finns texten i `ROWS` men inte i språkets fil visas den på engelska. Finns den inte alls visas svenskan, så kontrollera alltid:
-`npm i --no-save acorn acorn-walk && node tools/sprakkoll.mjs` (och `node tools/sprakkoll.mjs prova`). Texter som medvetet bara finns på svenska, t.ex. granskarens, läggs i `tools/sprakkoll-undantag.txt`.
+`npm i --no-save acorn acorn-walk && node tools/sprakkoll.mjs` (och `node tools/sprakkoll.mjs prova`). Texter som medvetet bara finns på svenska läggs i `tools/sprakkoll-undantag.txt`. Granskarens sidor finns på svenska, engelska och tyska (rader med `[sv en de]`), övriga språk visar engelska.
+Språket väljs i `start.js`, innan sidan ritas: valet i appen, annars länkens `?sprak=`, annars telefonens språk. Det byts aldrig utan omladdning. Hemsidan har samma ordning i `web/start.js`.
 Artiklar och beskrivningar som bara finns på svenska visas inte på andra språk. Då står det att artikel saknas, med en länk till Googles översättning.
  Nytt språk: en rad i `LANGS` och en fil i `lang/`.
 
