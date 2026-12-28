@@ -57,7 +57,7 @@ export default {
   f6h: "Bez pobierania",
   f6p: "Aplikacja otwiera się w przeglądarce. Możesz dodać ją do ekranu głównego.",
   th: "Trasy dostępne już teraz",
-  tp: "Są darmowe i po szwedzku. Będzie ich więcej, gdy więcej osób zacznie tworzyć.",
+  tp: "Są darmowe i dostępne w dziesięciu językach. Będzie ich więcej, gdy więcej osób zacznie tworzyć.",
   stops: "przystanki: {n}",
   gh: "Czegoś brakuje?",
   gp: "Napisz, co sprawiłoby, że Storiway będzie dla ciebie lepsze. Konto nie jest potrzebne.",

@@ -57,7 +57,7 @@ export default {
   f6h: "Nada que descargar",
   f6p: "La app se abre en el navegador. Añádela a la pantalla de inicio si quieres.",
   th: "Rutas que ya puedes hacer",
-  tp: "Son gratis y están en sueco. Habrá más cuando más gente empiece a crear.",
+  tp: "Son gratis y están disponibles en diez idiomas. Habrá más cuando más gente empiece a crear.",
   stops: "{n} paradas",
   gh: "¿Echas algo en falta?",
   gp: "Cuéntanos qué haría que Storiway fuera mejor para ti. No necesitas cuenta.",

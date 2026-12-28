@@ -57,7 +57,7 @@ export default {
   f6h: "Nothing to download",
   f6p: "The app opens right in the browser. Add it to your home screen if you like.",
   th: "Tours you can take now",
-  tp: "They are free and in Swedish. More will come as more people start creating.",
+  tp: "They are free and available in ten languages. More will come as more people start creating.",
   stops: "{n} stops",
   gh: "Is something missing?",
   gp: "Tell us what would make Storiway better for you. You do not need an account.",

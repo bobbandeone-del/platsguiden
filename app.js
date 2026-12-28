@@ -5,7 +5,7 @@
 
 import * as cloud from './cloud.js?v=15';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=9';
+import * as tours from './tours.js?v=10';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount } from './games.js?v=3';
 import * as i18n from './i18n.js?v=27';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
@@ -5188,9 +5188,16 @@ function setView(v, { read = false } = {}) {
 
 // ---------- Språk ----------
 
+// Länkar från storiway.com har med besökarens språk (?sprak=de). Det gäller medan fliken är öppen, om man inte har valt språk i appen.
+function linkLang() {
+  const l = new URLSearchParams(location.search).get('sprak');
+  if (i18n.LANGS[l]) sessionStorage.setItem('link-lang', l);
+  return sessionStorage.getItem('link-lang') || '';
+}
 function resolveLang() {
   const pref = localStorage.getItem('lang') || 'auto';
   if (i18n.LANGS[pref]) return pref;
+  if (i18n.LANGS[linkLang()]) return linkLang();
   // Telefonens språk om appen har det. Nordiska telefoner får svenska och övriga engelska.
   const nav = (navigator.languages?.[0] || navigator.language || 'sv').slice(0, 2).toLowerCase();
   return ['nb', 'nn', 'no', 'da', 'fi'].includes(nav) ? 'sv' : i18n.LANGS[nav] ? nav : 'en';
@@ -5204,6 +5211,7 @@ function showLangChoice() {
 }
 function chooseLang(value) {
   localStorage.setItem('lang', value);
+  sessionStorage.removeItem('link-lang');
   showLangChoice();
   if (resolveLang() === state.lang) return;
   // Ett nytt språk gäller hela appen, så den laddas om. Man kommer tillbaka till samma flik.

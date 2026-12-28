@@ -57,7 +57,7 @@ export default {
   f6h: "Inget att ladda ner",
   f6p: "Appen öppnas direkt i webbläsaren. Lägg den på hemskärmen om du vill.",
   th: "Turer du kan gå nu",
-  tp: "De är gratis och på svenska. Fler kommer när fler börjar skapa.",
+  tp: "De är gratis och finns på tio språk. Fler kommer när fler börjar skapa.",
   stops: "{n} stopp",
   gh: "Saknar du något?",
   gp: "Berätta vad som skulle göra Storiway bättre för dig. Du behöver inget konto.",
