@@ -11,7 +11,8 @@ fs.copyFileSync('quizbank.js', path.join(tmp, 'quizbank.js'));
 const load = async (f) => { try { return (await import(path.join(tmp, f))).default; } catch (e) { bad(`${f}: ${e.message.split('\n')[0]}`); return null; } };
 let errors = 0;
 const bad = (m) => { errors++; console.log(m); };
-const digits = (s) => (String(s).match(/\d+/g) || []).filter((n) => n.length > 2).sort().join(' ');
+const digits = (s) => (String(s).match(/\d+/g) || []).filter((n) => n.length > 2 && !/^\d{3}0$/.test(n)) // jämna årtal skrivs ofta som århundraden och årtionden
+  .sort().join(' ');
 
 // Turerna: samma antal stopp, alternativ och rätt gränser (se cleanStep i tours.js). Årtalen ska vara desamma.
 const start = JSON.parse(fs.readFileSync('firebase/startturer/start.json', 'utf8'));
