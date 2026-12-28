@@ -43,6 +43,11 @@ Platserna hämtas från Wikidata i cirklar längs rutten, och den extra körtide
 tiden den biten ändå hade tagit). Svarar inte OSRM används en uppskattning efter avståndet. Reseguiden säger till ungefär åtta minuter innan
 rutten är som närmast. Valet sparas i `detour` och följer med kontot. Mat och pauser söks fortfarande bara nära vägen.
 
+## Vad ska vi göra?
+`goda.js` ställer tre frågor och ger tre förslag (dejt, vänner, familj, ensam). Där visas bara sådant som ger intäkter: Viator, Stay22,
+turer till försäljning och sällskapsspelen. Det står alltid vid förslagen. Raden syns överst bland turerna först när Viator, spelen eller
+turförsäljningen är påslagen. Förhandsvisa med `?annonstest`.
+
 ## Upplev landet
 `lands.js` innehåller färdiga förslag per land (mat, dryck, traditioner, att göra, historia) med Wikidata-id. `land.js` visar dem och hämtar
 bilder och texter. Länder som saknas i `lands.js` får förslag från Wikidata. På andra språk än svenska visas Wikipedias texter.
@@ -82,6 +87,7 @@ En grupp spelar samma upplevelse på var sin telefon, och varje roll ser egna le
 - Bara värden behöver konto. Inbjudan är länken `?spel=kod`. Värdens telefon lägger en kopia av spelet i rummet, så gästerna behöver inte ha tillgång till (eller ha köpt) originalet.
 - Rummet i nätet styr: en telefon ändrar det, och alla följer efter i `followRoom`. Reglerna i `firebase/firestore.rules` ser till att spelet bara går framåt och att ett svar inte kan ändras.
 - `rollspel.js` är det färdiga mordfallet. Det skapas från mallen "Gruppspel med roller" i `blocks.js`.
+
 ### Öppet för alla eller bara för inbjudna
 
 Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited` eller `open`). Koden ligger i `tour-invite.js`.
@@ -132,11 +138,16 @@ Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem 
 `web/` är säljsidan för storiway.com och kreatörernas kontosida. Den är fristående från appen men använder samma Firebase-konton.
 
 - `index.html` har två vägar in: `explore.html` för den som vill uppleva och `create.html` för den som vill skapa. Partneranmälan ligger på startsidan.
+- `business.html` är företagssidan. Förfrågningar sparas i `reports` som "Förfrågan: företag". `/foretag` leder dit (`_redirects`). När rollspelen är släppta: ändra texten "På gång" (`bn`, `bnp`) på alla språk.
 - Tio språk, med engelska som grund. Engelskan står i html-filerna (`data-t`) och alla tio språk i `lang/<kod>.js`. Ändras en text ska den ändras i alla, och engelskan även i html-filen. Översättningarna är inte granskade av modersmålstalare.
 - `start.js` väljer språk: det valda i menyn, annars det första av enhetens språk som finns, annars engelska. `lang.js` fyller i texterna.
-- `img/app-<kod>.webp` och `img/skapa-<kod>.webp` är skärmbilder av appen på varje språk.
+- `img/app-<kod>.webp`, `img/skapa-<kod>.webp` och `img/lag-<kod>.webp` är skärmbilder av appen på varje språk.
 - `konto.html` och `konto.js`: inloggning, det man skapat, status, betyg och intäkter. `konto.html#exempel` visar påhittade uppgifter.
 - `config.js`: Firebase och appens adress. Adressen står även i html-filerna.
 - Räkneexemplet i `site.js` ska stämma med `split()` i `firebase/functions/sales.js`. När försäljningen öppnar: ändra texterna som säger att den är stängd.
 - Intresseanmälningar för partner sparas i `reports` och läses av granskaren i appen.
 - Kräver att webbadressen finns i Firebase Authorized domains och på webbnyckelns lista.
+
+## Adminsidan
+
+`web/admin.html` visar ägarens siffror, förslag och kampanjer. Se `firebase/ADMIN.md`.

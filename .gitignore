@@ -2,6 +2,7 @@ firebase/functions/node_modules/
 firebase/functions/.secret.local
 firebase/functions/.env.local
 *-debug.log
+firebase/admin/node_modules/
 firebase/places/node_modules/
 firebase/places/.secret.local
 node_modules/
