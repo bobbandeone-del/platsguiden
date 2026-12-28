@@ -1532,6 +1532,7 @@ export default {
     "Tar reda på var du är…": "正在查找你的位置…",
     "Tar reda på var du är.": "正在查找你的位置。",
     "Hämtar din position…": "正在获取你的位置…",
+    "Hämtar din position… Du kan söka efter en plats under inställningar (⚙).": "正在获取你的位置…你可以在设置（⚙）中搜索地点。",
     "översatt från engelska": "译自英语",
     "finns bara på engelska": "只有英语版本",
     "titeln finns bara på engelska": "标题只有英语版本",

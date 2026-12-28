@@ -7,7 +7,7 @@ import * as cloud from './cloud.js?v=19';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=18';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=3';
-import * as i18n from './i18n.js?v=35';
+import * as i18n from './i18n.js?v=36';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
 import * as places from './places.js?v=2';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -1489,7 +1489,10 @@ async function tellMore(o) {
 // Antagande: utan en betald AI-tjänst svarar appen genom att leta i texterna den redan har hämtat
 // (Wikipedia, Wikidata, OSM) och genom en sökning på Wikipedia. Ett AI-svar kan kopplas in senare.
 
-const STOP = new Set('a och att av den det de du en ett för från har hur i jag kan med man mig min när någon något om på som till var vad vem vilka vilken vilket är år the a an of in on at to is are was what who when where how why which there here this that do does did about tell me berätta finns fanns här platsen stället'.split(' '));
+const STOP = new Set('a och att av den det de du din ditt dina en ett för från har hur i jag kan med man mig min mitt mina när heter heta hette kallas någon något om på som till var vad vem vilka vilken vilket är år the a an of in on at to is are was what who when where how why which there here this that do does did about tell me my your name named called berätta finns fanns här platsen stället'.split(' '));
+
+// Frågor om användaren själv ("Vad heter min granne?") kan ingen källa om platsen svara på. "Min stad" går bra.
+const PERSONAL = /(^|[^\p{L}])(min|mitt|mina|my|mein|meine|meinen|meiner|mi|mis|mój|moja|moje|mon|ma|mes|meu|minha|meus|minhas)(?=[^\p{L}]|$)(?!\s+(kommun|stad|ort|by|plats|trakt|närhet|town|city|area))|我的|मेरे|मेरी|मेरा/iu;
 
 function keywords(q) {
   const min = state.lang === 'zh' ? 1 : 2;
@@ -1519,33 +1522,39 @@ function corpus() {
   return docs;
 }
 
+const stems = (q) => [...new Set(keywords(q).map((w) => w.slice(0, Math.max(4, Math.min(w.length, 6)))))];
+const matches = (kws, text) => { const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u); return kws.filter((k) => words.some((w) => w.startsWith(k))).length; };
+// Hur många av frågans ord som texten måste ha: båda om de är två, annars minst sex av tio.
+const enough = (kws) => Math.max(Math.min(2, kws.length), Math.ceil(kws.length * 0.6));
 function searchLocal(q) {
-  const kws = keywords(q).map((w) => w.slice(0, Math.max(4, Math.min(w.length, 6))));
-  if (!kws.length) return [];
+  const kws = stems(q);
+  if (!kws.length || PERSONAL.test(q)) return [];
   const hits = [];
   for (const d of corpus()) {
     const sentences = d.text.replace(/\n+/g, ' ').match(/[^.!?。！？।؟]+[.!?。！？।؟]+/g) || [];
     sentences.forEach((sen, i) => {
-      const words = sen.toLowerCase().split(/[^\p{L}\p{N}]+/u);
-      let score = 0;
-      for (const k of kws) if (words.some((w) => w.startsWith(k))) score += 1;
-      if (d.src.toLowerCase().split(/\s+/).some((w) => kws.some((k) => w.startsWith(k)))) score += 0.5;
-      if (score > 0) hits.push({ score, text: (sen + (sentences[i + 1] || '')).trim(), src: d.src, url: d.url });
+      const text = (sen + (sentences[i + 1] || '')).trim(), own = matches(kws, sen), all = matches(kws, text);
+      // Ett enda gemensamt ord av flera räcker inte, då handlar texten oftast om något annat.
+      if (own && matches(kws, `${text} ${d.src}`) >= enough(kws)) hits.push({ score: all + own / 10 + (matches(kws, d.src) ? 0.5 : 0), text, src: d.src, url: d.url });
     });
   }
-  return hits.sort((a, b) => b.score - a.score).slice(0, 2);
+  // Två träffar i rad i samma text delar en mening. Då räcker den första.
+  return hits.sort((a, b) => b.score - a.score).filter((h, i, all) => !all.slice(0, i).some((x) => x.text.includes(h.text) || h.text.includes(x.text))).slice(0, 2);
 }
 
 async function searchWikipedia(q) {
   const kw = keywords(q).join(' ');
-  if (!kw) return null;
+  if (!kw || PERSONAL.test(q)) return null;
   const where = state.settlement?.name || '';
   const res = await wikiApi(state.lang, { action: 'query', list: 'search', srsearch: `${kw} ${where}`.trim(), srlimit: '1' });
   const hit = res.query?.search?.[0];
   if (!hit) return null;
   const ex = await wikiApi(state.lang, { action: 'query', prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '3', titles: hit.title });
   const page = ex.query?.pages?.[0];
-  return page?.extract ? { title: page.title, text: page.extract, url: wikiUrl(state.lang, page.title) } : null;
+  // Den bästa träffen kan ändå handla om något helt annat än frågan.
+  const kws = stems(q);
+  if (!page?.extract || !(matches(kws, page.title) || matches(kws, page.extract) >= enough(kws))) return null;
+  return { title: page.title, text: page.extract, url: wikiUrl(state.lang, page.title) };
 }
 
 async function ask(question, opts = {}) {
@@ -1922,10 +1931,11 @@ async function playMore(btn) {
   const { text, note, link, translated } = await moreText(it);
   btn.classList.remove('busy');
   if (box) {
-    // Hopfällbara kort fälls ihop som vanligt. Övriga får en egen knapp, annars går texten inte att få bort.
+    btn.setAttribute('aria-expanded', 'true');
+    // Hopfällbara kort fälls också ihop med ett tryck på kortet.
     const card = btn.closest('.item'), folds = foldable(card);
     box.hidden = !!folds && !card.classList.contains('open');
-    box.innerHTML = (text ? `${note ? `<p class="meta">${esc(note)}</p>` : ''}${text.split('\n').map((p) => `<p>${esc(p)}</p>`).join('')}${srcLine(it)}` : link ? `<p class="meta">${esc(note)}</p><p><a href="${esc(link)}" target="_blank" rel="noopener">Läs översatt med Google</a></p>` : '<p class="meta">Jag hittade ingen mer text om det här.</p>') + (folds ? '' : '<button type="button" class="link inline" data-more-close>Stäng</button>');
+    box.innerHTML = (text ? `${note ? `<p class="meta">${esc(note)}</p>` : ''}${text.split('\n').map((p) => `<p>${esc(p)}</p>`).join('')}${srcLine(it)}` : link ? `<p class="meta">${esc(note)}</p><p><a href="${esc(link)}" target="_blank" rel="noopener">Läs översatt med Google</a></p>` : '<p class="meta">Jag hittade ingen mer text om det här.</p>') + '<button type="button" class="link inline" data-more-close>Stäng</button>';
   }
   const where = it.dist != null ? ` Det ligger ${fmtDist(it.dist).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån.` : '';
   const desc = !text && (it.desc || it.description) ? ` ${it.desc || it.description}.` : '';
@@ -3099,7 +3109,9 @@ function tripMapsUrl(extra = []) {
   const u = new URLSearchParams({ api: '1', destination: `${trip.to.lat},${trip.to.lon}`, travelmode: 'driving' });
   const ll = (x) => `${x.lat.toFixed(5)},${x.lon.toFixed(5)}`;
   u.set('destination', ll(trip.to));
-  if (trip.from && !here) u.set('origin', ll(trip.from));
+  // Utan origin börjar Google Maps där telefonen är. Det är rätt under färd, men inte när resan planeras från en sökt plats.
+  const start = here ? null : trip.from || (state.manual && state.lat != null ? { lat: state.lat, lon: state.lon } : null);
+  if (start) u.set('origin', ll(start));
   if (wps.length) u.set('waypoints', wps.map(ll).join('|'));
   return `https://www.google.com/maps/dir/?${u.toString().replace(/%2C/g, ',').replace(/%7C/g, '|')}`;
 }
@@ -5317,14 +5329,21 @@ function chooseLang(value) {
 
 // ---------- Start ----------
 
+const SEARCH_TIP = 'Du kan söka efter en plats under inställningar (⚙).';
+// Att hitta positionen kan ta upp till en halv minut. Säg efter en stund att man kan söka i stället, medan appen letar vidare.
+async function positionWithTip(maxAge) {
+  const timer = setTimeout(() => { if (state.lat == null && !state.manual) setStatus('Hämtar din position… Du kan söka efter en plats under inställningar (⚙).'); }, 8000);
+  try { return await getPosition(maxAge); } finally { clearTimeout(timer); }
+}
 async function locate() {
   setStatus('Hämtar din position…');
   try {
-    const p = await getPosition();
+    const p = await positionWithTip();
+    if (state.manual) return; // man hann söka fram en plats själv
     lastLoaded = { lat: p.lat, lon: p.lon };
     await loadPlace(p.lat, p.lon);
   } catch (e) {
-    setStatus(`${e.message} Du kan söka efter en plats under inställningar (⚙).`);
+    if (!state.manual) setStatus(`${e.message} ${SEARCH_TIP}`);
   }
 }
 
@@ -5353,8 +5372,9 @@ async function whereAmI() {
     let needLoad = !state.lat || !state.corePromise;
     if (!state.manual) {
       try {
-        const p = await getPosition(5000);
-        if (state.lat && lastLoaded && !state.loading && distKm(lastLoaded.lat, lastLoaded.lon, p.lat, p.lon) <= 0.3) movedHere(p.lat, p.lon);
+        const p = await positionWithTip(5000);
+        if (state.manual) needLoad = !state.corePromise;
+        else if (state.lat && lastLoaded && !state.loading && distKm(lastLoaded.lat, lastLoaded.lon, p.lat, p.lon) <= 0.3) movedHere(p.lat, p.lon);
         else if (!state.lat || distKm(state.lat, state.lon, p.lat, p.lon) > 0.3) {
           needLoad = true;
           lastLoaded = { lat: p.lat, lon: p.lon };
@@ -5364,7 +5384,7 @@ async function whereAmI() {
           await waitFor(() => state.corePromise);
         }
       } catch (e) {
-        setStatus(`${e.message} Du kan söka efter en plats under inställningar (⚙).`);
+        if (!state.manual) setStatus(`${e.message} ${SEARCH_TIP}`);
         if (!state.lat) return;
       }
     }
@@ -5643,7 +5663,7 @@ function init() {
       if (a === 'clear') { Object.assign(trip, { from: null, to: null, stops: [], picked: [], passed: [], route: null, sights: null, error: '', addingStop: false, addingSleep: false }); sleep.nights = []; sleep.open = ''; food.results = null; saveTrip(); return render(); }
     }
     const mc = e.target.closest('[data-more-close]');
-    if (mc) { mc.closest('.more-box').hidden = true; return; }
+    if (mc) { const b = mc.closest('.more-box'); b.hidden = true; b.innerHTML = ''; const m = b.closest('.item, .booking')?.querySelector('[data-more]'); m?.setAttribute('aria-expanded', 'false'); m?.focus(); return; }
     const mb = e.target.closest('[data-more]');
     if (mb) { unlockSpeech(); return playMore(mb); }
     const sp = e.target.closest('[data-speak]');

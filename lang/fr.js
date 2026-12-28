@@ -1532,6 +1532,7 @@ export default {
     "Tar reda på var du är…": "Je cherche où tu es…",
     "Tar reda på var du är.": "Je cherche où tu es.",
     "Hämtar din position…": "Recherche de ta position…",
+    "Hämtar din position… Du kan söka efter en plats under inställningar (⚙).": "Recherche de ta position… Tu peux chercher un lieu dans les réglages (⚙).",
     "översatt från engelska": "traduit de l’anglais",
     "finns bara på engelska": "disponible seulement en anglais",
     "titeln finns bara på engelska": "le titre n’existe qu’en anglais",
