@@ -7,6 +7,7 @@ const LANGS = ['en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'innehall-'));
 fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
 for (const d of ['innehall', 'games']) fs.cpSync(d, path.join(tmp, d), { recursive: true });
+fs.cpSync('web/lang', path.join(tmp, 'web'), { recursive: true });
 fs.copyFileSync('quizbank.js', path.join(tmp, 'quizbank.js'));
 const load = async (f) => { try { return (await import(path.join(tmp, f))).default; } catch (e) { bad(`${f}: ${e.message.split('\n')[0]}`); return null; } };
 let errors = 0;
@@ -30,6 +31,11 @@ for (const l of LANGS) {
       if (digits(s.story) !== digits(story)) bad(`${w}: siffror ${digits(s.story)} / ${digits(story)}`);
     });
   }
+}
+// Hemsidan (web/explore.html) visar turernas namn och stad. De ska vara desamma som i appen.
+for (const l of ['sv', ...LANGS]) {
+  const w = await load(`web/${l}.js`), p = l === 'sv' ? Object.fromEntries(start.map((t) => [t.id, [t.title, , t.city]])) : await load(`innehall/turer-${l}.js`);
+  if (w && p) for (const t of start) if (w.tours?.[t.id]?.[0] !== p[t.id]?.[0] || w.tours[t.id][1] !== p[t.id][2]) bad(`web/lang/${l}.js ${t.id}: annat namn än i appen`);
 }
 // Spelkorten: lika många i varje lek, och samma platshållare
 const sv = await load('games/free-sv.js');

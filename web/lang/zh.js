@@ -154,4 +154,14 @@ export default {
   dC: "乘电车穿越百年",
   dR1: "我们住在这里，却有一半都不知道。",
   dR2: "孩子们马上就想再玩一次。",
+  // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-zh.js
+  tours: {
+    startgamlastan: ["一小时走遍老城 Gamla Stan", "斯德哥尔摩"],
+    startdrottning: ["皇后岛：王宫、剧院与花园", "皇后岛 Drottningholm"],
+    startgdansk: ["跟着海神游格但斯克", "格但斯克 Gdańsk"],
+    startgoteborg: ["哥德堡：从国王到王冠", "哥德堡"],
+    startpubsthlm: ["斯德哥尔摩的经典酒馆", "斯德哥尔摩"],
+    startmatgbg: ["品味哥德堡", "哥德堡"],
+    startmatgdansk: ["格但斯克：饺子、金箔酒和啤酒", "格但斯克 Gdańsk"],
+  },
 };

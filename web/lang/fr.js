@@ -154,4 +154,14 @@ export default {
   dC: "Cent ans en tramway",
   dR1: "Nous habitons ici et nous ignorions la moitié de tout ça.",
   dR2: "Les enfants ont voulu recommencer tout de suite.",
+  // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-fr.js
+  tours: {
+    startgamlastan: ["Gamla Stan en une heure", "Stockholm"],
+    startdrottning: ["Drottningholm : château, théâtre et parc", "Drottningholm"],
+    startgdansk: ["Gdansk sur les traces de Neptune", "Gdansk"],
+    startgoteborg: ["Göteborg, du roi à la couronne", "Göteborg"],
+    startpubsthlm: ["Les tavernes classiques de Stockholm", "Stockholm"],
+    startmatgbg: ["Goûter Göteborg", "Göteborg"],
+    startmatgdansk: ["Gdansk : pierogi, liqueur d'or et bière", "Gdansk"],
+  },
 };
