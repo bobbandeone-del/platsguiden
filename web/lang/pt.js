@@ -154,4 +154,14 @@ export default {
   dC: "Cem anos de bonde",
   dR1: "Moramos aqui e não sabíamos nem metade.",
   dR2: "As crianças quiseram repetir na hora.",
+  // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-pt.js
+  tours: {
+    startgamlastan: ["Gamla Stan em uma hora", "Estocolmo"],
+    startdrottning: ["Drottningholm: palácio, teatro e parque", "Drottningholm"],
+    startgdansk: ["Gdansk nos passos de Netuno", "Gdansk"],
+    startgoteborg: ["Gotemburgo, do rei à coroa", "Gotemburgo"],
+    startpubsthlm: ["Os bares clássicos de Estocolmo", "Estocolmo"],
+    startmatgbg: ["Um gostinho de Gotemburgo", "Gotemburgo"],
+    startmatgdansk: ["Gdansk: pierogi, licor de ouro e cerveja", "Gdansk"],
+  },
 };

@@ -17,6 +17,10 @@ html.lang = lang;
 if (lang !== 'en') {
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = T(el.dataset.t);
   for (const el of document.querySelectorAll('[data-stops]')) el.textContent = T('stops', { n: el.dataset.stops });
+  for (const el of document.querySelectorAll('[data-tour]')) {
+    const t = texts.tours?.[el.dataset.tour]; // [namn, stad]
+    if (t) [el.querySelector('b').textContent, el.querySelector('span span').textContent] = t;
+  }
   for (const img of document.querySelectorAll('[data-shot]')) img.src = `img/${img.dataset.shot}-${lang}.webp`;
 }
 const menu = document.getElementById('lang');

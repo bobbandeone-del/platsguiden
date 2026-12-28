@@ -154,4 +154,14 @@ export default {
   dC: "Spårvagn genom hundra år",
   dR1: "Vi bor här och hade ingen aning om hälften.",
   dR2: "Barnen ville göra om den direkt.",
+  // Gratisturerna i explore.html: [namn, stad], samma som i firebase/startturer
+  tours: {
+    startgamlastan: ["Gamla stan på en timme", "Stockholm"],
+    startdrottning: ["Drottningholm: slott, teater och park", "Drottningholm"],
+    startgdansk: ["Gdansk i Neptunus spår", "Gdansk"],
+    startgoteborg: ["Göteborg från kungen till kronan", "Göteborg"],
+    startpubsthlm: ["Stockholms klassiska krogar", "Stockholm"],
+    startmatgbg: ["Smaka på Göteborg", "Göteborg"],
+    startmatgdansk: ["Gdansk: pierogi, guldlikör och öl", "Gdansk"],
+  },
 };

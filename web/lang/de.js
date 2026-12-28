@@ -154,4 +154,14 @@ export default {
   dC: "Mit der Straßenbahn durch hundert Jahre",
   dR1: "Wir wohnen hier und wussten die Hälfte nicht.",
   dR2: "Die Kinder wollten sofort noch einmal.",
+  // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-de.js
+  tours: {
+    startgamlastan: ["Gamla Stan in einer Stunde", "Stockholm"],
+    startdrottning: ["Drottningholm: Schloss, Theater und Park", "Drottningholm"],
+    startgdansk: ["Danzig auf Neptuns Spuren", "Danzig (Gdańsk)"],
+    startgoteborg: ["Göteborg vom König bis zur Krone", "Göteborg"],
+    startpubsthlm: ["Stockholms klassische Kneipen", "Stockholm"],
+    startmatgbg: ["Göteborg zum Probieren", "Göteborg"],
+    startmatgdansk: ["Danzig: Piroggen, Goldlikör und Bier", "Danzig (Gdańsk)"],
+  },
 };

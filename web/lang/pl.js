@@ -154,4 +154,14 @@ export default {
   dC: "Tramwajem przez sto lat",
   dR1: "Mieszkamy tu i nie wiedzieliśmy nawet połowy.",
   dR2: "Dzieci od razu chciały jeszcze raz.",
+  // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-pl.js
+  tours: {
+    startgamlastan: ["Gamla Stan w godzinę", "Sztokholm"],
+    startdrottning: ["Drottningholm: pałac, teatr i park", "Drottningholm"],
+    startgdansk: ["Gdańsk śladami Neptuna", "Gdańsk"],
+    startgoteborg: ["Göteborg od króla do korony", "Göteborg"],
+    startpubsthlm: ["Klasyczne knajpy Sztokholmu", "Sztokholm"],
+    startmatgbg: ["Posmakuj Göteborga", "Göteborg"],
+    startmatgdansk: ["Gdańsk: pierogi, złoty likier i piwo", "Gdańsk"],
+  },
 };

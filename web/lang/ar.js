@@ -154,4 +154,14 @@ export default {
   dC: "مئة عام بالترام",
   dR1: "نسكن هنا ولم نكن نعرف نصف هذا.",
   dR2: "أراد الأطفال تكرارها فورًا.",
+  // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-ar.js
+  tours: {
+    startgamlastan: ["غاملا ستان في ساعة", "ستوكهولم"],
+    startdrottning: ["دروتنينغهولم: قصر ومسرح وحديقة", "دروتنينغهولم"],
+    startgdansk: ["غدانسك على خطى نبتون", "غدانسك (Gdańsk)"],
+    startgoteborg: ["غوتنبرغ من الملك إلى التاج", "غوتنبرغ"],
+    startpubsthlm: ["حانات ستوكهولم الكلاسيكية", "ستوكهولم"],
+    startmatgbg: ["تذوق غوتنبرغ", "غوتنبرغ"],
+    startmatgdansk: ["غدانسك: بيروغي وشراب الذهب والبيرة", "غدانسك (Gdańsk)"],
+  },
 };
