@@ -144,6 +144,7 @@ Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k`
 - `start.js` väljer språk: det valda i menyn, annars det första av enhetens språk som finns, annars engelska. `lang.js` fyller i texterna.
 - `img/app-<kod>.webp`, `img/skapa-<kod>.webp` och `img/lag-<kod>.webp` är skärmbilder av appen på varje språk.
 - `konto.html` och `konto.js`: inloggning, det man skapat, status, betyg och intäkter. `konto.html#exempel` visar påhittade uppgifter.
+- Kända personer: ansökan görs på `konto.html#verifiera` (`kand.js`) och sparas i `verify/{uid}`. Ägaren skapar koden och godkänner på `verifiera.html`, och då skapas `verified/{uid}` med namnet. Finns det dokumentet visas märket och namnet därifrån, i appen (`verifiedName` i `tours-cloud.js`) och på `/t/` och `/k/`. Kräver `owner = true` i `admins/{uid}`.
 - `config.js`: Firebase och appens adress. Adressen står även i html-filerna.
 - Räkneexemplet i `site.js` ska stämma med `split()` i `firebase/functions/sales.js`. När försäljningen öppnar: ändra texterna som säger att den är stängd.
 - Intresseanmälningar för partner sparas i `reports` och läses av granskaren i appen.
