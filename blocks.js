@@ -42,7 +42,7 @@ export const TEMPLATES = [
   { k: 'tour', icon: '🎧', label: 'Guidad tur', help: 'Visa runt i en stad, längs en stig eller i ditt eget kvarter.', types: ['guide'], steps: [['story']] },
   { k: 'quiz', icon: '❓', label: 'Quiz', help: 'Frågor med poäng, för festen, bilen eller soffan. Behöver ingen plats.', types: ['quiz'],
     steps: [['quiz', { free: true }], ['number', { free: true }], ['order', { free: true }]] },
-  { k: 'life', icon: '📖', label: 'Ditt eget liv', help: 'Kapitel med bilder och din egen röst. Berätta om dig, familjen eller någon du minns.', types: ['berattelse'], themes: ['liv'],
+  { k: 'life', icon: '📖', label: 'Ditt eget liv', help: 'Kapitel med bilder och din egen röst. Berätta om dig, familjen eller någon du minns.', types: ['berattelse'], themes: ['liv'], audience: 'invited',
     steps: ['Där allt började', 'Barndomen', 'Kärleken', 'Det som förändrade allt', 'I dag'].map((name) => ['story', { free: true, name }]) },
   { k: 'party', icon: '🎉', label: 'Svensexa, möhippa eller fest', help: 'Uppdrag, foton och frågor om huvudpersonen. Spela i lag, var ni vill.', types: ['spel'], themes: ['fest'],
     steps: [['quiz', { free: true, ch: { q: 'Hur träffades paret?' } }], ['photo', { free: true, ch: { q: 'Ta en gruppbild där alla härmar huvudpersonen' } }],
@@ -53,6 +53,7 @@ export const TEMPLATES = [
   { k: 'mystery', icon: '🔎', label: 'Ett färdigt detektivspel', help: 'Läggs ut runt dig på en gång. Leta efter ledtrådar med kameran, eller ändra det till ditt eget.', types: ['spel'], themes: ['brott'], steps: [] },
   { k: 'ghost', icon: '👻', label: 'Spökrunda', help: 'Kusliga berättelser på platserna där det hände. Bäst efter mörkrets inbrott.', types: ['guide'], themes: ['spok'],
     steps: [['story'], ['mission', { ch: { q: 'Blunda och var helt tysta. Vad hör ni?', secs: 30 } }], ['story']] },
+  { k: 'roles', icon: '🎭', label: 'Gruppspel med roller', help: 'Alla får olika ledtrådar i sin egen telefon. Du får ett färdigt mordfall att spela eller bygga om.', types: ['spel'], themes: ['brott'], ready: true, steps: [] },
   { k: 'blank', icon: '✨', label: 'Något helt eget', help: 'Börja tomt och blanda byggstenarna som du vill.', types: ['upplevelse'], steps: [] },
 ];
 export function buildSteps(tpl, newStep, tr) {
