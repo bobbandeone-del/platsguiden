@@ -139,7 +139,7 @@ Västra Götalands län
 [sv en de] visa på kartan
 [sv en de] Översätt till alla språk
 [sv en de] Översätt turen
-a och att av den det de du en ett för från har hur i jag kan med man mig min när någon något om på som till var vad vem vilka vilken vilket är år the a an of in on at to is are was what who when where how why which there here this that do does did about tell me berätta finns fanns här platsen stället
+a och att av den det de du din ditt dina en ett för från har hur i jag kan med man mig min mitt mina när heter heta hette kallas någon något om på som till var vad vem vilka vilken vilket är år the a an of in on at to is are was what who when where how why which there here this that do does did about tell me my your name named called berätta finns fanns här platsen stället
 alla
 bad(?!minton|rum)|strand|stränder|beach|swim
 bageri|bröd|bakery

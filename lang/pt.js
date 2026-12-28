@@ -1532,6 +1532,7 @@ export default {
     "Tar reda på var du är…": "Descobrindo onde você está…",
     "Tar reda på var du är.": "Descobrindo onde você está.",
     "Hämtar din position…": "Obtendo sua localização…",
+    "Hämtar din position… Du kan söka efter en plats under inställningar (⚙).": "Obtendo sua localização… Você pode buscar um lugar nas configurações (⚙).",
     "översatt från engelska": "traduzido do inglês",
     "finns bara på engelska": "disponível só em inglês",
     "titeln finns bara på engelska": "o título só existe em inglês",
