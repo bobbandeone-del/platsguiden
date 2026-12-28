@@ -5,7 +5,7 @@
 
 import * as cloud from './cloud.js?v=19';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=18';
+import * as tours from './tours.js?v=19';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=3';
 import * as i18n from './i18n.js?v=36';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
@@ -929,7 +929,7 @@ SELECT ?item ?itemLabel ?itemDescription (MIN(?d) AS ?date) (SAMPLE(?dist0) AS ?
     .filter((b) => !NOT_EVENT.test(b.types?.value || ''))
     .map((b) => ({
       label: b.itemLabel?.value, desc: b.itemDescription?.value || '',
-      date: b.date?.value || null, dist: Number(b.dist?.value),
+      date: sureDate(b.date?.value, `${b.itemLabel?.value || ''} ${b.itemDescription?.value || ''}`), dist: Number(b.dist?.value),
       url: b.svTitle ? wikiUrl(state.lang, b.svTitle.value) : b.enTitle ? wikiUrl('en', b.enTitle.value) : safeUrl(b.item?.value),
       wp: b.svTitle ? { lang: state.lang, title: b.svTitle.value } : b.enTitle ? { lang: 'en', title: b.enTitle.value } : null,
       foreign: state.lang !== 'en' && !b.svLabel,
@@ -1008,6 +1008,13 @@ function fmtEventDate(iso) {
   if (!m) return '';
   const y = parseInt(m[2], 10);
   return m[1] ? `${y} f.Kr.` : String(y);
+}
+
+// Datumet i Wikidata är ibland fel. Nämner texten årtal som inte går ihop med datumet visas inget årtal, hellre än fel.
+function sureDate(iso, text) {
+  const y = Number(iso?.match(/^(\d+)-/)?.[1]);
+  const years = (text.match(/(?<!\d)(1\d{3}|20\d{2})(?!\d)/g) || []).map(Number);
+  return y && years.length && (y < Math.min(...years) || y > Math.max(...years)) ? null : iso || null;
 }
 
 // ---------- Uppläsning ----------
@@ -2632,13 +2639,13 @@ const nearRouteKm = (route) => (route.distance > 150000 ? 4 : 2.5);
 
 // Kända platser inom en cirkel, från Wikidata. Bara de som har en artikel på valt språk eller engelska.
 // Typen måste filtreras före antalet språk, annars tar frågan för lång tid i städer.
-async function detourCircle(c, km) {
-  const classes = Object.keys(WD_CLASSES).filter((q) => q !== 'Q16970' || getInterests().includes('kyrkor'));
+const detourClasses = () => Object.keys(WD_CLASSES).filter((q) => q !== 'Q16970' || getInterests().includes('kyrkor'));
+async function detourCircle(c, km, classes = detourClasses(), minLinks = detourLinks(0)) {
   const sparql = `SELECT ?item ?cls ?links ?coord ?loc ?eng WHERE {
   hint:Query hint:optimizer "None" .
   SERVICE wikibase:around { ?item wdt:P625 ?coord . bd:serviceParam wikibase:center "Point(${c.lon.toFixed(3)} ${c.lat.toFixed(3)})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "${Math.ceil(km)}" . }
   ?item wdt:P31 ?cls . FILTER(?cls IN (${classes.map((q) => 'wd:' + q).join(',')}))
-  ?item wikibase:sitelinks ?links . FILTER(?links >= ${detourLinks(0)})
+  ?item wikibase:sitelinks ?links . FILTER(?links >= ${minLinks})
   OPTIONAL { ?loc schema:about ?item ; schema:isPartOf <https://${state.lang}.wikipedia.org/> }
   OPTIONAL { ?eng schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> }
 } ORDER BY DESC(?links) LIMIT 400`;
@@ -3141,6 +3148,8 @@ const OUT_THEMES = {
   sprit: { label: '🥃 Destillerier', title: 'destillerier', alcohol: true, osm: ['[craft=distillery]'] },
   eget: { label: '✏️ Eget tema', title: '', custom: true },
 };
+// Museer av särskilda slag (sjöhistoriska, stads-, musik- och naturhistoriska museer …), utöver dem i WD_CLASSES.
+const MUSEUM_CLASSES = ['Q1863818', 'Q17431399', 'Q2327632', 'Q97662266', 'Q16735822', 'Q17000320', 'Q17455058', 'Q2772772', 'Q12104174', 'Q1970365', 'Q588140', 'Q2516357', 'Q10416961', 'Q2087181', 'Q2106220', 'Q3329412', 'Q1595639', 'Q10571947'];
 const themeTitle = () => (outing.theme === 'eget' ? `"${outing.custom}"` : OUT_THEMES[outing.theme]?.title || '');
 // Provningar börjar som promenad, så att ingen behöver köra.
 function setOutTheme(k) {
@@ -3304,6 +3313,13 @@ async function outingCandidates(lat, lon, km) {
   };
   const tasks = [];
   for (const lang of state.lang === 'en' ? ['en'] : [state.lang, 'en']) for (const p of ring) tasks.push(geo(lang, p).catch(() => {}));
+  // Wikipedia ger bara de 50 närmaste artiklarna. I en stadskärna tar de slut inom något kvarter, så det kända längre bort hämtas från Wikidata.
+  const classes = Object.keys(WD_CLASSES).filter((q) => (special ? special.kind?.test(WD_CLASSES[q]) : q !== 'Q16970'));
+  if (outing.theme === 'museer') classes.push(...MUSEUM_CLASSES);
+  let far = [], down = false;
+  if (classes.length) tasks.push(detourCircle({ lat, lon }, km, classes, special ? 1 : 3)
+    .then((l) => { far = l.filter((x) => distKm(lat, lon, x.lat, x.lon) <= km).map((x) => (outing.theme === 'museer' && !special.kind.test(x.kind) ? { ...x, kind: 'Museum' } : x)); })
+    .catch(() => { down = true; }));
   // Lekplatser, badplatser och djurparker finns sällan på Wikipedia; för barnfamiljer hämtas de från kartan.
   const kidsQ = outing.kids ? overpass(`[out:json][timeout:20];(
     nwr(around:${Math.round(Math.min(km, 15) * 1000)},${lat},${lon})[tourism~"^(zoo|theme_park|aquarium)$"][name];
@@ -3336,8 +3352,10 @@ async function outingCandidates(lat, lon, km) {
   }
   if (outing.theme === 'film') extra = await filmCandidates(lat, lon, km).catch(() => []);
   const seen = new Set();
-  let all = [...own, ...extra, ...wd, ...kids].filter((x) => x.name && x.lat != null && !seen.has(x.name) && seen.add(x.name));
+  let all = [...own, ...wd, ...far, ...extra, ...kids].filter((x) => x.name && x.lat != null && !seen.has(x.name) && seen.add(x.name));
   if (th) all = all.filter((x) => (outing.theme === 'film' ? x.kind === 'Filmplats' : (th.kind?.test(x.kind || '') || th.name?.test(`${x.name} ${x.kind || ''}`))));
+  // Inget svar är inte samma sak som att det inte finns något.
+  if (!all.length && down) throw new Error('Kartdatabasen svarar inte just nu. Försök igen om en liten stund.');
   return all;
 }
 function outingScore(x, lat, lon, km) {
@@ -3396,10 +3414,12 @@ async function planOuting(again = false) {
     let n = Math.min(outStops(outing.hours), ranked.length);
     let stops, legs, food = null;
     // Färre stopp tills turen ryms i tiden.
-    for (; n >= 1; n--) {
+    // Ryms inte de bästa provas de av de bästa som ligger närmast, innan ett stopp tas bort.
+    const nearby = ranked.slice(0, 12).sort((a, b) => distKm(start.lat, start.lon, a.lat, a.lon) - distKm(start.lat, start.lon, b.lat, b.lon));
+    for (let from = ranked; n >= 1; from === ranked && n > 1 ? from = nearby : (from = ranked, n--)) {
       // Högst en lekplats, och inte två stopp som ligger nästan på samma ställe.
       const pick = [];
-      for (const x of ranked) {
+      for (const x of from) {
         if (pick.length >= n) break;
         if (x.kind === 'Lekplats' && pick.some((p) => p.kind === 'Lekplats')) continue;
         if (pick.some((p) => distKm(p.lat, p.lon, x.lat, x.lon) < 0.15)) continue;

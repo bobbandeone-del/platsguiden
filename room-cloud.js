@@ -4,7 +4,7 @@
 //   rooms/{kod}/media/{m}     bild och ljud, som i tours
 // Rummet slutar gälla efter en vecka. Värden tar bort det när spelet är slut.
 
-import { splitMedia } from './tours-cloud.js?v=8';
+import { splitMedia } from './tours-cloud.js?v=9';
 
 let cloud = null;
 export function useCloud(c) { cloud = c; }
