@@ -108,27 +108,30 @@ const facts = (x, t) => [x.city, t('stops', x.stops), x.mins ? t('min', x.mins) 
 const hasImg = (x) => !!(x.cover || x.thumb);
 const short = (s, n) => { const a = String(s || '').replace(/\s+/g, ' ').trim(); return a.length > n ? `${a.slice(0, n - 1).replace(/\s\S*$/, '')}…` : a; };
 
-function tourPage(x, lang, t) {
-  const raw = x.col === 'tours', by = x.ownerName || 'Storiway';
+// sure = namnet om kontot är verifierat (verified/{uid}). Annars är namnet skaparens eget påhitt, och visas inte på en ogranskad tur.
+const mark = (sure, t) => (sure ? ` <span class="sure">✓ ${t('ver')}</span>` : '');
+function tourPage(x, sure, lang, t) {
+  const raw = x.col === 'tours', by = sure || x.ownerName || 'Storiway';
   return page({ lang, t, title: x.title, desc: `${facts(x, t).join(', ')}. ${short(x.desc, 140)}`.trim(), path: `/t/${x.id}`, index: !raw, big: !!x.cover,
     image: hasImg(x) ? `https://storiway.com/t/${x.id}.jpg?v=${x.updatedAt || 0}` : '',
     body: `<article class="tour${hasImg(x) ? '' : ' plain'}">
   ${hasImg(x) ? `<img class="cover" src="/t/${x.id}.jpg?v=${x.updatedAt || 0}" alt="">` : ''}
   <div><h1 dir="auto">${esc(x.title)}</h1>
-  <p class="by">${t('by')} ${raw ? `<b>${esc(by)}</b>` : `<a href="/k/${encodeURIComponent(x.owner)}">${esc(by)}</a>`}</p>
+  ${raw && !sure ? '' : `<p class="by">${t('by')} ${raw ? `<b>${esc(by)}</b>` : `<a href="/k/${encodeURIComponent(x.owner)}">${esc(by)}</a>`}${mark(sure, t)}</p>`}
+  ${sure ? `<p class="small">${esc(t('verP', sure))}</p>` : ''}${!raw && x.about && x.about !== sure ? `<p class="small">${esc(t('about', x.about))}</p>` : ''}
   <p class="facts">${facts(x, t).map((f) => `<span>${esc(f)}</span>`).join('')}</p>
   <a class="btn" href="${APP}?tur=${x.id}">${t('open')}</a>
   <p class="small">${t('easy')}</p>
   ${raw ? `<p class="raw">${t('raw')}</p>` : ''}
   ${x.desc ? `<p class="desc" dir="auto">${esc(x.desc)}</p>` : ''}</div></article>` });
 }
-function creatorPage(uid, who, list, lang, t) {
-  const name = list[0].ownerName || 'Storiway', me = who || {}, id = encodeURIComponent(uid);
+function creatorPage(uid, who, list, sure, lang, t) {
+  const name = sure || list[0].ownerName || 'Storiway', me = who || {}, id = encodeURIComponent(uid);
   const pic = me.img ? `/k/${id}.jpg?v=${me.at || 0}` : '';
   const link = /^https:\/\/[^\s"<>]+$/.test(me.link || '') && URL.canParse(me.link) ? me.link : '';
   return page({ lang, t, title: name, desc: short(me.bio, 180) || list.slice(0, 3).map((x) => x.title).join(', '), path: `/k/${id}`,
     image: pic ? `https://storiway.com${pic}` : hasImg(list[0]) ? `https://storiway.com/t/${list[0].id}.jpg` : '',
-    body: `<section class="who">${pic ? `<img src="${pic}" alt="" width="180" height="180">` : ''}<div><h1 dir="auto">${esc(name)}</h1>
+    body: `<section class="who">${pic ? `<img src="${pic}" alt="" width="180" height="180">` : ''}<div><h1 dir="auto">${esc(name)}</h1>${sure ? `<p class="by">${mark(sure, t)}</p><p class="small">${esc(t('verP', sure))}</p>` : ''}
   ${me.bio ? `<p class="desc" dir="auto">${esc(me.bio)}</p>` : ''}${link ? `<p><a class="out" href="${esc(link)}" rel="nofollow ugc noopener">${esc(new URL(link).hostname.replace(/^www\./, ''))}</a></p>` : ''}</div></section>
   <h2>${t('tours')}</h2><ul class="list">${list.map((x) => `<li><a href="/t/${x.id}">${hasImg(x) ? `<img src="/t/${x.id}.jpg?v=${x.updatedAt || 0}" alt="" loading="lazy">` : '<i></i>'}<span><b dir="auto">${esc(x.title)}</b><small>${esc(facts(x, t).join(', '))}</small></span></a></li>`).join('')}</ul>` });
 }
@@ -148,9 +151,10 @@ async function tourImage(env, id) {
 async function build(env, kind, id, jpg, lang) {
   const t = texts(lang);
   if (jpg) return (kind === 't' ? await tourImage(env, id) : picture((await read(env, 'creators', id))?.img)) || new Response('', { status: 404, headers: { 'cache-control': `public, max-age=${CACHE}` } });
-  if (kind === 't') { const x = await getTour(env, id); return x ? tourPage(await localTour(env, x, lang), lang, t) : missing(lang, t); }
-  const [list, who] = await Promise.all([toursBy(env, id), read(env, 'creators', id)]);
-  return list.length ? creatorPage(id, who, list.map((x) => local(x, lang)), lang, t) : missing(lang, t);
+  const sureName = async (uid) => (uid ? (await read(env, 'verified', uid))?.name || '' : '');
+  if (kind === 't') { const x = await getTour(env, id); return x ? tourPage(await localTour(env, x, lang), await sureName(x.owner), lang, t) : missing(lang, t); }
+  const [list, who, sure] = await Promise.all([toursBy(env, id), read(env, 'creators', id), sureName(id)]);
+  return list.length ? creatorPage(id, who, list.map((x) => local(x, lang)), sure, lang, t) : missing(lang, t);
 }
 
 export default {

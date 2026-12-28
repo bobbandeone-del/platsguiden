@@ -196,3 +196,4 @@
 .earn a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
 .create .earn, .card .earn { margin: 14px 0 0; }
 .create .earn h2, .card .earn h2 { font-size: 19px; }
+.badge.tur-sure { background: var(--accent); color: var(--accent-ink); }

@@ -3,11 +3,11 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=19';
+import * as cloud from './cloud.js?v=20';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=20';
+import * as tours from './tours.js?v=21';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=3';
-import * as i18n from './i18n.js?v=38';
+import * as i18n from './i18n.js?v=39';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=3';
 import * as places from './places.js?v=2';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';

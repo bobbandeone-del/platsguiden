@@ -6,6 +6,7 @@
 //   market/{id}              granskad tur: det öppna kortet med betyg
 //   market/{id}/content/{språk} översättning gjord av en granskare (se tour-lang.js). Kortets tr = { språk: titel }
 //   market/{id}/content/main stegen, market/{id}/media/{m} bild och ljud, market/{id}/reviews/{uid} recensioner
+//   verified/{uid}           kontot är kontrollerat och tillhör en känd person: name. Ansökan ligger i verify/{uid} (web/verifiera.js)
 // Skaparen kan alltså ändra sin tur utan att den publicerade versionen påverkas förrän den har granskats igen.
 
 let cloud = null;
@@ -135,6 +136,26 @@ export async function invitedTours() {
   return { list: list.sort((a, b) => b.updatedAt - a.updatedAt), gone };
 }
 
+// ---------- Kontrollerade konton ----------
+
+// { uid: namn }. Sparas i telefonen, så att märket syns även utan nät.
+const KEEP = 600000;
+let checked = {}, checkedAt = 0;
+try { checked = JSON.parse(localStorage.getItem('verified')) || {}; } catch { /* hämtas på nytt */ }
+export async function loadVerified() {
+  if (Date.now() - checkedAt < KEEP) return;
+  const { db: d, f } = await db();
+  const s = await f.getDocs(f.query(f.collection(d, 'verified'), f.limit(1000)));
+  checked = Object.fromEntries(s.docs.map((v) => [v.id, v.data().name])); checkedAt = Date.now();
+  try { localStorage.setItem('verified', JSON.stringify(checked)); } catch { /* fullt */ }
+}
+export const verifiedName = (owner) => (Object.hasOwn(checked, owner || '') ? checked[owner] : '');
+// Antal ansökningar som ägaren behöver titta på. Andra granskare får inte läsa dem.
+export async function waitingVerify() {
+  const { db: d, f } = await db();
+  try { return (await f.getDocs(f.query(f.collection(d, 'verify'), f.where('status', 'in', ['new', 'code']), f.limit(100)))).size; } catch { return 0; }
+}
+
 // ---------- Publicerade turer ----------
 
 // Listan är öppen för alla och hämtas direkt, utan att vänta på hela Firebase. Det gör stor skillnad på ett långsamt nät.
@@ -215,7 +236,7 @@ export async function approveTour(t, card) {
     await same((r) => tx.get(r));
     const old = await tx.get(dst);
     const o = old.exists() ? old.data() : {};
-    tx.set(dst, { ...card, owner: t.owner, ownerName: t.ownerName || '', status: 'live', at: o.at || Date.now(), updatedAt: Date.now(), ratingSum: o.ratingSum || 0, ratingCount: o.ratingCount || 0 });
+    tx.set(dst, { ...card, owner: t.owner, ownerName: verifiedName(t.owner) || t.ownerName || '', status: 'live', at: o.at || Date.now(), updatedAt: Date.now(), ratingSum: o.ratingSum || 0, ratingCount: o.ratingCount || 0 });
     tx.set(f.doc(d, 'market', t.id, 'content', 'main'), { steps: t.steps });
     tx.update(src, { review: 'approved', note: '', reviewedAt: Date.now() });
   });
