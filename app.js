@@ -1718,13 +1718,14 @@ const factsIn = (p, text) => (text.replace(/\n+/g, ' ').match(/[^.!?。！？।
 function funFact() {
   // Har man rört sig eller bytt plats sedan faktan valdes gäller den kanske inte längre.
   if (state.fact && !factNear(state.fact.p)) state.fact = undefined;
-  if (state.fact !== undefined) return state.fact;
+  if (state.fact) return state.fact;
   let pool = nearbyList().filter((p) => readable(p) && factNear(p)).slice(0, 15).flatMap((p) => factsIn(p, p.extract));
   const ca = state.cityArticle;
   // Ortens första meningar står redan i kortet ovanför.
   if (!pool.length && !state.loading && readable(ca)) pool = factsIn(ca, ca.intro).filter(({ s }) => !firstSentences(ca.intro, 4).includes(s));
   const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
-  if (pick || !state.loading) state.fact = pick; // spara valet så att samma fakta visas och läses upp
+  // Spara valet så att samma fakta visas och läses upp. Inget val sparas inte: artiklarna kan komma senare.
+  if (pick) state.fact = pick;
   return pick;
 }
 
