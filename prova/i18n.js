@@ -463,7 +463,7 @@ const ROWS = [
   ['Säljare:', 'Seller:', 'Verkäufer:'],
   ['personer', 'people', 'Personen'],
   ['ungefär', 'about', 'etwa'],
-  ['Korten finns på svenska och engelska.', 'The cards are available in Swedish and English.', 'Die Karten gibt es auf Schwedisch und Englisch.'],
+  ['De betalda korten finns på svenska och engelska.', 'The paid cards are available in Swedish and English.', 'Die kostenpflichtigen Karten gibt es auf Schwedisch und Englisch.'],
   ['Vad vill ni spela?', 'What do you want to play?', 'Was wollt ihr spielen?'],
   ['En telefon räcker. Ingen behöver konto för att prova.', 'One phone is enough. Nobody needs an account to try.', 'Ein Handy reicht. Zum Ausprobieren braucht niemand ein Konto.'],
   ['Fortsätt quizet', 'Continue the quiz', 'Quiz fortsetzen'],
@@ -829,6 +829,10 @@ const ROWS = [
   ['Kunde inte hämta stoppen. Kontrollera nätet.', 'Could not load the stops. Check your connection.', 'Die Stopps konnten nicht geladen werden. Prüfe die Verbindung.'],
   ['Skapad av', 'Created by', 'Erstellt von'],
   ['Okänd', 'Unknown', 'Unbekannt'],
+  ['Turens språk', 'Tour language', 'Sprache der Tour'],
+  ['Alla språk', 'All languages', 'Alle Sprachen'],
+  ['Översatt', 'Translated', 'Übersetzt'],
+  ['Det kan bli lite fel.', 'There may be a few mistakes.', 'Kleine Fehler sind möglich.'],
   ['Ändra', 'Edit', 'Bearbeiten'],
   ['Dela', 'Share', 'Teilen'],
   ['Anmäl', 'Report', 'Melden'],
@@ -1571,7 +1575,6 @@ const ROWS = [
   ['Byt tema', 'Change theme', 'Thema wechseln'],
   ['Rätt!', 'Correct!', 'Richtig!'],
   ['Hittar på frågor om trakten…', 'Making up questions about the area…', 'Fragen zur Gegend werden erstellt…'],
-  ['De här frågorna finns på ditt språk om du lägger in en AI-nyckel. Utan nyckel gäller frågorna platsen du är på.', 'These questions are available in your language if you add an AI key. Without a key the questions are about the place where you are.', 'Diese Fragen gibt es in deiner Sprache, wenn du einen KI-Schlüssel hinterlegst. Ohne Schlüssel geht es um den Ort, an dem du bist.'],
   ['Stad', 'City', 'Stadt'],
   ['Ort', 'Town', 'Ort'],
   ['Galleri', 'Gallery', 'Galerie'],
@@ -1699,7 +1702,8 @@ const PATTERNS = [
   [/^Gäller: (.+)$/, 'About: $1', 'Betrifft: $1'],
   [/^(\d+) sevärdheter$/, '$1 sights', '$1 Sehenswürdigkeiten'],
   [/^(\d+) stopp$/, '$1 stops', '$1 Stopps'],
-  [/^Översatt från (.+)\.$/, 'Translated from {1}.', 'Übersetzt aus: {1}.'],
+  [/^Vad är ([^?]+)\?$/, 'What is {1}?', 'Was ist {1}?'],
+  [/^Översatt automatiskt från (.+)\.$/, 'Automatically translated from {1}.', 'Automatisch übersetzt aus: {1}.'],
   [/^Innehåller (\d+) utmaning(?:ar)? med poäng\.$/, 'Challenges with points: $1.', 'Herausforderungen mit Punkten: $1.'],
   [/^Steg (\d+)$/, 'Step $1', 'Schritt $1'],
   [/^Steg (\d+): ge stoppet ett namn$/, 'Step $1: name the stop', 'Schritt $1: Gib dem Stopp einen Namen'],
@@ -1894,7 +1898,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 86; // höj när en fil i lang/ ändras
+const PACK_VERSION = 87; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
