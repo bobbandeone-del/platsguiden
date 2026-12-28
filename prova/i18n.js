@@ -1271,7 +1271,7 @@ const ROWS = [
   ['Google kräver det, men varje månad ingår en gratiskvot som räcker långt för en person (ungefär en miljon tecken uppläsning). Du får en fråga om det i nästa steg om det behövs.', 'Google requires it, but each month includes a free quota that goes a long way for one person (about a million characters of speech). You will be asked in the next step if needed.', 'Google verlangt das, aber jeden Monat gibt es ein Gratiskontingent, das für eine Person weit reicht (etwa eine Million Zeichen Sprachausgabe). Bei Bedarf wirst du im nächsten Schritt gefragt.'],
   ['Google-nyckel', 'Google key', 'Google-Schlüssel'],
   ['Gå till', 'Go to', 'Gehe zu'],
-  ['Gör ett förslag', 'Make a suggestion', 'Vorschlag machen'],
+  ['Gör ett förslag', 'Suggest an outing', 'Ausflug vorschlagen'],
   ['Gör förslag', 'Suggest', 'Vorschlagen'],
   ['Halvdag', 'Half day', 'Halber Tag'],
   ['Heldag', 'Full day', 'Ganzer Tag'],
@@ -1388,7 +1388,7 @@ const ROWS = [
   ['Planera resan', 'Plan the trip', 'Reise planen'],
   ['Platserna du besöker hamnar här av sig själva. Lägg till egna anteckningar och bilder, och dela dagboken när resan är slut.', 'The places you visit end up here automatically. Add your own notes and photos, and share the diary when the trip is over.', 'Besuchte Orte landen automatisch hier. Füge eigene Notizen und Fotos hinzu und teile das Tagebuch nach der Reise.'],
   ['Storiway berättar om platsen där du är, med hjälp av din position, Wikipedia, Wikidata och OpenStreetMap.', 'Storiway tells you about the place where you are, using your location, Wikipedia, Wikidata and OpenStreetMap.', 'Storiway erzählt dir vom Ort, an dem du bist – mithilfe deines Standorts, Wikipedia, Wikidata und OpenStreetMap.'],
-  ['Storiway fungerar direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:', 'Storiway works right away, free and without an account. With two keys of your own it gets much better:', 'Storiway funktioniert sofort, kostenlos und ohne Konto. Mit zwei eigenen Schlüsseln wird sie viel besser:'],
+  ['Storiway fungerar direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:', 'Storiway works right away, free and without an account. With two keys of your own it gets much better:', 'Storiway funktioniert sofort, kostenlos und ohne Konto. Mit zwei eigenen Schlüsseln wird es viel besser:'],
   ['Storiway är din reseguide i bilen och på promenaden. Ett tryck räcker, sedan berättar den.', 'Storiway is your travel guide in the car and on walks. One tap and it starts telling.', 'Storiway ist dein Reiseführer im Auto und beim Spaziergang. Ein Tipp genügt, dann erzählt sie.'],
   ['Prata med appen', 'Talk to the app', 'Mit der App sprechen'],
   ['På gång i närheten', 'Happening nearby', 'Veranstaltungen in der Nähe'],
@@ -2026,7 +2026,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 94; // höj när en fil i lang/ ändras
+const PACK_VERSION = 95; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

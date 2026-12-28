@@ -5,14 +5,14 @@
 
 import * as cloud from './cloud.js?v=91';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=94';
-import { initGames, openGames, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=94';
-import * as i18n from './i18n.js?v=94';
-import { renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=94';
-import { icon, row, iconChip } from './icons.js?v=94';
+import * as tours from './tours.js?v=95';
+import { initGames, openGames, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=95';
+import * as i18n from './i18n.js?v=95';
+import { renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=95';
+import { icon, row, iconChip } from './icons.js?v=95';
 import * as places from './places.js?v=2';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
-import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=94';
+import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=95';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
 const aiLang = () => L().ai;
@@ -210,7 +210,7 @@ function getPosition(maxAge = 60000) {
 // Hela platsen sparas också som en ögonblicksbild per ruta på ungefär en kilometer.
 // Kommer man tillbaka visas och läses den upp direkt, utan att vänta på nätet.
 const SNAP_FIELDS = ['place', 'settlement', 'admin', 'nearestTowns', 'cityEntity', 'cityArticle', 'nearby', 'spots', 'wide', 'spotsAt', 'sights', 'events', 'happenings', 'oldPhotos'];
-const snapKey = (lat, lon) => `https://cache.platsguiden/snap4/${state.lang}/${lat.toFixed(2)}/${lon.toFixed(2)}`;
+const snapKey = (lat, lon) => `https://cache.platsguiden/snap5/${state.lang}/${lat.toFixed(2)}/${lon.toFixed(2)}`;
 function saveSnap(lat, lon) {
   if (!('caches' in window) || state.lat !== lat || state.lon !== lon) return;
   if (!state.settlement || !(state.cityArticle || state.nearby.length)) return; // spara inte en misslyckad hämtning
@@ -294,6 +294,8 @@ async function loadPlace(lat, lon) {
     } else {
       state.settlement = { name: cityLevel.name, type: 'område', wikidata: tags.wikidata, wikipedia: tags.wikipedia };
     }
+    // Ortens namn på alla språk (Göteborg, Gothenburg). Används för att känna igen bilder från orten.
+    if (sameName) state.settlement.names = [...new Set(Object.entries(cityLevel.namedetails || {}).filter(([k]) => /name(:|$)/.test(k)).map(([, n]) => n))];
   } catch (e) {
     console.warn('Nominatim', e);
   }
@@ -4927,8 +4929,38 @@ function renderHistory() {
 }
 
 // ---------- Då och nu: gamla fotografier från Wikimedia Commons (fritt licensierade) ----------
-// Bara bilder med koordinater och ett årtal före 1970. Visas med fotograf och licens, som villkoren kräver.
+// Bara bilder med koordinater, ett årtal före 1970 och en text som hör till orten. Visas med fotograf och licens, som villkoren kräver.
 const stripHtml = (h) => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+// Kartpositionen på Commons räcker inte: den är ibland fel, eller visar museet som äger bilden. Därför måste titeln, texten
+// eller kategorierna också nämna en ort härifrån. Porträtt visar en person och ingen plats, så de tas inte med.
+const photoWords = (t) => ` ${String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
+const VAGUE_PLACE = /^(centrum|center|centre|city|zentrum|centro|downtown|norr|soder|oster|vaster|north|south|east|west)$/;
+const PORTRAIT = /\b(portratt\p{L}*|portraits?|portraet|retratos?|(18|19|20)\d\d (births|deaths)|living people)\b/u;
+const COLLECTION = /^\s*(collections? |images? from |images? by |photographs? by |files? from |media (from|contributed|donated)|uploaded )|\b(museum|museet|archives?|library) (collections?|images)\b/i;
+const HOLDER = '(?: \\p{L}+)? (?:\\p{L}*museums?|\\p{L}*museets?|\\p{L}*arkivs?|archives?|library|\\p{L}*bibliotek\\p{L}*)(?= )';
+function localPlaceNames() {
+  const a = state.place?.address || {};
+  const raw = [a.city, a.town, a.village, a.hamlet, a.suburb, a.quarter, a.city_district, a.borough, a.municipality, a.county, a.road,
+    state.settlement?.name, ...(state.settlement?.names || []), ...(state.nearestTowns || []).filter((t) => t.dist < 8).map((t) => t.name)];
+  const names = new Set();
+  for (const n of raw) {
+    const full = photoWords(n).trim();
+    const short = full.replace(/ (kommun|stad|lan|municipality|county|district)$/, '');
+    for (const x of [full, short, short !== full ? short.replace(/s$/, '') : '']) if (x.length > 1 && !VAGUE_PLACE.test(x)) names.add(x);
+  }
+  return [...names];
+}
+function photoIsLocal({ title, desc, categories }, names) {
+  const cats = String(categories || '').split('|').filter((c) => !COLLECTION.test(c));
+  const text = [title, desc, ...cats].map(photoWords).join('|');
+  if (PORTRAIT.test(text)) return false;
+  return names.some((n) => {
+    // Kinesiska, japanska och thailändska skrivs utan mellanslag mellan orden.
+    if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u.test(n)) return text.includes(n);
+    // "Göteborgs museums samlingar" säger vem som äger bilden, inte var den är tagen.
+    return new RegExp(` ${n}s?(?= )(?!${HOLDER})`, 'u').test(text);
+  });
+}
 // Platsen kan ha sparats innan bilderna hann hämtas. Då hämtas de när man kommer tillbaka, och den sparade platsen fylls på.
 function loadPhotosFor(lat, lon) {
   const run = placeRun;
@@ -4938,9 +4970,11 @@ async function loadOldPhotos() {
   state.oldPhotos = null;
   const lat = state.lat, lon = state.lon, run = placeRun;
   const q = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', origin: '*', generator: 'geosearch', ggscoord: `${lat}|${lon}`, ggsradius: '5000', ggslimit: '200', ggsnamespace: '6',
-    prop: 'imageinfo|coordinates', iiprop: 'url|extmetadata', iiurlwidth: '640', iiextmetadatalanguage: state.lang, iiextmetadatafilter: 'DateTimeOriginal|LicenseShortName|Artist|ImageDescription|ObjectName' });
-  const res = await getJSON(`https://commons.wikimedia.org/w/api.php?${q}`);
+    prop: 'imageinfo|coordinates', iiprop: 'url|extmetadata', iiurlwidth: '640', iiextmetadatalanguage: state.lang, iiextmetadatafilter: 'DateTimeOriginal|LicenseShortName|Artist|ImageDescription|ObjectName|Categories' });
+  // Grannorterna hämtas samtidigt och behövs för att känna igen bilderna. Vänta på dem en stund, men inte hur länge som helst.
+  const [res] = await Promise.all([getJSON(`https://commons.wikimedia.org/w/api.php?${q}`), Promise.race([state.sightsPromise, new Promise((ok) => { setTimeout(ok, 8000); })])]);
   if (run !== placeRun) return;
+  const names = localPlaceNames();
   const yearOf = (t) => { const m = String(t || '').match(/\b(18[4-9]\d|19[0-6]\d)\b/); return m ? Number(m[1]) : null; };
   const out = [];
   for (const pg of res.query?.pages || []) {
@@ -4950,6 +4984,7 @@ async function loadOldPhotos() {
     const dateTxt = stripHtml(md.DateTimeOriginal?.value);
     const year = yearOf(dateTxt) || (!dateTxt ? yearOf(pg.title) || yearOf(stripHtml(md.ImageDescription?.value)) : null);
     if (!year || !stripHtml(md.LicenseShortName?.value)) continue; // utan licens visas bilden inte
+    if (!photoIsLocal({ title: `${pg.title.replace(/^File:|\.\w+$/g, '')} ${stripHtml(md.ObjectName?.value)}`, desc: stripHtml(md.ImageDescription?.value), categories: stripHtml(md.Categories?.value) }, names)) continue;
     const c = pg.coordinates?.[0];
     out.push({
       title: stripHtml(md.ObjectName?.value) || pg.title.replace(/^File:|\.\w+$/g, '').replace(/_/g, ' '),
