@@ -16,8 +16,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=43">
-  <link rel="stylesheet" href="tours.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=44">
+  <link rel="stylesheet" href="tours.css?v=7">
   <link rel="stylesheet" href="games.css?v=1">
 </head>
 <body>
@@ -71,7 +71,8 @@
       <ul>
         <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><div><b>Tryck på "Var är jag?"</b><span>Du får höra var du är, vad orten är känd för och vad som har hänt här.</span></div></li>
         <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg></span><div><b>Reseguide och körläge</b><span>Under resan berättar appen själv om sevärt på vägen. Ett tryck på "Åk dit" så navigerar Google Maps dit.</span></div></li>
-        <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><div><b>Skapa eget</b><span>Gör en tur eller ett spel om din stad med knappen + högst upp, och dela med vänner.</span></div></li>
+        <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></span><div><b>Upplev det andra har skapat</b><span>Guidade turer, spel, quiz och berättelser.</span></div></li>
+        <li><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><div><b>Skapa ditt eget, om vad du vill</b><span>En tur, ett quiz, en svensexa eller ditt eget liv. Tryck på + högst upp.</span></div></li>
       </ul>
       <h2 class="welcome-h2">Vad gillar du?</h2>
       <p class="fine pick-hint">Välj gärna några, så berättar appen hellre om sådant. Du kan ändra det sen.</p>
@@ -226,12 +227,10 @@
   </dialog>
 
   <dialog id="create" class="sheet create" aria-labelledby="create-title">
+    <button type="button" class="sheet-x" data-create="close" aria-label="Stäng">✕</button>
     <h2 id="create-title">Vad vill du skapa?</h2>
     <p class="meta">Det är gratis. Bara du ser det tills du väljer att dela.</p>
-    <button type="button" class="create-opt" data-create="tour"><span class="create-ic" aria-hidden="true">🎧</span><span><b>En tur</b><span class="meta">Flera stopp på kartan. Du skriver eller spelar in en berättelse vid varje stopp.</span></span></button>
-    <button type="button" class="create-opt" data-create="game"><span class="create-ic" aria-hidden="true">🧩</span><span><b>Ett spel</b><span class="meta">Som en tur, men med frågor, uppdrag och poäng. Bra för barnkalas, svensexan eller en skattjakt.</span></span></button>
-    <button type="button" class="create-opt" data-create="place"><span class="create-ic" aria-hidden="true">📍</span><span><b>En plats</b><span class="meta">Ett ställe som saknas i appen. Berättelsen läses upp när du är i närheten.</span></span></button>
-    <button type="button" class="link" data-create="close">Stäng</button>
+    <div id="create-list"></div>
   </dialog>
 
   <dialog id="help" class="sheet help">
@@ -244,13 +243,13 @@
       <dt>Historia</dt><dd>Händelser och historiska platser i närheten. Tryck på ett kort för att läsa mer, eller på <b>Hör mer</b> för att få det uppläst.</dd>
       <dt>Sevärt</dt><dd>Karta och lista över sevärdheter runt dig. <b>Hitta hit</b> öppnar vägbeskrivningen i Google Maps.</dd>
       <dt>Resa</dt><dd>Skriv vart du ska. Appen visar sevärt, mat och pauser (laddning, toaletter, rastplatser) längs vägen. <b>+ Stopp</b> lägger till ett stopp, och hela rutten öppnas i Google Maps. Du kan också ladda ner resan så att den fungerar utan nät.</dd>
-      <dt>Turer</dt><dd>Finns under <b>Resa</b>. Gå en tur eller ett spel som någon annan har skapat, eller gör en egen: lägg in stopp på kartan, skriv eller spela in berättelsen och lägg till frågor med poäng. Dela med vänner via en länk, eller skicka in turen för granskning så att alla kan hitta den.</dd>
-      <dt>Spela tillsammans</dt><dd>Sällskapsspel som fungerar var som helst. De finns under <b>Resa</b> och <b>Turer</b>, längst ner i listan.</dd>
+      <dt>Upplevelser</dt><dd>Finns under <b>Resa</b>. Under <b>Upplev andras</b> hittar du turer, spel, quiz och berättelser som andra har gjort. Under <b>Skapa eget</b> bygger du egna av berättelser, frågor, uppdrag och foton, med eller utan platser. Dela med vänner via en länk, eller skicka in för granskning så att alla kan hitta det du gjort.</dd>
+      <dt>Spela tillsammans</dt><dd>Sällskapsspel som fungerar var som helst. De finns under <b>Resa</b> och <b>Upplevelser</b>, längst ner i listan.</dd>
       <dt>Fråga</dt><dd>Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.</dd>
     </dl>
     <h3>Knappar och lägen</h3>
     <dl>
-      <dt>+ Skapa eget</dt><dd>Högst upp i appen. Välj om du vill göra en tur, ett spel eller lägga till en egen plats. Appen leder dig steg för steg.</dd>
+      <dt>+ Skapa eget</dt><dd>Högst upp i appen. Välj en mall eller börja tomt. Appen leder dig steg för steg.</dd>
       <dt>Reseguiden</dt><dd>Slå på den när du kör. Appen säger då själv till när du närmar dig något intressant och frågar om du vill åka dit. Skärmen behöver vara tänd.</dd>
       <dt>🚗 Körläge</dt><dd>En enkel skärm med fyra stora knappar: <b>Berätta</b>, <b>Reseguiden</b>, <b>Åk dit</b> och <b>Tyst</b>. Gjord för att vara lätt att använda i bilen.</dd>
       <dt>☆ Stjärnan</dt><dd>Sparar platsen bland dina favoriter.</dd>
@@ -288,6 +287,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=78" type="module"></script>
+  <script src="app.js?v=79" type="module"></script>
 </body>
 </html>

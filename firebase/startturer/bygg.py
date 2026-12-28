@@ -9,6 +9,9 @@ import math
 import pathlib
 
 
+# Teman, se THEMES i tours.js
+THEMES = {'startgamlastan': ['historia'], 'startdrottning': ['historia', 'konst'], 'startgdansk': ['historia'], 'startgoteborg': ['historia'], 'startpubsthlm': ['mat', 'historia'], 'startmatgbg': ['mat'], 'startmatgdansk': ['mat']}
+
 def quiz(q, options, correct, hint='', pts=10):
     return {'type': 'quiz', 'q': q, 'hint': hint, 'answer': '', 'pts': pts, 'correct': correct, 'options': options}
 
@@ -124,7 +127,7 @@ def build():
     for tid, title, city, country, types, desc, stops in TOURS:
         steps = [{'id': f's{i}', 'name': n, 'lat': lat, 'lon': lon, 'story': story, 'img': False, 'aud': False, 'ch': ch}
                  for i, (n, lat, lon, story, ch) in enumerate(stops, 1)]
-        out.append({'id': tid, 'title': title, 'desc': desc, 'types': types, 'city': city, 'country': country, 'steps': steps})
+        out.append({'id': tid, 'title': title, 'desc': desc, 'types': types, 'themes': THEMES[tid], 'city': city, 'country': country, 'steps': steps})
     return out
 
 
