@@ -49,6 +49,12 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Nära vägen": "قرب الطريق",
+    "Så långa avstickare vill jag göra": "مدة الانعطاف التي تناسبني",
+    "Extra körtid fram och tillbaka till vägen. Tiden på platsen tillkommer.": "وقت قيادة إضافي ذهابًا وإيابًا إلى الطريق. لا يشمل وقت البقاء في المكان.",
+    "Visar bara det som ligger några kilometer från vägen.": "يعرض فقط ما يبعد بضعة كيلومترات عن الطريق.",
+    "Letar efter avstickare…": "جارٍ البحث عن أماكن خارج الطريق…",
+    "Jag hittade inga avstickare inom den tiden.": "لم أجد أماكن ضمن هذا الوقت.",
     "Förslag finns under Sova.": "تجد الاقتراحات ضمن «النوم».",
     "Du har inte gett appen tillåtelse att se din position.": "لم تسمح للتطبيق بمعرفة موقعك.",
     "Telefonen kan inte ge din position.": "لا يستطيع الهاتف تحديد موقعك.",
@@ -1382,6 +1388,9 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
+    "detour, about $1 extra": "خارج الطريق، حوالي $1 إضافية",
+    "plus about $1 for detours": "زائد حوالي $1 للانعطافات",
+    "You can soon take a detour to $1. It takes about $2 extra.": "يمكنك قريبًا الانعطاف إلى $1. يستغرق ذلك حوالي $2 إضافية.",
     "$11 hour and $2 minutes": "$1ساعة و$2 دقيقة",
     "$11 hour": "$1ساعة واحدة",
     "The cloud voice did not respond ($1), so the phone's voice is used.": "لم يستجب الصوت السحابي ($1)، لذا يُستخدم صوت الهاتف.",

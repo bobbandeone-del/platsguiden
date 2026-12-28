@@ -41,6 +41,12 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Nära vägen": "靠近公路",
+    "Så långa avstickare vill jag göra": "我愿意绕行多久",
+    "Extra körtid fram och tillbaka till vägen. Tiden på platsen tillkommer.": "往返公路的额外驾车时间，不包括在景点停留的时间。",
+    "Visar bara det som ligger några kilometer från vägen.": "只显示离公路几公里以内的地方。",
+    "Letar efter avstickare…": "正在查找可绕行的地点…",
+    "Jag hittade inga avstickare inom den tiden.": "在这个时间内没有找到可绕行的地点。",
     "Förslag finns under Sova.": "建议见“住宿”。",
     "Du har inte gett appen tillåtelse att se din position.": "您尚未允许应用获取您的位置。",
     "Telefonen kan inte ge din position.": "手机无法提供您的位置。",
@@ -1374,6 +1380,9 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
+    "detour, about $1 extra": "绕行，约多$1",
+    "plus about $1 for detours": "另加绕行约$1",
+    "You can soon take a detour to $1. It takes about $2 extra.": "很快就可以绕行去$1。大约多花$2。",
     "$11 hour and $2 minutes": "$11 小时 $2 分钟",
     "$11 hour": "$11 小时",
     "The cloud voice did not respond ($1), so the phone's voice is used.": "云端语音没有响应（$1），因此改用手机语音。",
