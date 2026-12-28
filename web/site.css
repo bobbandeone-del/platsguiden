@@ -1,15 +1,20 @@
 /* Hemsidan storiway.com. Färgerna kommer från appens ikon. Typsnittet Overpass bygger på vägskyltarnas bokstäver. */
-@font-face { font-family: Overpass; src: url(overpass.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Overpass; src: url(overpass.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+2002, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2212; }
+@font-face { font-family: Overpass; src: url(overpass-ext.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+1E80-1E85, U+1EF2-1EF9; }
 :root { color-scheme: light; --night: #08323d; --deep: #062730; --teal: #0f5c6e; --sea: #15788e; --amber: #f0a53a; --paper: #fbf7ee; --ink: #0d2229; --soft: #47606a; --line: #d5dfde; --bad: #a8321f; }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-behavior: smooth; scroll-padding-top: 84px; -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.55 Overpass, "Segoe UI", system-ui, sans-serif; overflow-x: clip; }
+body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.55 Overpass, "Segoe UI", system-ui, "Noto Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Nirmala UI", "Noto Sans Devanagari", "Noto Sans Arabic", sans-serif; overflow-x: clip; }
+html.wait { background: var(--night); } html.wait body { visibility: hidden; }
 img, svg { max-width: 100%; display: block; }
 img { height: auto; }
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: clamp(42px, 6.3vw, 84px); line-height: 1; font-weight: 800; letter-spacing: -.03em; text-wrap: balance; }
 h2 { font-size: clamp(32px, 4.2vw, 54px); line-height: 1.05; font-weight: 800; letter-spacing: -.025em; text-wrap: balance; }
 h3 { font-size: 22px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; }
+/* Arabiska och hindi går inte att knipa ihop, och hindi och kinesiska behöver luft mellan raderna. */
+:is(h1, h2, h3, b, strong, .logo):is(:lang(ar), :lang(hi), :lang(zh)) { letter-spacing: 0; }
+:is(h1, h2):is(:lang(ar), :lang(hi), :lang(zh)) { line-height: 1.25; }
 a { color: inherit; }
 .lead { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; max-width: 36em; }
 .small { font-size: 15px; line-height: 1.5; }
@@ -31,35 +36,66 @@ a { color: inherit; }
 .top .wrap { display: flex; align-items: center; gap: 28px; height: 68px; }
 .logo { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 22px; letter-spacing: -.02em; text-decoration: none; margin-inline-end: auto; }
 .logo img { width: 36px; height: 36px; } .logo span { padding-top: 4px; }
-.top nav { display: flex; gap: 26px; } .top nav a { text-decoration: none; font-weight: 600; padding: 12px 0; } .top nav a:hover { color: var(--amber); }
-.lang { background: none; border: 0; color: inherit; font: inherit; font-weight: 700; min-width: 44px; min-height: 44px; cursor: pointer; }
+.top nav { display: flex; gap: 26px; } .ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .ic.big { width: 46px; height: 46px; stroke-width: 1.7; margin: -4px 0 12px -3px; }
+.top nav a { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; padding: 12px 0; } .top nav a:hover { color: var(--amber); }
+.top nav a[aria-current] { color: var(--amber); }
+.lang { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18z'/%3E%3C/svg%3E") no-repeat left center / 20px; border: 0; color: inherit; font: inherit; font-weight: 600; min-height: 44px; max-width: 150px; padding-inline-start: 24px; cursor: pointer; } [dir=rtl] .lang { background-position: right center; } .lang option { background: #fff; color: var(--ink); }
 .top .btn { min-height: 44px; padding: 9px 18px 7px; }
-@media (max-width: 820px) { .top nav { display: none; } .top .wrap { gap: 10px; } }
+@media (max-width: 960px) { .top .wrap { flex-wrap: wrap; gap: 0 8px; height: auto; padding-top: 10px; } .top nav { order: 8; flex: 1 0 calc(100% - 116px); gap: 20px; } .top nav a { flex-direction: column; gap: 3px; font-size: 14px; line-height: 1.2; padding: 8px 0 9px; } .acct .top nav { width: 100%; flex: none; order: 10; } .top .btn { padding-inline: 14px; font-size: 16px; } .lang { font-size: 16px; font-size: 14px; width: 108px; order: 9; } .logo { font-size: 20px; gap: 8px; } }
+@media (max-width: 380px) { .top nav { gap: 14px; } }
 
 .hero { position: relative; background: linear-gradient(#08323d, #0f5c6e 58%, #1b8ea3 88%); color: #fff; overflow: hidden; }
 .hero .wrap { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 40px; padding-top: clamp(44px, 6vw, 88px); min-height: min(860px, 100svh - 68px); }
 .hero .txt { padding-bottom: clamp(250px, 25vw, 350px); }
 .hero .lead { margin: 24px 0 32px; color: #dcedee; }
 .sky { position: absolute; inset: auto 0 0; width: 100%; height: clamp(270px, 27vw, 430px); }
-.b { transform-box: fill-box; transform-origin: bottom; animation: speak 3.4s ease-in-out calc(var(--i) * -.41s) infinite alternate; }
-@keyframes speak { from { transform: scaleY(.9); } to { transform: scaleY(1.07); } }
 .phone { width: min(312px, 100%); border-radius: 46px; padding: 10px; background: #04161b; box-shadow: 0 0 0 1.5px #3b6a76, 0 30px 60px rgb(4 22 27 / .45); justify-self: center; }
 .phone img { width: 100%; border-radius: 37px; }
 .hero .phone { align-self: end; margin-bottom: 44px; }
+.sky { object-fit: cover; object-position: bottom; max-width: none; }
+[dir=rtl] .hero > .sky { transform: scaleX(-1); }
+
+/* Startsidan: två vägar in */
+.home .wrap { display: block; padding-bottom: clamp(90px, 10vw, 150px); min-height: 0; }
+.home h1 { max-width: 14em; }
+.home .lead { margin: 20px 0 clamp(32px, 4vw, 52px); }
+.doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.door { display: grid; grid-template-columns: minmax(0, 1fr) clamp(130px, 13vw, 176px); gap: 24px; min-height: clamp(400px, 33vw, 440px); overflow: hidden; border-radius: 28px; padding: clamp(24px, 2.8vw, 40px); padding-bottom: 0; }
+.door > div:first-child { display: flex; flex-direction: column; padding-bottom: clamp(24px, 2.8vw, 40px); }
+.door h2 { font-size: clamp(30px, 3.2vw, 44px); } .door p { margin-top: 14px; font-size: 18px; line-height: 1.45; }
+.door .btns { margin-top: auto; padding-top: 20px; }
+.see { background: var(--paper); color: var(--ink); } .do { background: var(--amber); color: #241400; }
+.see .btn:not(.line) { background: var(--teal); color: #fff; } .see .btn:not(.line):hover { background: var(--sea); }
+.door .btn.line:hover { background: rgb(8 50 61 / .1); } .door :focus-visible { outline-color: var(--night); }
+.hero .door .phone { align-self: start; margin: 0; width: 100%; border-radius: 30px; padding: 6px; box-shadow: 0 20px 44px rgb(4 22 27 / .3); } .door .phone img { border-radius: 24px; }
+@media (max-width: 1080px) { .doors { grid-template-columns: minmax(0, 1fr); } .door { min-height: 330px; } }
+@media (max-width: 540px) { .door { grid-template-columns: minmax(0, 1fr) 104px; gap: 14px; min-height: 0; } .door .btns { grid-column: 1 / -1; } .door > div:first-child { display: contents; } .door h2 { grid-column: 1; align-self: end; } .door p { grid-column: 1; margin: 0; font-size: 17px; } .hero .door .phone { grid-area: 1 / 2 / 4; border-radius: 20px; padding: 4px; } .door .phone img { border-radius: 16px; } .door .btns { padding: 0 0 24px; margin: 0; } .door .btn { flex: 1 1 auto; } }
+
+/* Idéerna: hållplatser längs en väg */
+.paper { background: var(--paper); } .paper .lead { margin: 18px 0 56px; color: var(--soft); }
+.ideas { list-style: none; margin: 0 0 48px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 56px; }
+.ideas li { position: relative; border-top: 3px dashed #9dc0c5; padding: 36px 0 0; padding-inline-end: 28px; }
+.stop { position: absolute; top: -25px; inset-inline-start: 0; width: 48px; height: 48px; display: grid; place-items: center; color: #241400; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 6px var(--paper); }
+.ideas h3 { font-size: clamp(22px, 2vw, 27px); } .ideas p { color: var(--soft); margin-top: 6px; }
+@media (max-width: 820px) { .ideas { grid-template-columns: minmax(0, 1fr); row-gap: 0; margin-bottom: 32px; } .ideas li { border-top: 0; border-inline-start: 3px dashed #9dc0c5; margin-inline-start: 24px; padding: 0 0 32px; padding-inline-start: 44px; } .stop { top: -4px; inset-inline-start: -26px; } }
+
+/* Tyck till och skapa själv */
+.asks .wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 7vw, 104px); }
+.asks .lead { margin: 16px 0 28px; color: var(--soft); }
+@media (max-width: 820px) { .asks .wrap { grid-template-columns: minmax(0, 1fr); } }
+
 @media (max-width: 820px) {
   .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; }
   .hero .txt { padding-bottom: 44px; } .hero .phone { width: 250px; margin-bottom: 40px; } .sky { height: 300px; }
 }
 
-/* Så blir en tur till */
-.make .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: clamp(36px, 7vw, 104px); align-items: center; }
-.steps { list-style: none; margin: 40px 0 36px; padding: 0; }
-.steps li { position: relative; padding: 0 0 30px 68px; }
-.steps li::before { content: attr(data-n); position: absolute; left: 0; top: -4px; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px var(--teal); color: var(--teal); display: grid; place-items: center; font-weight: 800; padding-top: 3px; z-index: 1; }
-.steps li:not(:last-child)::after { content: ""; position: absolute; left: 20.5px; top: 44px; bottom: 6px; border-left: 3px dashed #9dc0c5; }
+/* Så blir den till */
+.steps { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.steps li { position: relative; padding-top: 66px; padding-inline-end: 28px; }
+.steps li::before { content: attr(data-n); position: absolute; inset-inline-start: 0; top: 0; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px var(--teal); color: var(--teal); display: grid; place-items: center; font-weight: 800; padding-top: 3px; z-index: 1; }
+.steps li:not(:last-child)::after { content: ""; position: absolute; inset-inline: 44px 0; top: 20.5px; border-top: 3px dashed #9dc0c5; }
 .steps p { color: var(--soft); margin-top: 4px; }
-.make .phone { background: var(--ink); }
-@media (max-width: 820px) { .make .wrap { grid-template-columns: minmax(0, 1fr); } .make .phone { order: 2; width: 270px; } }
+@media (max-width: 820px) { .steps { grid-template-columns: minmax(0, 1fr); margin-top: 36px; } .steps li { padding: 4px 0 30px; padding-inline-start: 68px; } .steps li:not(:last-child)::after { inset: 44px auto 6px; inset-inline-start: 20.5px; border-top: 0; border-inline-start: 3px dashed #9dc0c5; } }
 
 /* Räkna */
 .money { background: var(--amber); color: #241400; }
@@ -74,21 +110,18 @@ a { color: inherit; }
 .split i:nth-child(1) { background: var(--amber); width: 56%; } .split i:nth-child(2) { background: #8fd0d8; width: 24%; } .split i:nth-child(3) { background: #3b6a76; width: 20%; }
 .parts { display: grid; grid-template-columns: 56fr 24fr 20fr; gap: 8px; margin: 0; font-size: 15px; line-height: 1.35; } .parts dt { color: #bcd6da; } .parts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .calc .small { color: #bcd6da; margin-top: 20px; }
-@media (max-width: 820px) { .money .wrap { grid-template-columns: minmax(0, 1fr); } .parts { grid-template-columns: repeat(3, auto); justify-content: space-between; } }
+@media (max-width: 820px) { .money .wrap { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .parts { grid-template-columns: repeat(3, auto); justify-content: space-between; } }
 
 /* Vägskyltarna med turer */
-.tours { background: var(--paper); }
-.tours .lead { margin: 18px 0 40px; color: var(--soft); }
 .signs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .sign { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 20px; align-items: center; background: var(--teal); color: #fff; text-decoration: none; border-radius: 16px; padding: 22px 26px 18px; box-shadow: inset 0 0 0 5px var(--teal), inset 0 0 0 8px #fff; transition: background .15s; }
 .sign:hover { background: var(--sea); }
-.sign b { font-size: clamp(20px, 2vw, 25px); line-height: 1.2; font-weight: 750; letter-spacing: -.01em; } .sign span { color: #d5eaec; font-size: 16px; } .sign svg { grid-area: 1 / 2 / 3; width: 34px; }
-.sign.own { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 3px var(--ink); } .sign.own span { color: var(--soft); } .sign.own:hover { background: #fff1d9; }
+.sign b { font-size: clamp(20px, 2vw, 25px); line-height: 1.2; font-weight: 750; letter-spacing: -.01em; } .sign span { color: #d5eaec; font-size: 16px; } .sign svg { grid-area: 1 / 2 / 3; width: 34px; } [dir=rtl] .sign svg { transform: scaleX(-1); }
 @media (max-width: 700px) { .signs { grid-template-columns: minmax(0, 1fr); } .sign { padding: 20px 24px 16px; } }
 
 /* Appen */
-.app .lead { margin: 18px 0 44px; color: var(--soft); }
-.feats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(28px, 4vw, 60px); margin-bottom: 44px; }
+.feats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(28px, 4vw, 60px); margin-top: 44px; }
 .feats svg { width: 40px; margin-bottom: 14px; } .feats p { color: var(--soft); margin-top: 6px; }
 @media (max-width: 820px) { .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 540px) { .feats { grid-template-columns: minmax(0, 1fr); gap: 26px; } .feats div { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 18px; } .feats svg { grid-row: 1 / 3; } }
@@ -109,9 +142,9 @@ form.box, .box { background: #fff; color: var(--ink); border-radius: 24px; paddi
 /* Frågor */
 .faq .wrap { max-width: 820px; } .faq h2 { margin-bottom: 28px; }
 details { border-top: 1.5px solid var(--line); } details:last-of-type { border-bottom: 1.5px solid var(--line); }
-summary { cursor: pointer; font-weight: 700; font-size: 20px; line-height: 1.3; padding: 21px 40px 17px 0; list-style: none; position: relative; } summary::-webkit-details-marker { display: none; }
-summary::after { content: "+"; position: absolute; right: 4px; top: 15px; font-size: 28px; font-weight: 500; color: var(--teal); } details[open] summary::after { content: "\2212"; }
-details p { color: var(--soft); padding: 0 40px 22px 0; }
+summary { cursor: pointer; font-weight: 700; font-size: 20px; line-height: 1.3; padding: 21px 0 17px; padding-inline-end: 40px; list-style: none; position: relative; } summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; position: absolute; inset-inline-end: 4px; top: 15px; font-size: 28px; font-weight: 500; color: var(--teal); } details[open] summary::after { content: "\2212"; }
+details p { color: var(--soft); padding: 0 0 22px; padding-inline-end: 40px; } .faq .btn { margin-top: 36px; }
 
 footer { background: var(--deep); color: #cfe2e5; padding-block: 44px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: center; } footer a { text-decoration: none; padding: 10px 0; } footer a:hover { color: #fff; text-decoration: underline; }
@@ -140,5 +173,5 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: cent
 .sub { margin-top: 52px; }
 @media (max-width: 820px) { .login { grid-template-columns: minmax(0, 1fr); } .stats { grid-template-columns: 1fr 1fr; } .stats > div { padding: 22px 20px 18px; } .stats > div:first-child { grid-column: 1 / -1; } }
 @media (max-width: 540px) { .item { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .b { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media (max-width: 540px) { footer .logo { width: 100%; } }

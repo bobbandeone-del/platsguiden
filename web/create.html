@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-t="tC">Create with Storiway</title>
+<meta name="description" content="Create a tour, a quiz, a treasure hunt or the story of your own life. Free to create.">
+<meta name="theme-color" content="#08323d">
+<link rel="icon" href="img/storiway.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/storiway-apple-180.png">
+<link rel="canonical" href="https://storiway.com/create">
+<meta property="og:title" content="Create with Storiway">
+<meta property="og:description" content="Create a tour, a quiz, a treasure hunt or the story of your own life. Free to create.">
+<meta property="og:image" content="https://storiway.com/img/dela.png">
+<meta property="og:url" content="https://storiway.com/create">
+<meta name="twitter:card" content="summary_large_image">
+<script src="start.js"></script>
+<link rel="preload" href="overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="./"><img src="img/storiway.svg" alt=""><span>Storiway</span></a>
+  <nav><a href="explore.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.200l-2.300 5.300-5.300 2.300 2.300-5.300z"/></svg><span data-t="nEx">Explore</span></a><a href="create.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span data-t="nCr">Create</span></a><a href="./#partner"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.200a6.500 6.500 0 0 1 3.500 5.800"/></svg><span data-t="nPa">Partners</span></a></nav>
+  <select class="lang" id="lang" aria-label="Language"><option>English</option></select>
+  <a class="btn" href="konto.html" data-t="nLogin">Log in</a>
+</div></header>
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div class="txt">
+      <h1 data-t="ch">Create something only you can tell.</h1>
+      <p class="lead" data-t="cl">A guided tour, a quiz, a treasure hunt or the story of your own life. You build it on your phone, and others experience it on the spot.</p>
+      <div class="btns"><a class="btn" href="konto.html" data-t="start">Start creating</a></div>
+    </div>
+    <div class="phone"><img data-shot="skapa" src="img/skapa-en.webp" width="640" height="1385" alt=""></div>
+  </div>
+  <img class="sky" src="img/sky.svg" alt="">
+</section>
+<section class="band make"><div class="wrap">
+    <h2 data-t="mh">From idea to finished experience</h2>
+    <ol class="steps">
+      <li data-n="1"><h3 data-t="s1h">Place your stops</h3><p data-t="s1p">Search for a place or tap the map. People can get around on foot or by car.</p></li>
+      <li data-n="2"><h3 data-t="s2h">Tell the story</h3><p data-t="s2p">Write it, and the app reads it aloud at each stop. Or record your own voice.</p></li>
+      <li data-n="3"><h3 data-t="s3h">Add quizzes and missions</h3><p data-t="s3p">Questions, missions, points and teams. In a treasure hunt, the next stop is a secret.</p></li>
+      <li data-n="4"><h3 data-t="s4h">Send it in</h3><p data-t="s4p">We review it before everyone can see it. After that it can collect ratings and reviews.</p></li>
+      </ol>
+</div></section>
+<section class="band money"><div class="wrap">
+    <div>
+      <h2 data-t="eh">You create. You get the biggest share.</h2>
+      <p class="lead" data-t="ep">From every purchase, 70% of the price after VAT goes to you. Storiway takes 30% and pays the card fee out of its share.</p>
+      <p class="lead"><b data-t="ep1">Sales have not opened yet.</b> <span data-t="ep2">Create and publish for free now, collect ratings, and set a price when they do.</span></p>
+    </div>
+    <div class="calc">
+      <label for="price"><span data-t="cp">Price</span><b id="priceOut"></b></label>
+      <input id="price" type="range" min="29" max="499" step="10" value="99">
+      <label for="sold"><span data-t="cs">Sold per month</span><b id="soldOut"></b></label>
+      <input id="sold" type="range" min="1" max="200" value="40">
+      <div class="sum" aria-live="polite"><span data-t="cy">To you per month</span><strong id="total"></strong></div>
+      <div class="split" aria-hidden="true"><i></i><i></i><i></i></div>
+      <dl class="parts"><div><dt data-t="c1">You, per sale</dt><dd id="p1"></dd></div><div><dt>Storiway</dt><dd id="p2"></dd></div><div><dt data-t="c3">VAT</dt><dd id="p3"></dd></div></dl>
+      <p class="small" data-t="cn">Example with 25% VAT, before your own tax. It is not a promise of how much you will sell.</p>
+    </div>
+</div></section>
+<section class="band faq"><div class="wrap">
+    <h2 data-t="qh">Common questions</h2>
+    <details><summary data-t="q1">When can I start charging?</summary><p data-t="a1">Sales are built but not open yet. You can create, share and publish for free today. When they open, you decide whether anything should cost money.</p></details>
+    <details><summary data-t="q2">What does it cost to create?</summary><p data-t="a2">Nothing. Storiway only gets its share when someone buys.</p></details>
+    <details><summary data-t="q3">How will I get paid?</summary><p data-t="a3">The plan is one payout a month to your bank account through the payment service Stripe, once you have earned at least 300 Swedish kronor. The exact terms are shown before you set a price. You are responsible for tax on what you earn.</p></details>
+    <details><summary data-t="q4">Who can see what I create?</summary><p data-t="a4">Only you, until you share a link or send it in for review. Once it is approved, everyone can find it in the app. You can hide it again whenever you like.</p></details>
+    <details><summary data-t="q5">Do I have to be a guide?</summary><p data-t="a5">No. Facts must be right, and pictures and texts must be your own or ones you are allowed to use. The rest is up to you.</p></details>
+    
+    <a class="btn dark" href="konto.html" data-t="start">Start creating</a>
+</div></section>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="./"><img src="img/storiway.svg" alt=""><span>Storiway</span></a>
+  <a href="explore.html" data-t="nEx">Explore</a><a href="create.html" data-t="nCr">Create</a><a href="https://bobbandeone-del.github.io/platsguiden/" data-t="nApp">Open the app</a><a href="https://bobbandeone-del.github.io/platsguiden/integritet.html" data-t="nPriv">Privacy</a><a href="https://bobbandeone-del.github.io/platsguiden/?synpunkt" data-t="nContact">Feedback</a>
+</div></footer>
+<script type="module" src="site.js"></script>
+</body>
+</html>

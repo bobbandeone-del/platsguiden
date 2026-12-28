@@ -31,6 +31,7 @@
 .badge.tur-rejected, .badge.tur-blocked { background: rgba(179, 64, 42, .12); color: #b3402a; }
 .badge.tur-approved { background: rgba(31, 138, 76, .14); color: #1c7a44; }
 .tur-del { color: #b3402a; }
+.tur-own { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; }
 .tur-cover { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 16px; margin: 0 0 14px; }
 .tur-cover[hidden] { display: none; }
 .tur-detail h1, .tur-play h1, .tur-end h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
@@ -71,6 +72,42 @@
 .tur-end-rate { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
 .tur-end-rate .tur-pick { margin: 4px 0; }
 .tur-txt .meta > span:not(.badge) { margin-inline-end: 8px; }
+/* Upplev eller skapa */
+.segmented.tur-roles button { padding: 12px 10px; line-height: 1.25; white-space: normal; }
+.segmented.tur-roles b { display: block; font-size: 17px; }
+.segmented.tur-roles small, .tur-ways small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.tur-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.tur-ways button { display: block; padding: 16px 14px; border-radius: 18px; text-align: start; background: var(--accent-soft); overflow-wrap: anywhere; }
+.tur-ways button > span { display: block; font-size: 26px; line-height: 1; margin-bottom: 8px; }
+.tur-ways b { display: block; font-size: 18px; }
+.tur-ways .make { background: var(--accent); color: var(--accent-ink); }
+.tur-ways .make small { color: inherit; }
+/* Byggstenarna i skaparen */
+.tur-part { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; text-align: start; border-top: 1px solid var(--line); }
+.tur-part:first-child { border-top: 0; }
+.tur-part > span:last-child { min-width: 0; }
+.tur-part b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tur-part .meta { display: block; }
+.tur-parts { margin-bottom: 14px; }
+.tur-form fieldset.tur-where { margin: 0; }
+.tur-form summary { font-weight: 700; padding: 6px 0; cursor: pointer; }
+.tur-opt > b { min-width: 20px; text-align: center; }
+.quiz-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.tur-clock { margin: 8px 0 12px !important; font-size: 52px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.tur-ch .listen + .primary, .tur-ch .listen + form, .tur-ch .tur-clock + .primary { margin-top: 14px; }
+.tur-shots { display: flex; flex-wrap: wrap; gap: 8px; }
+.tur-shots:not(:empty) { margin: 10px 0; }
+.tur-shots img { width: 92px; height: 92px; object-fit: cover; border-radius: 14px; background: var(--surface-2); }
+.tur-shots.all img { width: calc(50% - 4px); height: auto; aspect-ratio: 1; }
+.tur-play > .link { display: block; }
+.tur-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 10px; }
+.tur-filters label { font-size: 14px; font-weight: 650; min-width: 0; }
+.tur-filters select { display: block; width: 100%; margin-top: 4px; padding: 11px 10px; font: inherit; font-size: 16px; font-weight: 500; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.tur-detail .badge, .tur-card .badge { margin-block: 2px; }
+.tur-langs { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; font-weight: 650; }
+.tur-langs select { min-height: 44px; max-width: 62%; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 500; }
+.badge.tur-lang { background: var(--surface-2); color: var(--muted); }
+.tur-txt .skeleton { display: block; margin: 5px 0; }
 /* Kameraläget (ar.js) */
 .ar { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; overflow: hidden; }
 .ar video, .ar canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
