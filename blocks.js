@@ -53,6 +53,7 @@ export const TEMPLATES = [
   { k: 'mystery', icon: '🔎', label: 'Ett färdigt detektivspel', help: 'Läggs ut runt dig på en gång. Leta efter ledtrådar med kameran, eller ändra det till ditt eget.', types: ['spel'], themes: ['brott'], steps: [] },
   { k: 'ghost', icon: '👻', label: 'Spökrunda', help: 'Kusliga berättelser på platserna där det hände. Bäst efter mörkrets inbrott.', types: ['guide'], themes: ['spok'],
     steps: [['story'], ['mission', { ch: { q: 'Blunda och var helt tysta. Vad hör ni?', secs: 30 } }], ['story']] },
+  { k: 'roles', icon: '🎭', label: 'Gruppspel med roller', help: 'Alla får olika ledtrådar i sin egen telefon. Du får ett färdigt mordfall att spela eller bygga om.', types: ['spel'], themes: ['brott'], ready: true, steps: [] },
   { k: 'blank', icon: '✨', label: 'Något helt eget', help: 'Börja tomt och blanda byggstenarna som du vill.', types: ['upplevelse'], steps: [] },
 ];
 export function buildSteps(tpl, newStep, tr) {

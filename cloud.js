@@ -5,6 +5,7 @@
 //   groups/{kod}           grupper; koden är inbjudan. groups/{kod}/places = gruppens platser
 //   submissions/{id}       platser som har skickats in, med resultatet av granskningen (se firebase/places)
 //   public/{id}            platser som alla ser. check säger om uppgifterna är bekräftade
+//   rooms/{kod}            gruppspel, se room-cloud.js
 //   admins/{uid}           granskare (läggs till i Firebase-konsolen)
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
@@ -511,6 +512,8 @@ async function eraseData() {
     for (const sub of ['reviews', 'media', 'content']) await drop(await all('market', t.id, sub));
     await f.deleteDoc(t.ref);
   }
+  // Spelrum man är värd för
+  for (const r of await mine(['rooms'], 'host')) { for (const sub of ['media', 'content']) await drop(await all('rooms', r.id, sub)); await f.deleteDoc(r.ref); }
   for (const t of await mine(['tours'], 'owner')) { for (const sub of ['guests', 'invites', 'media']) await drop(await all('tours', t.id, sub)); await f.deleteDoc(t.ref); }
 
   // Andras turer som man är inbjuden till: inbjudan, där namnet står, och platsen som gäst.

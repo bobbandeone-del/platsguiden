@@ -74,6 +74,15 @@ Användare skapar egna turer och spel (Resa › Turer). Koden ligger i `tours.js
 
 Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`, kör den och lägg upp med `publicera.js` (se kommentaren i filen).
 
+### Gruppspel med roller
+
+En grupp spelar samma upplevelse på var sin telefon, och varje roll ser egna ledtrådar.
+
+- `room.js` är vyerna, `room-cloud.js` spelrummet i Firestore (`rooms/{kod}`) och hur rollerna delas ut. Det som händer när man trycker ligger under "Gruppspel" i `tours.js`.
+- Bara värden behöver konto. Inbjudan är länken `?spel=kod`. Värdens telefon lägger en kopia av spelet i rummet, så gästerna behöver inte ha tillgång till (eller ha köpt) originalet.
+- Rummet i nätet styr: en telefon ändrar det, och alla följer efter i `followRoom`. Reglerna i `firebase/firestore.rules` ser till att spelet bara går framåt och att ett svar inte kan ändras.
+- `rollspel.js` är det färdiga mordfallet. Det skapas från mallen "Gruppspel med roller" i `blocks.js`.
+
 ### Öppet för alla eller bara för inbjudna
 
 Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited` eller `open`). Koden ligger i `tour-invite.js`.

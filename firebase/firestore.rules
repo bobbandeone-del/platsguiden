@@ -216,6 +216,45 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ---------- Gruppspel ----------
+    // Koden (20 slumpade tecken) är inbjudan: den som har den kan läsa rummet och spela utan konto, tills rummet går ut.
+    function roomOpen(d) { return d.expires is int && d.expires > request.time.toMillis(); }
+    function roomDoc(r) { return get(/databases/$(database)/documents/rooms/$(r)).data; }
+    function roomHost(r) { return signedIn() && roomDoc(r).host == request.auth.uid; }
+    match /rooms/{r} {
+      allow get: if resource == null || roomOpen(resource.data) || (signedIn() && resource.data.host == request.auth.uid);
+      allow list, delete: if signedIn() && resource.data.host == request.auth.uid;
+      allow create: if signedIn() && r.size() == 20 && request.resource.data.host == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['host', 'tour', 'src', 'owner', 'title', 'lang', 'mode', 'secret', 'size', 'steps', 'players', 'phase', 'i', 'here', 'hint', 'done', 'cast', 'mole', 'at', 'expires'])
+                    && request.resource.data.title is string && request.resource.data.title.size() <= 120
+                    && request.resource.data.size is int && request.resource.data.size >= 2 && request.resource.data.size <= 12
+                    && request.resource.data.players.size() == 1 && request.resource.data.phase == 'lobby' && request.resource.data.i == 0
+                    && request.resource.data.done.size() == 0
+                    && roomOpen(request.resource.data) && request.resource.data.expires < request.time.toMillis() + 8 * 86400000;
+      // Spelet går bara framåt, och en fråga som är besvarad kan ingen ändra
+      allow update: if roomOpen(resource.data)
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'phase', 'i', 'here', 'hint', 'done', 'cast', 'mole'])
+                    && request.resource.data.players is map && request.resource.data.players.size() <= resource.data.size
+                    && request.resource.data.cast is map && request.resource.data.cast.size() <= resource.data.size
+                    && (request.resource.data.phase == resource.data.phase || (resource.data.phase == 'lobby' && request.resource.data.phase == 'play' && signedIn() && resource.data.host == request.auth.uid))
+                    && request.resource.data.i is int && request.resource.data.i >= resource.data.i && request.resource.data.i <= resource.data.i + 1 && request.resource.data.i <= resource.data.steps
+                    && request.resource.data.here is int && request.resource.data.here >= resource.data.here && request.resource.data.here <= request.resource.data.i
+                    && request.resource.data.hint is int
+                    && request.resource.data.done.diff(resource.data.done).changedKeys().size() == 0
+                    && request.resource.data.done.diff(resource.data.done).removedKeys().size() == 0
+                    && request.resource.data.done.size() <= 40;
+      match /content/{c} {
+        allow read: if roomOpen(roomDoc(r)) || roomHost(r);
+        allow create, delete: if roomHost(r);
+      }
+      match /media/{m} {
+        allow read: if roomOpen(roomDoc(r)) || roomHost(r);
+        allow create: if roomHost(r) && request.resource.data.keys().hasOnly(['data'])
+                      && request.resource.data.data is string && request.resource.data.data.size() <= 950000;
+        allow delete: if roomHost(r);
+      }
+    }
+
     // Det Storiway säljer självt, till exempel sällskapsspel. Ägaren har alltid allt öppet, utan köp.
     // De betalda korten (content) är stängda för alla andra, även granskare, tills försäljningen lägger till köparna.
     match /products/{p} {

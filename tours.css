@@ -119,6 +119,28 @@
 .tur-filters label { font-size: 14px; font-weight: 650; min-width: 0; }
 .tur-filters select { display: block; width: 100%; margin-top: 4px; padding: 11px 10px; font: inherit; font-size: 16px; font-weight: 500; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
 .tur-detail .badge, .tur-card .badge { margin-block: 2px; }
+/* Gruppspel med roller */
+.tur-role { border-top: 1px solid var(--line); padding: 12px 0; }
+.tur-role select { font: inherit; font-size: 22px; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.tur-rolelist { margin: 16px 0; }
+.tur-rolelist h2 { font-size: 18px; margin: 0; }
+.tur-rolerow { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tur-rolerow .meta { display: block; }
+.create-opt.on { outline: 3px solid var(--accent); outline-offset: -3px; }
+.create-opt:disabled { opacity: .55; }
+.tur-qr { width: min(260px, 100%); aspect-ratio: 1; margin: 4px auto 12px; border-radius: 16px; overflow: hidden; background: #fff; }
+.tur-qr svg { display: block; width: 100%; height: 100%; }
+.tur-invite { text-align: center; }
+.tur-players { list-style: none; margin: 10px 0; padding: 0; }
+.tur-players li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--line); font-weight: 650; }
+.tur-players li .meta { font-weight: 500; }
+.tur-players li .link { margin-inline-start: auto; }
+.tur-clue { border: 2px solid var(--warm); }
+.tur-clue h2 { margin: 6px 0 0; font-size: 20px; }
+.tur-clue .tur-story { margin-top: 6px !important; }
+.tur-play details.card summary, details.tur-clue summary { font-weight: 700; padding: 6px 0; cursor: pointer; }
+.tur-mole { font-size: 20px; }
+.tur-form form > .primary { margin-top: 14px; }
 .tur-langs { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; font-weight: 650; }
 .tur-langs select { min-height: 44px; max-width: 62%; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 500; }
 .badge.tur-lang { background: var(--surface-2); color: var(--muted); }
