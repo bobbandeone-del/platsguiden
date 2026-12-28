@@ -81,32 +81,74 @@ service cloud.firestore {
       return d.title is string && d.title.size() > 0 && d.title.size() <= 120
         && d.desc is string && d.desc.size() <= 3000
         && d.steps is list && d.steps.size() <= 40
-        && d.shared is bool && d.price is int && d.price >= 0;
+        && d.shared is bool && d.price is int && d.price >= 0
+        && d.get('audience', '') in ['', 'invited', 'open']
+        // Bara för inbjudna: kan varken delas med öppen länk, skickas in för publicering eller säljas
+        && (d.get('audience', '') != 'invited' || (d.shared == false && d.review in ['none', 'blocked'] && d.price == 0));
     }
     function tourDoc(t) { return get(/databases/$(database)/documents/tours/$(t)).data; }
     function marketDoc(t) { return get(/databases/$(database)/documents/market/$(t)).data; }
     function hasBought(t) { return signedIn() && exists(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + t)); }
 
-    // Skaparens egen version. Bara skaparen skriver; den som har länken kan läsa om turen är delad.
+    function guestPath(t, u) { return /databases/$(database)/documents/tours/$(t)/guests/$(u); }
+    function invitePath(t, c) { return /databases/$(database)/documents/tours/$(t)/invites/$(c); }
+    function isGuest(t) { return signedIn() && exists(guestPath(t, request.auth.uid)); }
+    // Vem som får läsa skaparens version, med bild och ljud: skaparen, de inbjudna och, om turen är delad med länk, alla.
+    // Granskaren ser bara det som är delat, inskickat eller stoppat, alltså varken utkast eller det som bara är för inbjudna.
+    function canRead(t, d) {
+      return (d.review != 'blocked' && (d.shared == true || (d.price == 0 && isGuest(t))))
+        || (signedIn() && d.owner == request.auth.uid)
+        || ((d.shared == true || d.review != 'none') && isAdmin());
+    }
+
+    // Skaparens egen version. Bara skaparen skriver.
     match /tours/{t} {
-      allow get: if (resource != null && resource.data.shared == true && resource.data.review != 'blocked') || isAdmin()
-                 || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
-      allow list: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
+      allow get: if (resource == null && signedIn()) || (resource != null && canRead(t, resource.data));
+      allow list: if (resource.data.review == 'pending' && isAdmin()) || (signedIn() && resource.data.owner == request.auth.uid);
       allow create: if signedIn() && request.resource.data.owner == request.auth.uid && validTour(request.resource.data)
                     && request.resource.data.review in ['none', 'pending'] && request.resource.data.note == '';
       allow update: if (signedIn() && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid
                         && validTour(request.resource.data) && request.resource.data.note == resource.data.note
                         && (request.resource.data.review == resource.data.review
                             || (resource.data.review != 'blocked' && request.resource.data.review in ['none', 'pending'])))
-                    || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'note', 'reviewedAt']));
+                    // en privat tur går bara att stoppa, inte att öppna i smyg genom att ändra granskningen
+                    || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'note', 'reviewedAt'])
+                        && (resource.data.shared == true || resource.data.review != 'none' || request.resource.data.review == 'blocked'));
       allow delete: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
       // Bild och inspelad röst för varje steg
       match /media/{m} {
-        allow read: if isAdmin() || (tourDoc(t).shared == true && tourDoc(t).review != 'blocked') || (signedIn() && tourDoc(t).owner == request.auth.uid);
+        allow read: if canRead(t, tourDoc(t));
         allow create, update: if signedIn() && tourDoc(t).owner == request.auth.uid
                               && request.resource.data.keys().hasOnly(['data', 'at'])
                               && request.resource.data.data is string && request.resource.data.data.size() <= 950000;
         allow delete: if isAdmin() || (signedIn() && tourDoc(t).owner == request.auth.uid);
+      }
+      // Personliga inbjudningar. Koden är hemlig och gäller en gång: den första som tar emot den blir gäst, och ingen annan.
+      // Inbjudan och gästen skapas och tas bort i samma steg, så att skaparens lista alltid visar alla som kommer åt turen.
+      match /invites/{c} {
+        allow get: if signedIn() && (resource == null || resource.data.uid in ['', request.auth.uid] || tourDoc(t).owner == request.auth.uid);
+        allow list: if signedIn() && tourDoc(t).owner == request.auth.uid;
+        allow create: if signedIn() && tourDoc(t).owner == request.auth.uid && c.size() >= 20
+                      && request.resource.data.keys().hasOnly(['name', 'from', 'at', 'uid', 'byName', 'usedAt'])
+                      && request.resource.data.uid == '' && request.resource.data.at is int
+                      && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+                      && request.resource.data.from is string && request.resource.data.from.size() <= 60;
+        allow update: if signedIn() && resource.data.uid == '' && request.resource.data.uid == request.auth.uid
+                      && tourDoc(t).owner != request.auth.uid
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'byName', 'usedAt'])
+                      && request.resource.data.byName is string && request.resource.data.byName.size() <= 60 && request.resource.data.usedAt is int
+                      && getAfter(guestPath(t, request.auth.uid)).data.code == c;
+        allow delete: if signedIn() && (tourDoc(t).owner == request.auth.uid || resource.data.uid == request.auth.uid)
+                      && (resource.data.uid == '' || !existsAfter(guestPath(t, resource.data.uid)));
+      }
+      match /guests/{u} {
+        allow get: if signedIn() && (u == request.auth.uid || tourDoc(t).owner == request.auth.uid);
+        allow list: if signedIn() && tourDoc(t).owner == request.auth.uid;
+        allow create: if signedIn() && u == request.auth.uid
+                      && request.resource.data.keys().hasOnly(['code', 'at']) && request.resource.data.code is string && request.resource.data.at is int
+                      && get(invitePath(t, request.resource.data.code)).data.uid == ''
+                      && getAfter(invitePath(t, request.resource.data.code)).data.uid == u;
+        allow delete: if signedIn() && (u == request.auth.uid || tourDoc(t).owner == request.auth.uid);
       }
     }
 

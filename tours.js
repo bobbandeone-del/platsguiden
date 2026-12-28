@@ -3,8 +3,9 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=5';
-import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=7';
+import * as store from './tours-cloud.js?v=6';
+import * as invites from './tour-invite.js?v=1';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=8';
 import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=3';
 import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=1';
 import { mystery } from './mystery.js?v=1';
@@ -67,6 +68,13 @@ async function getMedia(t, step, kind) {
   if (v) mediaCache.set(k, v);
   return v;
 }
+// Kopian av bild och ljud för en tur som man inte längre får se.
+function purge(id) {
+  const p = `tours:${id}:`;
+  for (const k of mediaCache.keys()) if (k.startsWith(p)) mediaCache.delete(k);
+  mediaRun('readwrite', (s) => s.delete(IDBKeyRange.bound(p, `${p}\uffff`))).catch(() => {});
+  if (P?.tour.id === id && P.tour.src === 'tours') stopPlay();
+}
 function hydrate() {
   if (P) document.querySelectorAll('[data-tshot]').forEach(async (el) => { const k = shotKey(Number(el.dataset.tshot)); const v = mediaCache.get(k) || await mediaRun('readonly', (s) => s.get(k)).catch(() => null); if (v && el.isConnected) el.src = v; });
   document.querySelectorAll('[data-tmedia]:not([data-ok])').forEach(async (el) => {
@@ -104,7 +112,7 @@ function putMine(t, touch = true) {
 const newStep = () => ({ id: newId(6), name: '', lat: null, lon: null, story: '', img: false, aud: false, ch: null, ar: null, free: false });
 // En orörd eller tom upplevelse sparas inte. Det som mallen har fyllt i räknas inte, och inte en utmaning utan innehåll.
 const isEmpty = (t) => (!!t.fresh && t.fresh === t.updatedAt) || (!t.title.trim() && !t.desc.trim() && t.steps.every((s) => !s.name.trim() && !s.story.trim() && !placed(s) && !s.img && !s.aud && !s.ar && !s.ch?.q?.trim() && !s.ch?.answer?.trim() && !s.ch?.options?.some((o) => o.trim())));
-const newTour = (tpl = TEMPLATES[0]) => ({ id: newId(), title: '', desc: '', types: [...tpl.types], themes: [...tpl.themes || []], mode: 'walk', secret: !!tpl.secret, lang: x.state.lang, city: '', country: '', price: 0, steps: buildSteps(tpl, newStep, x.tr), shared: false, review: 'none', note: '', thumb: '', updatedAt: Date.now(), savedAt: 0, dirty: [] });
+const newTour = (tpl = TEMPLATES[0]) => ({ id: newId(), title: '', desc: '', types: [...tpl.types], themes: [...tpl.themes || []], mode: 'walk', secret: !!tpl.secret, lang: x.state.lang, city: '', country: '', price: 0, steps: buildSteps(tpl, newStep, x.tr), shared: false, audience: tpl.audience || '', review: 'none', note: '', thumb: '', updatedAt: Date.now(), savedAt: 0, dirty: [] });
 
 // Sparar i kontot en stund efter den senaste ändringen.
 const timers = {};
@@ -146,7 +154,9 @@ async function syncMine() {
   const out = [];
   for (const c of cloudTours) {
     const l = local.find((t) => t.id === c.id);
-    if (l && l.updatedAt > c.updatedAt) { out.push({ ...l, by: me, review: c.review === 'pending' && l.review === 'none' ? l.review : c.review, note: c.note || '' }); scheduleSave(l.id); }
+    // Valt "bara inbjudna" i telefonen: kontots äldre uppgift om granskning gäller inte längre.
+    if (l && l.updatedAt > c.updatedAt && l.audience === 'invited' && c.review !== 'blocked') { out.push({ ...l, by: me, note: c.note || '' }); scheduleSave(l.id); }
+    else if (l && l.updatedAt > c.updatedAt) { out.push({ ...l, by: me, review: c.review === 'pending' && l.review === 'none' ? l.review : c.review, note: c.note || '' }); scheduleSave(l.id); }
     else out.push({ ...c, src: undefined, owner: undefined, ownerName: undefined, by: me, savedAt: c.updatedAt, dirty: [] });
   }
   for (const l of local) if (!cloudTours.some((c) => c.id === l.id)) {
@@ -265,7 +275,9 @@ function redrawList() { const el = $('#tur-list'); if (el) el.innerHTML = listHt
 const STATE = { pending: 'Granskas', approved: 'Publicerad', rejected: 'Behöver ändras', blocked: 'Stoppad' };
 // Ett utkast ser bara skaparen. Är det inte klart ska det synas, så att det inte tas för en färdig tur.
 const isDraft = (t) => t.review === 'none' && !t.shared;
-const stateBadge = (t) => `<span class="badge tur-${t.review === 'none' ? 'draft' : t.review}">${STATE[t.review] || (t.shared ? 'Delad med länk' : problems(t).length ? 'Utkast, inte klart' : 'Utkast')}</span>`;
+// Är den för inbjudna kan någon redan ha tagit emot en inbjudan, så då lovar appen inte att bara skaparen ser den.
+const onlyMine = (t) => isDraft(t) && t.audience !== 'invited';
+const stateBadge = (t) => `<span class="badge tur-${t.review !== 'none' ? t.review : t.audience === 'invited' && !problems(t).length ? 'invited' : 'draft'}">${STATE[t.review] || (t.shared ? 'Delad med länk' : problems(t).length ? 'Utkast, inte klart' : t.audience === 'invited' ? 'Bara inbjudna' : 'Utkast')}</span>`;
 
 // Upplev eller skapa: de två vägarna in. Samma val visas på startsidan, i Upplevelser och bakom +-knappen (#create i index.html).
 const opt = (k, icon, label, text) => `<button type="button" class="create-opt" data-create="${k}"><span class="create-ic" aria-hidden="true">${icon}</span><span><b>${label}</b><span class="meta">${text}</span></span></button>`;
@@ -298,7 +310,7 @@ function viewList() {
   h += `<div class="segmented two tur-roles" role="tablist">${[['hitta', '🎧', 'Upplev andras', 'Turer, spel, quiz och berättelser'], ['mina', '✏️', 'Skapa eget', 'Om vad du vill']].map(([k, ic, l, sub]) => `<button type="button" role="tab" aria-selected="${T.tab === k}" data-tur="tab" data-v="${k}"><b><span aria-hidden="true">${ic}</span> <span>${l}</span></b><small>${sub}</small></button>`).join('')}</div>`;
   if (T.tab === 'hitta') {
     if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
-    return `${h}<div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller ämne, t.ex. Gdansk" aria-label="Sök stad eller ämne" value="${esc(T.q)}">
+    return `${h}${invites.sharedPanel()}<div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller ämne, t.ex. Gdansk" aria-label="Sök stad eller ämne" value="${esc(T.q)}">
       <div class="tur-filters"><label>Typ<select data-turbox="ftype"><option value="">Alla</option>${TYPES.map(([k, l]) => `<option value="${k}" ${T.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Tema<select data-turbox="ftheme"><option value="">Alla</option>${THEMES.map(([k, , l]) => `<option value="${k}" ${T.theme === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
       <div class="chips">${chip('Var som helst', T.free, 'data-tur="ffree"')}</div>
       <div id="tur-langs">${langPick()}</div><div id="tur-list">${listHtml()}</div></div>`;
@@ -326,7 +338,7 @@ async function openTour(id, { inspect = false } = {}) {
   try {
     let t = inspect ? quick : await store.fetchTour(id);
     if (T.open?.id !== id) return;
-    if (!t) { T.open = { id, missing: true }; return draw(); }
+    if (!t) { invites.lost(id); T.open = { id, missing: true }; return draw(); }
     t = { ...clean(t), inspect };
     if (t.src === 'tours') Object.assign(t, measures(t));
     else if (!t.steps) { const st = await store.marketSteps(id).catch(() => null); if (st) t.steps = st.map(cleanStep); else t.offline = true; }
@@ -356,6 +368,7 @@ function viewDetail() {
   if (!t || t.missing) return `${back('list')}<div class="card"><h2>Upplevelsen finns inte</h2><p class="meta">Den kan vara borttagen, eller så har skaparen slutat dela den.</p></div>`;
   if (t.loading || t.waiting) return `${back('list')}<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>`;
   if (t.offline && !t.title) return `${back('list')}<div class="card"><p>Kunde inte hämta upplevelsen. Kontrollera nätet.</p><button type="button" class="link" data-tur="open" data-id="${esc(t.id)}">Försök igen</button></div>`;
+  const closed = t.src === 'tours' && t.audience === 'invited' && !t.inspect; // delad med mig personligen
   const mine = t.src === 'own', cover = t.steps?.find((s) => s.img);
   const steps = t.steps || [], unfinished = mine && isDraft(t) && problems(t).length > 0;
   let h = `${back('list')}<div class="card tur-detail">${cover ? `<img class="tur-cover" data-tmedia="${esc(cover.id)}" alt="" hidden>` : ''}
@@ -366,13 +379,13 @@ function viewDetail() {
     ${mine ? '' : `<p class="meta"><span>Skapad av</span> <b class="no-i18n">${esc(t.ownerName || 'Okänd')}</b></p>`}
     ${langRow(t)}
     ${t.games ? `<p class="meta"><span>Innehåller ${t.games} ${t.games === 1 ? 'utmaning' : 'utmaningar'} med poäng.</span></p>` : ''}
-    ${t.src === 'tours' && !t.inspect ? '<p class="meta">Du ser upplevelsen via en länk från skaparen. Den är inte granskad.</p>' : ''}
+    ${closed ? '<p class="meta">🔒 <span>Bara du och andra inbjudna kan se det här.</span></p>' : t.src === 'tours' && !t.inspect ? '<p class="meta">Du ser upplevelsen via en länk från skaparen. Den är inte granskad.</p>' : ''}
     ${t.src === 'market' && t.owner !== 'startturer' ? '<p class="meta">Innehållet kommer från skaparen. Storiway har inte verifierat uppgifterna.</p>' : ''}
     ${t.offline ? '<p class="meta err">Kunde inte hämta stoppen. Kontrollera nätet.</p>' : ''}
-    ${unfinished ? '<p class="tur-own">Det här är ett utkast som inte är klart. Bara du ser det.</p><button type="button" class="primary" data-tur="edit">Fortsätt redigera</button>'
+    ${unfinished ? `<p class="tur-own">${onlyMine(t) ? 'Det här är ett utkast som inte är klart. Bara du ser det.' : 'Utkast, inte klart'}</p><button type="button" class="primary" data-tur="edit">Fortsätt redigera</button>`
     : steps.length ? `<button type="button" class="primary" data-tur="start">${mine || t.inspect ? 'Prova själv' : 'Starta'}</button>` : ''}
     <div class="tur-row">${unfinished ? (steps.some((s) => s.free || placed(s)) ? '<button type="button" class="link inline" data-tur="start">Prova själv</button>' : '') : mine ? '<button type="button" class="link inline" data-tur="edit">Ändra</button>' : ''}
-      ${!mine && !t.inspect ? '<button type="button" class="link inline" data-tur="share">Dela</button><button type="button" class="link inline" data-report="tour">Anmäl</button>' : ''}</div></div>`;
+      ${!mine && !t.inspect ? `${closed ? '<button type="button" class="link inline" data-tur="inv-leave">Lämna</button>' : '<button type="button" class="link inline" data-tur="share">Dela</button>'}<button type="button" class="link inline" data-report="tour">Anmäl</button>` : ''}</div></div>`;
   if (steps.some(placed) && !(t.secret && !mine && !t.inspect)) h += '<div class="tur-map-slot"></div>';
   else if (t.secret) h += '<div class="card"><p>🗺️ <span>Det här är en skattjakt. Du får bara veta riktning och avstånd till nästa stopp.</span></p></div>';
   if (mine) h += keepPanel(t) + sharePanel(t);
@@ -417,11 +430,13 @@ async function keep(part) {
 }
 const missList = (miss) => `<ul class="tur-miss">${miss.map((m) => `<li><button type="button" class="link inline" data-tur="fix" data-p="${m.page}">${m.text}</button></li>`).join('')}</ul>`;
 function sharePanel(t) {
+  const who = invites.audiencePanel(t), aud = invites.audienceOf(t);
   const miss = problems(t), left = miss.length ? `<div class="card"><h2>Kvar innan du kan dela</h2>${missList(miss)}` : '';
-  if (!user()) return `${left && `${left}</div>`}<div class="card"><h2>Dela upplevelsen</h2><p class="meta">Logga in för att dela upplevelsen med vänner eller skicka in den för granskning.</p><button type="button" class="primary" data-acct="open">Logga in</button>${delBtn}</div>`;
-  if (left) return `${left}${delBtn}</div>`;
+  if (!user()) return `${who}${left && `${left}</div>`}<div class="card"><h2>Dela upplevelsen</h2><p class="meta">Logga in för att dela upplevelsen med vänner eller skicka in den för granskning.</p><button type="button" class="primary" data-acct="open">Logga in</button>${delBtn}</div>`;
+  if (left) return `${who}${left}${delBtn}</div>`;
   const blocked = t.review === 'blocked';
-  return `<div class="card"><h2>Dela med vänner</h2><p class="meta">Alla som har länken kan öppna den. Den syns inte för andra.</p>
+  if (!blocked && aud !== 'open') return `${who}${aud ? invites.invitePanel(t, true) : ''}<div class="card">${delBtn}</div>`;
+  return `${who}<div class="card"><h2>Dela med vänner</h2><p class="meta">Alla som har länken kan öppna den. Den syns inte för andra.</p>
       ${blocked ? '' : `<button type="button" class="primary" data-tur="share-link">${t.shared ? 'Skicka länken' : 'Skapa en länk'}</button>${t.shared ? '<button type="button" class="link" data-tur="unshare">Sluta dela med länk</button>' : ''}`}</div>
     <div class="card"><h2>Publicera för alla</h2>
       ${t.note && ['rejected', 'blocked'].includes(t.review) ? `<p><b>Från granskaren:</b> <span class="no-i18n">${esc(t.note)}</span></p>` : ''}
@@ -432,7 +447,7 @@ function sharePanel(t) {
         ${themesOf(t).length ? '' : '<p>Välj ett tema innan du publicerar, så att andra hittar hit.</p>'}
         <button type="button" class="primary" ${themesOf(t).length ? 'data-tur="submit"' : 'data-tur="fix" data-p="-1"'}>${!themesOf(t).length ? 'Välj tema' : t.review === 'approved' ? 'Skicka in ändringen' : 'Skicka in för granskning'}</button>
         ${t.review === 'approved' ? '<button type="button" class="link" data-tur="hide">Dölj den publicerade turen</button><button type="button" class="link" data-tur="unhide">Visa den igen</button>' : ''}`}</div>
-    <div class="card">${delBtn}</div>`;
+    ${invites.invitePanel(t, false)}<div class="card">${delBtn}</div>`;
 }
 const delBtn = '<button type="button" class="link tur-del" data-tur="delete">Ta bort upplevelsen</button>';
 function inspectPanel(t) {
@@ -484,7 +499,7 @@ function viewEdit() {
   const n = t.steps.length, picking = !!E.pick;
   const nav = `<div class="segmented tur-nav" role="tablist"><button type="button" role="tab" aria-checked="${!picking && E.page < 0}" data-tur="page" data-p="-1">Översikt</button>${t.steps.map((s, i) => `<button type="button" role="tab" aria-checked="${!picking && E.page === i}" aria-label="Steg ${i + 1}" data-tur="page" data-p="${i}">${i + 1}</button>`).join('')}<button type="button" role="tab" aria-checked="${picking}" data-tur="add" aria-label="Lägg till">+</button></div>`;
   const title = picking ? 'Lägg till' : E.page < 0 ? 'Översikt' : blockOf(t.steps[E.page]).label;
-  const head = `${back('close-edit', 'Klar')}<div class="view-head"><div><p class="eyebrow">${!picking && E.page >= 0 ? `Steg ${E.page + 1}` : 'Skapa'}</p><h1>${title}</h1></div></div>${isDraft(t) ? '<p class="meta tur-draft-note">Utkast. Det du skriver sparas automatiskt, och bara du ser det.</p>' : ''}${nav}`;
+  const head = `${back('close-edit', 'Klar')}<div class="view-head"><div><p class="eyebrow">${!picking && E.page >= 0 ? `Steg ${E.page + 1}` : 'Skapa'}</p><h1>${title}</h1></div></div>${onlyMine(t) ? '<p class="meta tur-draft-note">Utkast. Det du skriver sparas automatiskt, och bara du ser det.</p>' : ''}${nav}`;
   if (picking) return `${head}<div class="card"><p>Välj en byggsten. Du kan blanda dem hur du vill.</p>${BLOCKS.map((b) => `<button type="button" class="create-opt" data-tur="pick" data-v="${b.k}"><span class="create-ic" aria-hidden="true">${b.icon}</span><span><b>${b.label}</b><span class="meta">${b.help}</span></span></button>`).join('')}<button type="button" class="link" data-tur="no-pick">Avbryt</button></div>`;
   if (E.page < 0) return `${head}<div class="card tur-form">
       <label>Namn<input class="tur-in" data-tf="title" maxlength="120" value="${esc(t.title)}" placeholder="T.ex. Kalles svensexa i Gdansk"></label>
@@ -497,6 +512,7 @@ function viewEdit() {
       ${help('Välj ett till tre teman, så hittar rätt personer hit.')}
       ${t.steps.some((s) => !s.free) ? `<fieldset><legend>Hur tar man sig mellan stoppen?</legend><div class="chips">${chip('Till fots', t.mode !== 'drive', 'data-tur="mode" data-v="walk"')}${chip('Med bil', t.mode === 'drive', 'data-tur="mode" data-v="drive"')}</div></fieldset>
       <label class="tur-check"><input type="checkbox" data-turbox="secret" ${t.secret ? 'checked' : ''}><span><b>Skattjakt</b><br>Göm nästa stopp. Deltagarna ser bara riktning och avstånd. Skriv gärna en ledtråd sist i varje berättelse.</span></label>` : ''}
+      ${t.review === 'blocked' ? '' : invites.audienceField(t)}
       <button type="button" class="link" data-tur="close-edit">Klar</button></div>`;
   const i = E.page, s = t.steps[i], last = i === n - 1;
   // En fråga eller ett uppdrag visar utmaningen först. Berättelsen är då valfri.
@@ -970,6 +986,7 @@ export function render() {
   if (T.screen === 'edit' && E) return viewEdit();
   if (T.screen === 'play' && P) return viewPlay();
   if (T.screen === 'detail') return viewDetail();
+  if (T.screen === 'invite') return invites.viewInvite();
   return viewList();
 }
 // Texterna på det valda språket har kommit. Rör inte sidan medan någon skriver.
@@ -988,7 +1005,7 @@ export function homeCard() {
     <div class="tur-ways"><button type="button" data-tur="home"><span aria-hidden="true">🎧</span><b>Upplev andras</b><small>Turer, spel, quiz och berättelser</small></button><button type="button" class="make" data-tur="studio"><span aria-hidden="true">✏️</span><b>Skapa eget</b><small>Om vad du vill</small></button></div></div>`;
 }
 export const reportInfo = () => (T.open?.title ? { what: `Tur: ${T.open.title}`.slice(0, 190), place: `?tur=${T.open.id}` } : null);
-export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') draw(); }
+export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') draw(); invites.onAccount(); }
 
 const errText = (e) => (e?.code === 'permission-denied' ? 'Du har inte behörighet till det.' : 'Det gick inte. Kontrollera nätet och försök igen.');
 async function run(btn, fn) {
@@ -996,15 +1013,23 @@ async function run(btn, fn) {
   try { await fn(); } catch (e) { console.warn('Tur', e); x.toast(errText(e)); } finally { if (btn?.isConnected) btn.disabled = false; }
 }
 // Uppdaterar den öppna egna turen och sparar den i kontot direkt.
-async function updateOwn(patch) {
-  const id = T.open.id, t = getMine(id), before = { ...t };
+async function updateOwn(patch, id = T.open.id) {
+  const t = getMine(id), before = { ...t };
   Object.assign(t, patch); putMine(t);
   try { await saveNow(id); } catch (e) { const c = getMine(id); for (const k of Object.keys(patch)) c[k] = before[k]; putMine(c, false); throw e; }
   const c = getMine(id);
-  if (T.open?.id === id) { T.open = { ...c, ...measures(c), src: 'own' }; draw(); }
+  if (T.open?.id === id) { T.open = { ...c, ...measures(c), src: 'own' }; draw(); } else if (E?.id === id) draw();
 }
-async function sendLink(id, title) {
-  const url = shareUrl(id);
+// Vem som får se turen. En tur som inte har sparats i kontot än (t.ex. utan namn) ändras bara i telefonen.
+async function changeAudience(id, patch) {
+  const t = getMine(id);
+  if (user() && t.savedAt) return updateOwn(patch, id);
+  Object.assign(t, patch); putMine(t);
+  if (T.open?.id === id) Object.assign(T.open, patch, { updatedAt: t.updatedAt });
+  draw();
+}
+const sendLink = (id, title) => sendUrl(shareUrl(id), title);
+async function sendUrl(url, title) {
   if (navigator.share) { try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); x.toast('Länken är kopierad.'); } catch { window.prompt(x.tr('Kopiera länken och skicka den:'), url); }
 }
@@ -1019,7 +1044,7 @@ async function closeEditor() {
   if (!t) { E = null; return go('list', { tab: 'mina' }); }
   if (isEmpty(t)) { dropEmpty(t); x.toast('Inget var ifyllt, så inget sparades.'); return go('list', { tab: 'mina' }); }
   if (isDraft(t) && problems(t).length) return askLeave(t);
-  leaveEditor(isDraft(t) ? 'Upplevelsen är sparad. Bara du ser den tills du delar den.' : 'Ändringarna är sparade.');
+  leaveEditor(onlyMine(t) ? 'Upplevelsen är sparad. Bara du ser den tills du delar den.' : 'Ändringarna är sparade.');
 }
 function dropEmpty(t) { if (E?.id === t.id) E = null; removeLocal(t.id); if (t.savedAt) store.deleteTour(t.id).catch(() => {}); }
 function leaveEditor(note) { const id = E.id; E = null; T.tab = 'mina'; openTour(id); ensureCity(id); x.toast(note); }
@@ -1061,6 +1086,7 @@ function removeLocal(id) { clearTimeout(timers[id]); const t = getMine(id); t?.s
 const showResa = () => { x.trip.mode = 'turer'; if (x.state.view !== 'resa') x.setView('resa'); };
 
 const actions = {
+  ...invites.actions,
   home: () => { T.screen = P ? T.screen : 'list'; T.tab = 'hitta'; showResa(); go('list'); },
   studio: () => { T.screen = 'list'; showResa(); T.mineAt = 0; go('list', { tab: 'mina' }); },
   tab: (b) => { T.mineAt = 0; go('list', { tab: b.dataset.v }); },
@@ -1177,6 +1203,7 @@ async function afterReview(p) {
   T.rating = null; T.reviews = await store.listReviews(id); draw();
 }
 const forms = {
+  ...invites.forms,
   place: () => searchPlace($('#tur-place').value.trim()),
   teams: (f) => { unlockClip(); P.teams = [...f.querySelectorAll('[name=t]')].map((i) => i.value.trim()).filter(Boolean).map((name) => ({ name, pts: 0 })); if (P.teams.length === 1) P.teams = []; begin(); },
   answer: (f) => { const s = P.tour.steps[P.i], v = f.a.value; if (!v.trim()) return; if (s.ch.type === 'number') { if (!Number.isFinite(toNumber(v))) return x.toast('Skriv en siffra.'); const ok = closeEnough(v, s.ch); return score(s, ok ? ptsOf(s) : 0, ok); } if (rightAnswer(v, `${s.ch.answer},${loc(P.tour).steps[P.i].ch.answer}`)) return score(s, ptsOf(s), true); P.wrong = v; draw(); },
@@ -1190,6 +1217,7 @@ export function initTours(ctx) {
   x = ctx;
   store.useCloud(x.cloud);
   initTourLang(x, textReady);
+  invites.initInvites({ x, T, store, esc, user, draw, go, run, sendUrl, nameField, cardHtml, clean, measures, saveNow, purge, openTour, showResa, getMine, change: changeAudience });
   initLeave();
   // Tomma turer som blev kvar när appen stängdes mitt i skapandet.
   const mine = getAll(), full = mine.filter((t) => t.savedAt || !isEmpty(t));
@@ -1200,6 +1228,7 @@ export function initTours(ctx) {
   v.addEventListener('input', (e) => {
     const el = e.target;
     if (el.id === 'tur-q') { T.q = el.value; redrawList(); return; }
+    invites.onInput(el);
     if (el.dataset.turbox === 'rtext' && T.rating) T.rating.text = el.value;
     if (!el.dataset.tf || !E) return;
     change((t, s) => { const path = el.dataset.tf.split('.'); let o = E.page < 0 ? t : s; while (path.length > 1) o = o[path.shift()]; o[path[0]] = el.value; }, false);
@@ -1211,6 +1240,7 @@ export function initTours(ctx) {
     if (k === 'tour-lang') { x.stopSpeaking(); stopClip(); setTourLang(T.open.id, el.value); draw(); }
     if (k === 'consent') T.consent = el.checked;
     if (k === 'name') { localStorage.setItem('own-name', el.value.trim()); const n = $('#own-name-set'); if (n) n.value = el.value.trim(); }
+    if (k === 'audience') run(null, () => invites.setAudience(E ? E.id : T.open.id, el.value)).then(() => draw());
     if (!E) return;
     if (k === 'secret') change((t) => { t.secret = el.checked; }, false);
     if (k === 'shot') change((t, s) => { s.ch.photo = el.checked; });
@@ -1220,9 +1250,11 @@ export function initTours(ctx) {
   // Skärmlåset släpps när appen göms; ta tillbaka det när man kommer tillbaka mitt i en tur.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && tick) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); });
 }
+// En personlig inbjudan har också #bjud=kod (efter #, så att koden aldrig skickas till webbservern).
 // Länken från "Dela": ?tur=id. Från storiway.com följer språket med (&sprak=de), och då visas turen på det.
 export function openFromLink() {
-  const q = new URLSearchParams(location.search), id = q.get('tur');
-  if (id && /^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (q.get('sprak')) setTourLang(id, q.get('sprak')); T.tab = 'hitta'; showResa(); openTour(id); return true; }
+  const q = new URLSearchParams(location.search), id = q.get('tur'), code = /^#bjud=([a-z0-9]{20,40})$/.exec(location.hash)?.[1];
+  if (!id) return invites.resumeInvite();
+  if (id && /^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (code) { invites.openInvite(id, code); return true; } if (q.get('sprak')) setTourLang(id, q.get('sprak')); T.tab = 'hitta'; showResa(); openTour(id); return true; }
   return false;
 }
