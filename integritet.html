@@ -6,6 +6,7 @@
   <title>Integritetspolicy (Privacy policy) – Storiway</title>
   <meta name="theme-color" content="#0f5c6e">
   <link rel="icon" href="icons/storiway.svg">
+  <script src="start.js?v=1"></script>
   <link rel="stylesheet" href="sidor.css?v=1">
 </head>
 <body>
@@ -166,9 +167,7 @@
   function pick() {
     var h = location.hash.slice(1);
     if (h === 'sv' || h === 'en') return h;
-    var saved = localStorage.getItem('lang');
-    var l = saved && saved !== 'auto' ? saved : (navigator.language || 'sv').slice(0, 2);
-    return ['sv', 'nb', 'nn', 'no', 'da', 'fi'].indexOf(l) >= 0 ? 'sv' : 'en';
+    return pickLang() === 'sv' ? 'sv' : 'en'; // start.js
   }
   addEventListener('hashchange', function () { show(pick()); });
   show(pick());

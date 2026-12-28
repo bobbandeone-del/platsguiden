@@ -6,10 +6,11 @@
 import * as store from './tours-cloud.js?v=4';
 
 let x = null, changed = () => {};
-export function initTourLang(ctx, redraw) { x = ctx; changed = redraw; }
+export function initTourLang(ctx, redraw) { x = ctx; changed = redraw; if (x.state.lang !== 'sv') pack(x.state.lang); }
 
 export const START = 'startturer'; // ägaren till gratisturerna
 const packs = {}; // språk => { id: översättning }, null medan den hämtas
+const failed = new Set(); // det som inte gick att hämta. Då visas originalet, med dess språk utskrivet, medan nya försök görs
 const texts = new Map(); // `${id}:${updatedAt}:${språk}` => översättning, null medan den hämtas
 const pick = { list: '', id: '', lang: '' }; // valt i listan, och på en viss tur
 
@@ -36,7 +37,7 @@ function unpack(list) {
 function pack(l) {
   if (!(l in packs)) {
     packs[l] = null;
-    import(`./innehall/turer-${l}.js?v=1`).then((m) => { packs[l] = unpack(m.default); changed(); }, () => setTimeout(() => { delete packs[l]; }, 15000));
+    import(`./innehall/turer-${l}.js?v=1`).then((m) => { packs[l] = unpack(m.default); changed(); }, () => { failed.add(l); changed(); setTimeout(() => { delete packs[l]; }, 15000); });
   }
   return packs[l];
 }
@@ -44,11 +45,12 @@ const str = (v, n) => String(v ?? '').slice(0, n);
 function cleanText(d) {
   return { title: str(d.title, 200), desc: str(d.desc, 4000), steps: Object.fromEntries((Array.isArray(d.steps) ? d.steps : []).map((s) => [s?.id, { name: str(s?.name, 200), story: str(s?.story, 9000), q: str(s?.q, 800), hint: str(s?.hint, 400), answer: str(s?.answer, 400), options: (Array.isArray(s?.options) ? s.options : []).slice(0, 4).map((o) => str(o, 240)) }])) };
 }
+const keyOf = (t, l) => `${t.id}:${t.updatedAt || 0}:${l}`;
 function saved(t, l) {
-  const key = `${t.id}:${t.updatedAt || 0}:${l}`;
+  const key = keyOf(t, l);
   if (!texts.has(key)) {
     texts.set(key, null);
-    store.marketText(t.id, l).then((d) => { if (d) { texts.set(key, cleanText(d)); changed(); } }).catch(() => setTimeout(() => texts.delete(key), 15000));
+    store.marketText(t.id, l).then((d) => { if (d) texts.set(key, cleanText(d)); else failed.add(key); changed(); }).catch(() => { failed.add(key); changed(); setTimeout(() => texts.delete(key), 15000); });
   }
   return texts.get(key);
 }
@@ -69,12 +71,20 @@ function locStep(s, r) {
   return { ...s, name: r.name || s.name, story: r.story || s.story,
     ch: c && { ...c, q: r.q || c.q, hint: c.hint && (r.hint || c.hint), options: (c.options || []).map((o, i) => o && (r.options[i] || o)), answer: r.answer || c.answer } };
 }
-// Turen på det valda språket. from = originalets språk, finns bara när texten är översatt.
+// Översättningen är på väg. Då ska originalet inte hinna synas.
+const coming = (t, l) => t.src === 'market' && l !== t.lang && (t.owner === START
+  ? known(l) && packs[l] === null && !failed.has(l)
+  : !!t.steps && texts.get(keyOf(t, l)) === null && !failed.has(keyOf(t, l)));
+// Finns turen på appens språk? Då är det ett val, eller ett nätfel, om den visas på ett annat.
+export const hasLang = (t, l) => t.lang === l || langsOf(t).includes(l);
+// Turen på det valda språket. Titel, beskrivning, språk och märkning kommer alltid ur samma objekt:
+//   lang = språket som texten är på, from = originalets språk (bara när texten är översatt), waiting = översättningen hämtas.
 export function loc(t) {
   if (!t) return t;
   const l = wanted(t), r = textOf(t, l);
-  if (!r || t.from) return t;
-  return { ...t, title: r.title || t.title, desc: r.desc || t.desc, city: r.city || t.city, country: r.country || t.country, lang: l, from: t.lang, ...(t.steps ? { steps: t.steps.map((s) => locStep(s, r.steps?.[s.id])) } : {}) };
+  if (!r || t.from) return coming(t, l) ? { ...t, waiting: true } : t;
+  // Kortet i listan har bara en översatt titel. Beskrivningen visas när den också är hämtad.
+  return { ...t, title: r.title || t.title, desc: 'desc' in r ? r.desc || t.desc : '', city: r.city || t.city, country: r.country || t.country, lang: l, from: t.lang, ...(t.steps ? { steps: t.steps.map((s) => locStep(s, r.steps?.[s.id])) } : {}) };
 }
 
 // ---------- Granskaren översätter en publicerad tur ----------
