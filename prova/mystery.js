@@ -1,3 +1,5 @@
+import { applyMord } from './innehall/mord.js?v=1';
+
 // Ett färdigt detektivspel som läggs ut runt spelaren. Det går att spela direkt och är samtidigt en mall att bygga om.
 // Personerna är påhittade. Stegen är [namn, berättelse, föremål [sort, text], utmaning].
 const SV = {
@@ -40,9 +42,10 @@ const EN = {
 // Var stoppen hamnar: meter norrut och österut från spelaren. En runda på ungefär 400 meter.
 const SPOTS = [[65, 25], [35, 120], [-60, 105], [-65, 5]];
 // lat/lon null = stoppen får placeras på kartan för hand
-export function mystery(lang, lat, lon, newId) {
-  const src = lang === 'sv' ? SV : EN;
-  return { title: src.title, desc: src.desc, lang: lang === 'sv' ? 'sv' : 'en', types: ['spel', 'kul'],
+// pack: spelets texter på ett annat språk (innehall/mord.js). Utan pack blir det svenska eller engelska.
+export function mystery(lang, lat, lon, newId, pack = null) {
+  const src = applyMord(lang === 'sv' ? SV : EN, pack);
+  return { title: src.title, desc: src.desc, lang: pack || lang === 'sv' ? lang : 'en', types: ['spel', 'kul'],
     steps: src.steps.map(([name, story, items, ch], i) => ({
       id: newId(6), name, story, img: false, aud: false,
       lat: lat == null ? null : Math.round((lat + SPOTS[i][0] / 111320) * 1e6) / 1e6,

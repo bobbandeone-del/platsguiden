@@ -13,7 +13,7 @@ export function initGoda(deps) { d = deps; }
 
 const QUESTIONS = [
   ['who', 'Vilka är ni?', [['par', '💞', 'Vi är på dejt'], ['vanner', '🎉', 'Ett gäng vänner'], ['familj', '🧸', 'Familj med barn'], ['ensam', '🙂', 'Bara jag']]],
-  ['time', 'Hur lång tid har ni?', [['kort', '⏱️', 'En timme'], ['timmar', '🌆', 'Några timmar'], ['dag', '☀️', 'Hela dagen'], ['natt', '🌙', 'Över natten']]],
+  ['time', 'Hur lång tid har ni?', [['kort', '⏱️', 'En timme'], ['timmar', '🌆', 'Några timmar'], ['heldag', '☀️', 'Hela dagen'], ['natt', '🌙', 'Över natten']]],
   ['mood', 'Vad är ni sugna på?', [['mysigt', '🕯️', 'Något mysigt'], ['skratt', '😂', 'Att skratta'], ['spanning', '⚡', 'Lite spänning'], ['nytt', '✨', 'Något helt nytt']]],
 ];
 
@@ -25,16 +25,16 @@ const ACTIVITIES = [
   { id: 'laga', icon: '🍳', name: 'Matlagningskurs', desc: 'Laga något ni aldrig har vågat er på, och ät upp det efteråt.', q: 'cooking class', who: ['par', 'vanner', 'familj', 'ensam'], mood: ['mysigt', 'skratt', 'nytt'], time: ['timmar'] },
   { id: 'mat', icon: '🍽️', name: 'Matvandring', desc: 'Ät er genom stan, en liten rätt i taget.', q: 'food tour', who: ['par', 'vanner', 'ensam'], mood: ['mysigt', 'nytt'], time: ['timmar'] },
   { id: 'bat', icon: '⛵', name: 'Båttur', desc: 'Se stan från vattnet. Ta med en filt.', q: 'boat tour', who: ['par', 'vanner', 'familj', 'ensam'], mood: ['mysigt', 'nytt'], time: ['timmar'], warm: true },
-  { id: 'spa', icon: '🧖', name: 'Spa', desc: 'Lägg undan mobilen och gör ingenting alls.', q: 'spa', who: ['par', 'vanner', 'ensam'], mood: ['mysigt'], time: ['timmar', 'dag'] },
+  { id: 'spa', icon: '🧖', name: 'Spa', desc: 'Lägg undan mobilen och gör ingenting alls.', q: 'spa', who: ['par', 'vanner', 'ensam'], mood: ['mysigt'], time: ['timmar', 'heldag'] },
   { id: 'spok', icon: '👻', name: 'Spökvandring', desc: 'Mörka gränder och gamla historier. Någon att hålla i handen är bra att ha.', q: 'ghost tour', who: ['par', 'vanner', 'ensam'], mood: ['spanning', 'skratt'], time: ['timmar'] },
   { id: 'escape', icon: '🔐', name: 'Escape room', desc: 'Lös gåtorna innan tiden går ut. Ni märker snabbt vem som tar befälet.', q: 'escape room', who: ['par', 'vanner', 'familj'], mood: ['spanning', 'skratt'], time: ['kort', 'timmar'] },
   { id: 'show', icon: '🎭', name: 'Show eller konsert', desc: 'Klä upp er och låt någon annan stå för underhållningen.', q: 'show', who: ['par', 'vanner', 'familj', 'ensam'], mood: ['mysigt', 'skratt'], time: ['timmar'] },
   { id: 'museum', icon: '🖼️', name: 'Museum', desc: 'Välj varsitt favoritföremål och berätta varför.', q: 'museum', who: ['par', 'familj', 'ensam'], mood: ['mysigt', 'nytt'], time: ['kort', 'timmar'] },
   { id: 'cykel', icon: '🚲', name: 'Cykeltur med guide', desc: 'Hinn med mer av stan, utan att leta efter vägen.', q: 'bike tour', who: ['par', 'vanner', 'familj', 'ensam'], mood: ['nytt', 'skratt'], time: ['timmar'], warm: true },
-  { id: 'kajak', icon: '🛶', name: 'Paddla kajak', desc: 'Lugnt vatten eller lite fart. Räkna med att bli blöt.', q: 'kayak', who: ['par', 'vanner', 'ensam'], mood: ['spanning', 'nytt'], time: ['timmar', 'dag'], warm: true },
-  { id: 'aventyr', icon: '🧗', name: 'Äventyr i naturen', desc: 'Klättra, vandra eller åk något snabbt. Ni får något att prata om länge.', q: 'outdoor adventure', who: ['par', 'vanner', 'familj', 'ensam'], mood: ['spanning', 'nytt'], time: ['dag'] },
-  { id: 'dagstur', icon: '🚌', name: 'Dagsutflykt', desc: 'Någon annan kör och har planerat. Ni tittar ut genom fönstret.', q: 'day trip', who: ['par', 'vanner', 'familj', 'ensam'], mood: ['mysigt', 'nytt'], time: ['dag'] },
-  { id: 'park', icon: '🎢', name: 'Nöjespark eller djurpark', desc: 'Låt den yngsta bestämma vad ni gör först.', q: 'theme park zoo tickets', who: ['familj', 'vanner'], mood: ['skratt', 'spanning'], time: ['timmar', 'dag'] },
+  { id: 'kajak', icon: '🛶', name: 'Paddla kajak', desc: 'Lugnt vatten eller lite fart. Räkna med att bli blöt.', q: 'kayak', who: ['par', 'vanner', 'ensam'], mood: ['spanning', 'nytt'], time: ['timmar', 'heldag'], warm: true },
+  { id: 'aventyr', icon: '🧗', name: 'Äventyr i naturen', desc: 'Klättra, vandra eller åk något snabbt. Ni får något att prata om länge.', q: 'outdoor adventure', who: ['par', 'vanner', 'familj', 'ensam'], mood: ['spanning', 'nytt'], time: ['heldag'] },
+  { id: 'dagstur', icon: '🚌', name: 'Dagsutflykt', desc: 'Någon annan kör och har planerat. Ni tittar ut genom fönstret.', q: 'day trip', who: ['par', 'vanner', 'familj', 'ensam'], mood: ['mysigt', 'nytt'], time: ['heldag'] },
+  { id: 'park', icon: '🎢', name: 'Nöjespark eller djurpark', desc: 'Låt den yngsta bestämma vad ni gör först.', q: 'theme park zoo tickets', who: ['familj', 'vanner'], mood: ['skratt', 'spanning'], time: ['timmar', 'heldag'] },
 ];
 const S = { step: 0, ans: {}, picks: [], seen: new Set(), tours: [] };
 
@@ -49,7 +49,7 @@ function candidates() {
   // En köpt tur är gjord för en plats, så bara de som ligger nära föreslås.
   for (const t of S.tours) {
     const km = lat != null && t.lat ? d.distKm(lat, d.state.lon, t.lat, t.lon) : Infinity;
-    if (km < 30) out.push({ id: t.id, src: 'tur', icon: t.types.includes('spel') ? '🧩' : '🎧', name: t.title, desc: t.desc, city: t.city, price: t.price, mins: t.mins, who: QUESTIONS[0][2].map(([k]) => k), mood: tourMood(t), time: t.mins <= 75 ? ['kort', 'timmar'] : t.mins <= 240 ? ['timmar'] : ['dag'] });
+    if (km < 30) out.push({ id: t.id, src: 'tur', icon: t.types.includes('spel') ? '🧩' : '🎧', name: t.title, desc: t.desc, city: t.city, price: t.price, mins: t.mins, who: QUESTIONS[0][2].map(([k]) => k), mood: tourMood(t), time: t.mins <= 75 ? ['kort', 'timmar'] : t.mins <= 240 ? ['timmar'] : ['heldag'] });
   }
   if (d.partnerOn('stay22')) {
     if (city) out.push({ id: 'hotell', src: 'stay22', icon: '🛎️', name: 'En hotellnatt på hemmaplan', desc: 'Byt vardagen mot nybäddade lakan och en lång frukost.', city, who: ['par', 'vanner', 'ensam', 'familj'], mood: ['mysigt'], time: ['natt'] });
@@ -71,7 +71,7 @@ const tourMood = (t) => {
 // Finns det för lite som passar känslan fylls det på med annat som passar sällskapet och tiden.
 export function choose(list, ans, seen = new Set(), rnd = Math.random) {
   const fits = list.filter((o) => o.who.includes(ans.who) && !((o.alc || o.adult) && ans.who === 'familj')
-    && (o.time.includes(ans.time) || (ans.time === 'natt' && o.time.some((k) => k === 'timmar' || k === 'dag'))));
+    && (o.time.includes(ans.time) || (ans.time === 'natt' && o.time.some((k) => k === 'timmar' || k === 'heldag'))));
   const ranked = fits.map((o) => ({ o, s: (o.mood.includes(ans.mood) ? 2 : 0) + rnd() })).sort((a, b) => b.s - a.s).map((x) => x.o);
   const fresh = ranked.filter((o) => !seen.has(key(o)));
   const out = [];

@@ -17,12 +17,31 @@ En PWA på svenska som utgår från var du är och berättar om platsen.
 ## Språk
 Svenska är grundspråket i koden. `i18n.js` innehåller språklistan (`LANGS`), engelska och tyska, och motorn som översätter.
 Övriga språk har en egen fil i `lang/`, som bara hämtas när språket används:
+- Frågesportens inbyggda frågor ligger i `quizbank.js` (svenska) och `innehall/quiz-<språk>.js`.
 - `rows`: skärmens texter, svenska → språket.
 - `templates`: meningar med platser och siffror. Nyckeln är den engelska mallen i `PATTERNS`/`SPOKEN`.
 - `words`: ord som känner igen slott, kyrkor med mera i titlar. `hear`: det man säger → svenska kommandon.
 
 Ny text i appen: lägg en rad i `ROWS` i `i18n.js` och en rad under `rows` i varje fil i `lang/`, och höj `PACK_VERSION`.
-Saknas en text visas den på engelska. Nytt språk: en rad i `LANGS` och en fil i `lang/`.
+Finns texten i `ROWS` men inte i språkets fil visas den på engelska. Finns den inte alls visas svenskan, så kontrollera alltid:
+`npm i --no-save acorn acorn-walk && node tools/sprakkoll.mjs` (och `node tools/sprakkoll.mjs prova`). Texter som medvetet bara finns på svenska läggs i `tools/sprakkoll-undantag.txt`. Granskarens sidor finns på svenska, engelska och tyska (rader med `[sv en de]`), övriga språk visar engelska.
+Språket väljs i `start.js`, innan sidan ritas: valet i appen, annars länkens `?sprak=`, annars telefonens språk. Det byts aldrig utan omladdning. Hemsidan har samma ordning i `web/start.js`.
+Egennamn översätts aldrig. Text som saknas i ordlistan lämnas som den är, och `translate()` i `app.js` märker kända namn så att Google inte rör dem. Etablerade namn på andra språk kommer från källorna (`name:en`, Wikidata, Wikipedia). Element med bara ett namn ska ha klassen `no-i18n`.
+Svenska beskrivningar läggs i `descSv` och översätts av `fromSwedish()` när det finns en Google-nyckel.
+Artiklar och beskrivningar som bara finns på svenska visas inte på andra språk. Då står det att artikel saknas, med en länk till Googles översättning.
+ Nytt språk: en rad i `LANGS` och en fil i `lang/`.
+
+## Avstickare i Resa
+Användaren väljer hur mycket extra körtid en avstickare får ta: nära vägen (2,5 km, eller 4 km på resor över 15 mil), 15 min, 30 min eller 1 timme.
+Platserna hämtas från Wikidata i cirklar längs rutten, och den extra körtiden räknas av OSRM (från rutten till platsen och tillbaka, minus
+tiden den biten ändå hade tagit). Svarar inte OSRM används en uppskattning efter avståndet. Reseguiden säger till ungefär åtta minuter innan
+rutten är som närmast. Valet sparas i `detour` och följer med kontot. Mat och pauser söks fortfarande bara nära vägen.
+
+## Upplevelser: byggstenar och mallar
+`blocks.js` innehåller byggstenarna (berättelse, quizfråga, gåta, gissa siffran, rätt ordning, uppdrag, fotouppdrag) och startmallarna.
+Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förra. Ny byggsten eller mall: en ny rad i listan.
+Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).
+När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
 
 ## Vad ska vi göra?
 `goda.js` ställer tre frågor och ger tre förslag (dejt, vänner, familj, ensam). Där visas bara sådant som ger intäkter: Viator, Stay22,
@@ -60,9 +79,22 @@ Användare skapar egna turer och spel (Resa › Turer). Koden ligger i `tours.js
 
 Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`, kör den och lägg upp med `publicera.js` (se kommentaren i filen).
 
+**Utkast.** En egen tur sparas medan man skriver. Lämnar man skaparen med "Klar" och något saknas (`problems`) får man välja att spara utkastet, fortsätta eller kasta det. En helt tom tur sparas aldrig (`isEmpty`). Utkast som inte är klara märks "Utkast, inte klart".
+
+**Språk.** `tour-lang.js` visar en tur på det språk man har valt, eller appens språk, om det finns en översättning. Översatta turer märks alltid med att det kan bli lite fel, och man kan byta till originalet på turens sida.
+- Gratisturerna har färdiga texter i `innehall/turer-<språk>.js`, i samma ordning som stegen i `bygg.py`. Ändras en tur ska den ändras i alla nio filerna. Turens namn och stad står också i `web/lang/*.js` (hemsidan).
+- Andras turer översätts av en granskare: öppna den publicerade turen och tryck på Översätt till alla språk. Det görs med granskarens Google-nyckel. Godkänns en ändring av turen måste den översättas igen.
+- Mordspelen har sina texter i `innehall/mord-<språk>.js` (svenska och engelska ligger i spelens egna filer). `innehall/mord.js` lägger dem ovanpå originalet.
+- `node tools/innehallskoll.mjs` kontrollerar att turer, gratiskort, mordspel och frågesport har samma uppbyggnad på alla språk.
+- Höj `?v=` i `import()` i `tour-lang.js`, `games.js` eller `app.js` när en språkfil ändras.
+
 ### Ladda ner och bevara
 
 Skaparen kan ladda ner sin egen berättelse eller tur som en zip-fil (`tour-export.js`). Den fungerar utan appen och utan internet: `START.html` med bilder och ljud inbakade, `text.txt`, originalfilerna i `audio/` och `images/`, och `data.json`. Sidan har inga skript, för att gå att öppna även om många år. Är innehållet större än ungefär 40 MB pekar sidan på mapparna i stället. Får ett steg nya fält ska de läggas till i `buildZip`.
+
+## Platser från användare
+
+Egna platser kan visas för alla. De granskas automatiskt på servern, se `firebase/PLATSER.md`. Märkningen och granskarens kö ligger i `places.js`. Allt som läser upp en sådan plats ska ha med förbehållet från `forApp`, och listor med bara namn ska hoppa över `unproven`.
 
 ## Sällskapsspel
 
@@ -70,9 +102,14 @@ Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem 
 
 - Gratiskorten ligger i `games/`. **De betalda korten får inte läggas i repot**, som är publikt. Källan `kort.txt` finns i projektets filer. `firebase/spel/bygg.js` delar upp den och `firebase/spel/publicera.js` lägger de betalda korten och priserna i Firestore (`products`).
 - Köpen använder servern för turer (`buyTour` med `product`). Allt om köp är dolt tills `config/sales` finns.
-- Korten finns på svenska och engelska. Övriga språk visar de engelska.
+- Ägaren (`admins/{uid}` med fältet `owner: true`, sätts bara i Firebase-konsolen) har alla kort utan köp. Reglerna stänger korten för alla andra, även vanliga granskare.
+- Gratiskorten finns på alla tio språk (`games/free-<språk>.js`). Svenska och engelska skapas av `bygg.js`, övriga skrivs för hand i samma ordning. De betalda korten finns på svenska och engelska, och övriga språk får de engelska.
 - Vem sa det? (`games-quiz.js`) går att spela på en telefon eller på var sin via `quizrooms/{kod}` (`?quiz=<kod>`). `tv.html` visar frågorna på en tv.
 - Före publicering: publicera `firebase/firestore.rules`, och slå på TTL i Firestore för fältet `expires` i samlingarna `quizrooms` och `secret`. Integritetspolicyn lovar att svaren raderas automatiskt.
+
+### Kameraspel (AR)
+
+Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k` är sorten (listan `AR_ITEMS` i `ar.js`), `dir` riktningen i grader från norr och `dist` avståndet i meter. `cam: false` visar dem som kort i stället. `ar.js` sköter kameran, gyrot och 3D-föremålen, som är ritade i kod. `mystery.js` är det färdiga detektivspelet. Texterna översätts med turen i `tour-lang.js` (fältet `extra`). Nytt föremål: en rad i `AR_ITEMS`, en funktion i `BUILD` och namnet i `i18n.js` och `lang/`. three.js ligger i `vendor/three` och hämtas först när ett kameraspel öppnas.
 
 ## Integritet och borttagning av konto
 

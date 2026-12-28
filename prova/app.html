@@ -11,11 +11,14 @@
   <meta name="apple-mobile-web-app-title" content="Storiway">
   <meta name="description" content="Tryck på en knapp och hör historien om platsen du är på, sevärdheter i närheten och var du kan äta längs vägen.">
   <title>Storiway, provversion</title>
+  <script src="start.js?v=91"></script>
+  <style>html.wait body { visibility: hidden; } html.wait::after { content: ""; position: fixed; inset: 0; background: url(icons/storiway.svg) center / 72px no-repeat; }</style>
   <meta name="robots" content="noindex">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=81">
-  <link rel="stylesheet" href="tours.css?v=81">
+  <link rel="stylesheet" href="styles.css?v=91">
+  <link rel="stylesheet" href="tours.css?v=91">
+  <link rel="stylesheet" href="games.css?v=1">
 </head>
 <body>
   <div class="app">
@@ -58,6 +61,7 @@
   </div>
 
   <section id="welcome" class="welcome" hidden aria-labelledby="welcome-title">
+    <button type="button" id="welcome-x" class="welcome-x" aria-label="Stäng">✕</button>
     <label class="lang-pick on-dark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><b class="lang-code no-i18n" aria-hidden="true"></b><select data-lang-pick aria-label="Innehållsspråk"></select></label>
     <div class="welcome-inner">
       <img class="logo" src="icons/storiway.svg" alt="">
@@ -80,7 +84,8 @@
     </div>
   </section>
 
-  <dialog id="settings" class="sheet">
+  <dialog id="settings" class="sheet" aria-label="Inställningar">
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2>Inställningar</h2>
     <h3>Ditt konto</h3>
     <div id="account"></div>
@@ -221,13 +226,25 @@
     <button id="settings-close" class="primary">Klar</button>
   </dialog>
 
-  <dialog id="help" class="sheet help">
+  <dialog id="tur-leave" class="sheet" aria-labelledby="tur-leave-title">
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
+    <h2 id="tur-leave-title">Upplevelsen är inte klar än</h2>
+    <p>Vill du spara den som utkast? Bara du ser ett utkast, och du kan fortsätta när du vill.</p>
+    <p class="meta">Det här saknas:</p>
+    <ul class="tur-miss" id="tur-leave-miss"></ul>
+    <button type="button" class="primary" data-leave="save">Spara utkast och avsluta</button>
+    <div class="tur-row"><button type="button" class="link inline" data-leave="stay">Fortsätt redigera</button>
+      <button type="button" class="link inline tur-del" data-leave="drop">Kasta utkastet</button></div>
+  </dialog>
+
+  <dialog id="help" class="sheet help" aria-label="Så fungerar appen">
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2>Så fungerar appen</h2>
     <p class="meta">Storiway berättar om platsen där du är, med hjälp av din position, Wikipedia, Wikidata och OpenStreetMap.</p>
     <h3>Flikarna längst ner</h3>
     <dl>
       <dt>Här</dt><dd>Startsidan. Tryck på Berätta, så läser appen upp om platsen och visar det som ligger närmast. Där kan du också ställa frågor och se historia, evenemang och det som är typiskt för landet.</dd>
-      <dt>Upplevelser</dt><dd>Turer, spel, quiz och berättelser som andra har gjort. Här finns också bilfrågesporten och temaresorna.</dd>
+      <dt>Upplevelser</dt><dd>Turer, spel, quiz och berättelser som andra har gjort. Här finns också sällskapsspelen, bilfrågesporten och temaresorna.</dd>
       <dt>Resa</dt><dd>Skriv vart du ska. Appen visar sevärt, mat och pauser längs vägen, och rutten öppnas i Google Maps. Du kan också få ett förslag på en utflykt.</dd>
       <dt>Mitt</dt><dd>Det du har skapat och sparat, din resedagbok, dina vänner och alla inställningar.</dd>
     </dl>
@@ -252,6 +269,7 @@
   </dialog>
 
   <dialog id="report" class="sheet" aria-label="Tyck till">
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2>Tyck till</h2>
     <p class="meta" id="report-what"></p>
     <form id="report-form">
@@ -270,6 +288,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=81" type="module"></script>
+  <script src="app.js?v=91" type="module"></script>
 </body>
 </html>

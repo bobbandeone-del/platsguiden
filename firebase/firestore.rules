@@ -3,6 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    // Ägaren av Storiway: fältet owner = true i admins/{uid}, sätts bara i konsolen. Vanliga granskare har det inte.
+    function isOwner() { return isAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('owner', false) == true; }
     function isMember(g) { return signedIn() && request.auth.uid in get(/databases/$(database)/documents/groups/$(g)).data.members; }
 
     // Egna inställningar och nycklar: bara ägaren
@@ -40,16 +42,24 @@ service cloud.firestore {
       }
     }
 
-    // Inskick för granskning
+    // Platser som skickas in. Servern (firebase/places) granskar dem automatiskt och fyller i todo, auto, check och sources.
+    // De fälten får inte sättas av den som skickar in, annars kan man märka sin egen plats som verifierad.
     match /submissions/{s} {
       allow create: if signedIn() && request.resource.data.by == request.auth.uid
-                    && request.resource.data.status == 'pending';
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.keys().hasOnly(['name', 'desc', 'how', 'lat', 'lon', 'by', 'byName', 'status', 'at'])
+                    && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+                    && request.resource.data.desc is string && request.resource.data.desc.size() <= 3000
+                    && request.resource.data.get('how', '') is string && request.resource.data.get('how', '').size() <= 500
+                    && request.resource.data.byName is string && request.resource.data.byName.size() <= 100
+                    && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+                    && request.resource.data.lon is number && request.resource.data.lon >= -180 && request.resource.data.lon <= 180;
       allow read: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
       allow update: if isAdmin();
       allow delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
     }
 
-    // Godkända platser: alla läser, bara granskare skriver. Platsen har samma id som inskicket, och den som skickade in får ta bort den.
+    // Platser som syns för alla: alla läser, bara servern och granskare skriver. check säger om uppgifterna är bekräftade. Platsen har samma id som inskicket, och den som skickade in får ta bort den.
     match /public/{p} {
       allow read: if true;
       allow create, update: if isAdmin();
@@ -162,6 +172,16 @@ service cloud.firestore {
     match /purchases/{p} {
       allow read: if signedIn() && resource.data.buyer == request.auth.uid;
       allow write: if false;
+    }
+
+    // Det Storiway säljer självt, till exempel sällskapsspel. Ägaren har alltid allt öppet, utan köp.
+    // De betalda korten (content) är stängda för alla andra, även granskare, tills försäljningen lägger till köparna.
+    match /products/{p} {
+      allow read: if resource.data.status == 'live' || isOwner();
+      allow write: if isOwner();
+      match /content/{lang} {
+        allow read, write: if isOwner();
+      }
     }
 
     // ---------- Vem sa det? (games-quiz.js) ----------
