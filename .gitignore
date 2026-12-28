@@ -4,3 +4,4 @@ firebase/functions/.env.local
 *-debug.log
 firebase/places/node_modules/
 firebase/places/.secret.local
+node_modules/

@@ -164,7 +164,7 @@ export async function myPurchases() {
 }
 export async function isSeller() {
   const { db: d, f } = await db();
-  return (await f.getDoc(f.doc(d, 'creators', uid()))).exists();
+  return (await f.getDoc(f.doc(d, 'sellers', uid()))).exists();
 }
 export const buyTour = (tour) => cloud.callServer('buyTour', { tour });
 export const unlockTour = (tour, consent) => cloud.callServer('openTour', { tour, consent: !!consent });

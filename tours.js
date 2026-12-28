@@ -879,7 +879,7 @@ async function updateOwn(patch) {
 async function sendLink(id, title) {
   const url = shareUrl(id);
   if (navigator.share) { try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(url); x.toast('Länken är kopierad.'); } catch { window.prompt('Kopiera länken och skicka den:', url); }
+  try { await navigator.clipboard.writeText(url); x.toast('Länken är kopierad.'); } catch { window.prompt(x.tr('Kopiera länken och skicka den:'), url); }
 }
 function openEditor(id, page = -1) { E = { id, page }; go('edit'); }
 function closeEditor() {

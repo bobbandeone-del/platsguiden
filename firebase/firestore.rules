@@ -191,7 +191,7 @@ service cloud.firestore {
       allow write: if false;
     }
     // Skaparens koppling till Stripe. Försäljningar och utbetalningar (sales, payouts) läser bara servern.
-    match /creators/{uid} {
+    match /sellers/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow write: if false;
     }
