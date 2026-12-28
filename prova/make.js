@@ -3,7 +3,7 @@
 //   Efter sista frågan öppnas översikten, där man bygger vidare och kan ändra allt.
 //   tours.js skickar in sina hjälpfunktioner via initMake(ctx). Under tiden är T.screen 'make' och E utkastet:
 //   E.kind = mallen i blocks.js, E.step = vilken fråga man är på (från 1), E.page = steget i utkastet.
-import { icon, row, iconChip } from './icons.js?v=89';
+import { icon, row, iconChip } from './icons.js?v=91';
 
 let c = null;
 export const initMake = (ctx) => { c = ctx; };

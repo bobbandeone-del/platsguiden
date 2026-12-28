@@ -130,3 +130,45 @@
 .tur-langs select { min-height: 44px; max-width: 62%; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 500; }
 .badge.tur-lang { background: var(--surface-2); color: var(--muted); }
 .tur-txt .skeleton { display: block; margin: 5px 0; }
+/* Kameraläget (ar.js) */
+.ar { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; overflow: hidden; }
+.ar video, .ar canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ar canvas { touch-action: none; }
+.ar.nocam { background: linear-gradient(#0d1726 0 34%, #33465a 50%, #55585a 50.2%, #2f3233 100%); }
+.ar.nocam video { display: none; }
+.ar-top { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.ar-count { background: rgba(8, 18, 24, .72); border-radius: 999px; padding: 9px 16px; font-weight: 750; }
+.ar-count:empty { visibility: hidden; }
+.ar-x { pointer-events: auto; width: 48px; height: 48px; border-radius: 50%; background: rgba(8, 18, 24, .72); color: #fff; font-size: 20px; }
+.ar-msg { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 76px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); margin: 0; padding: 10px 16px; border-radius: 14px; background: rgba(8, 18, 24, .72); font-weight: 650; text-align: center; pointer-events: none; }
+.ar-msg[hidden], .ar-card[hidden], .ar-turn[hidden] { display: none; }
+.ar-turn { position: absolute; top: 50%; width: 64px; height: 64px; margin-top: -32px; display: grid; place-items: center; border-radius: 50%; background: #f0a53a; box-shadow: 0 6px 20px rgba(0, 0, 0, .4); pointer-events: none; animation: ar-nudge 1s ease-in-out infinite alternate; }
+.ar-turn span { width: 18px; height: 18px; border: solid #2b1a00; border-width: 5px 5px 0 0; transform: rotate(var(--a)); }
+.ar-turn[data-d="right"] { right: 16px; --a: 45deg; --x: 8px; }
+.ar-turn[data-d="left"] { left: 16px; --a: 225deg; --x: -8px; }
+.ar-turn[data-d="up"], .ar-turn[data-d="down"] { left: calc(50% - 32px); }
+.ar-turn[data-d="up"] { top: 26%; --a: -45deg; --y: -8px; }
+.ar-turn[data-d="down"] { top: 74%; --a: 135deg; --y: 8px; }
+@keyframes ar-nudge { to { transform: translate(var(--x, 0), var(--y, 0)); } }
+@media (prefers-reduced-motion: reduce) { .ar-turn { animation: none; } }
+.ar-card { position: absolute; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 16px); max-width: 520px; max-height: 46%; overflow: auto; margin: 0 auto; padding: 18px; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: 0 14px 40px rgba(0, 0, 0, .45); }
+.ar-card b { font-size: 19px; }
+.ar-card p { margin: 6px 0 14px; font-size: 18px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.ar-card p[hidden] { display: none; }
+.ar-card.slim { background: none; box-shadow: none; padding: 0; }
+.ar-card.slim b, .ar-card.slim p { display: none; }
+/* Föremålen i spelet och i redigeraren */
+.ar-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 10px 0; }
+.ar-pick button { display: grid; gap: 4px; justify-items: center; align-content: start; padding: 12px 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); font-size: 13px; font-weight: 650; line-height: 1.2; }
+.ar-pick span:first-child { font-size: 30px; line-height: 1; }
+.ar-it { border-top: 1px solid var(--line); padding: 12px 0; }
+.ar-it h3 { margin: 0; font-size: 17px; }
+.ar-clue { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.ar-clue > span:first-child { font-size: 28px; line-height: 1.1; }
+.ar-clue p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.ar-book summary { font-weight: 750; cursor: pointer; min-height: 32px; }
+.tur-draft-note { margin: 0 4px 10px; }
+#tur-leave { position: fixed; }
+#tur-leave h2 { padding-inline-end: 48px; }
+.sheet-x { position: absolute; top: 12px; inset-inline-end: 12px; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); color: var(--ink); font-size: 18px; }
+#tur-leave-miss { max-height: 30dvh; overflow-y: auto; }

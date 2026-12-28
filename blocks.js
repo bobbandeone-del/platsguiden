@@ -2,9 +2,10 @@
 // Skaparfliken, plusknappen och "Lägg till" ritas från listorna här. En ny byggsten eller mall är en ny rad.
 //
 // Ett steg ser likadant ut vilken byggsten det än kommer från:
-//   { id, name, story, img, aud, lat, lon, free, ch }
+//   { id, name, story, img, aud, lat, lon, free, ch, ar }
 //   free: true = steget behöver ingen plats och kommer direkt efter det förra. Annars startar det när man är framme.
 //   ch: högst en utmaning, se CHALLENGES.
+//   ar: föremål som syns i kameran, se ar.js och arForm i tours.js.
 
 // Utmaningarna. ch = { type, q, pts, hint } och dessutom:
 //   quiz: options, correct · text: answer · number: answer, tol (hur nära som räcker) · order: options i rätt ordning
@@ -30,9 +31,10 @@ export const BLOCKS = [
   { k: 'order', icon: '🔢', label: 'Rätt ordning', help: 'Händelser eller saker som ska sorteras.', make: () => ({ ch: newChallenge('order') }) },
   { k: 'mission', icon: '💪', label: 'Uppdrag', help: 'Något att göra, gärna på tid.', make: () => ({ ch: newChallenge('mission') }) },
   { k: 'photo', icon: '📸', label: 'Fotouppdrag', help: 'Deltagarna tar en bild. Alla bilder visas i slutet.', make: () => ({ ch: newChallenge('mission', { photo: true }) }) },
+  { k: 'ar', icon: '🔎', label: 'Föremål i kameran', help: 'Ett lik, en lapp eller en skatt som bara finns i telefonen.', make: () => ({}) },
 ];
 // Vilken byggsten ett steg är. Räknas ut från innehållet, så att äldre turer också får rätt.
-export const kindOf = (s) => (!s.ch ? 'story' : s.ch.type === 'mission' && s.ch.photo ? 'photo' : s.ch.type);
+export const kindOf = (s) => (!s.ch ? (s.ar || s.k === 'ar' ? 'ar' : 'story') : s.ch.type === 'mission' && s.ch.photo ? 'photo' : s.ch.type);
 export const blockOf = (s) => BLOCKS.find((b) => b.k === kindOf(s)) || BLOCKS[0];
 
 // steps: [byggsten, tillägg till steget]. ch i tillägget läggs ihop med byggstenens. Texterna översätts till skaparens språk.
@@ -47,6 +49,8 @@ export const TEMPLATES = [
       ['mission', { free: true, ch: { q: 'Nämn tio saker som huvudpersonen älskar', secs: 60 } }], ['number', { free: true, ch: { q: 'Vilket år träffades paret?', tol: 1 } }],
       ['mission', { free: true, ch: { q: 'Håll ett kort tal för huvudpersonen', pts: 20 } }]] },
   { k: 'hunt', icon: '🗺️', label: 'Skattjakt', help: 'Gömda platser och gåtor. Deltagarna ser bara riktning och avstånd.', types: ['skattjakt'], secret: true, steps: [['text'], ['text'], ['text']] },
+  // Hela spelet finns i mystery.js och läggs ut runt den som skapar det (createMystery i tours.js).
+  { k: 'mystery', icon: '🔎', label: 'Ett färdigt detektivspel', help: 'Läggs ut runt dig på en gång. Leta efter ledtrådar med kameran, eller ändra det till ditt eget.', types: ['spel'], themes: ['brott'], steps: [] },
   { k: 'ghost', icon: '👻', label: 'Spökrunda', help: 'Kusliga berättelser på platserna där det hände. Bäst efter mörkrets inbrott.', types: ['guide'], themes: ['spok'],
     steps: [['story'], ['mission', { ch: { q: 'Blunda och var helt tysta. Vad hör ni?', secs: 30 } }], ['story']] },
   { k: 'roles', icon: '🎭', label: 'Gruppspel med roller', help: 'Alla får olika ledtrådar i sin egen telefon. Du får ett färdigt mordfall att spela eller bygga om.', types: ['spel'], themes: ['brott'], ready: true, steps: [] },

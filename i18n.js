@@ -6,7 +6,6 @@ const ROWS = [
   ['Gruppspel med roller', 'Group game with roles', 'Gruppenspiel mit Rollen'],
   ['Alla får olika ledtrådar i sin egen telefon. Du får ett färdigt mordfall att spela eller bygga om.', 'Everyone gets different clues on their own phone. You get a ready-made murder case to play or rebuild.', 'Alle bekommen andere Hinweise auf dem eigenen Handy. Du bekommst einen fertigen Mordfall zum Spielen oder Umbauen.'],
   ['Rollerna', 'The roles', 'Die Rollen'],
-  ['Spela tillsammans', 'Play together', 'Zusammen spielen'],
   ['Spela tillsammans på flera telefoner', 'Play together on several phones', 'Zusammen auf mehreren Handys spielen'],
   ['Logga in och spela tillsammans', 'Sign in and play together', 'Anmelden und zusammen spielen'],
   ['Hemlig förrädare:', 'Secret traitor:', 'Geheimer Verräter:'],
@@ -38,16 +37,11 @@ const ROWS = [
   ['Kontrollera nätet och försök igen.', 'Check your connection and try again.', 'Prüfe die Verbindung und versuch es noch einmal.'],
   ['Spelet finns inte längre', 'The game no longer exists', 'Das Spiel gibt es nicht mehr'],
   ['Inbjudan har gått ut eller så är spelet slut. Be om en ny länk.', 'The invitation has expired or the game is over. Ask for a new link.', 'Die Einladung ist abgelaufen oder das Spiel ist vorbei. Bitte um einen neuen Link.'],
-  ['Du är inbjuden', 'You are invited', 'Du bist eingeladen'],
   ['Spelet är fullt. Be den som bjöd in dig att skapa ett nytt spel för fler.', 'The game is full. Ask the person who invited you to create a new game for more players.', 'Das Spiel ist voll. Bitte die Person, die dich eingeladen hat, ein neues Spiel für mehr Spieler zu erstellen.'],
   ['Skriv ditt namn och gå med. Du behöver inget konto.', 'Enter your name and join. You do not need an account.', 'Gib deinen Namen ein und mach mit. Du brauchst kein Konto.'],
-  ['Gå med', 'Join', 'Mitmachen'],
-  ['Bjud in de andra', 'Invite the others', 'Lade die anderen ein'],
-  ['QR-kod med inbjudan', 'QR code with the invitation', 'QR-Code mit der Einladung'],
   ['Låt de andra rikta kameran mot koden, eller skicka länken.', 'Let the others point their camera at the code, or send the link.', 'Die anderen richten die Kamera auf den Code, oder du schickst den Link.'],
   ['Väntrum', 'Waiting room', 'Warteraum'],
   ['Du', 'You', 'Du'],
-  ['Starta spelet', 'Start the game', 'Spiel starten'],
   ['Du kan starta när minst en till har gått med.', 'You can start when at least one more person has joined.', 'Du kannst starten, sobald mindestens eine weitere Person dabei ist.'],
   ['Alla har inte kommit än. Den som kommer senare kan gå med ändå.', 'Not everyone is here yet. Latecomers can still join.', 'Es sind noch nicht alle da. Wer später kommt, kann trotzdem mitmachen.'],
   ['Alla är här.', 'Everyone is here.', 'Alle sind da.'],
@@ -60,7 +54,6 @@ const ROWS = [
   ['Berätta för de andra med egna ord, men visa inte skärmen.', 'Tell the others in your own words, but do not show your screen.', 'Erzähl es den anderen mit eigenen Worten, aber zeig nicht deinen Bildschirm.'],
   ['Hemligt uppdrag, öppna när ingen ser', 'Secret mission, open when nobody is looking', 'Geheimer Auftrag, öffne ihn, wenn niemand hinsieht'],
   ['Du är inte förrädaren. Men någon annan är det.', 'You are not the traitor. But someone else is.', 'Du bist nicht der Verräter. Aber jemand anderes ist es.'],
-  ['Vilka är med?', 'Who is playing?', 'Wer ist dabei?'],
   ['Har gått hem', 'Has gone home', 'Ist gegangen'],
   ['Har någon gått hem eller fått slut på batteriet? Då tar en annan spelare över rollen.', 'Has someone gone home or run out of battery? Then another player takes over the role.', 'Ist jemand gegangen oder ist ein Akku leer? Dann übernimmt jemand anderes die Rolle.'],
   ['Bjud in en till', 'Invite one more', 'Noch jemanden einladen'],
@@ -80,6 +73,30 @@ const ROWS = [
   ['Historiker', 'Historian', 'Historiker'],
   ['Spågumma', 'Fortune teller', 'Wahrsagerin'],
   // Granskarens sidor. Finns bara på svenska, engelska och tyska; övriga språk visar engelska (se tools/sprakkoll-undantag.txt)
+  ['Utkast. Det du skriver sparas automatiskt, och bara du ser det.', 'Draft. What you write is saved automatically, and only you can see it.', 'Entwurf. Was du schreibst, wird automatisch gespeichert, und nur du siehst es.'],
+  ['Upplevelsen är inte klar än', 'The experience is not finished yet', 'Das Erlebnis ist noch nicht fertig'],
+  ['Vill du spara den som utkast? Bara du ser ett utkast, och du kan fortsätta när du vill.', 'Do you want to save it as a draft? Only you can see a draft, and you can continue whenever you like.', 'Möchtest du sie als Entwurf speichern? Einen Entwurf siehst nur du, und du kannst jederzeit weitermachen.'],
+  ['Det här saknas:', 'Still missing:', 'Das fehlt noch:'],
+  ['Spara utkast och avsluta', 'Save draft and exit', 'Entwurf speichern und beenden'],
+  ['Fortsätt redigera', 'Keep editing', 'Weiter bearbeiten'],
+  ['Kasta utkastet', 'Discard the draft', 'Entwurf verwerfen'],
+  ['Utkastet är sparat under Mina upplevelser.', 'The draft is saved under My experiences.', 'Der Entwurf ist unter Meine Erlebnisse gespeichert.'],
+  ['Utkastet är borttaget.', 'The draft has been deleted.', 'Der Entwurf wurde gelöscht.'],
+  ['Inget var ifyllt, så inget sparades.', 'Nothing was filled in, so nothing was saved.', 'Es war nichts ausgefüllt, deshalb wurde nichts gespeichert.'],
+  ['Upplevelsen är sparad. Bara du ser den tills du delar den.', 'The experience is saved. Only you can see it until you share it.', 'Das Erlebnis ist gespeichert. Nur du siehst es, bis du es teilst.'],
+  ['Ändringarna är sparade.', 'Your changes are saved.', 'Deine Änderungen sind gespeichert.'],
+  ['Utkast, inte klart', 'Draft, not finished', 'Entwurf, nicht fertig'],
+  ['Det här är ett utkast som inte är klart. Bara du ser det.', 'This is an unfinished draft. Only you can see it.', 'Das ist ein unfertiger Entwurf. Nur du siehst ihn.'],
+  ['Utan namn', 'Untitled', 'Ohne Namen'],
+  ['beskrivningen är översatt', 'description translated', 'Beschreibung übersetzt'],
+  ['Badland', 'Water park', 'Erlebnisbad'],
+  ['Sök längre bort, eller välj en annan tid ovanför.', 'Search further away, or choose another time above.', 'Such weiter weg oder wähle oben eine andere Zeit.'],
+  ['Kartan kan sakna ställen. Välj en annan tid eller ändra resan.', 'The map may be missing places. Choose another time or change the trip.', 'Auf der Karte können Orte fehlen. Wähle eine andere Zeit oder ändere die Reise.'],
+  ['Sök längre bort, eller lägg in ett mål så letar jag längs vägen.', 'Search further away, or enter a destination and I will look along the way.', 'Such weiter weg oder gib ein Ziel ein, dann suche ich entlang der Strecke.'],
+  ['Kartan kan sakna ställen. Lägg in ett mål så letar jag längs vägen.', 'The map may be missing places. Enter a destination and I will look along the way.', 'Auf der Karte können Orte fehlen. Gib ein Ziel ein, dann suche ich entlang der Strecke.'],
+  // Granskarens sidor
+  ['Granskare', 'Reviewer', 'Prüfer'],
+  ['Utmaning:', 'Challenge:', 'Aufgabe:'],
   ['Inga nya rapporter.', 'No new reports.', 'Keine neuen Meldungen.'],
   ['Det testarna rapporterar hamnar här.', 'What people report ends up here.', 'Was gemeldet wird, landet hier.'],
   ['Kunde inte hämta rapporterna.', 'Could not load the reports.', 'Die Meldungen konnten nicht geladen werden.'],
@@ -694,6 +711,59 @@ const ROWS = [
   ['Spökrunda', 'Ghost walk', 'Geistertour'],
   ['Kusliga berättelser på platserna där det hände. Bäst efter mörkrets inbrott.', 'Eerie stories in the places where they happened. Best after dark.', 'Schaurige Geschichten an den Orten des Geschehens. Am besten nach Einbruch der Dunkelheit.'],
   ['Blunda och var helt tysta. Vad hör ni?', 'Close your eyes and stay completely quiet. What do you hear?', 'Schließt die Augen und seid ganz still. Was hört ihr?'],
+  // Kameraspel (ar.js)
+  ['Kameraspel', 'Camera game', 'Kameraspiel'],
+  ['Ett färdigt detektivspel', 'A ready-made detective game', 'Ein fertiges Detektivspiel'],
+  ['Läggs ut runt dig på en gång. Leta efter ledtrådar med kameran, eller ändra det till ditt eget.', 'Placed around you right away. Search for clues with the camera, or change it into your own.', 'Wird sofort um dich herum verteilt. Suche mit der Kamera nach Hinweisen oder mach dein eigenes Spiel daraus.'],
+  ['Lägger ut spelet runt dig…', 'Placing the game around you…', 'Das Spiel wird um dich herum verteilt…'],
+  ['Hittar inte din position. Välj själv var stoppen ska ligga.', 'Can\'t find your location. Choose where to put the stops yourself.', 'Dein Standort wurde nicht gefunden. Wähle selbst, wo die Stopps liegen sollen.'],
+  ['Ledtrådar och föremål', 'Clues and objects', 'Hinweise und Gegenstände'],
+  ['Valfritt. Lägg ut saker som bara finns i telefonen, till exempel ett lik eller en hemlig lapp. Du behöver inte ställa ut något på platsen.', 'Optional. Place things that only exist in the phone, such as a body or a secret note. You don\'t have to put anything out on site.', 'Optional. Platziere Dinge, die es nur im Handy gibt, zum Beispiel eine Leiche oder einen geheimen Zettel. Vor Ort musst du nichts aufstellen.'],
+  ['Vad står det på lappen?', 'What does the note say?', 'Was steht auf dem Zettel?'],
+  ['Vad får man veta?', 'What do players learn?', 'Was erfährt man?'],
+  ['T.ex. Möt mig vid bron klockan nio.', 'E.g. Meet me by the bridge at nine.', 'Z. B. Triff mich um neun an der Brücke.'],
+  ['T.ex. Klockan på armen har stannat på 21.10.', 'E.g. The wristwatch stopped at 9:10 pm.', 'Z. B. Die Armbanduhr ist um 21:10 stehen geblieben.'],
+  ['✓ Placerad. Flytta', '✓ Placed. Move', '✓ Platziert. Verschieben'],
+  ['Placera med kameran', 'Place with the camera', 'Mit der Kamera platzieren'],
+  ['+ Lägg till föremål', '+ Add an object', '+ Gegenstand hinzufügen'],
+  ['Hur hittar man dem?', 'How are they found?', 'Wie findet man sie?'],
+  ['Leta med kameran', 'Search with the camera', 'Mit der Kamera suchen'],
+  ['Visas som kort', 'Shown as cards', 'Als Karten zeigen'],
+  ['Stå på platsen, sikta med telefonen och tryck på Placera här. Hoppar du över det sprids föremålen ut runt spelaren.', 'Stand at the spot, aim with the phone and tap Place here. If you skip this, the objects are spread around the player.', 'Stell dich an den Ort, ziele mit dem Handy und tippe auf Hier platzieren. Sonst werden die Gegenstände um den Spieler verteilt.'],
+  ['Provtitta i kameran', 'Preview in the camera', 'In der Kamera ansehen'],
+  ['Korten dyker upp av sig själva när man kommer fram.', 'The cards appear by themselves on arrival.', 'Die Karten erscheinen bei der Ankunft von selbst.'],
+  ['Lik under lakan', 'Body under a sheet', 'Leiche unter einem Laken'],
+  ['Kritkontur', 'Chalk outline', 'Kreideumriss'],
+  ['Kniv', 'Knife', 'Messer'],
+  ['Fotspår', 'Footprints', 'Fußspuren'],
+  ['Lapp', 'Note', 'Zettel'],
+  ['Ditt eget foto', 'Your own photo', 'Dein eigenes Foto'],
+  ['Flaskpost', 'Message in a bottle', 'Flaschenpost'],
+  ['Skattkista', 'Treasure chest', 'Schatztruhe'],
+  ['Ädelsten', 'Gemstone', 'Edelstein'],
+  ['Spöke', 'Ghost', 'Geist'],
+  ['Telefonen har ingen kompass, så föremålet hamnar åt ett annat håll för spelaren.', 'The phone has no compass, so the object ends up in a different direction for the player.', 'Das Handy hat keinen Kompass, daher liegt der Gegenstand für den Spieler in einer anderen Richtung.'],
+  ['Föremålet är placerat.', 'The object is placed.', 'Der Gegenstand ist platziert.'],
+  ['Ledtrådar', 'Clues', 'Hinweise'],
+  ['Håll upp telefonen och se dig om. Tryck på det du hittar.', 'Hold up the phone and look around. Tap what you find.', 'Halte das Handy hoch und sieh dich um. Tippe an, was du findest.'],
+  ['Titta igen', 'Look again', 'Noch einmal ansehen'],
+  ['Visa ledtrådarna utan kamera', 'Show the clues without the camera', 'Hinweise ohne Kamera zeigen'],
+  ['Anteckningsboken', 'Notebook', 'Notizbuch'],
+  ['Hoppa över stoppet', 'Skip this stop', 'Stopp überspringen'],
+  ['Kameraläge', 'Camera mode', 'Kameramodus'],
+  ['Startar kameran…', 'Starting the camera…', 'Kamera wird gestartet…'],
+  ['Kameraläget kunde inte hämtas. Kontrollera nätet.', 'Camera mode could not be loaded. Check your connection.', 'Der Kameramodus konnte nicht geladen werden. Prüfe die Verbindung.'],
+  ['Telefonen klarar inte att visa föremålen.', 'This phone can\'t show the objects.', 'Dieses Handy kann die Gegenstände nicht anzeigen.'],
+  ['Dra med fingret för att se dig om.', 'Drag with your finger to look around.', 'Ziehe mit dem Finger, um dich umzusehen.'],
+  ['Sikta mot marken där föremålet ska ligga.', 'Aim at the ground where the object should be.', 'Ziele auf den Boden, wo der Gegenstand liegen soll.'],
+  ['Se dig om. Akta dig för trafiken.', 'Look around. Watch out for traffic.', 'Sieh dich um. Achte auf den Verkehr.'],
+  ['Kameran är avstängd, men du kan leta ändå.', 'The camera is off, but you can still search.', 'Die Kamera ist aus, aber du kannst trotzdem suchen.'],
+  ['Placera här', 'Place here', 'Hier platzieren'],
+  ['Alla hittade. Fortsätt', 'All found. Continue', 'Alles gefunden. Weiter'],
+  ['Föremål i kameran', 'Objects in the camera', 'Gegenstände in der Kamera'],
+  ['Ett lik, en lapp eller en skatt som bara finns i telefonen.', 'A body, a note or a treasure that only exists in the phone.', 'Eine Leiche, ein Zettel oder ein Schatz, den es nur im Handy gibt.'],
+  ['Gammal nyckel', 'Old key', 'Alter Schlüssel'],
+  ['Leta vidare', 'Keep searching', 'Weitersuchen'],
   // Turer (tours.js)
   ['Turer', 'Tours', 'Touren'],
   ['Upptäck', 'Discover', 'Entdecken'],
@@ -717,6 +787,8 @@ const ROWS = [
   ['Stoppad', 'Blocked', 'Gesperrt'],
   ['Delad med länk', 'Shared by link', 'Per Link geteilt'],
   ['Utkast', 'Draft', 'Entwurf'],
+  ['1 del', '1 part', '1 Teil'],
+  ['1 stopp', '1 stop', '1 Stopp'],
   ['Den kan vara borttagen, eller så har skaparen slutat dela den.', 'It may have been removed, or the creator has stopped sharing it.', 'Sie wurde vielleicht gelöscht oder wird nicht mehr geteilt.'],
   ['Kunde inte hämta stoppen. Kontrollera nätet.', 'Could not load the stops. Check your connection.', 'Die Stopps konnten nicht geladen werden. Prüfe die Verbindung.'],
   ['Skapad av', 'Created by', 'Erstellt von'],
@@ -1398,7 +1470,6 @@ const ROWS = [
   ['Vill du se betyg från Google? Lägg in en egen nyckel.', 'Want to see ratings from Google? Add your own key.', 'Möchtest du Google-Bewertungen sehen? Hinterlege einen eigenen Schlüssel.'],
   ['Så fixar du', 'How to fix it', 'So geht’s'],
   ['Jag hittade inga matställen där.', 'I found no places to eat there.', 'Ich habe dort keine Restaurants gefunden.'],
-  ['Jag hittade inga matställen där. Prova en annan tid.', 'I found no places to eat there. Try another time.', 'Ich habe dort keine Restaurants gefunden. Versuch eine andere Zeit.'],
   ['Kartdatabasen svarar inte just nu. Försök igen om en liten stund.', 'The map database is not responding right now. Try again in a moment.', 'Die Kartendatenbank antwortet gerade nicht. Versuch es gleich noch einmal.'],
   ['Kartdatabaserna svarar inte just nu. Försök igen om en stund.', 'The map databases are not responding right now. Try again in a moment.', 'Die Kartendatenbanken antworten gerade nicht. Versuch es gleich noch einmal.'],
   ['Kartdatabasen svarade inte just nu, så listan bygger på Wikipedia.', 'The map database did not respond, so the list is based on Wikipedia.', 'Die Kartendatenbank hat nicht geantwortet, daher basiert die Liste auf Wikipedia.'],
@@ -1536,6 +1607,14 @@ const ROWS = [
 const PATTERNS = [
   [/^(\d+) av (\d+) är med$/, '$1 of $2 have joined', '$1 von $2 sind dabei'],
   [/^Skriv något som bara (.+) får se$/, 'Write something only $1 can see', 'Schreib etwas, das nur $1 sieht'],
+  [/^(\d+) av (\d+) hittade$/, '$1 of $2 found', '$1 von $2 gefunden'],
+  [/^Steg (\d+): skriv vad som står på lappen$/, 'Step $1: write what the note says', 'Schritt $1: Schreib, was auf dem Zettel steht'],
+  [/^Steg (\d+): lägg till en bild till fotot$/, 'Step $1: add a picture for the photo', 'Schritt $1: Füge ein Bild für das Foto hinzu'],
+  [/^Jag hittade inga matställen inom ([\d,]+) km från vägen\.$/, 'I found no places to eat within $1 km of the road.', 'Ich habe im Umkreis von $1 km um die Strecke keine Restaurants gefunden.'],
+  [/^Jag hittade inga matställen inom ([\d,]+) km från dig\.$/, 'I found no places to eat within $1 km of you.', 'Ich habe im Umkreis von $1 km um dich keine Restaurants gefunden.'],
+  [/^Inget fanns inom ([\d,]+) km, så jag letade upp till ([\d,]+) km bort\.$/, 'Nothing was found within $1 km, so I looked up to $2 km away.', 'Im Umkreis von $1 km gab es nichts, deshalb habe ich bis zu $2 km weit gesucht.'],
+  [/^Sök inom (\d+) km$/, 'Search within $1 km', 'Im Umkreis von $1 km suchen'],
+  [/^(.+) \((svenska|engelska)\)$/, '$1 ({2})', '$1 ({2})'],
   [/^Välj högst (\d+) teman\.$/, 'Choose at most $1 themes.', 'Wähle höchstens $1 Themen.'],
   [/^(\d+) delar$/, '$1 parts', '$1 Teile'],
   [/^Del (\d+) av (\d+)$/, 'Part $1 of $2', 'Teil $1 von $2'],
@@ -1650,6 +1729,8 @@ const PATTERNS = [
 
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
 const SPOKEN = [
+  [/Leta efter ledtrådar med kameran\./g, 'Search for clues with the camera.', 'Suche mit der Kamera nach Hinweisen.'],
+  [/Resan tar ungefär (\d+) minuter, kortare än tiden du valde\. Därför visas ställen längs hela vägen\./g, 'The trip takes about $1 minutes, less than the time you chose. So these are places along the whole route.', 'Die Fahrt dauert etwa $1 Minuten, kürzer als die gewählte Zeit. Deshalb siehst du Orte entlang der ganzen Strecke.'],
   [/Nu är du i mål\. Bra jobbat!/g, 'You have finished. Well done!', 'Du bist am Ziel. Gut gemacht!'],
   [/Nu ska du till en hemlig plats\. Titta på skärmen\./g, 'Now you are going to a secret place. Look at the screen.', 'Jetzt geht es zu einem geheimen Ort. Schau auf den Bildschirm.'],
   [/Tiden är ute!/g, 'Time is up!', 'Die Zeit ist um!'],
@@ -1828,7 +1909,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 23; // höj när en fil i lang/ ändras
+const PACK_VERSION = 25; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
@@ -1836,9 +1917,9 @@ for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 // words (ord som känner igen slott, kyrkor m.m. i titlar) och hear (det man säger → svenska kommandon).
 let pack = {};
 let current = 'sv';
-let fallback = null; // (texter, språk) => Promise<översättningar>, via Google
+let fallback = null; // (texter, språk) => Promise<översättningar>, via Google. Bara för uppläsning.
+let noNames = (s) => s; // texten utan kända egennamn
 let hasKey = () => false; // fallback används bara när användaren har en Google-nyckel
-const cache = new Map();
 // Hämtar språkfilen om språket har en. Går det inte visas appen på engelska.
 export async function loadLang(l) {
   pack = {};
@@ -1846,7 +1927,8 @@ export async function loadLang(l) {
   try { pack = (await import(`./lang/${l}.js?v=${PACK_VERSION}`)).default; } catch (e) { console.warn('Språkfil', e); return; }
   if (pack.rows) dict[l] = new Map(Object.entries(pack.rows));
 }
-export function setLang(l, fb, keyed) {
+export function setLang(l, fb, keyed, strip) {
+  noNames = strip || noNames;
   current = LANGS[l] ? l : 'sv'; fallback = fb || null; hasKey = fallback && keyed ? keyed : () => false;
   document.documentElement.lang = current;
   document.documentElement.dir = LANGS[current].rtl ? 'rtl' : 'ltr';
@@ -1868,6 +1950,7 @@ export function hear(text) {
 
 const template = (row) => (current === 'de' ? row[2] : pack.templates?.[row[1]] ?? row[1]);
 const lookup = (s) => dict[current]?.get(s);
+export const known = (s) => dict.en.has(s);
 const ROMAN = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
 const roman = (n) => { let r = ''; for (const [v, c] of ROMAN) while (n >= v) { r += c; n -= v; } return r; };
 // Platstyper står med liten bokstav i meningar ("Brahehus, ruin"). Tyska substantiv behåller den stora.
@@ -1921,35 +2004,12 @@ export function t(s, final = !hasKey()) {
     const m = trimmed.match(row[0]);
     if (m) return s.replace(trimmed, () => trimmed.replace(m[0], () => fill(template(row), m, (x) => t(x, final))));
   }
-  const c = cache.get(`${current}:${trimmed}`);
-  if (c) return s.replace(trimmed, () => c);
   if (trimmed.length > 15) { const sp = applySpoken(trimmed, final); if (sp !== trimmed) return s.replace(trimmed, () => sp); }
   if (final && dict.en.has(trimmed)) return s.replace(trimmed, () => dict.en.get(trimmed));
   return s;
 }
 
-const SV_HINT = /[åäöÅÄÖ]|\b(och|är|det|att|för|som|med|till|från|inte|finns|kan|har|du|jag|på)\b/;
-const pending = new Set();
-let pendingTimer = 0;
-function queueFallback(text) {
-  if (!hasKey() || cache.has(`${current}:${text}`) || text.length < 3 || !SV_HINT.test(text)) return;
-  pending.add(text);
-  clearTimeout(pendingTimer);
-  pendingTimer = setTimeout(async () => {
-    const list = [...pending].slice(0, 80);
-    list.forEach((x) => pending.delete(x));
-    try {
-      const out = await fallback(list, current);
-      list.forEach((x, i) => out[i] && cache.set(`${current}:${x}`, out[i]));
-      translateTree(document.body);
-    } catch {
-      list.forEach((x) => dict.en.has(x) && cache.set(`${current}:${x}`, dict.en.get(x)));
-      translateTree(document.body);
-    }
-  }, 300);
-}
-
-const done = new Set(); // redan översatta texter, så att de inte skickas till Google igen
+const done = new Set(); // redan översatta texter
 const ATTRS = ['placeholder', 'aria-label', 'title'];
 const SKIP = 'script,style,textarea,input,.no-i18n,[contenteditable]';
 export function translateTree(root) {
@@ -1973,13 +2033,11 @@ function translateText(node) {
   if (!p || p.closest(SKIP)) return;
   const v = node.nodeValue;
   if (done.has(v)) return;
-  let tv = t(v);
-  // Saknas texten i ordlistan: Google om det finns en nyckel, annars engelska.
-  const ask = tv === v && hasKey() && v.trim().length > 2 && SV_HINT.test(v) && !p.closest('.answer,.more-box,.item-main p,.belongs-src');
-  if (tv === v && !ask) tv = t(v, true);
+  // Text som saknas i ordlistan lämnas som den är. Den skickas aldrig till Google, för det är oftast ett egennamn.
+  // Innehåll på svenska översätts där det hämtas (se translate och fromSwedish i app.js).
+  let tv = t(v, true);
   if (LANGS[current].point) tv = tv.replace(/(\d),(\d)(?= (?:km|m)\b)/g, '$1.$2');
   if (tv !== v) { done.add(tv); node.nodeValue = tv; }
-  else if (ask) queueFallback(v.trim());
 }
 
 let observer = null;
@@ -2013,14 +2071,15 @@ export function applySpoken(text, final = !hasKey()) {
   return out;
 }
 
+const SV_LEFT = /(?<!\p{L})(?:och|är|det|att|för|som|med|till|från|inte|finns|på|ett|av|byggdes|\p{Ll}*[åäö]\p{Ll}*)(?!\p{L})/u;
 // Uppläsning: kända meningar översätts här; resten (om Google-nyckel finns) via Google.
 export async function tSpoken(text) {
   if (current === 'sv' || !text) return text;
   let out = applySpoken(text);
-  if (hasKey() && SV_HINT.test(out)) {
-    // Översätt bara de meningar som fortfarande ser svenska ut.
+  if (hasKey()) {
+    // Översätt bara de meningar som fortfarande ser svenska ut. Ett egennamn med å, ä eller ö räcker inte.
     const parts = out.match(/[^.!?。！？।؟]+[.!?。！？।؟]*\s*/g) || [out];
-    const sv = parts.filter((p) => /[åäöÅÄÖ]|\b(och|är|det|att|för|som|med|till|från|inte|finns|har|du|jag)\b/.test(p));
+    const sv = parts.filter((p) => SV_LEFT.test(noNames(p)));
     if (sv.length) {
       try {
         const tr = await fallback(sv.map((p) => p.trim()), current);

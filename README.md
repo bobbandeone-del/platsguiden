@@ -26,6 +26,8 @@ Ny text i appen: lägg en rad i `ROWS` i `i18n.js` och en rad under `rows` i var
 Finns texten i `ROWS` men inte i språkets fil visas den på engelska. Finns den inte alls visas svenskan, så kontrollera alltid:
 `npm i --no-save acorn acorn-walk && node tools/sprakkoll.mjs` (och `node tools/sprakkoll.mjs prova`). Texter som medvetet bara finns på svenska läggs i `tools/sprakkoll-undantag.txt`. Granskarens sidor finns på svenska, engelska och tyska (rader med `[sv en de]`), övriga språk visar engelska.
 Språket väljs i `start.js`, innan sidan ritas: valet i appen, annars länkens `?sprak=`, annars telefonens språk. Det byts aldrig utan omladdning. Hemsidan har samma ordning i `web/start.js`.
+Egennamn översätts aldrig. Text som saknas i ordlistan lämnas som den är, och `translate()` i `app.js` märker kända namn så att Google inte rör dem. Etablerade namn på andra språk kommer från källorna (`name:en`, Wikidata, Wikipedia). Element med bara ett namn ska ha klassen `no-i18n`.
+Svenska beskrivningar läggs i `descSv` och översätts av `fromSwedish()` när det finns en Google-nyckel.
 Artiklar och beskrivningar som bara finns på svenska visas inte på andra språk. Då står det att artikel saknas, med en länk till Googles översättning.
  Nytt språk: en rad i `LANGS` och en fil i `lang/`.
 
@@ -81,6 +83,8 @@ En grupp spelar samma upplevelse på var sin telefon, och varje roll ser egna le
 - Rummet i nätet styr: en telefon ändrar det, och alla följer efter i `followRoom`. Reglerna i `firebase/firestore.rules` ser till att spelet bara går framåt och att ett svar inte kan ändras.
 - `rollspel.js` är det färdiga mordfallet. Det skapas från mallen "Gruppspel med roller" i `blocks.js`.
 
+**Utkast.** En egen tur sparas medan man skriver. Lämnar man skaparen med "Klar" och något saknas (`problems`) får man välja att spara utkastet, fortsätta eller kasta det. En helt tom tur sparas aldrig (`isEmpty`). Utkast som inte är klara märks "Utkast, inte klart".
+
 **Språk.** `tour-lang.js` visar en tur på det språk man har valt, eller appens språk, om det finns en översättning. Översatta turer märks alltid med att det kan bli lite fel, och man kan byta till originalet på turens sida.
 - Gratisturerna har färdiga texter i `innehall/turer-<språk>.js`, i samma ordning som stegen i `bygg.py`. Ändras en tur ska den ändras i alla nio filerna. Turens namn och stad står också i `web/lang/*.js` (hemsidan).
 - Andras turer översätts av en granskare: öppna den publicerade turen och tryck på Översätt till alla språk. Det görs med granskarens Google-nyckel. Godkänns en ändring av turen måste den översättas igen.
@@ -106,6 +110,10 @@ Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem 
 - Gratiskorten finns på alla tio språk (`games/free-<språk>.js`). Svenska och engelska skapas av `bygg.js`, övriga skrivs för hand i samma ordning. De betalda korten finns på svenska och engelska, och övriga språk får de engelska.
 - Vem sa det? (`games-quiz.js`) går att spela på en telefon eller på var sin via `quizrooms/{kod}` (`?quiz=<kod>`). `tv.html` visar frågorna på en tv.
 - Före publicering: publicera `firebase/firestore.rules`, och slå på TTL i Firestore för fältet `expires` i samlingarna `quizrooms` och `secret`. Integritetspolicyn lovar att svaren raderas automatiskt.
+
+### Kameraspel (AR)
+
+Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k` är sorten (listan `AR_ITEMS` i `ar.js`), `dir` riktningen i grader från norr och `dist` avståndet i meter. `cam: false` visar dem som kort i stället. `ar.js` sköter kameran, gyrot och 3D-föremålen, som är ritade i kod. `mystery.js` är det färdiga detektivspelet. Texterna översätts med turen i `tour-lang.js` (fältet `extra`). Nytt föremål: en rad i `AR_ITEMS`, en funktion i `BUILD` och namnet i `i18n.js` och `lang/`. three.js ligger i `vendor/three` och hämtas först när ett kameraspel öppnas.
 
 ## Integritet och borttagning av konto
 
