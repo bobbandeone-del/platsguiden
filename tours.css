@@ -145,3 +145,8 @@
 .ar-clue > span:first-child { font-size: 28px; line-height: 1.1; }
 .ar-clue p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 .ar-book summary { font-weight: 750; cursor: pointer; min-height: 32px; }
+.tur-draft-note { margin: 0 4px 10px; }
+#tur-leave { position: fixed; }
+#tur-leave h2 { padding-inline-end: 48px; }
+.sheet-x { position: absolute; top: 12px; inset-inline-end: 12px; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); color: var(--ink); font-size: 18px; }
+#tur-leave-miss { max-height: 30dvh; overflow-y: auto; }
