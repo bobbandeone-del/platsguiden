@@ -3,7 +3,7 @@
 //   Andras turer: översatta av en granskare. Språken och titlarna ligger på kortet (tr), resten i market/{id}/content/{språk}.
 // Fel svar ska aldrig bero på språket: textfrågor godtar både det översatta svaret och originalets.
 
-import * as store from './tours-cloud.js?v=91';
+import * as store from './tours-cloud.js?v=92';
 
 let x = null, changed = () => {};
 export function initTourLang(ctx, redraw) { x = ctx; changed = redraw; if (x.state.lang !== 'sv') pack(x.state.lang); }
@@ -67,13 +67,14 @@ function textOf(t, l) {
   return t.steps ? saved(t, l) : { title: t.tr[l] };
 }
 // Föremålens texter och rollernas ledtrådar i ett steg, alltid i samma ordning. Och rollerna och det hemliga uppdraget i turen.
-const extraOf = (s) => [...(s.ar?.items || []).map((a) => a.text || ''), ...Object.keys(s.clues || {}).sort().map((k) => s.clues[k])];
+const cluesOf = (s) => Object.keys(s.clues || {}).sort();
+const extraOf = (s) => [...(s.ar?.items || []).map((a) => a.text || ''), ...cluesOf(s).map((k) => s.clues[k])];
 const headOf = (t) => [...(t.roles || []).flatMap((a) => [a.name, a.desc || '']), t.mole || ''];
 function locStep(s, r) {
   if (!r) return s;
   const c = s.ch, e = r.extra || [], n = s.ar?.items.length || 0;
   return { ...s, ...(s.ar && { ar: { ...s.ar, items: s.ar.items.map((a, i) => ({ ...a, text: e[i] || a.text })) } }),
-    ...(s.clues && { clues: Object.fromEntries(Object.keys(s.clues).sort().map((k, i) => [k, e[n + i] || s.clues[k]])) }), name: r.name || s.name, story: r.story || s.story,
+    ...(s.clues && { clues: Object.fromEntries(cluesOf(s).map((k, i) => [k, e[n + i] || s.clues[k]])) }), name: r.name || s.name, story: r.story || s.story,
     ch: c && { ...c, q: r.q || c.q, hint: c.hint && (r.hint || c.hint), options: (c.options || []).map((o, i) => o && (r.options[i] || o)), answer: r.answer || c.answer } };
 }
 // Översättningen är på väg. Då ska originalet inte hinna synas.

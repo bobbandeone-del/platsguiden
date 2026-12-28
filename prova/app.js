@@ -5,13 +5,14 @@
 
 import * as cloud from './cloud.js?v=91';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=91';
-import { initGames, openGames, gamesFromLink, gamesAccount } from './games.js?v=91';
-import * as i18n from './i18n.js?v=91';
-import { renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=91';
-import { icon, row, iconChip } from './icons.js?v=91';
-import * as places from './places.js?v=1';
-import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=3';
+import * as tours from './tours.js?v=92';
+import { initGames, openGames, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=92';
+import * as i18n from './i18n.js?v=92';
+import { renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=92';
+import { icon, row, iconChip } from './icons.js?v=92';
+import * as places from './places.js?v=2';
+import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
+import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=92';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
 const aiLang = () => L().ai;
@@ -5212,10 +5213,10 @@ function emptyState() {
 }
 
 const renderTours = () => (tours.fullScreen() ? '' : '<div class="view-head"><h1>Upplevelser</h1></div>') + tours.render();
-const VIEWS = { har: renderHome, plats: renderPlace, upplev: renderTours, fragesport: renderQuizView, resa: renderTrip, mitt: renderMine };
+const VIEWS = { har: renderHome, plats: renderPlace, upplev: renderTours, fragesport: renderQuizView, resa: renderTrip, mitt: renderMine, goda: renderGoda };
 // Äldre namn på vyer, som rösten, sparade lägen och länkar fortfarande använder.
 const PLACE_VIEWS = { sevart: 'nara', historia: 'historia', land: 'typiskt', fraga: 'nara' };
-const tabOf = () => (state.view === 'plats' ? 'har' : state.view === 'fragesport' ? 'upplev' : state.view === 'upplev' && tours.isMine() ? 'mitt' : state.view);
+const tabOf = () => (state.view === 'plats' ? 'har' : state.view === 'fragesport' || state.view === 'goda' ? 'upplev' : state.view === 'upplev' && tours.isMine() ? 'mitt' : state.view);
 function markTab() {
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === tabOf())));
   $('#tabs [data-view="mitt"]').classList.toggle('dot-on', !!cloud.account.admin && !!reports.list?.length);
@@ -5681,6 +5682,8 @@ function init() {
     if (sec) { trip.section = sec.dataset.section; return render(); }
     const tm = e.target.closest('[data-tripmode]');
     if (tm) { trip.mode = tm.dataset.tripmode; return setView('resa'); }
+    const gd = e.target.closest('[data-goda]');
+    if (gd) return godaClick(gd);
     const ld = e.target.closest('[data-land]');
     if (ld) {
       const a = ld.dataset.land;
@@ -5802,7 +5805,8 @@ function init() {
   $('#btn-gps').addEventListener('click', () => { state.manual = false; state.loadedAt = 0; $('#settings').close(); setView('har'); whereAmI(); });
 
   places.initPlaces({ esc, mapsUrl });
-  tours.initTours({ state, trip, esc, cloud, ICON, render, setView, openMine, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
+  initGoda({ state, esc, card, setView, distKm, bookBtn, partnerOn, city: () => cityName() || state.settlement?.name || '', games: guideGames, loadGames: loadGameShop, openGame, render, paidTours: tours.forSale, hasPaidTours: tours.hasPaid, openTour: tours.show });
+  tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, openMine, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
     distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey });
   initGames({ state, cloud, esc, openSettings: () => openSettings() });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: () => !!cloudCfg().gkey, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
