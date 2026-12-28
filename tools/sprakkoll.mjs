@@ -47,17 +47,18 @@ function cross(parts) {
 }
 
 const texts = new Map();
-function add(s, at) {
+function add(s, at, shown = false) {
   s = s.replace(/\s+/g, ' ').trim();
   const bare = s.replaceAll(HOLE, ' ').trim();
-  if (!/\p{L}{2}/u.test(bare) || !SWEDISH.test(bare) || /^[#.[]\S|^data-|^https?:/.test(s) || /^[a-z]+(-[a-z]+)+$/.test(s)) return;
+  if (!/\p{L}{2}/u.test(bare) || !(shown ? /^\p{Lu}\p{Ll}/u.test(bare) : SWEDISH.test(bare)) || /^[#.[]\S|^data-|^https?:/.test(s) || /^[a-z]+(-[a-z]+)+$/.test(s)) return;
   if (!texts.has(s)) texts.set(s, at);
 }
 function split(s, at) {
   if (!/<\/?[a-z!]/i.test(s)) return add(s, at);
   s = s.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/g, '').replace(/<(\w+)[^>]*\bno-i18n\b[^>]*>[^<]*<\/\1>/g, '');
   for (const m of s.matchAll(/(?:placeholder|aria-label|title)="([^"]*)"/g)) add(m[1], at);
-  for (const p of s.split(/<[^>]*>/)) add(p, at);
+  // Text mellan taggar syns på skärmen. Den kontrolleras även när den inte ser svensk ut, t.ex. "Granskare".
+  for (const p of s.split(/<[^>]*>/)) add(p, at, at.includes(':'));
 }
 for (const f of fs.readdirSync(dir).sort()) {
   const file = path.join(dir, f);

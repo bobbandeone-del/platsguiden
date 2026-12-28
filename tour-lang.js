@@ -89,7 +89,9 @@ export function loc(t) {
 
 // ---------- Granskaren översätter en publicerad tur ----------
 
-const partsOf = (s) => [s.name, s.story, s.ch?.q || '', s.ch?.hint || '', s.ch?.type === 'text' ? s.ch.answer.split(',')[0].trim() : '', ...(s.ch?.options || [])];
+// Stoppens namn är oftast egennamn (Stortorget, Sånga kyrka). De står kvar som skaparen skrev dem, även inne i texterna.
+export const tourNames = (t) => [t.city, ...(t.steps || []).map((s) => s.name)];
+const partsOf = (s) => [s.story, s.ch?.q || '', s.ch?.hint || '', s.ch?.type === 'text' ? s.ch.answer.split(',')[0].trim() : '', ...(s.ch?.options || [])];
 const missing = (t) => Object.keys(x.langs).filter((l) => !langsOf(t).includes(l));
 // Antal tecken som skickas till Google för de språk som saknas.
 export const cost = (t) => missing(t).length * [t.title, t.desc, ...t.steps.flatMap(partsOf)].join('').length;
@@ -97,11 +99,11 @@ export async function translateTour(t, progress) {
   const left = missing(t);
   for (const [i, l] of left.entries()) {
     progress(i + 1, left.length);
-    const [title, desc] = await x.translate([t.title, t.desc], t.lang, l);
+    const [title, desc] = await x.translate([t.title, t.desc], t.lang, l, tourNames(t));
     const steps = [];
     for (const s of t.steps) {
-      const [name, story, q, hint, answer, ...options] = await x.translate(partsOf(s), t.lang, l);
-      steps.push({ id: s.id, name, story, q, hint, answer, options });
+      const [story, q, hint, answer, ...options] = await x.translate(partsOf(s), t.lang, l, tourNames(t));
+      steps.push({ id: s.id, name: s.name, story, q, hint, answer, options });
     }
     await store.saveMarketText(t, l, { title, desc, steps });
     t.tr = { ...(t.tr || {}), [l]: title };
