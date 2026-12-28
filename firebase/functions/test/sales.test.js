@@ -24,7 +24,7 @@ beforeEach(async () => {
   await db.doc('config/sales').set({ on: true, test: true, vat: 0.25 });
   await db.doc(`market/${TOUR}`).set({ title: 'Gdansk', owner: 'anna', price: 49, status: 'live' });
   stripe.st.accounts.set('acct_a', { ok: true });
-  await db.doc('creators/anna').set({ account: 'acct_a', ready: true, test: true });
+  await db.doc('sellers/anna').set({ account: 'acct_a', ready: true, test: true });
 });
 
 test('49 kr delas som i underlaget', () => {
@@ -51,7 +51,7 @@ test('köp nekas när något saknas', async () => {
   await assert.rejects(sales.checkout('anna', { tour: TOUR }), reason('own'));
   await assert.rejects(sales.checkout('bo', { tour: '../x' }), reason('tour'));
   await assert.rejects(sales.checkout('bo', { tour: 'finnsinte' }), reason('tour'));
-  await db.doc('creators/anna').update({ ready: false });
+  await db.doc('sellers/anna').update({ ready: false });
   await assert.rejects(sales.checkout('bo', { tour: TOUR }), reason('seller'));
   await db.doc(`market/${TOUR}`).update({ price: 0 });
   await assert.rejects(sales.checkout('bo', { tour: TOUR }), reason('free'));
@@ -180,7 +180,7 @@ test('skaparen kopplar konto', async () => {
   assert.match(a.url, /account_onboarding/);
   const b = await sales.connect('ny', 'n@x.se', {});
   assert.equal(b.url, a.url);
-  const { account } = await get('creators', 'ny');
+  const { account } = await get('sellers', 'ny');
   assert.equal((await sales.earnings('ny')).ready, false);
   stripe.st.accounts.get(account).ok = true;
   assert.equal((await sales.earnings('ny')).ready, true);
@@ -287,7 +287,7 @@ test('borttaget konto: personuppgifter försvinner, bokföring och betalda prese
   assert.deepEqual([(await get('gifts', code)).buyer, (await get('gifts', code)).note], ['', '']);
   assert.equal((await db.collection('sales').get()).size, 3);
   await sales.redeem('cia', { gift: code });
-  await sales.forget('anna'); assert.ok(await get('creators', 'anna')); // har pengar att få
+  await sales.forget('anna'); assert.ok(await get('sellers', 'anna')); // har pengar att få
 });
 
 test('egen produkt: ingen skapare och ingen andel, men samma köp, ånger och present', async () => {

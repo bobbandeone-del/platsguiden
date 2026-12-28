@@ -76,7 +76,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     // Den som ger bort turen kan ha den själv sedan tidigare.
     if (gift) { if (data.gift.consent !== true) fail('invalid-argument', 'consent'); } else if ((await purchaseRef(uid, id).get()).exists) fail('already-exists', 'bought');
     if (!product) {
-      const seller = (await col('creators').doc(tour.owner).get()).data();
+      const seller = (await col('sellers').doc(tour.owner).get()).data();
       if (!accountOf(seller) || !seller.ready) fail('failed-precondition', 'seller');
     }
     const s = split(tour.price, cfg.vat);
@@ -190,7 +190,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     for (const d of (await col('gifts').where('buyer', '==', uid).get()).docs) await (d.data().status === 'ready' ? d.ref.update({ buyer: '', from: '', note: '' }) : d.ref.delete());
     // Kopplingen till Stripe behövs tills skaparen har fått sina pengar.
     const left = await col('sales').where('seller', '==', uid).where('status', 'in', ['paid', 'paying', 'disputed', 'clawback']).limit(1).get();
-    if (left.empty) await col('creators').doc(uid).delete();
+    if (left.empty) await col('sellers').doc(uid).delete();
     return { ok: true };
   }
 
@@ -202,7 +202,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
   // Öppnar Stripes egen sida, där skaparen fyller i legitimation och bankkonto. Inget av det passerar appen.
   async function connect(uid, email, data) {
     await config(uid);
-    const ref = col('creators').doc(uid), back = `${appUrl}?saljare=1`;
+    const ref = col('sellers').doc(uid), back = `${appUrl}?saljare=1`;
     let account = accountOf((await ref.get()).data());
     if (!account) {
       const country = String(data?.country || '').toLowerCase();
@@ -235,7 +235,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
   }
 
   async function earnings(uid) {
-    const ref = col('creators').doc(uid), c = (await ref.get()).data();
+    const ref = col('sellers').doc(uid), c = (await ref.get()).data();
     let ready = false;
     const account = accountOf(c);
     if (account) {
@@ -336,7 +336,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
   async function payout({ create }) {
     const month = new Date(now()).toISOString().slice(0, 7), errors = [];
     if (create) {
-      const creators = await col('creators').where('ready', '==', true).get();
+      const creators = await col('sellers').where('ready', '==', true).get();
       for (const c of creators.docs) if (accountOf(c.data())) await claim(c.id, c.data().account, month).catch((e) => errors.push(e));
     }
     const open = await col('payouts').where('status', '==', 'sending').get();
