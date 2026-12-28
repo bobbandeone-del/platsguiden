@@ -57,7 +57,7 @@ export default {
   f6h: "Bez pobierania",
   f6p: "Aplikacja otwiera się w przeglądarce. Możesz dodać ją do ekranu głównego.",
   th: "Trasy dostępne już teraz",
-  tp: "Są darmowe i po szwedzku. Będzie ich więcej, gdy więcej osób zacznie tworzyć.",
+  tp: "Są darmowe i dostępne w dziesięciu językach. Będzie ich więcej, gdy więcej osób zacznie tworzyć.",
   stops: "przystanki: {n}",
   gh: "Czegoś brakuje?",
   gp: "Napisz, co sprawiłoby, że Storiway będzie dla ciebie lepsze. Konto nie jest potrzebne.",
@@ -203,4 +203,14 @@ export default {
   bfs: "Wyślij zapytanie",
   bsm: "Używamy tych danych tylko po to, by odpowiedzieć na wasze zapytanie.",
   bOk: "Dziękujemy! Przeczytamy zapytanie i odpowiemy e-mailem.",
+  // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-pl.js
+  tours: {
+    startgamlastan: ["Gamla Stan w godzinę", "Sztokholm"],
+    startdrottning: ["Drottningholm: pałac, teatr i park", "Drottningholm"],
+    startgdansk: ["Gdańsk śladami Neptuna", "Gdańsk"],
+    startgoteborg: ["Göteborg od króla do korony", "Göteborg"],
+    startpubsthlm: ["Klasyczne knajpy Sztokholmu", "Sztokholm"],
+    startmatgbg: ["Posmakuj Göteborga", "Göteborg"],
+    startmatgdansk: ["Gdańsk: pierogi, złoty likier i piwo", "Gdańsk"],
+  },
 };

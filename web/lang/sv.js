@@ -57,7 +57,7 @@ export default {
   f6h: "Inget att ladda ner",
   f6p: "Appen öppnas direkt i webbläsaren. Lägg den på hemskärmen om du vill.",
   th: "Turer du kan gå nu",
-  tp: "De är gratis och på svenska. Fler kommer när fler börjar skapa.",
+  tp: "De är gratis och finns på tio språk. Fler kommer när fler börjar skapa.",
   stops: "{n} stopp",
   gh: "Saknar du något?",
   gp: "Berätta vad som skulle göra Storiway bättre för dig. Du behöver inget konto.",
@@ -203,4 +203,14 @@ export default {
   bfs: "Skicka förfrågan",
   bsm: "Vi använder uppgifterna bara för att svara på er förfrågan.",
   bOk: "Tack! Vi läser er förfrågan och svarar via e-post.",
+  // Gratisturerna i explore.html: [namn, stad], samma som i firebase/startturer
+  tours: {
+    startgamlastan: ["Gamla stan på en timme", "Stockholm"],
+    startdrottning: ["Drottningholm: slott, teater och park", "Drottningholm"],
+    startgdansk: ["Gdansk i Neptunus spår", "Gdansk"],
+    startgoteborg: ["Göteborg från kungen till kronan", "Göteborg"],
+    startpubsthlm: ["Stockholms klassiska krogar", "Stockholm"],
+    startmatgbg: ["Smaka på Göteborg", "Göteborg"],
+    startmatgdansk: ["Gdansk: pierogi, guldlikör och öl", "Gdansk"],
+  },
 };

@@ -57,7 +57,7 @@ export default {
   f6h: "Kein Download",
   f6p: "Die App öffnet sich direkt im Browser. Leg sie auf den Startbildschirm, wenn du magst.",
   th: "Touren, die du jetzt gehen kannst",
-  tp: "Sie sind kostenlos und auf Schwedisch. Es werden mehr, wenn mehr Leute gestalten.",
+  tp: "Sie sind kostenlos und in zehn Sprachen verfügbar. Es werden mehr, wenn mehr Leute gestalten.",
   stops: "{n} Stopps",
   gh: "Fehlt dir etwas?",
   gp: "Sag uns, was Storiway für dich besser machen würde. Du brauchst kein Konto.",
@@ -203,4 +203,14 @@ export default {
   bfs: "Anfrage senden",
   bsm: "Wir verwenden die Angaben nur, um eure Anfrage zu beantworten.",
   bOk: "Danke! Wir lesen eure Anfrage und antworten per E-Mail.",
+  // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-de.js
+  tours: {
+    startgamlastan: ["Gamla Stan in einer Stunde", "Stockholm"],
+    startdrottning: ["Drottningholm: Schloss, Theater und Park", "Drottningholm"],
+    startgdansk: ["Danzig auf Neptuns Spuren", "Danzig (Gdańsk)"],
+    startgoteborg: ["Göteborg vom König bis zur Krone", "Göteborg"],
+    startpubsthlm: ["Stockholms klassische Kneipen", "Stockholm"],
+    startmatgbg: ["Göteborg zum Probieren", "Göteborg"],
+    startmatgdansk: ["Danzig: Piroggen, Goldlikör und Bier", "Danzig (Gdańsk)"],
+  },
 };

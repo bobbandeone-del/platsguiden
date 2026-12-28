@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v71';
+const SHELL = 'platsguiden-shell-v86';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'styles.css?v=42', 'tours.css?v=4', 'tours.js?v=5', 'tour-export.js?v=1', 'tours-cloud.js?v=2', 'app.js?v=67', 'i18n.js?v=20', 'land.js?v=2', 'lands.js?v=1', 'partners.js?v=3', 'cloud.js?v=11', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+const FILES = ['./', 'index.html', 'start.js?v=1', 'styles.css?v=44', 'tours.css?v=9', 'tours.js?v=14', 'ar.js?v=1', 'mystery.js?v=1', 'innehall/mord.js?v=1', 'blocks.js?v=3', 'tour-lang.js?v=7', 'tour-export.js?v=2', 'tours-cloud.js?v=5', 'games.css?v=1', 'games.js?v=3', 'games-quiz.js?v=1', 'games/free-sv.js?v=1', 'games/free-en.js?v=1', 'places.js?v=2', 'app.js?v=81', 'i18n.js?v=31', 'land.js?v=2', 'lands.js?v=1', 'partners.js?v=3', 'cloud.js?v=17', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

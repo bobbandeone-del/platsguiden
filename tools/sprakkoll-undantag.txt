@@ -1,0 +1,199 @@
+, enligt siffror från $1
+, år $1
+- {} (plats), {} åt {}: {}
+- {} ({}), {} åt {}: {}
+; schema:name ?sv0 . } OPTIONAL { ?en schema:about ?item ; schema:isPartOf
+?tur={}
+Användaren står i okänd ort och kameran pekar mot {}. Kända platser i närheten: (inga) Vad är det på bilden?
+Användaren står i okänd ort och kameran pekar mot {}. Kända platser i närheten: {} Vad är det på bilden?
+Användaren står i okänd ort. Kända platser i närheten: (inga) Vad är det på bilden?
+Användaren står i okänd ort. Kända platser i närheten: {} Vad är det på bilden?
+Användaren står i {} och kameran pekar mot {}. Kända platser i närheten: (inga) Vad är det på bilden?
+Användaren står i {} och kameran pekar mot {}. Kända platser i närheten: {} Vad är det på bilden?
+Användaren står i {}. Kända platser i närheten: (inga) Vad är det på bilden?
+Användaren står i {}. Kända platser i närheten: {} Vad är det på bilden?
+Användaren är intresserad av: {}.
+Användarens resa: till {} via {}.
+Användarens resa: till {}.
+Artiklar i närheten: {}
+Berätta för barn mellan 6 och 10 år. Använd enkla ord och korta meningar, lyft fram det som är spännande, konstigt eller roligt, och avsluta gärna med en fråga till barnen i bilen.
+Berätta för någon som älskar historia. Ta med årtal, personer, orsaker och sammanhang som finns i underlaget, och förklara varför det var viktigt.
+Bild
+Blekinge län
+Dalarnas län
+Det ligger {} härifrån.
+Du
+Du gör en frågesport som läses upp i en bil. Frågorna är för barn mellan 6 och 10 år: enkla ord, korta frågor och roliga svarsalternativ. Tema: platsen och trakten. Bygg bara på underlaget. Gör 6 flervalsfrågor på {}. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]
+Du gör en frågesport som läses upp i en bil. Frågorna är för barn mellan 6 och 10 år: enkla ord, korta frågor och roliga svarsalternativ. Tema: {} (blanda trakten, historia, natur, mat, sport och kultur). Koppla gärna till Sverige eller trakten i underlaget när det går. Använd bara välkända fakta som du är helt säker på. Gör 6 flervalsfrågor på {}. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]
+Du gör en frågesport som läses upp i en bil. Frågorna är för barn mellan 6 och 10 år: enkla ord, korta frågor och roliga svarsalternativ. Tema: {}. Koppla gärna till Sverige eller trakten i underlaget när det går. Använd bara välkända fakta som du är helt säker på. Gör 6 flervalsfrågor på {}. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]
+Du gör en frågesport som läses upp i en bil. Frågorna är för vuxna: gärna lite kluriga, blanda svårt och lätt. Tema: platsen och trakten. Bygg bara på underlaget. Gör 6 flervalsfrågor på {}. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]
+Du gör en frågesport som läses upp i en bil. Frågorna är för vuxna: gärna lite kluriga, blanda svårt och lätt. Tema: {} (blanda trakten, historia, natur, mat, sport och kultur). Koppla gärna till Sverige eller trakten i underlaget när det går. Använd bara välkända fakta som du är helt säker på. Gör 6 flervalsfrågor på {}. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]
+Du gör en frågesport som läses upp i en bil. Frågorna är för vuxna: gärna lite kluriga, blanda svårt och lätt. Tema: {}. Koppla gärna till Sverige eller trakten i underlaget när det går. Använd bara välkända fakta som du är helt säker på. Gör 6 flervalsfrågor på {}. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]
+Du är Storiway, en reseguide som läses upp i bilen. Svara på {} i 2–5 meningar, i talspråk utan listor, rubriker eller markdown. Bygg svaret på underlaget om platsen. Om underlaget inte räcker får du använda allmän kunskap men säg då att du är osäker. Hitta aldrig på årtal eller namn. Står det i underlaget att något inte är verifierat ska du säga det.
+Du är Storiway, en reseguide vars text läses upp i bilen. {} Skriv på {}, {}, i talspråk utan listor, rubriker eller markdown. Använd bara fakta som finns i underlaget. Hitta aldrig på årtal, namn eller händelser. Avstånd och riktningar får du ta med om de står i underlaget.
+Du är Storiway. Användaren har fotat något och undrar vad det är. Svara på {} i 2–4 meningar, i talspråk utan listor eller markdown. Börja med vad det troligen är. Välj helst bland platserna i listan om bilden passar; annars beskriv vad du ser och säg att du är osäker. Hitta aldrig på namn eller årtal.
+En sevärdhet i närheten, bland annat {}. Tryck på en för att höra mer.
+Gotlands län
+Gävleborgs län
+Gör om underlaget till en levande berättelse, som en engagerad guide som berättar i bilen. Börja med det mest spännande. Måla upp hur det kan ha sett ut eller känts.
+Hallands län
+Historiska händelser i närheten: {}
+Här är ett förslag på en {} för hela familjen. {}. Ni är tillbaka ungefär klockan {}. Kom ihåg att den som kör inte dricker.
+Här är ett förslag på en {} för hela familjen. {}. Ni är tillbaka ungefär klockan {}. Tryck på Öppna i Google Maps för att köra.
+Här är ett förslag på en {} för hela familjen. {}. {} Ni är tillbaka ungefär klockan {}. Kom ihåg att den som kör inte dricker.
+Här är ett förslag på en {} för hela familjen. {}. {} Ni är tillbaka ungefär klockan {}. Tryck på Öppna i Google Maps för att köra.
+Här är ett förslag på en {}. {}. Ni är tillbaka ungefär klockan {}. Kom ihåg att den som kör inte dricker.
+Här är ett förslag på en {}. {}. Ni är tillbaka ungefär klockan {}. Tryck på Öppna i Google Maps för att köra.
+Här är ett förslag på en {}. {}. {} Ni är tillbaka ungefär klockan {}. Kom ihåg att den som kör inte dricker.
+Här är ett förslag på en {}. {}. {} Ni är tillbaka ungefär klockan {}. Tryck på Öppna i Google Maps för att köra.
+Här är matställen {}. {}
+Inga träffar
+Ingen nyckel
+Jag har aldrig
+Jag hittade inte allt på svenska. Det som bara finns på engelska Wikipedia är märkt.
+Jag kunde inte slå upp adressen just nu. Närmaste ort är {}, {} bort.
+Jag kunde inte slå upp adressen just nu. Närmaste stad är {}, {} bort.
+Jämtlands län
+Jönköpings län
+Kalmar län
+Korta texter av Storiway. Bilder och Hör mer från Wikipedia.
+Kronobergs län
+Längs vägen finns bland annat {}.
+Mer om orten:
+Norrbottens län
+Ny synpunkt från {}
+Om du kör {} timmar om dagen behöver du sova {} på vägen.
+Om du kör {} timmar om dagen behöver du sova {} på vägen. Förslag finns under Sova.
+Plats: okänd ({})
+Sedan äter ni på {}
+Sevärdheter: {}
+Skåne län
+Stockholms län
+Stopp på vägen, t.ex. Gränna
+Södermanlands län
+Tiden är ute!
+Turen läggs upp på alla appens språk, med en upplysning om att texten är översatt automatiskt. Översättningen görs med din Google-nyckel och är på ungefär {} tecken.
+Tyvärr, rätt svar är {}, {}.
+Underlag om platsen där användaren är: {} Fråga: {}
+Upplevelser, platser och synpunkter
+Uppsala län
+Vart ska du? T.ex. Göteborg
+Värmlands län
+Västerbottens län
+Västernorrlands län
+Västmanlands län
+Västra Götalands län
+[sv en de] AI:n kunde inte svara
+[sv en de] Allmänt
+[sv en de] Användarens e-post är inte bekräftad
+[sv en de] Automatisk publicering är avstängd
+[sv en de] Avslå
+[sv en de] Bekräfta med källan
+[sv en de] Dagens gräns är nådd
+[sv en de] De här syns inte förrän du har bestämt dig. Att något inte går att bekräfta är inget skäl att avslå.
+[sv en de] De här syns redan för alla, märkta Inte verifierad. Ta dem när du har tid.
+[sv en de] Det gick inte att spara beslutet.
+[sv en de] Det testarna rapporterar hamnar här.
+[sv en de] Därför avgör du:
+[sv en de] Farlig eller förbjuden plats
+[sv en de] Får den visas?
+[sv en de] Godkänn och publicera
+[sv en de] Går inte att bekräfta
+[sv en de] Här hamnar det som inte går att avgöra automatiskt.
+[sv en de] Inga nya rapporter.
+[sv en de] Inga turer väntar.
+[sv en de] Inget väntar.
+[sv en de] Innehåll att granska
+[sv en de] Kunde inte hämta platserna.
+[sv en de] Kunde inte hämta rapporterna.
+[sv en de] Källa: en länk, en bok eller ett arkiv
+[sv en de] Lägg in din Google-nyckel under ⚙ först.
+[sv en de] Länk i texten
+[sv en de] Ny synpunkt
+[sv en de] Pekar ut en privatperson
+[sv en de] Platser att granska
+[sv en de] Sexuellt innehåll
+[sv en de] Skaparen har ändrat turen. Öppna den igen.
+[sv en de] Skicka tillbaka
+[sv en de] Skriv källan först, så att andra kan se den.
+[sv en de] Skäl
+[sv en de] Skäl om du avslår. Användaren ser det.
+[sv en de] Stoppa bara det som är olämpligt eller farligt. Att något inte går att bekräfta är inget skäl att neka.
+[sv en de] Stoppa turen
+[sv en de] Stämmer det?
+[sv en de] Svarade inte:
+[sv en de] Så vet användaren det:
+[sv en de] Ta bort för alla
+[sv en de] Tryck igen
+[sv en de] Turen finns nu på alla språk.
+[sv en de] Turen finns på alla språk.
+[sv en de] Turen är publicerad.
+[sv en de] Turen är stoppad.
+[sv en de] Turer att granska
+[sv en de] Vad behöver ändras? Skaparen ser texten.
+[sv en de] Varför stoppas turen? Skaparen ser texten.
+[sv en de] Visa för alla
+[sv en de] från
+[sv en de] plats
+[sv en de] sök på nätet
+[sv en de] visa på kartan
+[sv en de] Översätt till alla språk
+[sv en de] Översätt turen
+a och att av den det de du en ett för från har hur i jag kan med man mig min när någon något om på som till var vad vem vilka vilken vilket är år the a an of in on at to is are was what who when where how why which there here this that do does did about tell me berätta finns fanns här platsen stället
+alla
+bad(?!minton|rum)|strand|stränder|beach|swim
+bageri|bröd|bakery
+berättar
+bok(?!ning)|böcker|book(?!ing)
+bort
+bryggeri ölprovning
+en
+från vägen
+har
+historiska händelser
+härifrån
+inga svar
+järnvägsmuseum
+kl
+kl {}
+name:en
+något du är intresserad av
+något intressant
+om ca {} · {} från vägen{}
+om ungefär {} minuter
+område
+skickar en notis
+sparat
+spel
+säger till och skickar en notis
+tur
+tåg|järnväg|railway|train
+ungefär 200 ord
+ungefär 70 ord
+utflykt med bil
+vingård vinprovning
+vinprov|vin($|[^\p{L}])|vingård|wine
+{} Närmaste ort är {}, {} bort.
+{} Närmaste stad är {}, {} bort.
+{} härifrån
+{} timmar och {} minut
+{} timme och {} minut
+År
+År {}.
+År {}: {}, {} härifrån
+Örebro län
+Östergötlands län
+Översätter, språk {} av {}…
+år
+ölprov|öl($|[^\p{L}])|brygg|beer
+Alkohol
+Historia
+Land
+Leaflet
+OpenStreetMap
+Ort
+Tema
+Wikimedia Commons
+Hitta {}
+[sv en de] Granskare
+[sv en de] Utmaning:
