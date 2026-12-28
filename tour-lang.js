@@ -3,7 +3,7 @@
 //   Andras turer: översatta av en granskare. Språken och titlarna ligger på kortet (tr), resten i market/{id}/content/{språk}.
 // Fel svar ska aldrig bero på språket: textfrågor godtar både det översatta svaret och originalets.
 
-import * as store from './tours-cloud.js?v=90';
+import * as store from './tours-cloud.js?v=91';
 
 let x = null, changed = () => {};
 export function initTourLang(ctx, redraw) { x = ctx; changed = redraw; if (x.state.lang !== 'sv') pack(x.state.lang); }
@@ -96,7 +96,9 @@ export function loc(t) {
 
 // ---------- Granskaren översätter en publicerad tur ----------
 
-const partsOf = (s) => [s.name, s.story, s.ch?.q || '', s.ch?.hint || '', s.ch?.type === 'text' ? s.ch.answer.split(',')[0].trim() : '', ...(s.ch?.options || [])];
+// Stoppens namn är oftast egennamn (Stortorget, Sånga kyrka). De står kvar som skaparen skrev dem, även inne i texterna.
+export const tourNames = (t) => [t.city, ...(t.steps || []).map((s) => s.name)];
+const partsOf = (s) => [s.story, s.ch?.q || '', s.ch?.hint || '', s.ch?.type === 'text' ? s.ch.answer.split(',')[0].trim() : '', ...(s.ch?.options || [])];
 const missing = (t) => Object.keys(x.langs).filter((l) => !langsOf(t).includes(l));
 // Antal tecken som skickas till Google för de språk som saknas.
 export const cost = (t) => missing(t).length * [t.title, t.desc, ...headOf(t), ...t.steps.flatMap((s) => [...partsOf(s), ...extraOf(s)])].join('').length;
@@ -104,12 +106,12 @@ export async function translateTour(t, progress) {
   const left = missing(t);
   for (const [i, l] of left.entries()) {
     progress(i + 1, left.length);
-    const [title, desc, ...head] = await x.translate([t.title, t.desc, ...headOf(t)], t.lang, l);
+    const [title, desc, ...head] = await x.translate([t.title, t.desc, ...headOf(t)], t.lang, l, tourNames(t));
     const steps = [];
     for (const s of t.steps) {
-      const parts = partsOf(s), done = await x.translate([...parts, ...extraOf(s)], t.lang, l);
-      const [name, story, q, hint, answer, ...options] = done.slice(0, parts.length);
-      steps.push({ id: s.id, name, story, q, hint, answer, options, extra: done.slice(parts.length) });
+      const parts = partsOf(s), done = await x.translate([...parts, ...extraOf(s)], t.lang, l, tourNames(t));
+      const [story, q, hint, answer, ...options] = done.slice(0, parts.length);
+      steps.push({ id: s.id, name: s.name, story, q, hint, answer, options, extra: done.slice(parts.length) });
     }
     await store.saveMarketText(t, l, { title, desc, head, steps });
     t.tr = { ...(t.tr || {}), [l]: title };
