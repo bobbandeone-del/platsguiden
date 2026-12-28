@@ -39,6 +39,9 @@ export function toggleDone(id) {
 // ---------- Hämtning ----------
 const wd = (params) => d.getJSON(`${WD}?${new URLSearchParams({ format: 'json', origin: '*', ...params })}`);
 
+// Språk där Wikidata-posten handlar om något annat: på spanska och portugisiska är midsommar de brasilianska junifesterna.
+const OTHER_THING = { Q154502: ['es', 'pt'] };
+
 // Namn, artiklar och bilder för förslagen, i ett par anrop. Går det inte visas förslagen ändå.
 async function enrich(entry, lang) {
   const items = entry.items.filter((x) => x.q);
@@ -49,14 +52,15 @@ async function enrich(entry, lang) {
     for (const x of part) {
       const e = res.entities?.[x.q];
       if (!e) continue;
-      const own = e.sitelinks?.[`${lang}wiki`]?.title, en = e.sitelinks?.enwiki?.title;
+      const other = OTHER_THING[x.q]?.includes(lang);
+      const own = other ? '' : e.sitelinks?.[`${lang}wiki`]?.title, en = e.sitelinks?.enwiki?.title;
       x.wiki = own ? d.wikiUrl(lang, own) : en ? d.wikiUrl('en', en) : '';
       x.enWiki = en ? d.wikiUrl('en', en) : '';
       x.foreign = !own;
-      const label = d.wdText(e.labels);
+      const label = other ? '' : d.wdText(e.labels);
       if (!x.written || lang !== 'sv') {
         if (label) x.name = x.label = d.capFirst(label);
-        const desc = d.wdText(e.descriptions) || '';
+        const desc = (other ? e.descriptions?.en?.value : d.wdText(e.descriptions)) || '';
         x.desc = d.capFirst(desc);
         x.descForeign = lang !== 'en' && !!desc && desc === e.descriptions?.en?.value;
       }
