@@ -120,7 +120,7 @@ export async function buildZip(tour, { media, missing }, { author, tr, lang, rtl
   const gone = missing.length ? [tr('Det här saknas i kopian:'), ...missing.map((m) => `- ${m}`)] : [];
   add(`<section class="m">${about.map((a) => `<p>${esc(a)}</p>`).join('')}${gone.length ? `<p class="p">${esc(gone.join('\n'))}</p>` : ''}</section>\n</main></body></html>\n`);
   txt.push('', '', '---', ...about, ...gone);
-  const data = { format: 'storiway-export', version: 1, exportedAt: now.toISOString(), title: tour.title, description: tour.desc, author, language: tour.lang, types: tour.types, city: tour.city || '', country: tour.country || '', updatedAt: new Date(tour.updatedAt || now).toISOString(), missing, chapters: steps };
+  const data = { format: 'storiway-export', version: 1, exportedAt: now.toISOString(), title: tour.title, description: tour.desc, author, language: tour.lang, types: tour.types, themes: tour.themes || [], city: tour.city || '', country: tour.country || '', updatedAt: new Date(tour.updatedAt || now).toISOString(), missing, chapters: steps };
   const folder = fileName(title, 'Storiway');
   const all = [{ name: 'START.html', chunks: html }, { name: 'text.txt', chunks: [enc.encode(`\ufeff${txt.join('\r\n').replace(/\r?\n/g, '\r\n')}\r\n`)] }, { name: 'data.json', chunks: [enc.encode(JSON.stringify(data, null, 2))] }, ...files];
   return new File([await makeZip(all.map((f) => ({ ...f, name: `${folder}/${f.name}` })), now)], `${folder}.zip`, { type: 'application/zip' });

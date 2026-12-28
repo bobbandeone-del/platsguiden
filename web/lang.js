@@ -1,12 +1,15 @@
-// Texterna: svenska står i html-filerna (data-t), övriga språk i lang/<kod>.js. start.js har redan valt språk.
+import { APP } from './config.js';
+
+// Texterna: grundspråket engelska står i html-filerna (data-t), alla språk i lang/<kod>.js. start.js har redan valt språk.
 const NAMES = { sv: 'Svenska', en: 'English', de: 'Deutsch', es: 'Español', pl: 'Polski', zh: '中文', fr: 'Français', pt: 'Português', hi: 'हिन्दी', ar: 'العربية' };
 const LOCALE = { sv: 'sv-SE', en: 'en-GB', pt: 'pt-BR', zh: 'zh-CN', ar: 'ar-u-nu-latn' };
 const html = document.documentElement;
-const load = (l) => import(`./lang/${l}.js`).then((m) => m.default);
+// Ett försök till om nätet hackar, så att sidan inte blir engelsk i onödan.
+const load = (l) => import(`./lang/${l}.js`).catch(() => import(`./lang/${l}.js?igen`)).then((m) => m.default);
 
 export let lang = html.dataset.lang;
 let texts;
-try { texts = await load(lang); } catch { lang = 'sv'; html.dir = 'ltr'; texts = await load('sv'); }
+try { texts = await load(lang); } catch { lang = 'en'; html.dir = 'ltr'; texts = await load('en'); }
 
 export const T = (key, v = {}) => texts[key].replace(/\{(\w+)\}/g, (_, k) => v[k]);
 const loc = LOCALE[lang] || lang;
@@ -14,13 +17,31 @@ export const num = (n, d = 0) => new Intl.NumberFormat(loc, { minimumFractionDig
 export const money = (n, d = 0) => new Intl.NumberFormat(loc, { style: 'currency', currency: 'SEK', minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
 
 html.lang = lang;
-if (lang !== 'sv') {
+// Länkar till appen får alltid med språket (start.js i appen läser det). Länkar mellan hemsidans sidor får det när det inte är
+// enhetens eget språk, så att det följer med även om webbläsaren inte sparar något.
+export const withLang = (href) => {
+  const u = new URL(href, location.href), here = u.origin === location.origin;
+  if (here ? lang !== html.dataset.own : u.href.startsWith(APP)) u.searchParams.set('sprak', lang);
+  return u.href.replace('synpunkt=', 'synpunkt');
+};
+for (const a of document.querySelectorAll('a[href]:not([href^="#"], [href^="mailto:"])')) a.href = withLang(a.href);
+if (lang !== 'en') {
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = T(el.dataset.t);
   for (const el of document.querySelectorAll('[data-stops]')) el.textContent = T('stops', { n: el.dataset.stops });
+  for (const el of document.querySelectorAll('[data-tour]')) {
+    const t = texts.tours?.[el.dataset.tour]; // [namn, stad]
+    if (t) [el.querySelector('b').textContent, el.querySelector('span span').textContent] = t;
+  }
   for (const img of document.querySelectorAll('[data-shot]')) img.src = `img/${img.dataset.shot}-${lang}.webp`;
 }
 const menu = document.getElementById('lang');
 menu.setAttribute('aria-label', T('nLang'));
 menu.replaceChildren(...Object.entries(NAMES).map(([code, name]) => { const o = new Option(name, code, code === lang, code === lang); o.lang = code; return o; }));
-menu.addEventListener('change', () => { try { localStorage.setItem('web-lang', menu.value); } catch { /* lagringen är avstängd */ } location.reload(); });
+menu.addEventListener('change', () => { 
+  const u = new URL(location.href);
+  u.searchParams.delete('sprak');
+  try { localStorage.setItem('web-lang', menu.value); } catch { u.searchParams.set('sprak', menu.value); } // lagringen är avstängd
+  history.replaceState(null, '', u);
+  location.reload();
+});
 html.className = '';
