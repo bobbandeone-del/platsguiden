@@ -33,6 +33,12 @@ Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förr
 Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).
 När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
 
+## Avstickare i Resa
+Användaren väljer hur mycket extra körtid en avstickare får ta: nära vägen (2,5 km, eller 4 km på resor över 15 mil), 15 min, 30 min eller 1 timme.
+Platserna hämtas från Wikidata i cirklar längs rutten, och den extra körtiden räknas av OSRM (från rutten till platsen och tillbaka, minus
+tiden den biten ändå hade tagit). Svarar inte OSRM används en uppskattning efter avståndet. Reseguiden säger till ungefär åtta minuter innan
+rutten är som närmast. Valet sparas i `detour` och följer med kontot. Mat och pauser söks fortfarande bara nära vägen.
+
 ## Upplev landet
 `lands.js` innehåller färdiga förslag per land (mat, dryck, traditioner, att göra, historia) med Wikidata-id. `land.js` visar dem och hämtar
 bilder och texter. Länder som saknas i `lands.js` får förslag från Wikidata. På andra språk än svenska visas Wikipedias texter.

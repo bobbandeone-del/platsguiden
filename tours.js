@@ -3,18 +3,18 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=85';
-import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=85';
-import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=85';
-import * as net from './room-cloud.js?v=85';
-import * as room from './room.js?v=85';
-import { icon, row, iconChip } from './icons.js?v=85';
-import { initMake, viewMake, makeActions, makeForms } from './make.js?v=85';
-import { rolegame } from './rollspel.js?v=85';
-import * as invites from './tour-invite.js?v=85';
-import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=85';
-import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=85';
-import { mystery } from './mystery.js?v=85';
+import * as store from './tours-cloud.js?v=86';
+import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=86';
+import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=86';
+import * as net from './room-cloud.js?v=86';
+import * as room from './room.js?v=86';
+import { icon, row, iconChip } from './icons.js?v=86';
+import { initMake, viewMake, makeActions, makeForms } from './make.js?v=86';
+import { rolegame } from './rollspel.js?v=86';
+import * as invites from './tour-invite.js?v=86';
+import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=86';
+import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=86';
+import { mystery } from './mystery.js?v=86';
 
 let x = null; // hjälpfunktioner från app.js
 const $ = (s) => document.querySelector(s);

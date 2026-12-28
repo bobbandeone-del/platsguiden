@@ -253,6 +253,12 @@ const ROWS = [
   ['Delat med dig', 'Shared with you', 'Mit dir geteilt'],
   ['Bara du och andra inbjudna kan se det här.', 'Only you and other invited people can see this.', 'Nur du und andere Eingeladene können das sehen.'],
   ['Skriv vem du vill bjuda in.', 'Write who you want to invite.', 'Schreib, wen du einladen möchtest.'],
+  ['Nära vägen', 'Near the road', 'Nah an der Straße'],
+  ['Så långa avstickare vill jag göra', 'How long a detour I am happy to make', 'So lange Abstecher möchte ich machen'],
+  ['Extra körtid fram och tillbaka till vägen. Tiden på platsen tillkommer.', 'Extra driving time there and back to the road. Time at the place is not included.', 'Zusätzliche Fahrzeit hin und zurück zur Straße. Die Zeit vor Ort kommt dazu.'],
+  ['Visar bara det som ligger några kilometer från vägen.', 'Shows only what is within a few kilometres of the road.', 'Zeigt nur, was wenige Kilometer von der Straße entfernt liegt.'],
+  ['Letar efter avstickare…', 'Looking for detours…', 'Suche Abstecher…'],
+  ['Jag hittade inga avstickare inom den tiden.', 'I found no detours within that time.', 'Ich habe in dieser Zeit keine Abstecher gefunden.'],
   ['Förslag finns under Sova.', 'You will find suggestions under Sleep.', 'Vorschläge findest du unter Schlafen.'],
   // Texter som saknades på andra språk än svenska (hittade med tools/sprakkoll.mjs)
   ['Du har inte gett appen tillåtelse att se din position.', 'You have not allowed the app to see your location.', 'Du hast der App nicht erlaubt, deinen Standort zu sehen.'],
@@ -1662,6 +1668,8 @@ const PATTERNS = [
   [/^(\d+) min promenad$/, '$1 min walk', '$1 Min. zu Fuß'],
   [/^ca (\d\d:\d\d)$/, 'about $1', 'ca. $1'],
   [/^stanna (\d+) min$/, 'stay $1 min', '$1 Min. Aufenthalt'],
+  [/^avstickare, ca (.+) extra$/, 'detour, about $1 extra', 'Abstecher, ca. $1 extra'],
+  [/^plus ca (.+) för avstickare$/, 'plus about $1 for detours', 'plus ca. $1 für Abstecher'],
   [/^(.+) från vägen$/, '$1 from the road', '$1 von der Straße'],
   [/^(.+) bort$/, '$1 away', '$1 entfernt'],
   [/^Öppet (.+)$/, 'Open $1', 'Geöffnet $1'],
@@ -1711,6 +1719,7 @@ const SPOKEN = [
   [/Nu är du i mål\. Bra jobbat!/g, 'You have finished. Well done!', 'Du bist am Ziel. Gut gemacht!'],
   [/Nu ska du till en hemlig plats\. Titta på skärmen\./g, 'Now you are going to a secret place. Look at the screen.', 'Jetzt geht es zu einem geheimen Ort. Schau auf den Bildschirm.'],
   [/Tiden är ute!/g, 'Time is up!', 'Die Zeit ist um!'],
+  [/Snart kan du göra en avstickare till (.+?)\. Den tar ungefär ([^.]+) extra\./g, 'You can soon take a detour to $1. It takes about $2 extra.', 'Bald kannst du einen Abstecher zu $1 machen. Er dauert etwa $2 extra.'],
   [/upp till (\d+) kW/g, 'up to $1 kW', 'bis zu $1 kW'],
   [/(^|[^\d,.])1 timme och (\d+) minut(?:er)?\b/g, '$11 hour and $2 minutes', '$11 Stunde und $2 Minuten'],
   [/(^|[^\d,.])1 timme\b/g, '$11 hour', '$11 Stunde'],
@@ -1885,7 +1894,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 85; // höj när en fil i lang/ ändras
+const PACK_VERSION = 86; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
