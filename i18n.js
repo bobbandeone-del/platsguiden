@@ -2,6 +2,42 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  // Granskarens sidor. Finns bara på svenska, engelska och tyska; övriga språk visar engelska (se tools/sprakkoll-undantag.txt)
+  ['Inga nya rapporter.', 'No new reports.', 'Keine neuen Meldungen.'],
+  ['Det testarna rapporterar hamnar här.', 'What people report ends up here.', 'Was gemeldet wird, landet hier.'],
+  ['Kunde inte hämta rapporterna.', 'Could not load the reports.', 'Die Meldungen konnten nicht geladen werden.'],
+  ['Ny synpunkt', 'New feedback', 'Neue Rückmeldung'],
+  ['Allmänt', 'General', 'Allgemein'],
+  ['Anonym', 'Anonymous', 'Anonym'],
+  ['anonym', 'anonymous', 'anonym'],
+  ['plats', 'place', 'Ort'],
+  ['Hemsidan', 'Website', 'Website'],
+  ['Intresse: partnerprogram', 'Interest: partner programme', 'Interesse: Partnerprogramm'],
+  ['från', 'from', 'von'],
+  ['visa på kartan', 'show on the map', 'auf der Karte zeigen'],
+  ['Avslå', 'Reject', 'Ablehnen'],
+  ['Tryck igen', 'Tap again', 'Nochmals tippen'],
+  ['Det gick inte att spara beslutet.', 'The decision could not be saved.', 'Die Entscheidung konnte nicht gespeichert werden.'],
+  ['Turer att granska', 'Tours to review', 'Touren zu prüfen'],
+  ['Inga turer väntar.', 'No tours are waiting.', 'Keine Touren warten.'],
+  ['Översätt turen', 'Translate the tour', 'Tour übersetzen'],
+  ['Turen finns på alla språk.', 'The tour is available in all languages.', 'Die Tour gibt es in allen Sprachen.'],
+  ['Turen finns nu på alla språk.', 'The tour is now available in all languages.', 'Die Tour gibt es jetzt in allen Sprachen.'],
+  ['Översätt till alla språk', 'Translate into all languages', 'In alle Sprachen übersetzen'],
+  ['Lägg in din Google-nyckel under ⚙ först.', 'Add your Google key under ⚙ first.', 'Trage zuerst deinen Google-Schlüssel unter ⚙ ein.'],
+  ['Varför stoppas turen? Skaparen ser texten.', 'Why is the tour being blocked? The creator sees the text.', 'Warum wird die Tour gesperrt? Der Ersteller sieht den Text.'],
+  ['Vad behöver ändras? Skaparen ser texten.', 'What needs to change? The creator sees the text.', 'Was muss geändert werden? Der Ersteller sieht den Text.'],
+  ['Stoppa turen', 'Block the tour', 'Tour sperren'],
+  ['Skicka tillbaka', 'Send back', 'Zurückschicken'],
+  ['Innehåll att granska', 'Content to review', 'Zu prüfender Inhalt'],
+  ['Godkänn och publicera', 'Approve and publish', 'Genehmigen und veröffentlichen'],
+  ['Skaparen har ändrat turen. Öppna den igen.', 'The creator has changed the tour. Open it again.', 'Der Ersteller hat die Tour geändert. Öffne sie erneut.'],
+  ['Turen är publicerad.', 'The tour is published.', 'Die Tour ist veröffentlicht.'],
+  ['Turen är stoppad.', 'The tour is blocked.', 'Die Tour ist gesperrt.'],
+  // Var egna platser och turer sparas
+  ['Kontot går inte att nå just nu.', 'Your account cannot be reached right now.', 'Dein Konto ist gerade nicht erreichbar.'],
+  ['Kontot går inte att nå just nu. Platserna sparas i telefonen och läggs i ditt konto nästa gång det går.', 'Your account cannot be reached right now. The places are stored on your phone and added to your account the next time it can be reached.', 'Dein Konto ist gerade nicht erreichbar. Die Orte werden auf deinem Telefon gespeichert und beim nächsten Kontakt in dein Konto übernommen.'],
+  ['Kontot går inte att nå just nu. Turerna sparas i telefonen och läggs i ditt konto nästa gång det går.', 'Your account cannot be reached right now. Your tours are stored on your phone and added to your account the next time it can be reached.', 'Dein Konto ist gerade nicht erreichbar. Deine Touren werden auf deinem Telefon gespeichert und beim nächsten Kontakt in dein Konto übernommen.'],
   ['Nära vägen', 'Near the road', 'Nah an der Straße'],
   ['Så långa avstickare vill jag göra', 'How long a detour I am happy to make', 'So lange Abstecher möchte ich machen'],
   ['Extra körtid fram och tillbaka till vägen. Tiden på platsen tillkommer.', 'Extra driving time there and back to the road. Time at the place is not included.', 'Zusätzliche Fahrzeit hin und zurück zur Straße. Die Zeit vor Ort kommt dazu.'],
@@ -1332,6 +1368,12 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^Inte översatt: (.+)$/, 'Not translated: {1}', 'Nicht übersetzt: {1}'],
+  [/^(\d+) nya synpunkter$/, '$1 new comments', '$1 neue Rückmeldungen'],
+  [/^Ny synpunkt från (.+)$/, 'New feedback from $1', 'Neue Rückmeldung aus $1'],
+  [/^Tur: (.+)$/, 'Tour: $1', 'Tour: $1'],
+  [/^Översätter, språk (\d+) av (\d+)…$/, 'Translating, language $1 of $2…', 'Übersetze Sprache $1 von $2…'],
+  [/^Turen läggs upp på alla appens språk, med en upplysning om att texten är översatt automatiskt\. Översättningen görs med din Google-nyckel och är på ungefär (.+) tecken\.$/, 'The tour is published in all the app\'s languages, with a note that the text is translated automatically. The translation uses your Google key and is about $1 characters.', 'Die Tour erscheint in allen Sprachen der App, mit dem Hinweis, dass der Text automatisch übersetzt ist. Die Übersetzung nutzt deinen Google-Schlüssel und umfasst etwa $1 Zeichen.'],
   [/^Molnrösten svarade inte \((.*)\), så telefonens röst används\.$/, 'The cloud voice did not respond ($1), so the phone\'s voice is used.', 'Die Cloud-Stimme hat nicht geantwortet ($1), daher wird die Stimme des Handys verwendet.'],
   [/^Fel (\d+)(.*)$/, 'Error $1$2', 'Fehler $1$2'],
   [/^(.+) \(kvinna\)$/, '$1 (female)', '$1 (weiblich)'],
@@ -1608,7 +1650,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 20; // höj när en fil i lang/ ändras
+const PACK_VERSION = 21; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
