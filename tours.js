@@ -3,20 +3,20 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=89';
-import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=89';
-import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=89';
-import * as net from './room-cloud.js?v=89';
-import * as room from './room.js?v=89';
-import { icon, row, iconChip } from './icons.js?v=89';
-import { initMake, viewMake, makeActions, makeForms } from './make.js?v=89';
-import { rolegame } from './rollspel.js?v=89';
-import * as invites from './tour-invite.js?v=89';
-import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=89';
-import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=89';
-import { mystery } from './mystery.js?v=89';
+import * as store from './tours-cloud.js?v=90';
+import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=90';
+import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=90';
+import * as net from './room-cloud.js?v=90';
+import * as room from './room.js?v=90';
+import { icon, row, iconChip } from './icons.js?v=90';
+import { initMake, viewMake, makeActions, makeForms } from './make.js?v=90';
+import { rolegame } from './rollspel.js?v=90';
+import * as invites from './tour-invite.js?v=90';
+import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=90';
+import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=90';
+import { mystery } from './mystery.js?v=90';
 import { mordPack } from './innehall/mord.js?v=1';
-import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, translateTour } from './tour-lang.js?v=89';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, translateTour } from './tour-lang.js?v=90';
 
 let x = null; // hjälpfunktioner från app.js
 const $ = (s) => document.querySelector(s);
@@ -976,7 +976,7 @@ function viewPlay() {
   if (P.phase === 'end') return endHtml(t);
   if (P.room && !G) return `<div class="card"><p class="meta" role="status">Ansluter till de andra…</p><button type="button" class="link" data-tur="resume">Försök igen</button>${quit}</div>`;
   if (P.phase === 'lobby') return `${room.viewLobby(P.room, G, t)}${quit}`;
-  const s = t.steps[P.i], tr = t.from ? null : P.tr?.[s.id], group = P.room ? room.molePanel(t, G, P.room) + room.teamPanel(t, G, P.room) : '';
+  const s = t.steps[P.i], tr = t.from && !P.room ? null : P.tr?.[s.id], group = P.room ? room.molePanel(t, G, P.room) + room.teamPanel(t, G, P.room) : '';
   const bar = `<div class="tur-bar"><span>${t.steps.some((a) => a.free) ? 'Del' : 'Stopp'} ${P.i + 1} av ${n}</span>${P.teams.length ? `<span class="no-i18n">${P.teams.map((a) => `${esc(a.name)} ${a.pts}`).join(' · ')}</span>` : t.steps.some((a) => a.ch) ? `<b>${total()} poäng</b>` : ''}</div>`;
   if (P.phase === 'go') return `<div class="tur-play">${bar}<div class="card"><p class="eyebrow">Nästa stopp</p>${t.secret ? '<h1>Hemligt stopp</h1>' : `<h1 class="no-i18n">${esc(s.name)}</h1>`}
       <p class="tur-dist" id="tur-dist">${distHtml(s)}</p>
