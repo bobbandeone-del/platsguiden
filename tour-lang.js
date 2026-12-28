@@ -3,7 +3,7 @@
 //   Andras turer: översatta av en granskare. Språken och titlarna ligger på kortet (tr), resten i market/{id}/content/{språk}.
 // Fel svar ska aldrig bero på språket: textfrågor godtar både det översatta svaret och originalets.
 
-import * as store from './tours-cloud.js?v=4';
+import * as store from './tours-cloud.js?v=5';
 
 let x = null, changed = () => {};
 export function initTourLang(ctx, redraw) { x = ctx; changed = redraw; if (x.state.lang !== 'sv') pack(x.state.lang); }
@@ -43,7 +43,7 @@ function pack(l) {
 }
 const str = (v, n) => String(v ?? '').slice(0, n);
 function cleanText(d) {
-  return { title: str(d.title, 200), desc: str(d.desc, 4000), steps: Object.fromEntries((Array.isArray(d.steps) ? d.steps : []).map((s) => [s?.id, { name: str(s?.name, 200), story: str(s?.story, 9000), q: str(s?.q, 800), hint: str(s?.hint, 400), answer: str(s?.answer, 400), options: (Array.isArray(s?.options) ? s.options : []).slice(0, 4).map((o) => str(o, 240)) }])) };
+  return { title: str(d.title, 200), desc: str(d.desc, 4000), steps: Object.fromEntries((Array.isArray(d.steps) ? d.steps : []).map((s) => [s?.id, { name: str(s?.name, 200), story: str(s?.story, 9000), q: str(s?.q, 800), hint: str(s?.hint, 400), answer: str(s?.answer, 400), options: (Array.isArray(s?.options) ? s.options : []).slice(0, 6).map((o) => str(o, 240)) }])) };
 }
 const keyOf = (t, l) => `${t.id}:${t.updatedAt || 0}:${l}`;
 function saved(t, l) {

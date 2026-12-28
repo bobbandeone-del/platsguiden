@@ -37,6 +37,12 @@ Platserna hämtas från Wikidata i cirklar längs rutten, och den extra körtide
 tiden den biten ändå hade tagit). Svarar inte OSRM används en uppskattning efter avståndet. Reseguiden säger till ungefär åtta minuter innan
 rutten är som närmast. Valet sparas i `detour` och följer med kontot. Mat och pauser söks fortfarande bara nära vägen.
 
+## Upplevelser: byggstenar och mallar
+`blocks.js` innehåller byggstenarna (berättelse, quizfråga, gåta, gissa siffran, rätt ordning, uppdrag, fotouppdrag) och startmallarna.
+Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förra. Ny byggsten eller mall: en ny rad i listan.
+Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).
+När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
+
 ## Upplev landet
 `lands.js` innehåller färdiga förslag per land (mat, dryck, traditioner, att göra, historia) med Wikidata-id. `land.js` visar dem och hämtar
 bilder och texter. Länder som saknas i `lands.js` får förslag från Wikidata. På andra språk än svenska visas Wikipedias texter.

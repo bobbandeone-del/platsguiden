@@ -3,20 +3,20 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=87';
-import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=87';
-import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=87';
-import * as net from './room-cloud.js?v=87';
-import * as room from './room.js?v=87';
-import { icon, row, iconChip } from './icons.js?v=87';
-import { initMake, viewMake, makeActions, makeForms } from './make.js?v=87';
-import { rolegame } from './rollspel.js?v=87';
-import * as invites from './tour-invite.js?v=87';
-import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=87';
-import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=87';
-import { mystery } from './mystery.js?v=87';
+import * as store from './tours-cloud.js?v=89';
+import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=89';
+import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=89';
+import * as net from './room-cloud.js?v=89';
+import * as room from './room.js?v=89';
+import { icon, row, iconChip } from './icons.js?v=89';
+import { initMake, viewMake, makeActions, makeForms } from './make.js?v=89';
+import { rolegame } from './rollspel.js?v=89';
+import * as invites from './tour-invite.js?v=89';
+import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=89';
+import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=89';
+import { mystery } from './mystery.js?v=89';
 import { mordPack } from './innehall/mord.js?v=1';
-import { START, initTourLang, loc, langsOf, nameOf, aiName, listLang, setListLang, setTourLang, pickedLang, keepText, cost, translateTour } from './tour-lang.js?v=87';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, translateTour } from './tour-lang.js?v=89';
 
 let x = null; // hjälpfunktioner från app.js
 const $ = (s) => document.querySelector(s);
@@ -265,9 +265,11 @@ function found() {
 const TYPE_ICONS = [['skattjakt', 'chest'], ['quiz', 'quiz'], ['berattelse', 'book'], ['spel', 'game']];
 const iconOf = (t) => icon(TYPE_ICONS.find(([k]) => t.types.includes(k))?.[1] || 'play');
 const AR_BADGE = '<span class="badge">Kameraspel</span>';
-// Språket står på kortet bara när turen inte går att få på användarens språk, eller när texten är översatt.
-const langBadge = (t) => (t.from ? '<span class="badge tur-lang">Översatt</span>' : t.src === 'market' && t.lang !== x.state.lang ? `<span class="badge tur-lang no-i18n">${esc(nameOf(t.lang))}</span>` : '');
-const cardHtml = (raw, d, badge = '') => { const t = loc(raw); return `<button type="button" class="tur-card" data-tur="open" data-id="${esc(t.id)}">
+// Märkningen beskriver texten på kortet (t är turen från loc): översatt, ej översatt till appens språk, eller visad på ett annat språk som man har valt.
+const langBadge = (t) => (t.from ? '<span class="badge tur-lang">Översatt</span>' : t.src !== 'market' || t.lang === x.state.lang ? ''
+  : hasLang(t, x.state.lang) ? `<span class="badge tur-lang no-i18n">${esc(nameOf(t.lang))}</span>` : `<span class="badge tur-lang">Inte översatt: ${aiName(t.lang)}</span>`);
+const cardWait = '<div class="tur-card" aria-busy="true"><span class="tur-ph" aria-hidden="true"></span><span class="tur-txt"><span class="skeleton"></span><span class="skeleton" style="width:60%"></span></span></div>';
+const cardHtml = (raw, d, badge = '') => { const t = loc(raw); return t.waiting ? cardWait : `<button type="button" class="tur-card" data-tur="open" data-id="${esc(t.id)}">
     ${/^data:image\//.test(t.thumb || '') ? `<img src="${esc(t.thumb)}" alt="">` : `<span class="tur-ph" aria-hidden="true">${iconOf(t)}</span>`}
     <span class="tur-txt"><b class="no-i18n">${esc(t.title || '…')}</b><span class="meta">${metaRow(t)}</span>
     <span class="meta">${badge}${langBadge(t)}${t.ar ? AR_BADGE : ''}${classBadges(t)}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : t.src === 'market' ? '<span>Inget betyg än</span>' : ''}${d != null ? `<span>${x.fmtDist(d)}</span>` : ''}</span></span></button>`; };
@@ -327,7 +329,17 @@ function create(kind) {
   t.fresh = t.updatedAt; // orörd: tas bort om man backar ut direkt
   putMine(t, false); E = { id: t.id, page: 0, pick: false, kind, step: 1 }; go('make');
 }
-const resumeCard = () => (P ? `<div class="card tur-resume"><h2 class="no-i18n">${esc(loc(P.tour).title)}</h2><p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>` : '');
+// Var det man skapar sparas (savedIn i cloud.js).
+const SAVED = {
+  phone: 'Det du skapar sparas bara i den här telefonen. Logga in för att spara det i kontot och dela det.',
+  account: 'Det du skapar sparas i ditt konto.',
+  waiting: 'Kontot går inte att nå just nu. Det du skapar sparas i telefonen och läggs i ditt konto nästa gång det går.',
+};
+function resumeCard() {
+  if (!P) return '';
+  const now = loc(P.tour);
+  return `<div class="card tur-resume">${now.waiting ? '<div class="skeleton"></div>' : `<h2 class="no-i18n">${esc(now.title)}</h2>`}<p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>`;
+}
 function viewList() {
   if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
   // Sällskapsspelen (games.js): överst under Spel, annars en rad bland de andra.
@@ -349,8 +361,8 @@ export function mineHtml() {
   const mine = getAll();
   return `<div class="card" data-mine="1">${mine.length ? mine.map((t) => cardHtml({ ...t, ...measures(t) }, null, stateBadge(t))).join('') : '<p class="meta">Det du skapar hamnar här. Bara du ser det tills du väljer att dela.</p>'}
     <button type="button" class="primary" data-make="1">Skapa en egen</button>
-    <p class="meta">${user() ? 'Det du skapar sparas i ditt konto.' : 'Det du skapar sparas bara i den här telefonen. Logga in för att spara det i kontot och dela det.'}</p>
-    ${user() ? '' : '<button type="button" class="link" data-acct="open">Logga in</button>'}</div>${invites.sharedPanel()}`;
+    <p class="meta">${SAVED[x.cloud.savedIn()]}</p>
+    ${x.cloud.savedIn() !== 'phone' ? '' : '<button type="button" class="link" data-acct="open">Logga in</button>'}</div>${invites.sharedPanel()}`;
 }
 // Granskarens lista, visas under Mitt > Granska.
 export function pendingHtml() {
@@ -382,7 +394,7 @@ const autoNote = (from) => `<p class="meta tur-auto"><span>Översatt automatiskt
 // Vilket språk turen är på, och de andra den går att få på.
 function langRow(t) {
   const l = langsOf(T.open), live = !pickedLang(T.open) && x.gkey();
-  const other = t.lang !== x.state.lang && !l.includes(x.state.lang) ? `<p class="meta"><span>Språk: ${aiName(t.lang)}</span>${live ? ' <span>Den översätts när du startar.</span>' : ''}</p>` : '';
+  const other = t.lang !== x.state.lang ? `<p class="meta"><span>Språk: ${aiName(t.lang)}</span>${live ? ' <span>Den översätts när du startar.</span>' : ''}</p>` : '';
   if (l.length < 2) return other;
   return `${t.from ? autoNote(t.from) : other}<label class="tur-langs"><span>Turens språk</span><select data-turbox="tour-lang" class="no-i18n">${l.map((k) => `<option value="${k}" ${k === t.lang ? 'selected' : ''}>${esc(nameOf(k))}</option>`).join('')}</select></label>`;
 }
@@ -399,7 +411,7 @@ const together = (cls, label) => (user() ? `<button type="button" class="${cls}"
 function viewDetail() {
   const t = loc(T.open);
   if (!t || t.missing) return `${back('list')}<div class="card"><h2>Upplevelsen finns inte</h2><p class="meta">Den kan vara borttagen, eller så har skaparen slutat dela den.</p></div>`;
-  if (t.loading) return `${back('list')}<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>`;
+  if (t.loading || t.waiting) return `${back('list')}<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>`;
   if (t.offline && !t.title) return `${back('list')}<div class="card"><p>Kunde inte hämta upplevelsen. Kontrollera nätet.</p><button type="button" class="link" data-tur="open" data-id="${esc(t.id)}">Försök igen</button></div>`;
   const closed = t.src === 'tours' && t.audience === 'invited' && !t.inspect; // delad med mig personligen
   const mine = t.src === 'own', cover = t.steps?.find((s) => s.img);
@@ -868,7 +880,7 @@ function nextStop() {
 function enterStep(i) {
   x.stopSpeaking(); stopClip(); stopClock();
   P.i = i; P.pick = null; P.wrong = ''; P.show = false; P.hint = false; P.picked = []; P.mix = null;
-  const { steps, secret } = P.tour, s = steps[P.i];
+  const { secret } = P.tour, { steps } = loc(P.tour), s = steps[P.i];
   if (!s) { P.phase = 'end'; savePlay(); if (leads()) x.speak(steps.some((a) => a.free) ? 'Nu är du i mål. Bra jobbat!' : 'Det var sista stoppet. Bra jobbat!', 'Tur'); return go('play'); }
   P.phase = 'go'; savePlay(); go('play');
   if (s.free && !P.room) return arrive();
@@ -957,6 +969,7 @@ async function lookAround() {
 function viewPlay() {
   if (!P) return viewList();
   const t = loc(P.tour), n = t.steps.length;
+  if (t.waiting) return '<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>';
   const quit = '<button type="button" class="link" data-tur="quit">Avsluta</button>';
   if (P.phase === 'setup') return `${back('quit')}<div class="card"><h1 class="no-i18n">${esc(t.title)}</h1><h2>Spelar ni i lag?</h2><p class="meta">Skriv lagens namn så räknar appen poäng för varje lag. Lämna tomt om ni spelar tillsammans.</p>
       <form data-turform="teams" class="own-form">${[1, 2, 3, 4].map((i) => `<input name="t" maxlength="30" placeholder="Lag ${i}" aria-label="Lag ${i}">`).join('')}<button class="primary">Börja</button></form></div>`;
@@ -1417,7 +1430,7 @@ export function initTours(ctx) {
   // Skärmlåset släpps när appen göms; ta tillbaka det när man kommer tillbaka mitt i en tur.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && tick) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); });
 }
-// Länken från "Dela": ?tur=id. Inbjudan till ett gruppspel: ?spel=kod, som ligger kvar i adressen tills man har gått med.
+// Länken från "Dela": ?tur=id. Från storiway.com följer språket med (&sprak=de), och då visas turen på det. Inbjudan till ett gruppspel: ?spel=kod, som ligger kvar i adressen tills man har gått med.
 // En personlig inbjudan till en stängd upplevelse har också #bjud=kod (efter #, så att koden aldrig skickas till webbservern).
 export function openFromLink() {
   const code = new URLSearchParams(location.search).get('spel');
@@ -1427,8 +1440,8 @@ export function openFromLink() {
   }
   // Appen laddades om mitt i ett gruppspel: tillbaka till de andra direkt.
   if (P?.room && P.phase !== 'end' && Date.now() - P.at < 6 * 36e5) { showTours(); actions.resume(); return true; }
-  const id = new URLSearchParams(location.search).get('tur'), bjud = /^#bjud=([a-z0-9]{20,40})$/.exec(location.hash)?.[1];
+  const q = new URLSearchParams(location.search), id = q.get('tur'), bjud = /^#bjud=([a-z0-9]{20,40})$/.exec(location.hash)?.[1];
   if (!id) return invites.resumeInvite();
-  if (/^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (bjud) { invites.openInvite(id, bjud); return true; } T.tab = 'hitta'; showTours(); openTour(id); return true; }
+  if (/^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (q.get('sprak')) setTourLang(id, q.get('sprak')); if (bjud) { invites.openInvite(id, bjud); return true; } T.tab = 'hitta'; showTours(); openTour(id); return true; }
   return false;
 }
