@@ -17,6 +17,7 @@ En PWA på svenska som utgår från var du är och berättar om platsen.
 ## Språk
 Svenska är grundspråket i koden. `i18n.js` innehåller språklistan (`LANGS`), engelska och tyska, och motorn som översätter.
 Övriga språk har en egen fil i `lang/`, som bara hämtas när språket används:
+- Frågesportens inbyggda frågor ligger i `quizbank.js` (svenska) och `innehall/quiz-<språk>.js`.
 - `rows`: skärmens texter, svenska → språket.
 - `templates`: meningar med platser och siffror. Nyckeln är den engelska mallen i `PATTERNS`/`SPOKEN`.
 - `words`: ord som känner igen slott, kyrkor med mera i titlar. `hear`: det man säger → svenska kommandon.
@@ -86,6 +87,13 @@ Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited`
 - Skyddet sitter i `firebase/firestore.rules` (`canRead`) och gäller text, bild och ljud. En stängd tur kan inte delas med öppen länk, skickas in för granskning eller säljas.
 - Granskaren kan inte läsa utkast eller stängda turer. En stängd tur kan stoppas efter en anmälan, och går först då att läsa.
 
+**Språk.** `tour-lang.js` visar en tur på det språk man har valt, eller appens språk, om det finns en översättning. Översatta turer märks alltid med att det kan bli lite fel, och man kan byta till originalet på turens sida.
+- Gratisturerna har färdiga texter i `innehall/turer-<språk>.js`, i samma ordning som stegen i `bygg.py`. Ändras en tur ska den ändras i alla nio filerna.
+- Andras turer översätts av en granskare: öppna den publicerade turen och tryck på Översätt till alla språk. Det görs med granskarens Google-nyckel. Godkänns en ändring av turen måste den översättas igen.
+- Mordspelen har sina texter i `innehall/mord-<språk>.js` (svenska och engelska ligger i spelens egna filer). `innehall/mord.js` lägger dem ovanpå originalet.
+- `node tools/innehallskoll.mjs` kontrollerar att turer, gratiskort, mordspel och frågesport har samma uppbyggnad på alla språk.
+- Höj `?v=` i `import()` i `tour-lang.js`, `games.js` eller `app.js` när en språkfil ändras.
+
 ### Ladda ner och bevara
 
 Skaparen kan ladda ner sin egen berättelse eller tur som en zip-fil (`tour-export.js`). Den fungerar utan appen och utan internet: `START.html` med bilder och ljud inbakade, `text.txt`, originalfilerna i `audio/` och `images/`, och `data.json`. Sidan har inga skript, för att gå att öppna även om många år. Är innehållet större än ungefär 40 MB pekar sidan på mapparna i stället. Får ett steg nya fält ska de läggas till i `buildZip`.
@@ -104,7 +112,7 @@ Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem 
 - Gratiskorten ligger i `games/`. **De betalda korten får inte läggas i repot**, som är publikt. Källan `kort.txt` finns i projektets filer. `firebase/spel/bygg.js` delar upp den och `firebase/spel/publicera.js` lägger de betalda korten och priserna i Firestore (`products`).
 - Köpen använder servern för turer (`buyTour` med `product`). Allt om köp är dolt tills `config/sales` finns.
 - Ägaren (`admins/{uid}` med fältet `owner: true`, sätts bara i Firebase-konsolen) har alla kort utan köp. Reglerna stänger korten för alla andra, även vanliga granskare.
-- Korten finns på svenska och engelska. Övriga språk visar de engelska.
+- Gratiskorten finns på alla tio språk (`games/free-<språk>.js`). Svenska och engelska skapas av `bygg.js`, övriga skrivs för hand i samma ordning. De betalda korten finns på svenska och engelska, och övriga språk får de engelska.
 - Vem sa det? (`games-quiz.js`) går att spela på en telefon eller på var sin via `quizrooms/{kod}` (`?quiz=<kod>`). `tv.html` visar frågorna på en tv.
 - Före publicering: publicera `firebase/firestore.rules`, och slå på TTL i Firestore för fältet `expires` i samlingarna `quizrooms` och `secret`. Integritetspolicyn lovar att svaren raderas automatiskt.
 

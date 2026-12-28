@@ -33,6 +33,7 @@ De här syns redan för alla, märkta Inte verifierad. Ta dem när du har tid.
 Det gick inte att spara beslutet.
 Det ligger {} härifrån.
 Det testarna rapporterar hamnar här.
+Du
 Du gör en frågesport som läses upp i en bil. Frågorna är för barn mellan 6 och 10 år: enkla ord, korta frågor och roliga svarsalternativ. Tema: platsen och trakten. Bygg bara på underlaget. Gör 6 flervalsfrågor på {}. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]
 Du gör en frågesport som läses upp i en bil. Frågorna är för barn mellan 6 och 10 år: enkla ord, korta frågor och roliga svarsalternativ. Tema: {} (blanda trakten, historia, natur, mat, sport och kultur). Koppla gärna till Sverige eller trakten i underlaget när det går. Använd bara välkända fakta som du är helt säker på. Gör 6 flervalsfrågor på {}. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]
 Du gör en frågesport som läses upp i en bil. Frågorna är för barn mellan 6 och 10 år: enkla ord, korta frågor och roliga svarsalternativ. Tema: {}. Koppla gärna till Sverige eller trakten i underlaget när det går. Använd bara välkända fakta som du är helt säker på. Gör 6 flervalsfrågor på {}. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]
@@ -81,6 +82,7 @@ Kronobergs län
 Kunde inte hämta platserna.
 Kunde inte hämta rapporterna.
 Källa: en länk, en bok eller ett arkiv
+Lägg in din Google-nyckel under ⚙ först.
 Längs vägen finns bland annat {}.
 Länk i texten
 Mer om orten:
@@ -110,12 +112,17 @@ Svarade inte:
 Så vet användaren det:
 Södermanlands län
 Ta bort för alla
+Tiden är ute!
 Tryck igen
+Turen finns nu på alla språk.
+Turen finns på alla språk.
+Turen läggs upp på alla appens språk, med en upplysning om att texten är översatt automatiskt. Översättningen görs med din Google-nyckel och är på ungefär {} tecken.
 Turen är publicerad.
 Turen är stoppad.
 Turer att granska
 Tyvärr, rätt svar är {}, {}.
 Underlag om platsen där användaren är: {} Fråga: {}
+Upplevelser, platser och synpunkter
 Uppsala län
 Vad behöver ändras? Skaparen ser texten.
 Varför stoppas turen? Skaparen ser texten.
@@ -152,6 +159,7 @@ om ungefär {} minuter
 område
 plats
 skickar en notis
+sparat
 spel
 säger till och skickar en notis
 sök på nätet
@@ -173,9 +181,8 @@ visa på kartan
 År {}: {}, {} härifrån
 Örebro län
 Östergötlands län
+Översätt till alla språk
+Översätt turen
+Översätter, språk {} av {}…
 år
 ölprov|öl($|[^\p{L}])|brygg|beer
-Tiden är ute!
-sparat
-Upplevelser, platser och synpunkter
-Du
