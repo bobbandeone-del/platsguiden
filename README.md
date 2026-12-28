@@ -62,7 +62,8 @@ Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`,
 **Språk.** `tour-lang.js` visar en tur på det språk man har valt, eller appens språk, om det finns en översättning. Översatta turer märks alltid med att det kan bli lite fel, och man kan byta till originalet på turens sida.
 - Gratisturerna har färdiga texter i `innehall/turer-<språk>.js`, i samma ordning som stegen i `bygg.py`. Ändras en tur ska den ändras i alla nio filerna.
 - Andras turer översätts av en granskare: öppna den publicerade turen och tryck på Översätt till alla språk. Det görs med granskarens Google-nyckel. Godkänns en ändring av turen måste den översättas igen.
-- `node tools/innehallskoll.mjs` kontrollerar att turer, gratiskort och frågesport har samma uppbyggnad på alla språk.
+- Mordspelen har sina texter i `innehall/mord-<språk>.js` (svenska och engelska ligger i spelens egna filer). `innehall/mord.js` lägger dem ovanpå originalet.
+- `node tools/innehallskoll.mjs` kontrollerar att turer, gratiskort, mordspel och frågesport har samma uppbyggnad på alla språk.
 - Höj `?v=` i `import()` i `tour-lang.js`, `games.js` eller `app.js` när en språkfil ändras.
 
 ### Ladda ner och bevara

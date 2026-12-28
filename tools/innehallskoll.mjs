@@ -51,5 +51,20 @@ for (const l of LANGS) {
     o.forEach((r, i) => { if (r.length !== 5 || r.some((c) => !c) || new Set(r.slice(1, 4)).size !== 3) bad(`${at} ${i + 1}: fel form`); if (digits(rows[i].join(' ')) !== digits(r.join(' '))) bad(`${at} ${i + 1}: siffror ${digits(rows[i].join(' '))} / ${digits(r.join(' '))}`); });
   }
 }
+// Mordspelen: antal steg, föremål, roller och svar enligt mystery.js och rollspel.js
+const MORD = { mystery: [[2, 4], [2, 'text'], [2, null], [1, 4]], rolegame: [[4, 4], [4, 4], [4, 4], [4, 'text'], [4, 4]] };
+for (const l of LANGS.filter((a) => a !== 'en')) {
+  const p = await load(`innehall/mord-${l}.js`);
+  if (p) for (const [g, shape] of Object.entries(MORD)) {
+    const o = p[g], at = `mord-${l} ${g}`;
+    if (!o?.title || !o.desc || o.steps.length !== shape.length) { bad(`${at}: titel eller antal steg`); continue; }
+    if (g === 'rolegame' && (!o.mole || o.roles.length !== 4 || o.roles.some((r) => r.length !== 2 || !r[0] || !r[1]))) bad(`${at}: roller`);
+    shape.forEach(([n, kind], i) => {
+      const [name, story, texts, q, hint, ans] = o.steps[i], w = `${at} ${i + 1}`;
+      if (!name || !story || texts.length !== n || texts.some((a) => !a)) bad(`${w}: text eller föremål saknas`);
+      if (kind === null ? q != null : !q || !hint || (kind === 'text' ? typeof ans !== 'string' || !ans : !Array.isArray(ans) || ans.length !== kind || new Set(ans).size !== kind)) bad(`${w}: frågan eller svaren`);
+    });
+  }
+}
 console.log(errors ? `${errors} fel` : 'Allt stämmer');
 process.exit(errors ? 1 : 0);
