@@ -22,7 +22,10 @@ Svenska är grundspråket i koden. `i18n.js` innehåller språklistan (`LANGS`),
 - `words`: ord som känner igen slott, kyrkor med mera i titlar. `hear`: det man säger → svenska kommandon.
 
 Ny text i appen: lägg en rad i `ROWS` i `i18n.js` och en rad under `rows` i varje fil i `lang/`, och höj `PACK_VERSION`.
-Saknas en text visas den på engelska. Nytt språk: en rad i `LANGS` och en fil i `lang/`.
+Finns texten i `ROWS` men inte i språkets fil visas den på engelska. Finns den inte alls visas svenskan, så kontrollera alltid:
+`npm i --no-save acorn acorn-walk && node tools/sprakkoll.mjs` (och `node tools/sprakkoll.mjs prova`). Texter som medvetet bara finns på svenska, t.ex. granskarens, läggs i `tools/sprakkoll-undantag.txt`.
+Artiklar och beskrivningar som bara finns på svenska visas inte på andra språk. Då står det att artikel saknas, med en länk till Googles översättning.
+ Nytt språk: en rad i `LANGS` och en fil i `lang/`.
 
 ## Upplev landet
 `lands.js` innehåller färdiga förslag per land (mat, dryck, traditioner, att göra, historia) med Wikidata-id. `land.js` visar dem och hämtar
