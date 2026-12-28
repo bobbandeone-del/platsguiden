@@ -14,9 +14,18 @@ export const num = (n, d = 0) => new Intl.NumberFormat(loc, { minimumFractionDig
 export const money = (n, d = 0) => new Intl.NumberFormat(loc, { style: 'currency', currency: 'SEK', minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
 
 html.lang = lang;
+// Appen öppnas på samma språk som sidan (resolveLang i app.js).
+for (const a of document.querySelectorAll('a[href^="https://bobbandeone-del.github.io/platsguiden/"]')) {
+  const u = new URL(a.href);
+  if (u.pathname.endsWith('/')) { u.searchParams.set('sprak', lang); a.href = u.href.replace('synpunkt=', 'synpunkt'); }
+}
 if (lang !== 'en') {
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = T(el.dataset.t);
   for (const el of document.querySelectorAll('[data-stops]')) el.textContent = T('stops', { n: el.dataset.stops });
+  for (const el of document.querySelectorAll('[data-tour]')) {
+    const t = texts.tours?.[el.dataset.tour]; // [namn, stad]
+    if (t) [el.querySelector('b').textContent, el.querySelector('span span').textContent] = t;
+  }
   for (const img of document.querySelectorAll('[data-shot]')) img.src = `img/${img.dataset.shot}-${lang}.webp`;
 }
 const menu = document.getElementById('lang');

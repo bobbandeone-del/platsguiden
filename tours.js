@@ -3,20 +3,20 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=87';
-import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=87';
-import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=87';
-import * as net from './room-cloud.js?v=87';
-import * as room from './room.js?v=87';
-import { icon, row, iconChip } from './icons.js?v=87';
-import { initMake, viewMake, makeActions, makeForms } from './make.js?v=87';
-import { rolegame } from './rollspel.js?v=87';
-import * as invites from './tour-invite.js?v=87';
-import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=87';
-import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=87';
-import { mystery } from './mystery.js?v=87';
+import * as store from './tours-cloud.js?v=88';
+import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=88';
+import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=88';
+import * as net from './room-cloud.js?v=88';
+import * as room from './room.js?v=88';
+import { icon, row, iconChip } from './icons.js?v=88';
+import { initMake, viewMake, makeActions, makeForms } from './make.js?v=88';
+import { rolegame } from './rollspel.js?v=88';
+import * as invites from './tour-invite.js?v=88';
+import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=88';
+import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=88';
+import { mystery } from './mystery.js?v=88';
 import { mordPack } from './innehall/mord.js?v=1';
-import { START, initTourLang, loc, langsOf, nameOf, aiName, listLang, setListLang, setTourLang, pickedLang, keepText, cost, translateTour } from './tour-lang.js?v=87';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, listLang, setListLang, setTourLang, pickedLang, keepText, cost, translateTour } from './tour-lang.js?v=88';
 
 let x = null; // hjälpfunktioner från app.js
 const $ = (s) => document.querySelector(s);
@@ -1417,7 +1417,7 @@ export function initTours(ctx) {
   // Skärmlåset släpps när appen göms; ta tillbaka det när man kommer tillbaka mitt i en tur.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && tick) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); });
 }
-// Länken från "Dela": ?tur=id. Inbjudan till ett gruppspel: ?spel=kod, som ligger kvar i adressen tills man har gått med.
+// Länken från "Dela": ?tur=id. Från storiway.com följer språket med (&sprak=de), och då visas turen på det. Inbjudan till ett gruppspel: ?spel=kod, som ligger kvar i adressen tills man har gått med.
 // En personlig inbjudan till en stängd upplevelse har också #bjud=kod (efter #, så att koden aldrig skickas till webbservern).
 export function openFromLink() {
   const code = new URLSearchParams(location.search).get('spel');
@@ -1427,8 +1427,8 @@ export function openFromLink() {
   }
   // Appen laddades om mitt i ett gruppspel: tillbaka till de andra direkt.
   if (P?.room && P.phase !== 'end' && Date.now() - P.at < 6 * 36e5) { showTours(); actions.resume(); return true; }
-  const id = new URLSearchParams(location.search).get('tur'), bjud = /^#bjud=([a-z0-9]{20,40})$/.exec(location.hash)?.[1];
+  const q = new URLSearchParams(location.search), id = q.get('tur'), bjud = /^#bjud=([a-z0-9]{20,40})$/.exec(location.hash)?.[1];
   if (!id) return invites.resumeInvite();
-  if (/^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (bjud) { invites.openInvite(id, bjud); return true; } T.tab = 'hitta'; showTours(); openTour(id); return true; }
+  if (/^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (q.get('sprak')) setTourLang(id, q.get('sprak')); if (bjud) { invites.openInvite(id, bjud); return true; } T.tab = 'hitta'; showTours(); openTour(id); return true; }
   return false;
 }

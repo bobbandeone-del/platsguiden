@@ -88,7 +88,7 @@ Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited`
 - Granskaren kan inte läsa utkast eller stängda turer. En stängd tur kan stoppas efter en anmälan, och går först då att läsa.
 
 **Språk.** `tour-lang.js` visar en tur på det språk man har valt, eller appens språk, om det finns en översättning. Översatta turer märks alltid med att det kan bli lite fel, och man kan byta till originalet på turens sida.
-- Gratisturerna har färdiga texter i `innehall/turer-<språk>.js`, i samma ordning som stegen i `bygg.py`. Ändras en tur ska den ändras i alla nio filerna.
+- Gratisturerna har färdiga texter i `innehall/turer-<språk>.js`, i samma ordning som stegen i `bygg.py`. Ändras en tur ska den ändras i alla nio filerna. Turens namn och stad står också i `web/lang/*.js` (hemsidan).
 - Andras turer översätts av en granskare: öppna den publicerade turen och tryck på Översätt till alla språk. Det görs med granskarens Google-nyckel. Godkänns en ändring av turen måste den översättas igen.
 - Mordspelen har sina texter i `innehall/mord-<språk>.js` (svenska och engelska ligger i spelens egna filer). `innehall/mord.js` lägger dem ovanpå originalet.
 - `node tools/innehallskoll.mjs` kontrollerar att turer, gratiskort, mordspel och frågesport har samma uppbyggnad på alla språk.

@@ -3,7 +3,7 @@
 //   Andras turer: översatta av en granskare. Språken och titlarna ligger på kortet (tr), resten i market/{id}/content/{språk}.
 // Fel svar ska aldrig bero på språket: textfrågor godtar både det översatta svaret och originalets.
 
-import * as store from './tours-cloud.js?v=87';
+import * as store from './tours-cloud.js?v=88';
 
 let x = null, changed = () => {};
 export function initTourLang(ctx, redraw) { x = ctx; changed = redraw; }
@@ -25,7 +25,7 @@ export function langsOf(t) {
 }
 export const listLang = () => pick.list;
 export function setListLang(l) { pick.list = known(l) ? l : ''; pick.id = ''; }
-export function setTourLang(id, l) { pick.id = id; pick.lang = l; }
+export function setTourLang(id, l) { pick.id = id; pick.lang = known(l) ? l : ''; }
 export const pickedLang = (t) => t.to || (pick.id === t.id ? pick.lang : langsOf(t).includes(pick.list) ? pick.list : '');
 const wanted = (t) => pickedLang(t) || x.state.lang;
 

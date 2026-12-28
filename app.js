@@ -3,13 +3,13 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=87';
+import * as cloud from './cloud.js?v=88';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=87';
-import { initGames, openGames, gamesFromLink, gamesAccount } from './games.js?v=87';
-import * as i18n from './i18n.js?v=87';
-import { renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=87';
-import { icon, row, iconChip } from './icons.js?v=87';
+import * as tours from './tours.js?v=88';
+import { initGames, openGames, gamesFromLink, gamesAccount } from './games.js?v=88';
+import * as i18n from './i18n.js?v=88';
+import { renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=88';
+import { icon, row, iconChip } from './icons.js?v=88';
 import * as places from './places.js?v=1';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=3';
 // Talspråk för röst och taligenkänning.
@@ -5260,9 +5260,15 @@ function readChip() {
 
 // ---------- Språk ----------
 
+// Länkar från storiway.com har med besökarens språk (?sprak=de). Det gäller medan fliken är öppen, om man inte har valt språk i appen.
+function linkLang() {
+  const l = new URLSearchParams(location.search).get('sprak');
+  if (i18n.LANGS[l]) sessionStorage.setItem('link-lang', l);
+  return sessionStorage.getItem('link-lang') || '';
+}
 function resolveLang() {
-  // Det egna valet gäller, annars det första av enhetens språk som appen har, annars engelska. Samma regel som i web/start.js.
-  return [localStorage.getItem('lang'), ...(navigator.languages || [navigator.language])].map((l) => String(l || '').slice(0, 2).toLowerCase()).find((l) => Object.hasOwn(i18n.LANGS, l)) || 'en';
+  // Det egna valet gäller, annars språket i länken, annars det första av enhetens språk som appen har, annars engelska. Samma regel som i web/start.js.
+  return [localStorage.getItem('lang'), linkLang(), ...(navigator.languages || [navigator.language])].map((l) => String(l || '').slice(0, 2).toLowerCase()).find((l) => Object.hasOwn(i18n.LANGS, l)) || 'en';
 }
 
 // Språket kan bytas högst upp i appen, på välkomstskärmen och under ⚙. Alla tre listorna visar samma val.
@@ -5273,6 +5279,7 @@ function showLangChoice() {
 }
 function chooseLang(value) {
   localStorage.setItem('lang', value);
+  sessionStorage.removeItem('link-lang');
   showLangChoice();
   if (resolveLang() === state.lang) return;
   // Ett nytt språk gäller hela appen, så den laddas om. Man kommer tillbaka till samma flik.
