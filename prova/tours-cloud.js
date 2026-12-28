@@ -4,6 +4,7 @@
 //   tours/{id}/invites/{kod} personlig inbjudan: name (skaparens ord), from, uid och byName (den som tog emot)
 //   tours/{id}/guests/{uid}  den som har tagit emot en inbjudan och får läsa. Se tour-invite.js
 //   market/{id}              granskad tur: det öppna kortet med betyg
+//   market/{id}/content/{språk} översättning gjord av en granskare (se tour-lang.js). Kortets tr = { språk: titel }
 //   market/{id}/content/main stegen, market/{id}/media/{m} bild och ljud, market/{id}/reviews/{uid} recensioner
 // Skaparen kan alltså ändra sin tur utan att den publicerade versionen påverkas förrän den har granskats igen.
 
@@ -153,6 +154,22 @@ export async function marketSteps(id) {
   const { db: d, f } = await db();
   const s = await f.getDoc(f.doc(d, 'market', id, 'content', 'main'));
   return s.exists() ? s.data().steps : [];
+}
+export async function marketText(id, lang) {
+  const { db: d, f } = await db();
+  const s = await f.getDoc(f.doc(d, 'market', id, 'content', lang));
+  return s.exists() ? s.data() : null;
+}
+// Sparas bara om turen är densamma som den som översattes. Godkänns en ändring skrivs kortet om, och då försvinner tr.
+export async function saveMarketText(t, lang, text) {
+  const { db: d, f } = await db();
+  const ref = f.doc(d, 'market', t.id);
+  await f.runTransaction(d, async (tx) => {
+    const cur = await tx.get(ref);
+    if (!cur.exists() || cur.data().updatedAt !== t.updatedAt) throw Object.assign(new Error('changed'), { code: 'changed' });
+    tx.set(f.doc(d, 'market', t.id, 'content', lang), { ...text, at: Date.now() });
+    tx.update(ref, { [`tr.${lang}`]: text.title });
+  });
 }
 export async function setMarketStatus(id, status) {
   const { db: d, f } = await db();

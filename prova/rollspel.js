@@ -1,3 +1,5 @@
+import { applyMord } from './innehall/mord.js?v=1';
+
 // Ett färdigt mordfall för två till åtta spelare. Det går att spela direkt, var som helst, och är samtidigt en mall att bygga om.
 // Varje fråga kräver ledtrådar från flera roller. Personerna är påhittade.
 // Stegen är [rubrik, berättelse, [läkaren, teknikern, polisen, journalisten], utmaning].
@@ -48,10 +50,11 @@ const EN = {
   ],
 };
 
-export function rolegame(lang, newId) {
-  const src = lang === 'sv' ? SV : EN;
+// pack: spelets texter på ett annat språk (innehall/mord.js). Utan pack blir det svenska eller engelska.
+export function rolegame(lang, newId, pack = null) {
+  const src = applyMord(lang === 'sv' ? SV : EN, pack);
   const roles = src.roles.map(([icon, name, desc]) => ({ id: newId(6), icon, name, desc }));
-  return { title: src.title, desc: src.desc, lang: lang === 'sv' ? 'sv' : 'en', roles, players: { min: 2, max: 8 }, mole: src.mole,
+  return { title: src.title, desc: src.desc, lang: pack || lang === 'sv' ? lang : 'en', roles, players: { min: 2, max: 8 }, mole: src.mole,
     steps: src.steps.map(([name, story, clues, ch]) => ({ id: newId(6), k: 'story', name, story, free: true, lat: null, lon: null, img: false, aud: false,
       clues: Object.fromEntries(roles.map((r, i) => [r.id, clues[i]])), ch: { pts: 10, ...ch } })) };
 }

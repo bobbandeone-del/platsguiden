@@ -57,7 +57,7 @@ export default {
   f6h: "Nothing to download",
   f6p: "The app opens right in the browser. Add it to your home screen if you like.",
   th: "Tours you can take now",
-  tp: "They are free and in Swedish. More will come as more people start creating.",
+  tp: "They are free and available in ten languages. More will come as more people start creating.",
   stops: "{n} stops",
   gh: "Is something missing?",
   gp: "Tell us what would make Storiway better for you. You do not need an account.",
@@ -154,4 +154,14 @@ export default {
   dC: "A hundred years by tram",
   dR1: "We live here and had no idea about half of it.",
   dR2: "The kids wanted to do it again right away.",
+  // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-en.js
+  tours: {
+    startgamlastan: ["Gamla Stan in an hour", "Stockholm"],
+    startdrottning: ["Drottningholm: palace, theatre and park", "Drottningholm"],
+    startgdansk: ["Gdansk in the footsteps of Neptune", "Gdansk"],
+    startgoteborg: ["Gothenburg from the king to the crown", "Gothenburg"],
+    startpubsthlm: ["Stockholm's classic pubs", "Stockholm"],
+    startmatgbg: ["A taste of Gothenburg", "Gothenburg"],
+    startmatgdansk: ["Gdansk: pierogi, gold liqueur and beer", "Gdansk"],
+  },
 };

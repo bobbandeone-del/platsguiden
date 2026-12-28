@@ -7,6 +7,9 @@
    "guide",
    "kul"
   ],
+  "themes": [
+   "historia"
+  ],
   "city": "Stockholm",
   "country": "Sverige",
   "steps": [
@@ -139,6 +142,10 @@
   "types": [
    "guide"
   ],
+  "themes": [
+   "historia",
+   "konst"
+  ],
   "city": "Drottningholm",
   "country": "Sverige",
   "steps": [
@@ -257,6 +264,9 @@
   "types": [
    "guide",
    "kul"
+  ],
+  "themes": [
+   "historia"
   ],
   "city": "Gdansk",
   "country": "Polen",
@@ -395,6 +405,9 @@
    "guide",
    "kul"
   ],
+  "themes": [
+   "historia"
+  ],
   "city": "Göteborg",
   "country": "Sverige",
   "steps": [
@@ -514,6 +527,10 @@
    "upplevelse",
    "kul"
   ],
+  "themes": [
+   "mat",
+   "historia"
+  ],
   "city": "Stockholm",
   "country": "Sverige",
   "steps": [
@@ -624,6 +641,9 @@
   "types": [
    "upplevelse"
   ],
+  "themes": [
+   "mat"
+  ],
   "city": "Göteborg",
   "country": "Sverige",
   "steps": [
@@ -698,6 +718,9 @@
   "types": [
    "upplevelse",
    "kul"
+  ],
+  "themes": [
+   "mat"
   ],
   "city": "Gdansk",
   "country": "Polen",

@@ -218,6 +218,8 @@ h1, h2, h3 { letter-spacing: -0.02em; }
   background: var(--surface); color: var(--ink); box-shadow: 0 30px 60px rgba(0,0,0,.3);
 }
 .sheet::backdrop { background: rgba(5,12,15,.5); backdrop-filter: blur(4px); }
+.sheet-x { position: sticky; top: 0; float: inline-end; z-index: 3; width: 44px; height: 44px; margin: -10px -10px 0 8px; border-radius: 50%; background: var(--surface-2); color: var(--ink); font-size: 18px; line-height: 1; box-shadow: 0 0 0 4px var(--surface); }
+[dir="rtl"] .sheet-x { margin: -10px 8px 0 -10px; }
 .sheet h2 { margin: 0 0 6px; font-size: 24px; }
 .sheet h3 { margin: 22px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
 .sheet .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }

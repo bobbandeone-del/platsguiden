@@ -5,3 +5,4 @@ firebase/functions/.env.local
 firebase/admin/node_modules/
 firebase/places/node_modules/
 firebase/places/.secret.local
+node_modules/
