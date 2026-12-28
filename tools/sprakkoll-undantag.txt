@@ -179,3 +179,16 @@ Tiden är ute!
 sparat
 Upplevelser, platser och synpunkter
 Du
+AI har inte gått igenom det här.
+{} (redan godkänt av en person)
+Utskrift av ljudet
+AI hittade inget att anmärka på.
+Avgiften för egen röst är skänkt.
+Låt AI gå igenom turen igen
+Bjud på avgiften
+Avgiften för egen röst är inte betald. Turen går inte att publicera förrän den är det.
+AI går igenom turen…
+Släpp länken
+Länken fungerar nu.
+ljud
+Ljud {}

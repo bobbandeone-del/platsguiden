@@ -31,3 +31,33 @@ Gör allt i Stripes testläge först. Har appen fått en ny adress: byt `appUrl`
 9. Byt till de riktiga nycklarna, ta bort testköpen i `purchases` och sätt `on: true`.
 
 Innan `on: true` ska momsen, köpvillkoren och ångerrätten vara kontrollerade av någon som kan reglerna. `vat` ska vara den momssats som faktiskt gäller, och 0 om företaget är momsbefriat. Servern räknar med samma sats för alla köpare.
+
+## Avgift för egen inspelad röst och AI:ns genomgång
+
+- `functions/audio.js`: avgiften (149 kr per tur) för att dela eller publicera en tur med egen inspelad röst. Granskare betalar inget och kan bjuda andra, till exempel verifierade kända personer.
+- `review/check.js`: Gemini går igenom text, bilder och ljud innan någon annan kan öppna en delad eller inskickad tur. AI:n kan bara hålla inne en tur. En person avgör.
+- `../web/ljud.js`: ljudet i Cloudflare R2. Vem som får lyssna avgörs av reglerna i databasen.
+
+Allt är avstängt så länge `config/audio` och `config/check` inte finns i databasen.
+
+**Före sammanslagning till `main`:** skapa hinken `storiway-ljud` i Cloudflare R2 med jurisdiktionen EU. Finns den inte misslyckas utläggningen av hela storiway.com. R2 kräver ett betalkort hos Cloudflare även om man håller sig inom det som är gratis. Publicera också `firestore.rules`, annars misslyckas "Ta bort mitt konto".
+
+Slå på i den här ordningen:
+
+1. Gör steg 1 till 5 under "Slå på försäljningen", om de inte är gjorda. Avgiften använder samma nycklar och samma webhook.
+2. Lägg `GEMINI_KEY` i Google Secret Manager och kör `firebase deploy --only functions:review --project platsguiden`.
+3. Skapa `config/check`: `on: true`, `dayCalls: 500`, `perUser: 80`. Ett stopp är ett anrop. Prova med en tur som är bra och en som ska fastna, med ljud från både Android och iPhone.
+4. Skapa `config/audio`: `test: true`, `on: false`, `store: true`, `fee: 149`, `vat: 0.25`, `company: "Företagets namn, org.nr och e-post"`. Nu ser bara granskare avgiften. `store` lägger nytt ljud i R2 för alla.
+5. Ge turer med egen röst som redan är delade eller publicerade ett dokument `audiofees/{tur}` med `owner`, `free: true` och `at`, annars slutar de att gå att öppna. Granskaren kan göra det i appen med "Bjud på avgiften".
+6. Sätt `on: true` i `config/audio`.
+
+När `config/check` slås på går redan delade länkar inte att öppna för andra förrän skaparen har låtit AI:n gå igenom turen. Knappen finns på turens sida.
+
+Bra att veta:
+
+- Reglerna jämför turens `updatedAt`. Den som ändrar appens kod kan byta en bild eller ett ljud utan att ändra den, och då gäller den gamla genomgången. Anmälningar är skyddet mot det. En inskickad tur granskas alltid av en person.
+- Stoppar du en betald tur betalas avgiften inte tillbaka av sig själv. Gör det i Stripe.
+- En skapare kan skicka in samma tur flera gånger utan ny avgift.
+- Inspelningar som redan ligger i Firestore flyttas inte. De fungerar som förut.
+
+Innan `on: true` ska en jurist ha läst villkoren. Texten om att skaparen ansvarar tar inte bort vårt eget ansvar: enligt EU:s förordning om digitala tjänster (DSA) måste vi ta bort olagligt innehåll när vi får veta det, och kunna ta emot anmälningar.

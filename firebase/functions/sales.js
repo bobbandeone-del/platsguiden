@@ -2,7 +2,7 @@
 // Ren logik utan Firebase-omslag, så att den går att testa med en låtsas-Stripe. index.js kopplar in den riktiga.
 //
 //   config/sales            { on, test, vat }  on = alla kan köpa, test = bara granskare
-//   creators/{uid}          { account, ready, test }  skaparens konto hos Stripe
+//   sellers/{uid}           { account, ready, test }  skaparens konto hos Stripe
 //   purchases/{uid}_{tur}   finns = köpt eller fått, started = öppnad (då går stegen att läsa, se firestore.rules)
 //                           product = true är något Storiway säljer självt (products/{id}): ingen skapare, ingen andel
 //   gifts/{kod}             en present: pending > ready > redeemed, eller refunded. Den som har koden kan lösa in den

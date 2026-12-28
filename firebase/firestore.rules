@@ -91,9 +91,20 @@ service cloud.firestore {
     // Stegen går att läsa när köparen har öppnat turen. Fram till dess går köpet att ångra.
     function hasOpened(t) { return hasBought(t) && get(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + t)).data.started == true; }
 
+    // Egen inspelad röst: andra får höra den först när avgiften är betald (firebase/functions/audio.js). Granskare och ägare betalar inget.
+    function isAudio(m) { return m.matches('.*_aud(_[0-9]+)?'); }
+    function setting(c) { return /databases/$(database)/documents/config/$(c); }
+    function switchedOn(c) { return exists(setting(c)) && get(setting(c)).data.get('on', false) == true; }
+    function audioOpen(t) {
+      return !switchedOn('audio') || exists(/databases/$(database)/documents/audiofees/$(t)) || exists(/databases/$(database)/documents/admins/$(tourDoc(t).owner));
+    }
+    // AI:n har gått igenom just den här versionen utan anmärkning, eller så har en person godkänt den (firebase/review).
+    function checkDoc(t) { return /databases/$(database)/documents/tourchecks/$(t); }
+    function checkOpen(t, at) { return !switchedOn('check') || (exists(checkDoc(t)) && get(checkDoc(t)).data.ok == true && get(checkDoc(t)).data.updatedAt == at); }
+
     // Skaparens egen version. Bara skaparen skriver; den som har länken kan läsa om turen är delad.
     match /tours/{t} {
-      allow get: if (resource != null && resource.data.shared == true && resource.data.review != 'blocked') || isAdmin()
+      allow get: if (resource != null && resource.data.shared == true && resource.data.review != 'blocked' && checkOpen(t, resource.data.updatedAt)) || isAdmin()
                  || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
       allow list: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
       allow create: if signedIn() && request.resource.data.owner == request.auth.uid && validTour(request.resource.data)
@@ -106,7 +117,8 @@ service cloud.firestore {
       allow delete: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
       // Bild och inspelad röst för varje steg
       match /media/{m} {
-        allow read: if isAdmin() || (tourDoc(t).shared == true && tourDoc(t).review != 'blocked') || (signedIn() && tourDoc(t).owner == request.auth.uid);
+        allow read: if isAdmin() || (signedIn() && tourDoc(t).owner == request.auth.uid)
+                    || (tourDoc(t).shared == true && tourDoc(t).review != 'blocked' && checkOpen(t, tourDoc(t).updatedAt) && (!isAudio(m) || audioOpen(t)));
         allow create, update: if signedIn() && tourDoc(t).owner == request.auth.uid
                               && request.resource.data.keys().hasOnly(['data', 'at'])
                               && request.resource.data.data is string && request.resource.data.data.size() <= 950000;
@@ -156,7 +168,9 @@ service cloud.firestore {
       match /media/{m} {
         // Omslagsbilden är öppen även när turen kostar, så att den syns när länken delas
         allow read: if canPlay(t) || (marketDoc(t).status == 'live' && m == marketDoc(t).get('cover', '') + '_img');
-        allow write: if isAdmin();
+        // En tur med egen röst går inte att publicera innan avgiften är betald
+        allow create, update: if isAdmin() && (!isAudio(m) || audioOpen(t));
+        allow delete: if isAdmin();
         allow delete: if erasing(t);
       }
       // En recension per person, aldrig på den egna turen
@@ -208,6 +222,24 @@ service cloud.firestore {
     match /sellers/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow write: if false;
+    }
+    // Avgiften för egen röst skrivs av servern när den är betald. En granskare kan bjuda på den (free).
+    match /audiofees/{t} {
+      allow get: if isAdmin() || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['owner', 'free', 'by', 'at']) && request.resource.data.free == true
+                    && request.resource.data.by == request.auth.uid && request.resource.data.owner == tourDoc(t).owner;
+      allow list: if signedIn() && resource.data.owner == request.auth.uid;
+      allow delete: if isAdmin() && resource.data.get('free', false) == true;
+    }
+    // AI:ns genomgång av turer (firebase/review). Skaparen ser resultatet, bara granskaren ser utskriften av ljudet.
+    match /tourchecks/{t} {
+      allow get: if isAdmin() || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
+      allow list: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
+      allow write: if false;
+      match /steps/{s} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
     }
     // Om försäljningen är på. Ändras bara i konsolen.
     match /config/{c} {

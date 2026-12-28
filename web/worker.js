@@ -4,6 +4,7 @@
 // Allt annat är vanliga filer. Läser Firestore utan inloggning, alltså bara det som reglerna gör öppet för alla.
 import { CONFIG, APP } from './config.js';
 import { texts, pick } from './delad-texter.js';
+import { audio } from './ljud.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const HEAD = {
@@ -128,6 +129,7 @@ async function build(env, kind, id, jpg, lang) {
 
 export default {
   async fetch(req, env, ctx) {
+    if (new URL(req.url).pathname.startsWith('/ljud')) return audio(req, env);
     const url = new URL(req.url), m = /^\/([tk])\/([A-Za-z0-9]{6,128})(\.jpg)?\/?$/.exec(url.pathname);
     if (!m || !['GET', 'HEAD'].includes(req.method)) return env.ASSETS.fetch(req);
     const lang = pick((req.headers.get('accept-language') || '').split(','));

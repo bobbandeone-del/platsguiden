@@ -37,7 +37,15 @@ let accountOnly = false; // sant på sidan där man tar bort sitt konto: då hä
 let docSeen = false;     // sant när kontots dokument finns (se push)
 
 export { load as connect };
-let server = 'https://europe-north1-platsguiden.cloudfunctions.net';
+let server = 'https://europe-north1-platsguiden.cloudfunctions.net', audioServer = 'https://storiway.com/ljud';
+// Inspelad röst i Cloudflare R2 (web/ljud.js). Skickas som den inloggade, och databasens regler avgör vad man får hämta.
+export async function callAudio(method, path = '', blob = null) {
+  const { auth } = await load();
+  const token = await auth.currentUser?.getIdToken();
+  const r = await fetch(`${audioServer}${path}`, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(blob ? { 'content-type': blob.type } : {}) }, ...(blob ? { body: blob } : {}) });
+  if (!r.ok) throw Object.assign(new Error(`Ljud ${r.status}`), { reason: r.status === 507 ? 'audiofull' : '', status: r.status });
+  return r;
+}
 // Anropar en funktion på servern (firebase/functions) som den inloggade. Felets reason är en kort orsak.
 export async function callServer(name, data = {}) {
   const { auth } = await load();
@@ -61,7 +69,7 @@ async function load() {
     if (localStorage.getItem('fb-emu') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
       a.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
       f.connectFirestoreEmulator(db, '127.0.0.1', 8085);
-      server = 'http://127.0.0.1:5001/platsguiden/europe-north1';
+      server = 'http://127.0.0.1:5001/platsguiden/europe-north1'; audioServer = 'http://127.0.0.1:8787/ljud';
     }
     fb = { app, auth, db, a, f };
     return fb;
@@ -517,9 +525,15 @@ async function eraseData() {
   await f.deleteDoc(f.doc(db, 'creators', uid)).catch((e) => { if (e.code !== 'permission-denied') throw e; }); // den öppna kreatörssidan
   for (const t of await mine(['tours'], 'owner')) { await drop(await all('tours', t.id, 'media')); await f.deleteDoc(t.ref); }
 
+  // Inspelad röst i R2 och AI:ns utskrifter av den. Saknas inställningarna har inget sparats där.
+  if ((await f.getDoc(f.doc(db, 'config', 'audio'))).exists()) await callAudio('DELETE');
+  // Nekas frågorna är de nya reglerna inte publicerade, och då finns inget.
+  const owned = async (col) => { try { return (await mine([col], 'owner')).length > 0; } catch (e) { if (e.code === 'permission-denied') return false; throw e; } };
+  if (await owned('tourchecks')) await callServer('forgetCheck');
+
   // Köp, presenter och bekräftelser kan bara servern ta bort. Den som inte har några behöver inte servern.
   const some = async (col) => !(await f.getDocs(f.query(f.collection(db, col), f.where('buyer', '==', uid), f.limit(1)))).empty;
-  if (await some('purchases') || await some('gifts') || await some('receipts') || (await f.getDoc(f.doc(db, 'sellers', uid))).exists()) await callServer('forgetMe');
+  if (await owned('audiofees') || await some('purchases') || await some('gifts') || await some('receipts') || (await f.getDoc(f.doc(db, 'sellers', uid))).exists()) await callServer('forgetMe');
   // Quizrum man har startat (games-quiz.js), med allas svar. Nekas frågan är reglerna för quizrum inte publicerade, och då finns inga.
   const rooms = await mine(['quizrooms'], 'host').catch((e) => { if (e.code === 'permission-denied') return []; throw e; });
   for (const r of rooms) { await drop(await all('quizrooms', r.id, 'secret')); await f.deleteDoc(r.ref); }
