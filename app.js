@@ -1883,8 +1883,10 @@ async function playMore(btn) {
   const { text, note, link, translated } = await moreText(it);
   btn.classList.remove('busy');
   if (box) {
-    box.hidden = false;
-    box.innerHTML = text ? `${note ? `<p class="meta">${esc(note)}</p>` : ''}${text.split('\n').map((p) => `<p>${esc(p)}</p>`).join('')}${srcLine(it)}` : link ? `<p class="meta">${esc(note)}</p><p><a href="${esc(link)}" target="_blank" rel="noopener">Läs översatt med Google</a></p>` : '<p class="meta">Jag hittade ingen mer text om det här.</p>';
+    // Hopfällbara kort fälls ihop som vanligt. Övriga får en egen knapp, annars går texten inte att få bort.
+    const card = btn.closest('.item'), folds = foldable(card);
+    box.hidden = !!folds && !card.classList.contains('open');
+    box.innerHTML = (text ? `${note ? `<p class="meta">${esc(note)}</p>` : ''}${text.split('\n').map((p) => `<p>${esc(p)}</p>`).join('')}${srcLine(it)}` : link ? `<p class="meta">${esc(note)}</p><p><a href="${esc(link)}" target="_blank" rel="noopener">Läs översatt med Google</a></p>` : '<p class="meta">Jag hittade ingen mer text om det här.</p>') + (folds ? '' : '<button type="button" class="link inline" data-more-close>Stäng</button>');
   }
   const where = it.dist != null ? ` Det ligger ${fmtDist(it.dist).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån.` : '';
   const desc = !text && (it.desc || it.description) ? ` ${it.desc || it.description}.` : '';
@@ -5102,6 +5104,9 @@ function toggleItem(el) {
   const on = el.classList.toggle('open');
   if (on) addReportBtn(el);
   if (on) openItems.add(k); else openItems.delete(k);
+  // Texten från "Hör mer" följer med när kortet fälls ihop och kommer tillbaka när det öppnas.
+  const box = el.querySelector('.more-box');
+  if (box) box.hidden = !on || !box.innerHTML;
   el.querySelector('.fold-btn')?.setAttribute('aria-expanded', String(on));
 }
 
@@ -5544,6 +5549,8 @@ function init() {
       if (a === 'unpick') { trip.picked.splice(i, 1); saveTrip(); return render(); }
       if (a === 'clear') { Object.assign(trip, { from: null, to: null, stops: [], picked: [], passed: [], route: null, sights: null, error: '', addingStop: false, addingSleep: false }); sleep.nights = []; sleep.open = ''; food.results = null; saveTrip(); return render(); }
     }
+    const mc = e.target.closest('[data-more-close]');
+    if (mc) { mc.closest('.more-box').hidden = true; return; }
     const mb = e.target.closest('[data-more]');
     if (mb) { unlockSpeech(); return playMore(mb); }
     const sp = e.target.closest('[data-speak]');
