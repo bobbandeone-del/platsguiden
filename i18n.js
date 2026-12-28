@@ -641,6 +641,59 @@ const ROWS = [
   ['Spökrunda', 'Ghost walk', 'Geistertour'],
   ['Kusliga berättelser på platserna där det hände. Bäst efter mörkrets inbrott.', 'Eerie stories in the places where they happened. Best after dark.', 'Schaurige Geschichten an den Orten des Geschehens. Am besten nach Einbruch der Dunkelheit.'],
   ['Blunda och var helt tysta. Vad hör ni?', 'Close your eyes and stay completely quiet. What do you hear?', 'Schließt die Augen und seid ganz still. Was hört ihr?'],
+  // Kameraspel (ar.js)
+  ['Kameraspel', 'Camera game', 'Kameraspiel'],
+  ['Ett färdigt detektivspel', 'A ready-made detective game', 'Ein fertiges Detektivspiel'],
+  ['Läggs ut runt dig på en gång. Leta efter ledtrådar med kameran, eller ändra det till ditt eget.', 'Placed around you right away. Search for clues with the camera, or change it into your own.', 'Wird sofort um dich herum verteilt. Suche mit der Kamera nach Hinweisen oder mach dein eigenes Spiel daraus.'],
+  ['Lägger ut spelet runt dig…', 'Placing the game around you…', 'Das Spiel wird um dich herum verteilt…'],
+  ['Hittar inte din position. Välj själv var stoppen ska ligga.', 'Can\'t find your location. Choose where to put the stops yourself.', 'Dein Standort wurde nicht gefunden. Wähle selbst, wo die Stopps liegen sollen.'],
+  ['Ledtrådar och föremål', 'Clues and objects', 'Hinweise und Gegenstände'],
+  ['Valfritt. Lägg ut saker som bara finns i telefonen, till exempel ett lik eller en hemlig lapp. Du behöver inte ställa ut något på platsen.', 'Optional. Place things that only exist in the phone, such as a body or a secret note. You don\'t have to put anything out on site.', 'Optional. Platziere Dinge, die es nur im Handy gibt, zum Beispiel eine Leiche oder einen geheimen Zettel. Vor Ort musst du nichts aufstellen.'],
+  ['Vad står det på lappen?', 'What does the note say?', 'Was steht auf dem Zettel?'],
+  ['Vad får man veta?', 'What do players learn?', 'Was erfährt man?'],
+  ['T.ex. Möt mig vid bron klockan nio.', 'E.g. Meet me by the bridge at nine.', 'Z. B. Triff mich um neun an der Brücke.'],
+  ['T.ex. Klockan på armen har stannat på 21.10.', 'E.g. The wristwatch stopped at 9:10 pm.', 'Z. B. Die Armbanduhr ist um 21:10 stehen geblieben.'],
+  ['✓ Placerad. Flytta', '✓ Placed. Move', '✓ Platziert. Verschieben'],
+  ['Placera med kameran', 'Place with the camera', 'Mit der Kamera platzieren'],
+  ['+ Lägg till föremål', '+ Add an object', '+ Gegenstand hinzufügen'],
+  ['Hur hittar man dem?', 'How are they found?', 'Wie findet man sie?'],
+  ['Leta med kameran', 'Search with the camera', 'Mit der Kamera suchen'],
+  ['Visas som kort', 'Shown as cards', 'Als Karten zeigen'],
+  ['Stå på platsen, sikta med telefonen och tryck på Placera här. Hoppar du över det sprids föremålen ut runt spelaren.', 'Stand at the spot, aim with the phone and tap Place here. If you skip this, the objects are spread around the player.', 'Stell dich an den Ort, ziele mit dem Handy und tippe auf Hier platzieren. Sonst werden die Gegenstände um den Spieler verteilt.'],
+  ['Provtitta i kameran', 'Preview in the camera', 'In der Kamera ansehen'],
+  ['Korten dyker upp av sig själva när man kommer fram.', 'The cards appear by themselves on arrival.', 'Die Karten erscheinen bei der Ankunft von selbst.'],
+  ['Lik under lakan', 'Body under a sheet', 'Leiche unter einem Laken'],
+  ['Kritkontur', 'Chalk outline', 'Kreideumriss'],
+  ['Kniv', 'Knife', 'Messer'],
+  ['Fotspår', 'Footprints', 'Fußspuren'],
+  ['Lapp', 'Note', 'Zettel'],
+  ['Ditt eget foto', 'Your own photo', 'Dein eigenes Foto'],
+  ['Flaskpost', 'Message in a bottle', 'Flaschenpost'],
+  ['Skattkista', 'Treasure chest', 'Schatztruhe'],
+  ['Ädelsten', 'Gemstone', 'Edelstein'],
+  ['Spöke', 'Ghost', 'Geist'],
+  ['Telefonen har ingen kompass, så föremålet hamnar åt ett annat håll för spelaren.', 'The phone has no compass, so the object ends up in a different direction for the player.', 'Das Handy hat keinen Kompass, daher liegt der Gegenstand für den Spieler in einer anderen Richtung.'],
+  ['Föremålet är placerat.', 'The object is placed.', 'Der Gegenstand ist platziert.'],
+  ['Ledtrådar', 'Clues', 'Hinweise'],
+  ['Håll upp telefonen och se dig om. Tryck på det du hittar.', 'Hold up the phone and look around. Tap what you find.', 'Halte das Handy hoch und sieh dich um. Tippe an, was du findest.'],
+  ['Titta igen', 'Look again', 'Noch einmal ansehen'],
+  ['Visa ledtrådarna utan kamera', 'Show the clues without the camera', 'Hinweise ohne Kamera zeigen'],
+  ['Anteckningsboken', 'Notebook', 'Notizbuch'],
+  ['Hoppa över stoppet', 'Skip this stop', 'Stopp überspringen'],
+  ['Kameraläge', 'Camera mode', 'Kameramodus'],
+  ['Startar kameran…', 'Starting the camera…', 'Kamera wird gestartet…'],
+  ['Kameraläget kunde inte hämtas. Kontrollera nätet.', 'Camera mode could not be loaded. Check your connection.', 'Der Kameramodus konnte nicht geladen werden. Prüfe die Verbindung.'],
+  ['Telefonen klarar inte att visa föremålen.', 'This phone can\'t show the objects.', 'Dieses Handy kann die Gegenstände nicht anzeigen.'],
+  ['Dra med fingret för att se dig om.', 'Drag with your finger to look around.', 'Ziehe mit dem Finger, um dich umzusehen.'],
+  ['Sikta mot marken där föremålet ska ligga.', 'Aim at the ground where the object should be.', 'Ziele auf den Boden, wo der Gegenstand liegen soll.'],
+  ['Se dig om. Akta dig för trafiken.', 'Look around. Watch out for traffic.', 'Sieh dich um. Achte auf den Verkehr.'],
+  ['Kameran är avstängd, men du kan leta ändå.', 'The camera is off, but you can still search.', 'Die Kamera ist aus, aber du kannst trotzdem suchen.'],
+  ['Placera här', 'Place here', 'Hier platzieren'],
+  ['Alla hittade. Fortsätt', 'All found. Continue', 'Alles gefunden. Weiter'],
+  ['Föremål i kameran', 'Objects in the camera', 'Gegenstände in der Kamera'],
+  ['Ett lik, en lapp eller en skatt som bara finns i telefonen.', 'A body, a note or a treasure that only exists in the phone.', 'Eine Leiche, ein Zettel oder ein Schatz, den es nur im Handy gibt.'],
+  ['Gammal nyckel', 'Old key', 'Alter Schlüssel'],
+  ['Leta vidare', 'Keep searching', 'Weitersuchen'],
   // Turer (tours.js)
   ['Turer', 'Tours', 'Touren'],
   ['Upptäck', 'Discover', 'Entdecken'],
@@ -1482,6 +1535,9 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^(\d+) av (\d+) hittade$/, '$1 of $2 found', '$1 von $2 gefunden'],
+  [/^Steg (\d+): skriv vad som står på lappen$/, 'Step $1: write what the note says', 'Schritt $1: Schreib, was auf dem Zettel steht'],
+  [/^Steg (\d+): lägg till en bild till fotot$/, 'Step $1: add a picture for the photo', 'Schritt $1: Füge ein Bild für das Foto hinzu'],
   [/^Jag hittade inga matställen inom ([\d,]+) km från vägen\.$/, 'I found no places to eat within $1 km of the road.', 'Ich habe im Umkreis von $1 km um die Strecke keine Restaurants gefunden.'],
   [/^Jag hittade inga matställen inom ([\d,]+) km från dig\.$/, 'I found no places to eat within $1 km of you.', 'Ich habe im Umkreis von $1 km um dich keine Restaurants gefunden.'],
   [/^Inget fanns inom ([\d,]+) km, så jag letade upp till ([\d,]+) km bort\.$/, 'Nothing was found within $1 km, so I looked up to $2 km away.', 'Im Umkreis von $1 km gab es nichts, deshalb habe ich bis zu $2 km weit gesucht.'],
@@ -1601,6 +1657,7 @@ const PATTERNS = [
 
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
 const SPOKEN = [
+  [/Leta efter ledtrådar med kameran\./g, 'Search for clues with the camera.', 'Suche mit der Kamera nach Hinweisen.'],
   [/Resan tar ungefär (\d+) minuter, kortare än tiden du valde\. Därför visas ställen längs hela vägen\./g, 'The trip takes about $1 minutes, less than the time you chose. So these are places along the whole route.', 'Die Fahrt dauert etwa $1 Minuten, kürzer als die gewählte Zeit. Deshalb siehst du Orte entlang der ganzen Strecke.'],
   [/Nu är du i mål\. Bra jobbat!/g, 'You have finished. Well done!', 'Du bist am Ziel. Gut gemacht!'],
   [/Nu ska du till en hemlig plats\. Titta på skärmen\./g, 'Now you are going to a secret place. Look at the screen.', 'Jetzt geht es zu einem geheimen Ort. Schau auf den Bildschirm.'],
@@ -1780,7 +1837,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 23; // höj när en fil i lang/ ändras
+const PACK_VERSION = 24; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
