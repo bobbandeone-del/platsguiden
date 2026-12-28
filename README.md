@@ -43,6 +43,11 @@ Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förr
 Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).
 När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
 
+## Vad ska vi göra?
+`goda.js` ställer tre frågor och ger tre förslag (dejt, vänner, familj, ensam). Där visas bara sådant som ger intäkter: Viator, Stay22,
+turer till försäljning och sällskapsspelen. Det står alltid vid förslagen. Raden syns överst bland turerna först när Viator, spelen eller
+turförsäljningen är påslagen. Förhandsvisa med `?annonstest`.
+
 ## Upplev landet
 `lands.js` innehåller färdiga förslag per land (mat, dryck, traditioner, att göra, historia) med Wikidata-id. `land.js` visar dem och hämtar
 bilder och texter. Länder som saknas i `lands.js` får förslag från Wikidata. På andra språk än svenska visas Wikipedias texter.

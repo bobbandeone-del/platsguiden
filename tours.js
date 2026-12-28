@@ -324,6 +324,7 @@ function viewList() {
   if (P) h += `<div class="card tur-resume">${now.waiting ? '<div class="skeleton"></div>' : `<h2 class="no-i18n">${esc(now.title)}</h2>`}<p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>`;
   h += `<div class="segmented two tur-roles" role="tablist">${[['hitta', '🎧', 'Upplev andras', 'Turer, spel, quiz och berättelser'], ['mina', '✏️', 'Skapa eget', 'Om vad du vill']].map(([k, ic, l, sub]) => `<button type="button" role="tab" aria-selected="${T.tab === k}" data-tur="tab" data-v="${k}"><b><span aria-hidden="true">${ic}</span> <span>${l}</span></b><small>${sub}</small></button>`).join('')}</div>`;
   if (T.tab === 'hitta') {
+    h += x.godaCard();
     if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
     return `${h}${invites.sharedPanel()}<div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller ämne, t.ex. Gdansk" aria-label="Sök stad eller ämne" value="${esc(T.q)}">
       <div class="tur-filters"><label>Typ<select data-turbox="ftype"><option value="">Alla</option>${TYPES.map(([k, l]) => `<option value="${k}" ${T.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Tema<select data-turbox="ftheme"><option value="">Alla</option>${THEMES.map(([k, , l]) => `<option value="${k}" ${T.theme === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
@@ -1081,6 +1082,17 @@ export function homeCard() {
     ${near.map(({ t, d }) => cardHtml(t, d)).join('')}
     <div class="tur-ways"><button type="button" data-tur="home"><span aria-hidden="true">🎧</span><b>Upplev andras</b><small>Turer, spel, quiz och berättelser</small></button><button type="button" class="make" data-tur="studio"><span aria-hidden="true">✏️</span><b>Skapa eget</b><small>Om vad du vill</small></button></div></div>`;
 }
+// Till "Vad ska vi göra?" (goda.js): turerna som går att köpa. Tom lista tills försäljningen är byggd och påslagen.
+const onSale = () => !!T.sales?.on || (!!T.sales?.test && !!x.cloud.account.admin); // i testläge bara för granskare
+export const hasPaid = () => onSale() && T.market.some((t) => t.price > 0);
+export async function forSale() {
+  if (!store.salesConfig) return [];
+  if (!T.sales) T.sales = await store.salesConfig();
+  if (!onSale()) return [];
+  if (!T.loadedAt) await loadMarket();
+  return T.market.filter((t) => t.price > 0 && t.owner !== user()?.uid).map((t) => { const l = loc(t); return { ...t, title: l.title || t.title, desc: l.desc || t.desc }; });
+}
+export function show(id) { T.tab = 'hitta'; showResa(); openTour(id); }
 export const reportInfo = () => (T.open?.title ? { what: `Tur: ${T.open.title}`.slice(0, 190), place: `?tur=${T.open.id}` } : null);
 export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') draw(); invites.onAccount(); }
 
@@ -1454,6 +1466,6 @@ export function openFromLink() {
   // Appen laddades om mitt i ett gruppspel: tillbaka till de andra direkt.
   if (!id && P?.room && P.phase !== 'end' && Date.now() - P.at < 6 * 36e5) { showResa(); actions.resume(); return true; }
   if (!id) return invites.resumeInvite();
-  if (id && /^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (invite) { invites.openInvite(id, invite); return true; } if (q.get('sprak')) setTourLang(id, q.get('sprak')); T.tab = 'hitta'; showResa(); openTour(id); return true; }
+  if (id && /^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (invite) { invites.openInvite(id, invite); return true; } if (q.get('sprak')) setTourLang(id, q.get('sprak')); show(id); return true; }
   return false;
 }

@@ -5,12 +5,13 @@
 
 import * as cloud from './cloud.js?v=19';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=17';
-import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount } from './games.js?v=3';
-import * as i18n from './i18n.js?v=34';
+import * as tours from './tours.js?v=18';
+import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=3';
+import * as i18n from './i18n.js?v=35';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
 import * as places from './places.js?v=2';
-import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=3';
+import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
+import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=1';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
 const aiLang = () => L().ai;
@@ -5171,7 +5172,7 @@ function emptyState() {
   return `<div class="hint"><p>Jag vet inte var du är än.</p><button class="link" data-view="har">Gå till Här och tryck på Var är jag?</button></div>`;
 }
 
-const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, resa: renderTrip, mat: renderTrip, fraga: renderAsk, land: renderLand };
+const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, resa: renderTrip, mat: renderTrip, fraga: renderAsk, land: renderLand, goda: renderGoda };
 
 function render() {
   updateDrive();
@@ -5275,7 +5276,7 @@ function setView(v, { read = false } = {}) {
   const changed = state.view !== v;
   if (changed && state.view === 'resa') tours.leaving();
   state.view = v;
-  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === (v === 'land' ? 'har' : v))));
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === ({ land: 'har', goda: 'resa' }[v] || v))));
   if (changed || v !== 'fraga') {
     $('#view').innerHTML = VIEWS[v]();
     $('#view').scrollTop = 0;
@@ -5607,6 +5608,8 @@ function init() {
     if (sec) { trip.section = sec.dataset.section; return render(); }
     const tm = e.target.closest('[data-tripmode]');
     if (tm) { trip.mode = tm.dataset.tripmode; return render(); }
+    const gd = e.target.closest('[data-goda]');
+    if (gd) return godaClick(gd);
     const ld = e.target.closest('[data-land]');
     if (ld) {
       const a = ld.dataset.land;
@@ -5738,7 +5741,8 @@ function init() {
   $('#btn-gps').addEventListener('click', () => { state.manual = false; state.loadedAt = 0; $('#settings').close(); setView('har'); whereAmI(); });
 
   places.initPlaces({ esc, mapsUrl });
-  tours.initTours({ state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
+  initGoda({ state, esc, card, setView, distKm, bookBtn, partnerOn, city: () => cityName() || state.settlement?.name || '', games: guideGames, loadGames: loadGameShop, openGame, render, paidTours: tours.forSale, hasPaidTours: tours.hasPaid, openTour: tours.show });
+  tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
     distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey });
   initGames({ state, cloud, esc });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: () => !!cloudCfg().gkey, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
