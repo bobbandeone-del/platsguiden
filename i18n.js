@@ -1541,6 +1541,7 @@ const ROWS = [
   ['Tar reda på var du är…', 'Finding out where you are…', 'Ich finde heraus, wo du bist…'],
   ['Tar reda på var du är.', 'Finding out where you are.', 'Ich finde heraus, wo du bist.'],
   ['Hämtar din position…', 'Getting your location…', 'Standort wird ermittelt…'],
+  ['Hämtar din position… Du kan söka efter en plats under Inställningar, som finns i Mitt.', 'Getting your location… You can search for a place under Settings, which is in Mine.', 'Standort wird ermittelt… Du kannst unter Einstellungen in Meins nach einem Ort suchen.'],
   ['översatt från engelska', 'translated from English', 'aus dem Englischen übersetzt'],
   ['finns bara på engelska', 'only available in English', 'nur auf Englisch verfügbar'],
   ['titeln finns bara på engelska', 'the title is only available in English', 'Titel nur auf Englisch verfügbar'],
@@ -2025,7 +2026,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 92; // höj när en fil i lang/ ändras
+const PACK_VERSION = 93; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

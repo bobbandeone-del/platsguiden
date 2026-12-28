@@ -1555,6 +1555,7 @@ export default {
     "Tar reda på var du är…": "جارٍ معرفة مكانك…",
     "Tar reda på var du är.": "جارٍ معرفة مكانك.",
     "Hämtar din position…": "جارٍ الحصول على موقعك…",
+    "Hämtar din position… Du kan söka efter en plats under Inställningar, som finns i Mitt.": "جارٍ الحصول على موقعك… يمكنك البحث عن مكان في الإعدادات ضمن «لي».",
     "översatt från engelska": "مترجم من الإنجليزية",
     "finns bara på engelska": "متوفر بالإنجليزية فقط",
     "titeln finns bara på engelska": "العنوان متوفر بالإنجليزية فقط",
