@@ -11,11 +11,13 @@
   <meta name="apple-mobile-web-app-title" content="Storiway">
   <meta name="description" content="Tryck på en knapp och hör historien om platsen du är på, sevärdheter i närheten och var du kan äta längs vägen.">
   <title>Storiway, provversion</title>
+  <script src="start.js?v=91"></script>
+  <style>html.wait body { visibility: hidden; } html.wait::after { content: ""; position: fixed; inset: 0; background: url(icons/storiway.svg) center / 72px no-repeat; }</style>
   <meta name="robots" content="noindex">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=87">
-  <link rel="stylesheet" href="tours.css?v=87">
+  <link rel="stylesheet" href="styles.css?v=91">
+  <link rel="stylesheet" href="tours.css?v=91">
   <link rel="stylesheet" href="games.css?v=1">
 </head>
 <body>
@@ -224,6 +226,17 @@
     <button id="settings-close" class="primary">Klar</button>
   </dialog>
 
+  <dialog id="tur-leave" class="sheet" aria-labelledby="tur-leave-title">
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
+    <h2 id="tur-leave-title">Upplevelsen är inte klar än</h2>
+    <p>Vill du spara den som utkast? Bara du ser ett utkast, och du kan fortsätta när du vill.</p>
+    <p class="meta">Det här saknas:</p>
+    <ul class="tur-miss" id="tur-leave-miss"></ul>
+    <button type="button" class="primary" data-leave="save">Spara utkast och avsluta</button>
+    <div class="tur-row"><button type="button" class="link inline" data-leave="stay">Fortsätt redigera</button>
+      <button type="button" class="link inline tur-del" data-leave="drop">Kasta utkastet</button></div>
+  </dialog>
+
   <dialog id="help" class="sheet help" aria-label="Så fungerar appen">
     <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2>Så fungerar appen</h2>
@@ -275,6 +288,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=89" type="module"></script>
+  <script src="app.js?v=91" type="module"></script>
 </body>
 </html>

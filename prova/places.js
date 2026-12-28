@@ -55,7 +55,7 @@ function queueItem(s) {
     ${s.desc ? `<p class="no-i18n">${x.esc(s.desc)}</p>` : ''}${s.how ? `<p class="meta"><b>Så vet användaren det:</b> <span class="no-i18n">${x.esc(s.how)}</span></p>` : ''}
     ${a?.reasons?.length ? `<p class="meta"><b>Därför avgör du:</b> ${a.reasons.map((r) => `<span>${WHY[r] || WHY.other}</span>`).join(', ')}</p>` : ''}
     ${a ? sourcesHtml(s) : ''}${a?.missed?.length ? `<p class="meta"><span>Svarade inte:</span> <span class="no-i18n">${a.missed.map(x.esc).join(', ')}</span></p>` : ''}
-    <input type="text" class="rev-note" maxlength="300" aria-label="${wait ? 'Skäl' : 'Källa'}" placeholder="${wait ? 'Skäl om du avslår. Användaren ser det.' : 'Källa: en länk, en bok eller ett arkiv'}"></div>
+    <input type="text" class="rev-note" maxlength="300" aria-label="${wait ? 'Skäl' : 'Källa: en länk, en bok eller ett arkiv'}" placeholder="${wait ? 'Skäl om du avslår. Användaren ser det.' : 'Källa: en länk, en bok eller ett arkiv'}"></div>
     <div class="item-actions">${wait ? btn('release', 'Visa för alla', true) + btn('reject', 'Avslå') : btn('confirm', 'Bekräfta med källan', true) + btn('leave', 'Går inte att bekräfta') + btn('reject', 'Ta bort för alla')}</div></div>`;
 }
 export function queueCard({ list, loading, error }) {

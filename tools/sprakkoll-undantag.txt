@@ -186,3 +186,14 @@ vinprov|vin($|[^\p{L}])|vingård|wine
 Översätter, språk {} av {}…
 år
 ölprov|öl($|[^\p{L}])|brygg|beer
+Alkohol
+Historia
+Land
+Leaflet
+OpenStreetMap
+Ort
+Tema
+Wikimedia Commons
+Hitta {}
+[sv en de] Granskare
+[sv en de] Utmaning:

@@ -43,7 +43,7 @@ function pack(l) {
 }
 const str = (v, n) => String(v ?? '').slice(0, n);
 function cleanText(d) {
-  return { title: str(d.title, 200), desc: str(d.desc, 4000), steps: Object.fromEntries((Array.isArray(d.steps) ? d.steps : []).map((s) => [s?.id, { name: str(s?.name, 200), story: str(s?.story, 9000), q: str(s?.q, 800), hint: str(s?.hint, 400), answer: str(s?.answer, 400), options: (Array.isArray(s?.options) ? s.options : []).slice(0, 6).map((o) => str(o, 240)) }])) };
+  return { title: str(d.title, 200), desc: str(d.desc, 4000), steps: Object.fromEntries((Array.isArray(d.steps) ? d.steps : []).map((s) => [s?.id, { name: str(s?.name, 200), story: str(s?.story, 9000), q: str(s?.q, 800), hint: str(s?.hint, 400), answer: str(s?.answer, 400), options: (Array.isArray(s?.options) ? s.options : []).slice(0, 6).map((o) => str(o, 240)), extra: (Array.isArray(s?.extra) ? s.extra : []).slice(0, 40).map((o) => str(o, 2000)) }])) };
 }
 const keyOf = (t, l) => `${t.id}:${t.updatedAt || 0}:${l}`;
 function saved(t, l) {
@@ -65,10 +65,12 @@ function textOf(t, l) {
   // I listan räcker titeln, som redan finns på kortet.
   return t.steps ? saved(t, l) : { title: t.tr[l] };
 }
+// Föremålens texter i ett steg, alltid i samma ordning.
+const extraOf = (s) => (s.ar?.items || []).map((a) => a.text || '');
 function locStep(s, r) {
   if (!r) return s;
   const c = s.ch;
-  return { ...s, name: r.name || s.name, story: r.story || s.story,
+  return { ...s, ...(s.ar && { ar: { ...s.ar, items: s.ar.items.map((a, i) => ({ ...a, text: r.extra?.[i] || a.text })) } }), name: r.name || s.name, story: r.story || s.story,
     ch: c && { ...c, q: r.q || c.q, hint: c.hint && (r.hint || c.hint), options: (c.options || []).map((o, i) => o && (r.options[i] || o)), answer: r.answer || c.answer } };
 }
 // Översättningen är på väg. Då ska originalet inte hinna synas.
@@ -89,19 +91,22 @@ export function loc(t) {
 
 // ---------- Granskaren översätter en publicerad tur ----------
 
-const partsOf = (s) => [s.name, s.story, s.ch?.q || '', s.ch?.hint || '', s.ch?.type === 'text' ? s.ch.answer.split(',')[0].trim() : '', ...(s.ch?.options || [])];
+// Stoppens namn är oftast egennamn (Stortorget, Sånga kyrka). De står kvar som skaparen skrev dem, även inne i texterna.
+export const tourNames = (t) => [t.city, ...(t.steps || []).map((s) => s.name)];
+const partsOf = (s) => [s.story, s.ch?.q || '', s.ch?.hint || '', s.ch?.type === 'text' ? s.ch.answer.split(',')[0].trim() : '', ...(s.ch?.options || [])];
 const missing = (t) => Object.keys(x.langs).filter((l) => !langsOf(t).includes(l));
 // Antal tecken som skickas till Google för de språk som saknas.
-export const cost = (t) => missing(t).length * [t.title, t.desc, ...t.steps.flatMap(partsOf)].join('').length;
+export const cost = (t) => missing(t).length * [t.title, t.desc, ...t.steps.flatMap((s) => [...partsOf(s), ...extraOf(s)])].join('').length;
 export async function translateTour(t, progress) {
   const left = missing(t);
   for (const [i, l] of left.entries()) {
     progress(i + 1, left.length);
-    const [title, desc] = await x.translate([t.title, t.desc], t.lang, l);
+    const [title, desc] = await x.translate([t.title, t.desc], t.lang, l, tourNames(t));
     const steps = [];
     for (const s of t.steps) {
-      const [name, story, q, hint, answer, ...options] = await x.translate(partsOf(s), t.lang, l);
-      steps.push({ id: s.id, name, story, q, hint, answer, options });
+      const parts = partsOf(s), all = await x.translate([...parts, ...extraOf(s)], t.lang, l, tourNames(t));
+      const [story, q, hint, answer, ...options] = all.slice(0, parts.length), extra = all.slice(parts.length);
+      steps.push({ id: s.id, name: s.name, story, q, hint, answer, options, ...(extra.length ? { extra } : {}) });
     }
     await store.saveMarketText(t, l, { title, desc, steps });
     t.tr = { ...(t.tr || {}), [l]: title };

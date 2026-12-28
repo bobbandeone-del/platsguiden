@@ -49,7 +49,7 @@ async function load() {
     ]);
     const app = appM.initializeApp(CONFIG);
     const auth = a.getAuth(app);
-    auth.languageCode = 'sv';
+    auth.languageCode = document.documentElement.lang || 'sv'; // språket i inloggningsfönstret och i mejlen
     const db = f.getFirestore(app);
     // Bara för test på utvecklarens dator: kör mot lokala testservrar i stället för den riktiga databasen.
     if (localStorage.getItem('fb-emu') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
