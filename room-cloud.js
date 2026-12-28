@@ -4,6 +4,8 @@
 //   rooms/{kod}/media/{m}     bild och ljud, som i tours
 // Rummet slutar gälla efter en vecka. Värden tar bort det när spelet är slut.
 
+import { splitMedia } from './tours-cloud.js?v=8';
+
 let cloud = null;
 export function useCloud(c) { cloud = c; }
 const DAYS = 7;
@@ -17,7 +19,7 @@ export async function createRoom(code, room, content, media) {
   const [f, r, d] = await ref(code);
   await f.setDoc(r, { ...room, host: cloud.account.user.uid, phase: 'lobby', i: 0, here: -1, hint: -1, done: {}, cast: {}, mole: '', at: Date.now(), expires: Date.now() + DAYS * 864e5 });
   await f.setDoc(f.doc(d, 'rooms', code, 'content', 'main'), content);
-  for (const m of media) await f.setDoc(f.doc(d, 'rooms', code, 'media', m.id), { data: m.data });
+  for (const m of media.flatMap(splitMedia)) await f.setDoc(f.doc(d, 'rooms', code, 'media', m.id), { data: m.data });
 }
 export async function getRoom(code) {
   const [f, r] = await ref(code);

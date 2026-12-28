@@ -3,17 +3,18 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=7';
+import * as store from './tours-cloud.js?v=8';
 import * as invites from './tour-invite.js?v=1';
-import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=9';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=10';
 import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=4';
 import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=1';
 import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=3';
-import * as net from './room-cloud.js?v=1';
-import * as room from './room.js?v=1';
+import * as net from './room-cloud.js?v=2';
+import * as room from './room.js?v=2';
 import { rolegame } from './rollspel.js?v=1';
+import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=1';
 
 let x = null; // hjälpfunktioner från app.js
 const $ = (s) => document.querySelector(s);
@@ -32,7 +33,8 @@ const themeText = ([, icon, label]) => `<span aria-hidden="true">${icon}</span> 
 const classBadges = (t) => (t.ar ? '<span class="badge">Kameraspel</span>' : '') + TYPES.filter(([k]) => typesOf(t).includes(k)).map(([, l]) => `<span class="badge">${l}</span>`).join('') + THEMES.filter(([k]) => themesOf(t).includes(k)).map((a) => `<span class="badge">${themeText(a)}</span>`).join('');
 const ARRIVE = { walk: 45, drive: 200 }; // meter
 const MAX_ITEMS = 5; // föremål per stopp (ar.js)
-const MAX_STEPS = 40, MAX_REC_S = 120, MAX_MEDIA = 940000;
+const MAX_STEPS = 40;
+const SITE = 'https://storiway.com/'; // delningslänkar och kreatörssidor (web/worker.js)
 const newId = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -204,7 +206,7 @@ function measures(t) {
   const mins = Math.max(5, Math.round((km / (t.mode === 'drive' ? 50 : 4.5) * 60 + t.steps.reduce((a, s) => a + (!s.free ? 5 : s.ch ? 2 : 3) + (Object.keys(s.clues || {}).length ? 4 : 0), 0)) / 5) * 5);
   return { km: Math.round(km * 10) / 10, mins, stops: t.steps.length, free: t.steps.filter((s) => s.free).length, games: t.steps.filter((s) => s.ch).length, ar: t.steps.filter((s) => s.ar?.cam && s.ar.items.length).length, lat: st[0]?.lat ?? 0, lon: st[0]?.lon ?? 0 };
 }
-const cardOf = (t) => ({ title: t.title, desc: t.desc, types: typesOf(t), themes: themesOf(t), mode: t.mode, secret: !!t.secret, lang: t.lang, city: t.city || '', country: t.country || '', price: 0, thumb: t.thumb || '', roles: room.cleanRoles(t.roles), players: room.cleanPlayers(t.players), mole: t.mole || '', ...measures(t) });
+const cardOf = (t) => ({ title: t.title, desc: t.desc, types: typesOf(t), themes: themesOf(t), mode: t.mode, secret: !!t.secret, lang: t.lang, city: t.city || '', country: t.country || '', price: 0, thumb: t.thumb || '', cover: t.steps.find((s) => s.img)?.id || '', roles: room.cleanRoles(t.roles), players: room.cleanPlayers(t.players), mole: t.mole || '', ...measures(t) });
 const fmtTime = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} tim${m % 60 ? ` ${m % 60} min` : ''}`);
 const stars = (sum, n) => (n ? `★ ${(sum / n).toFixed(1).replace('.', ',')} (${n})` : '');
 const chip = (label, on, attrs) => `<button type="button" class="chip ${on ? 'on' : ''}" aria-pressed="${!!on}" ${attrs}>${label}</button>`;
@@ -214,7 +216,7 @@ const back = (to, label = 'Tillbaka') => `<button type="button" class="link tur-
 const anywhere = (t) => t.free > 0 && t.free === t.stops; // ingen del har en plats
 const metaRow = (t) => [t.city, t.free ? (t.stops === 1 ? '1 del' : `${t.stops} delar`) : `${t.stops} stopp`, t.km ? `${String(t.km).replace('.', ',')} km` : '', fmtTime(t.mins), anywhere(t) ? 'var som helst' : t.mode === 'drive' ? 'med bil' : 'till fots'].filter(Boolean)
   .map((p, i) => (i === 0 && t.city ? `<span class="no-i18n">${esc(p)}</span>` : `<span>${esc(p)}</span>`)).join('<i> · </i>');
-const shareUrl = (id) => `${location.origin}${location.pathname}?tur=${id}`;
+const shareUrl = (id) => `${SITE}t/${id}`;
 
 function draw(top = false) {
   if (document.activeElement && $('#view')?.contains(document.activeElement)) document.activeElement.blur();
@@ -391,7 +393,7 @@ function viewDetail() {
     <p class="meta">${mine ? stateBadge(t) : ''}${classBadges(t)}</p>
     ${t.src === 'market' ? `<p class="tur-rate-row"><span class="tur-stars">${t.ratingCount ? stars(t.ratingSum, t.ratingCount) : '☆☆☆☆☆'}</span><button type="button" class="link inline" data-tur="to-reviews">${canRate(t) ? 'Betygsätt' : 'Visa betyg'}</button></p>` : ''}
     <p class="no-i18n tur-pre">${esc(t.desc)}</p>
-    ${mine ? '' : `<p class="meta"><span>Skapad av</span> <b class="no-i18n">${esc(t.ownerName || 'Okänd')}</b></p>`}
+    ${mine ? '' : `<p class="meta"><span>Skapad av</span> ${t.src === 'market' && t.owner ? `<a class="no-i18n" href="${SITE}k/${encodeURIComponent(t.owner)}" target="_blank" rel="noopener">${esc(t.ownerName || 'Okänd')}</a>` : `<b class="no-i18n">${esc(t.ownerName || 'Okänd')}</b>`}</p>`}
     ${langRow(t)}
     ${t.games ? `<p class="meta"><span>Innehåller ${t.games} ${t.games === 1 ? 'utmaning' : 'utmaningar'} med poäng.</span></p>` : ''}
     ${closed ? '<p class="meta">🔒 <span>Bara du och andra inbjudna kan se det här.</span></p>' : t.src === 'tours' && !t.inspect ? '<p class="meta">Du ser upplevelsen via en länk från skaparen. Den är inte granskad.</p>' : ''}
@@ -544,8 +546,10 @@ function viewEdit() {
       <label>Berättelsen<textarea class="tur-in" rows="7" data-tf="story" maxlength="6000" placeholder="${s.free ? 'Skriv som om du berättar för en vän.' : 'Vad hände här? Vad ska man titta efter?'}">${esc(s.story)}</textarea></label>
       ${help(s.free ? 'Texten läses upp. Skriv som du pratar, gärna under en minut.' : 'Texten läses upp när man kommer fram. Skriv som du pratar, gärna under en minut.')}
       <div class="tur-row"><button type="button" class="listen" data-tur="preview">${x.ICON.speaker}Provlyssna</button>
-        <button type="button" class="link inline" data-tur="rec">${E.rec ? '■ Sluta spela in' : s.aud ? 'Spela in på nytt' : '🎙 Spela in egen röst'}</button></div>
-      <p class="meta" id="tur-rec">${E.rec ? 'Spelar in…' : s.aud ? 'Din inspelning spelas i stället för den upplästa texten.' : ''}</p>
+        <button type="button" class="link inline" data-tur="rec">${E.rec ? '■ Sluta spela in' : s.aud ? 'Spela in på nytt' : '🎙 Spela in egen röst'}</button>
+        ${E.rec ? '' : '<button type="button" class="link inline" data-tur="aud-file">Lägg in ljudfil</button>'}</div>
+      ${help('Spela in upp till 10 minuter, eller lägg in ett klipp som mp3 eller m4a.')}
+      <p class="meta" id="tur-rec">${E.rec ? `<span>Spelar in…</span> <span class="no-i18n" id="tur-rec-t">0:00 / ${fmtClock(MAX_REC_S)}</span>` : s.aud ? 'Din inspelning spelas i stället för den upplästa texten.' : ''}</p>
       ${s.aud && !E.rec ? '<button type="button" class="link" data-tur="rec-del">Ta bort inspelningen</button>' : ''}
       ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}
       <div class="tur-row"><button type="button" class="link inline" data-tur="photo">${s.img ? 'Byt bild' : '📷 Lägg till bild'}</button>${s.img ? '<button type="button" class="link inline" data-tur="photo-del">Ta bort bilden</button>' : ''}</div>`;
@@ -669,6 +673,27 @@ function pickPhoto() {
   });
   inp.click();
 }
+async function keepAudio(id, step, blob) {
+  forgetSpot();
+  await mediaPut(mediaKey({ id, src: 'own' }, step, 'aud'), await blobToData(blob)).catch(() => {});
+  const t = getMine(id), s = t?.steps.find((a) => a.id === step);
+  if (!s) return;
+  s.aud = true; dirty(t, step, 'aud'); putMine(t); draw();
+}
+function pickAudio() {
+  const id = E.id, inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'audio/*,.mp3,.m4a,.aac,.wav';
+  const step = getMine(id).steps[E.page].id;
+  inp.addEventListener('change', async () => {
+    const file = inp.files?.[0];
+    if (!file) return;
+    x.stopSpeaking();
+    let blob;
+    try { blob = await checkFile(file); } catch (e) { return x.toast(e.message === 'size' ? 'Ljudfilen är för stor. Spara den som mp3 eller m4a, högst 8 MB.' : 'Ljudfilen gick inte att läsa. Använd mp3 eller m4a.'); }
+    await keepAudio(id, step, blob);
+  });
+  inp.click();
+}
 async function startRec() {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return x.toast('Den här webbläsaren kan inte spela in ljud.');
   x.stopSpeaking();
@@ -678,21 +703,18 @@ async function startRec() {
   const id = E.id, step = getMine(id).steps[E.page].id;
   // mp4 går att spela på alla telefoner; webm är reserv.
   const mimeType = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((m) => MediaRecorder.isTypeSupported(m));
-  const rec = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32000 });
+  const rec = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: REC_BITS });
   const parts = [], t0 = Date.now();
-  recorder = { rec, keep: true, tick: setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); const el = $('#tur-rec'); if (el) el.textContent = `Spelar in… ${s} av ${MAX_REC_S} sekunder`; if (s >= MAX_REC_S) stopRec(true); }, 500) };
+  recorder = { rec, keep: true, tick: setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); const el = $('#tur-rec-t'); if (el) el.textContent = `${fmtClock(s)} / ${fmtClock(MAX_REC_S)}`; if (s >= MAX_REC_S) stopRec(true); }, 500) };
   const mine = recorder;
   mine.saved = new Promise((ok) => { mine.done = ok; });
   rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
   const keepAudio = async () => {
     stream.getTracks().forEach((a) => a.stop());
     if (!mine.keep || !parts.length) return;
-    const data = await blobToData(new Blob(parts, { type: (rec.mimeType || 'audio/webm').split(';')[0] }));
-    if (data.length > MAX_MEDIA) return x.toast('Inspelningen blev för stor. Gör den lite kortare.');
-    await mediaPut(mediaKey({ id, src: 'own' }, step, 'aud'), data).catch(() => {});
-    const t = getMine(id), s = t?.steps.find((a) => a.id === step);
-    if (!s) return;
-    s.aud = true; dirty(t, step, 'aud'); putMine(t); draw();
+    const blob = new Blob(parts, { type: (rec.mimeType || 'audio/webm').split(';')[0] });
+    if (blob.size > MAX_FILE) return x.toast('Inspelningen blev för stor. Gör den lite kortare.');
+    await keepAudio(id, step, blob);
   };
   rec.onstop = () => keepAudio().catch(() => {}).finally(mine.done);
   rec.start(1000);
@@ -711,7 +733,14 @@ function stopRec(keep) {
 
 const clip = new Audio();
 let clipToken = 0;
-export function stopClip() { clipToken++; clip.pause(); }
+// Ett långt klipp som stoppas fortsätter där det var nästa gång, inte från början.
+let clipKey = '', clipUrl = '', spot = { key: '', at: 0 };
+const forgetSpot = () => { spot = { key: '', at: 0 }; };
+export function stopClip() {
+  clipToken++;
+  if (clipKey && !clip.paused && !clip.ended && clip.currentTime > 10) spot = { key: clipKey, at: clip.currentTime - 3 };
+  clip.pause(); clipKey = '';
+}
 // Måste köras i ett tryck, så att telefonen tillåter ljud när man kommer fram till nästa stopp.
 function unlockClip() { x.unlockSpeech(); if (!clip.dataset.ok) { clip.dataset.ok = '1'; clip.src = x.silentWav(); clip.play().catch(() => { delete clip.dataset.ok; }); } }
 async function hear(t, s, after = '') {
@@ -728,7 +757,12 @@ async function hear(t, s, after = '') {
   const v = await getMedia(t, s.id, 'aud');
   if (token !== clipToken) return;
   if (!v || !/^data:audio\//.test(v)) return say();
-  clip.src = v;
+  if (clipUrl) URL.revokeObjectURL(clipUrl);
+  clip.src = clipUrl = URL.createObjectURL(dataToBlob(v));
+  const key = mediaKey(t, s.id, 'aud');
+  const from = spot.key === key ? spot.at : 0;
+  clip.onloadedmetadata = from ? () => { clip.onloadedmetadata = null; clip.currentTime = from; } : null;
+  forgetSpot(); clipKey = key;
   clip.onended = () => { x.hidePlayer(); if (after && token === clipToken) x.speak(after, 'Tur'); };
   clip.onerror = () => { if (token === clipToken) { x.hidePlayer(); say(); } };
   try { await clip.play(); if (token === clipToken) x.showPlayer(s.name || 'Tur'); } catch { /* onerror tar hand om det */ if (token === clipToken && !clip.error) say(); }
@@ -1269,6 +1303,7 @@ const actions = {
   here: (b) => run(b, async () => { const id = E.id, page = E.page; try { const p = await x.getPosition(5000); if (E?.id === id && E.page === page) setPos(p.lat, p.lon); } catch (e) { x.toast(e.message || 'Hittar inte din position.'); } }),
   preview: () => { unlockClip(); const t = getMine(E.id), s = t.steps[E.page]; if (!s.story.trim() && !s.aud) return x.toast('Skriv berättelsen först.'); hear({ ...t, src: 'own' }, s); },
   rec: () => (recorder ? (stopRec(true), draw()) : startRec()),
+  'aud-file': pickAudio,
   'rec-del': (b) => { if (x.confirmDelete(b)) change((t, s) => { s.aud = false; dirty(t, s.id, 'aud'); mediaDel(mediaKey({ id: t.id, src: 'own' }, s.id, 'aud')); }); },
   photo: pickPhoto,
   'photo-del': (b) => { if (x.confirmDelete(b)) change((t, s) => { if (t.steps.find((a) => a.img)?.id === s.id) t.thumb = ''; s.img = false; dirty(t, s.id, 'img'); mediaDel(mediaKey({ id: t.id, src: 'own' }, s.id, 'img')); }); },
