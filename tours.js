@@ -3,7 +3,8 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=3';
+import * as store from './tours-cloud.js?v=5';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, translateTour } from './tour-lang.js?v=5';
 import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=2';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=2';
 
@@ -22,7 +23,6 @@ const typesOf = (t) => TYPES.map(([k]) => k).filter((k) => Array.isArray(t.types
 const themesOf = (t) => THEMES.map(([k]) => k).filter((k) => (Array.isArray(t.themes) && t.themes.includes(k)) || (k === 'kul' && Array.isArray(t.types) && t.types.includes('kul'))).slice(0, MAX_THEMES);
 const themeText = ([, icon, label]) => `<span aria-hidden="true">${icon}</span> <span>${label}</span>`;
 const classBadges = (t) => TYPES.filter(([k]) => typesOf(t).includes(k)).map(([, l]) => `<span class="badge">${l}</span>`).join('') + THEMES.filter(([k]) => themesOf(t).includes(k)).map((a) => `<span class="badge">${themeText(a)}</span>`).join('');
-const langName = (l) => x.langs[l]?.ai || esc(l);
 const ARRIVE = { walk: 45, drive: 200 }; // meter
 const MAX_STEPS = 40, MAX_REC_S = 120, MAX_MEDIA = 940000;
 const newId = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -165,6 +165,7 @@ function clean(t) {
   const n = {};
   for (const k of ['lat', 'lon', 'km', 'mins', 'stops', 'free', 'games', 'ratingSum', 'ratingCount', 'price', 'updatedAt']) n[k] = num(t[k]);
   return { ...t, ...n, title: str(t.title, 120), desc: str(t.desc, 3000), city: str(t.city, 100), country: str(t.country, 100), lang: str(t.lang, 5) || 'sv', mode: t.mode === 'drive' ? 'drive' : 'walk', secret: t.secret === true, ownerName: str(t.ownerName, 60), thumb: str(t.thumb, 60000),
+    tr: Object.fromEntries(Object.entries(t.tr || {}).filter(([l]) => Object.hasOwn(x.langs, l)).map(([l, v]) => [l, str(v, 200)])),
     types: typesOf(t), themes: themesOf(t), ...(Array.isArray(t.steps) ? { steps: t.steps.map(cleanStep) } : {}) };
 }
 
@@ -208,7 +209,7 @@ async function loadMarket() {
     T.loadedAt = Date.now();
   } catch { T.error = T.market.length ? '' : 'Kunde inte hämta upplevelserna. Kontrollera nätet och försök igen.'; T.loadedAt = Date.now(); }
   T.loading = false;
-  if (T.screen === 'list' && T.tab === 'hitta') redrawList();
+  if (T.screen === 'list' && T.tab === 'hitta') { const el = $('#tur-langs'); if (el) el.innerHTML = langPick(); redrawList(); }
 }
 async function loadMineTab() {
   if (!user() || T.mineBusy) return;
@@ -221,16 +222,27 @@ async function loadMineTab() {
 const far = ({ t, d }) => d ?? (anywhere(t) ? 50 : 1e9);
 function found() {
   const q = T.q.trim().toLowerCase();
-  return T.market.filter((t) => (!T.free || anywhere(t)) && (!T.type || typesOf(t).includes(T.type)) && (!T.theme || themesOf(t).includes(T.theme)) && (!q || `${t.title} ${t.desc} ${t.city} ${t.country}`.toLowerCase().includes(q)))
+  const l = listLang(), text = (t) => `${t.title} ${t.desc} ${t.city} ${t.country}`;
+  return T.market.filter((t) => (!T.free || anywhere(t)) && (!T.type || typesOf(t).includes(T.type)) && (!T.theme || themesOf(t).includes(T.theme)) && (!l || langsOf(t).includes(l)) && (!q || `${text(t)} ${text(loc(t))}`.toLowerCase().includes(q)))
     .map((t) => ({ t, d: distTo(t) })).sort((a, b) => far(a) - far(b)).slice(0, 60);
 }
 // Temat säger mest om innehållet, sedan typen.
 const TYPE_ICONS = [['skattjakt', '🗺️'], ['quiz', '❓'], ['berattelse', '📖'], ['spel', '🧩']];
 const iconOf = (t) => THEMES.find(([k]) => k !== 'kul' && k !== 'annat' && themesOf(t).includes(k))?.[1] || TYPE_ICONS.find(([k]) => t.types.includes(k))?.[1] || '🎧';
-const cardHtml = (t, d, badge = '') => `<button type="button" class="tur-card" data-tur="open" data-id="${esc(t.id)}">
+// Märkningen beskriver texten på kortet (t är turen från loc): översatt, ej översatt till appens språk, eller visad på ett annat språk som man har valt.
+const langBadge = (t) => (t.from ? '<span class="badge tur-lang">Översatt</span>' : t.src !== 'market' || t.lang === x.state.lang ? ''
+  : hasLang(t, x.state.lang) ? `<span class="badge tur-lang no-i18n">${esc(nameOf(t.lang))}</span>` : `<span class="badge tur-lang">Inte översatt: ${aiName(t.lang)}</span>`);
+const cardWait = '<div class="tur-card" aria-busy="true"><span class="tur-ph" aria-hidden="true"></span><span class="tur-txt"><span class="skeleton"></span><span class="skeleton" style="width:60%"></span></span></div>';
+const cardHtml = (raw, d, badge = '') => { const t = loc(raw); return t.waiting ? cardWait : `<button type="button" class="tur-card" data-tur="open" data-id="${esc(t.id)}">
     ${/^data:image\//.test(t.thumb || '') ? `<img src="${esc(t.thumb)}" alt="">` : `<span class="tur-ph" aria-hidden="true">${iconOf(t)}</span>`}
     <span class="tur-txt"><b class="no-i18n">${esc(t.title || '…')}</b><span class="meta">${metaRow(t)}</span>
-    <span class="meta">${badge}${classBadges(t)}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : t.src === 'market' ? '<span>Inget betyg än</span>' : ''}${d != null ? `<span>${x.fmtDist(d)}</span>` : ''}</span></span></button>`;
+    <span class="meta">${badge}${langBadge(t)}${classBadges(t)}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : t.src === 'market' ? '<span>Inget betyg än</span>' : ''}${d != null ? `<span>${x.fmtDist(d)}</span>` : ''}</span></span></button>`; };
+// Språken som upplevelserna i listan går att få på.
+function langPick() {
+  const have = new Set(T.market.flatMap(langsOf)), l = Object.keys(x.langs).filter((k) => have.has(k));
+  if (l.length < 2) return '';
+  return `<label class="tur-langs"><span>Språk</span><select data-turbox="list-lang"><option value="">Alla språk</option>${l.map((k) => `<option class="no-i18n" value="${k}" ${listLang() === k ? 'selected' : ''}>${esc(nameOf(k))}</option>`).join('')}</select></label>`;
+}
 function listHtml() {
   const l = found();
   if (l.length) return l.map(({ t, d }) => cardHtml(t, d)).join('');
@@ -250,24 +262,30 @@ export function create(kind) {
   t.fresh = t.updatedAt; // orörd: tas bort om man backar ut direkt
   putMine(t, false); T.tab = 'mina'; showResa(); openEditor(t.id);
 }
+const SAVED = {
+  phone: 'Det du skapar sparas bara i den här telefonen. Logga in för att spara det i kontot och dela det.',
+  account: 'Det du skapar sparas i ditt konto.',
+  waiting: 'Kontot går inte att nå just nu. Det du skapar sparas i telefonen och läggs i ditt konto nästa gång det går.',
+};
 function viewList() {
   const mine = getAll();
   let h = '';
-  if (P) h += `<div class="card tur-resume"><h2 class="no-i18n">${esc(P.tour.title)}</h2><p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>`;
+  const now = P && loc(P.tour);
+  if (P) h += `<div class="card tur-resume">${now.waiting ? '<div class="skeleton"></div>' : `<h2 class="no-i18n">${esc(now.title)}</h2>`}<p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>`;
   h += `<div class="segmented two tur-roles" role="tablist">${[['hitta', '🎧', 'Upplev andras', 'Turer, spel, quiz och berättelser'], ['mina', '✏️', 'Skapa eget', 'Om vad du vill']].map(([k, ic, l, sub]) => `<button type="button" role="tab" aria-selected="${T.tab === k}" data-tur="tab" data-v="${k}"><b><span aria-hidden="true">${ic}</span> <span>${l}</span></b><small>${sub}</small></button>`).join('')}</div>`;
   if (T.tab === 'hitta') {
     if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
     return `${h}<div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller ämne, t.ex. Gdansk" aria-label="Sök stad eller ämne" value="${esc(T.q)}">
       <div class="tur-filters"><label>Typ<select data-turbox="ftype"><option value="">Alla</option>${TYPES.map(([k, l]) => `<option value="${k}" ${T.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Tema<select data-turbox="ftheme"><option value="">Alla</option>${THEMES.map(([k, , l]) => `<option value="${k}" ${T.theme === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
       <div class="chips">${chip('Var som helst', T.free, 'data-tur="ffree"')}</div>
-      <div id="tur-list">${listHtml()}</div></div>`;
+      <div id="tur-langs">${langPick()}</div><div id="tur-list">${listHtml()}</div></div>`;
   }
   if (user() && (!T.mineAt || synced !== user().uid) && !T.mineBusy) setTimeout(loadMineTab);
   const intro = `<div class="card"><h2>Vad vill du skapa?</h2><p>Du bestämmer vad det handlar om. Välj en start, så kan du ändra och blanda allt sedan.</p>${createList()}</div>`;
   h += `${mine.length ? '' : intro}<div class="card"><h2>Mina upplevelser</h2>
     ${mine.length ? mine.map((t) => cardHtml({ ...t, ...measures(t) }, null, stateBadge(t))).join('') : '<p class="meta">Det du skapar hamnar här. Bara du ser det tills du väljer att dela.</p>'}
-    <p class="meta">${user() ? 'Det du skapar sparas i ditt konto.' : 'Det du skapar sparas bara i den här telefonen. Logga in för att spara det i kontot och dela det.'}</p>
-    ${user() ? '' : '<button type="button" class="link" data-acct="open">Logga in</button>'}</div>${mine.length ? intro : ''}`;
+    <p class="meta">${SAVED[x.cloud.savedIn()]}</p>
+    ${x.cloud.savedIn() !== 'phone' ? '' : '<button type="button" class="link" data-acct="open">Logga in</button>'}</div>${mine.length ? intro : ''}`;
   if (x.cloud.account.admin) {
     h += `<div class="card"><div class="card-head"><h2>Turer att granska</h2><button type="button" class="link inline" data-tur="pending">Uppdatera</button></div>
       ${T.pending == null ? '<p class="meta">Hämtar…</p>' : T.pending.length ? T.pending.map((t) => cardHtml({ ...t, ...measures(t) }, null, '').replace('data-tur="open"', 'data-tur="inspect"')).join('') : '<p class="meta">Inga turer väntar.</p>'}</div>`;
@@ -294,10 +312,26 @@ async function openTour(id, { inspect = false } = {}) {
     if (t.src === 'market') { T.reviews = await store.listReviews(id).catch(() => []); if (T.open?.id === id) draw(); }
   } catch { if (T.open?.id === id) { T.open = { ...T.open, loading: false, offline: true }; draw(); } }
 }
+const autoNote = (from) => `<p class="meta tur-auto"><span>Översatt automatiskt från ${aiName(from)}.</span> <span>Det kan bli lite fel.</span></p>`;
+// Vilket språk turen är på, och de andra den går att få på.
+function langRow(t) {
+  const l = langsOf(T.open), live = !pickedLang(T.open) && x.gkey();
+  const other = t.lang !== x.state.lang ? `<p class="meta"><span>Språk: ${aiName(t.lang)}</span>${live ? ' <span>Den översätts när du startar.</span>' : ''}</p>` : '';
+  if (l.length < 2) return other;
+  return `${t.from ? autoNote(t.from) : other}<label class="tur-langs"><span>Språk</span><select data-turbox="tour-lang" class="no-i18n">${l.map((k) => `<option value="${k}" ${k === t.lang ? 'selected' : ''}>${esc(nameOf(k))}</option>`).join('')}</select></label>`;
+}
+// Granskaren kan låta Google översätta en publicerad tur. Gratisturerna har redan egna texter.
+function translatePanel(t) {
+  if (t.owner === START || !t.steps) return '';
+  const n = cost(t);
+  return `<div class="card"><h2>Översätt turen</h2>${T.trBusy ? `<p class="meta" role="status">Översätter, språk ${T.trBusy[0]} av ${T.trBusy[1]}…</p>`
+    : !n ? '<p class="meta">Turen finns på alla språk.</p>'
+    : `<p class="meta">Turen läggs upp på alla appens språk, med en upplysning om att texten är översatt automatiskt. Översättningen görs med din Google-nyckel och är på ungefär ${n.toLocaleString('sv-SE')} tecken.</p>${x.gkey() ? '<button type="button" class="link" data-tur="translate">Översätt till alla språk</button>' : '<p class="meta err">Lägg in din Google-nyckel under ⚙ först.</p>'}`}</div>`;
+}
 function viewDetail() {
-  const t = T.open;
+  const t = loc(T.open);
   if (!t || t.missing) return `${back('list')}<div class="card"><h2>Upplevelsen finns inte</h2><p class="meta">Den kan vara borttagen, eller så har skaparen slutat dela den.</p></div>`;
-  if (t.loading) return `${back('list')}<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>`;
+  if (t.loading || t.waiting) return `${back('list')}<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>`;
   if (t.offline && !t.title) return `${back('list')}<div class="card"><p>Kunde inte hämta upplevelsen. Kontrollera nätet.</p><button type="button" class="link" data-tur="open" data-id="${esc(t.id)}">Försök igen</button></div>`;
   const mine = t.src === 'own', cover = t.steps?.find((s) => s.img);
   const steps = t.steps || [];
@@ -307,9 +341,10 @@ function viewDetail() {
     ${t.src === 'market' ? `<p class="tur-rate-row"><span class="tur-stars">${t.ratingCount ? stars(t.ratingSum, t.ratingCount) : '☆☆☆☆☆'}</span><button type="button" class="link inline" data-tur="to-reviews">${canRate(t) ? 'Betygsätt' : 'Visa betyg'}</button></p>` : ''}
     <p class="no-i18n tur-pre">${esc(t.desc)}</p>
     ${mine ? '' : `<p class="meta"><span>Skapad av</span> <b class="no-i18n">${esc(t.ownerName || 'Okänd')}</b></p>`}
-    ${t.lang !== x.state.lang ? `<p class="meta"><span>Språk: ${langName(t.lang)}</span>${x.gkey() ? ' <span>Den översätts när du startar.</span>' : ''}</p>` : ''}
+    ${langRow(t)}
     ${t.games ? `<p class="meta"><span>Innehåller ${t.games} ${t.games === 1 ? 'utmaning' : 'utmaningar'} med poäng.</span></p>` : ''}
     ${t.src === 'tours' && !t.inspect ? '<p class="meta">Du ser upplevelsen via en länk från skaparen. Den är inte granskad.</p>' : ''}
+    ${t.src === 'market' && t.owner !== 'startturer' ? '<p class="meta">Innehållet kommer från skaparen. Storiway har inte verifierat uppgifterna.</p>' : ''}
     ${t.offline ? '<p class="meta err">Kunde inte hämta stoppen. Kontrollera nätet.</p>' : ''}
     ${steps.length ? `<button type="button" class="primary" data-tur="start">${mine || t.inspect ? 'Prova själv' : 'Starta'}</button>` : ''}
     <div class="tur-row">${mine ? '<button type="button" class="link inline" data-tur="edit">Ändra</button>' : ''}
@@ -318,7 +353,7 @@ function viewDetail() {
   else if (t.secret) h += '<div class="card"><p>🗺️ <span>Det här är en skattjakt. Du får bara veta riktning och avstånd till nästa stopp.</span></p></div>';
   if (mine) h += keepPanel(t) + sharePanel(t);
   if (t.inspect) h += inspectPanel(t);
-  else if (x.cloud.account.admin && t.src === 'market') h += `<div class="card"><h2>Granskare</h2>${T.reject ? noteForm('block', 'Varför stoppas turen? Skaparen ser texten.', 'Stoppa turen') : '<button type="button" class="link" data-tur="ask-block">Stoppa turen</button>'}</div>`;
+  else if (x.cloud.account.admin && t.src === 'market') h += `<div class="card"><h2>Granskare</h2>${T.reject ? noteForm('block', 'Varför stoppas turen? Skaparen ser texten.', 'Stoppa turen') : '<button type="button" class="link" data-tur="ask-block">Stoppa turen</button>'}</div>${translatePanel(T.open)}`;
   if (t.src === 'market') h += reviewsPanel(t);
   return h;
 }
@@ -376,7 +411,7 @@ function sharePanel(t) {
 }
 const delBtn = '<button type="button" class="link tur-del" data-tur="delete">Ta bort upplevelsen</button>';
 function inspectPanel(t) {
-  return `<div class="card"><h2>Innehåll att granska</h2>${t.steps.map((s, i) => `<div class="tur-step"><h3><span>${i + 1}.</span> <span class="no-i18n">${esc(s.name)}</span></h3>
+  return `<div class="card"><h2>Innehåll att granska</h2><p class="meta">Stoppa bara det som är olämpligt eller farligt. Att något inte går att bekräfta är inget skäl att neka.</p>${t.steps.map((s, i) => `<div class="tur-step"><h3><span>${i + 1}.</span> <span class="no-i18n">${esc(s.name)}</span></h3>
       ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<p class="no-i18n tur-pre">${esc(s.story)}</p>${s.aud ? listen(s.id) : ''}
       ${s.ch ? `<p class="meta"><b>Utmaning:</b> <span class="no-i18n">${esc(s.ch.q)}${s.ch.type === 'quiz' ? ` (${s.ch.options.map((o, j) => (j === s.ch.correct ? `✓ ${esc(o)}` : esc(o))).join(' / ')})` : s.ch.type === 'order' ? ` (${orderItems(s.ch).map((j) => esc(s.ch.options[j])).join(' → ')})` : s.ch.answer ? ` (${esc(s.ch.answer)})` : ''}</span></p>` : ''}</div>`).join('')}
     ${T.reject ? noteForm('reject', 'Vad behöver ändras? Skaparen ser texten.', 'Skicka tillbaka') : '<div class="tur-row"><button type="button" class="link inline" data-tur="ask-reject">Skicka tillbaka</button><button type="button" class="primary small" data-tur="approve">Godkänn och publicera</button></div>'}</div>`;
@@ -605,7 +640,8 @@ async function hear(t, s, after = '') {
     if (story.text) x.speakIn(story.text, s.name || 'Tur', story.lang);
     if (after) { if (story.text) x.speakMore(after); else x.speak(after, 'Tur'); }
   };
-  if (!s.aud) return say();
+  // Är texten översatt läses översättningen upp. Skaparens egen röst hörs när man väljer originalets språk.
+  if (!s.aud || (t.from && s.story.trim())) return say();
   const v = await getMedia(t, s.id, 'aud');
   if (token !== clipToken) return;
   if (!v || !/^data:audio\//.test(v)) return say();
@@ -616,7 +652,7 @@ async function hear(t, s, after = '') {
 }
 // Turens text på användarens språk om det går, annars på turens eget språk.
 async function translated(t, texts) {
-  if (t.lang === x.state.lang || !x.gkey()) return { texts, lang: t.lang };
+  if (t.lang === x.state.lang || !x.gkey() || t.to) return { texts, lang: t.lang };
   try { return { texts: await x.translate(texts, t.lang, x.state.lang), lang: x.state.lang }; } catch { return { texts, lang: t.lang }; }
 }
 async function storyText(t, s) { const r = await translated(t, [s.story.trim() || s.ch?.q.trim() || '']); return { text: r.texts[0], lang: r.lang }; }
@@ -627,7 +663,7 @@ const savePlay = () => (P ? write('tour-play', P) : localStorage.removeItem('tou
 async function startTour(t) {
   if (!t.steps?.length) return;
   unlockClip();
-  P = { tour: { id: t.id, src: t.src, inspect: !!t.inspect, owner: t.owner || '', title: t.title, mode: t.mode, secret: !!t.secret, lang: t.lang, updatedAt: t.updatedAt, steps: t.steps.filter((s) => s.free || placed(s)) }, i: 0, phase: 'setup', done: {}, teams: [], at: Date.now() };
+  P = { tour: { id: t.id, src: t.src, inspect: !!t.inspect, owner: t.owner || '', title: t.title, desc: '', city: '', country: '', tr: t.tr || {}, kept: keepText(t), to: pickedLang(t), mode: t.mode, secret: !!t.secret, lang: t.lang, updatedAt: t.updatedAt, steps: t.steps.filter((s) => s.free || placed(s)) }, i: 0, phase: 'setup', done: {}, teams: [], at: Date.now() };
   if (!P.tour.steps.length) { P = null; return x.toast('Det finns inget att starta än. Lägg till en del först.'); }
   // Bilder och ljud hämtas i förväg, så att turen fungerar även där täckningen är dålig.
   (async () => { for (const s of P?.tour.steps || []) for (const k of ['img', 'aud']) if (s[k] && P) await getMedia(P.tour, s.id, k); })().catch(() => {});
@@ -637,7 +673,7 @@ async function startTour(t) {
 function begin() {
   P.phase = 'go'; savePlay();
   resumePlay();
-  const s = P.tour.steps[0];
+  const s = loc(P.tour).steps[0];
   if (s.free) return arrive();
   x.speak(`Turen börjar. Den har ${P.tour.steps.length} stopp. ${P.tour.secret ? 'Följ riktningen till det första stoppet.' : `Första stoppet är ${s.name}.`} Jag berättar när du är framme.`, 'Tur');
 }
@@ -675,10 +711,10 @@ const distHtml = (s) => {
 async function arrive() {
   if (!P || P.phase !== 'go') return;
   P.phase = 'here'; savePlay();
-  const { tour } = P, s = tour.steps[P.i];
+  const { tour } = P, now = loc(tour), s = now.steps[P.i];
   if (T.screen === 'play') draw(true);
-  hear(tour, s, s.ch && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
-  if (tour.lang !== x.state.lang && x.gkey()) {
+  hear(now, s, s.ch && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
+  if (now.lang !== x.state.lang && x.gkey() && !tour.to) {
     const tx = [s.name, s.story, s.ch?.q || '', s.ch?.hint || '', ...(s.ch?.options || [])];
     const r = await translated(tour, tx);
     if (P?.tour === tour && r.lang !== tour.lang) { P.tr = { ...(P.tr || {}), [s.id]: r.texts }; savePlay(); if (T.screen === 'play') draw(); }
@@ -687,7 +723,7 @@ async function arrive() {
 function nextStop() {
   x.stopSpeaking(); stopClip(); stopClock();
   P.i++; P.wrong = ''; P.show = false; P.hint = false; P.picked = []; P.mix = null;
-  const { steps, secret } = P.tour, s = steps[P.i];
+  const { secret } = P.tour, { steps } = loc(P.tour), s = steps[P.i];
   if (!s) { P.phase = 'end'; savePlay(); x.speak(steps.some((a) => a.free) ? 'Nu är du i mål. Bra jobbat!' : 'Det var sista stoppet. Bra jobbat!', 'Tur'); return go('play'); }
   P.phase = 'go'; savePlay(); go('play');
   if (s.free) return arrive();
@@ -741,12 +777,13 @@ const total = () => Object.values(P.done).reduce((a, d) => a + (d.winners ? 0 : 
 
 function viewPlay() {
   if (!P) return viewList();
-  const t = P.tour, n = t.steps.length;
+  const t = loc(P.tour), n = t.steps.length;
+  if (t.waiting) return '<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>';
   const quit = '<button type="button" class="link" data-tur="quit">Avsluta</button>';
   if (P.phase === 'setup') return `${back('quit')}<div class="card"><h1 class="no-i18n">${esc(t.title)}</h1><h2>Spelar ni i lag?</h2><p class="meta">Skriv lagens namn så räknar appen poäng för varje lag. Lämna tomt om ni spelar tillsammans.</p>
       <form data-turform="teams" class="own-form">${[1, 2, 3, 4].map((i) => `<input name="t" maxlength="30" placeholder="Lag ${i}" aria-label="Lag ${i}">`).join('')}<button class="primary">Börja</button></form></div>`;
   if (P.phase === 'end') return endHtml(t);
-  const s = t.steps[P.i], tr = P.tr?.[s.id];
+  const s = t.steps[P.i], tr = t.from ? null : P.tr?.[s.id];
   const bar = `<div class="tur-bar"><span>${t.steps.some((a) => a.free) ? 'Del' : 'Stopp'} ${P.i + 1} av ${n}</span>${P.teams.length ? `<span class="no-i18n">${P.teams.map((a) => `${esc(a.name)} ${a.pts}`).join(' · ')}</span>` : t.steps.some((a) => a.ch) ? `<b>${total()} poäng</b>` : ''}</div>`;
   if (P.phase === 'go') return `<div class="tur-play">${bar}<div class="card"><p class="eyebrow">Nästa stopp</p>${t.secret ? '<h1>Hemligt stopp</h1>' : `<h1 class="no-i18n">${esc(s.name)}</h1>`}
       <p class="tur-dist" id="tur-dist">${distHtml(s)}</p>
@@ -758,7 +795,8 @@ function viewPlay() {
   const told = s.name || s.story || s.img || s.aud;
   return `<div class="tur-play">${bar}${!told ? '' : `<div class="card">${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<h1 class="no-i18n">${esc(tr?.[0] || s.name)}</h1>
       ${s.story || s.aud ? listen(s.id) : ''}<p class="no-i18n tur-pre tur-story">${esc(tr?.[1] || s.story)}</p></div>`}
-      ${s.ch ? challengeHtml(s, tr) : ''}${tr ? `<p class="meta">Översatt från ${langName(t.lang)}.</p>` : ''}
+      ${t.from || tr ? autoNote(t.from || t.lang) : ''}
+      ${s.ch ? challengeHtml(s, tr) : ''}
       <button type="button" class="${waiting ? 'link' : 'primary'}" data-tur="step">${waiting ? 'Hoppa över utmaningen' : next}</button>${quit}</div>`;
 }
 function challengeHtml(s, tr) {
@@ -819,7 +857,7 @@ export async function mount() {
   }
   M.m.invalidateSize(); M.layer.clearLayers(); M.me = null;
   const edit = T.screen === 'edit' && E, play = T.screen === 'play' && P;
-  const steps = edit ? getMine(E.id).steps : play ? P.tour.steps : T.open?.steps || [];
+  const steps = edit ? getMine(E.id).steps : play ? loc(P.tour).steps : loc(T.open)?.steps || [];
   const active = edit ? E.page : play ? P.i : -1;
   const pts = steps.map((s, i) => ({ s, i })).filter(({ s }) => placed(s));
   if (!edit && pts.length > 1) L.polyline(pts.map(({ s }) => [s.lat, s.lon]), { color: '#1f4e5f', weight: 3, opacity: 0.6, dashArray: '4 8' }).addTo(M.layer);
@@ -853,6 +891,13 @@ export function render() {
   if (T.screen === 'detail') return viewDetail();
   return viewList();
 }
+// Texterna på det valda språket har kommit. Rör inte sidan medan någon skriver.
+function textReady() {
+  if (P?.tour && !P.tour.kept?.text) { const k = keepText(P.tour); if (k?.text) { P.tour.kept = k; savePlay(); } }
+  const a = document.activeElement;
+  if (E || recorder || (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && $('#view').contains(a))) { if (T.screen === 'list') redrawList(); return; }
+  if (x.state.view === 'har') x.render(); else if (T.screen === 'list' && T.tab === 'hitta' && $('#tur-list')) redrawList(); else draw();
+}
 export const fullScreen = () => T.screen !== 'list'; // då döljs flikarna Resa till / Utflykt / Turer
 export const busy = () => (T.screen === 'edit' && !!E) || !!recorder || (!!P && !!tick);
 export function homeCard() {
@@ -880,7 +925,7 @@ async function updateOwn(patch) {
 async function sendLink(id, title) {
   const url = shareUrl(id);
   if (navigator.share) { try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(url); x.toast('Länken är kopierad.'); } catch { window.prompt('Kopiera länken och skicka den:', url); }
+  try { await navigator.clipboard.writeText(url); x.toast('Länken är kopierad.'); } catch { window.prompt(x.tr('Kopiera länken och skicka den:'), url); }
 }
 function openEditor(id, page = -1) { E = { id, page, pick: false }; go('edit'); }
 function closeEditor() {
@@ -945,7 +990,7 @@ const actions = {
   // Ladda ner, dela och granska
   keep: (b) => { if (!D?.busy) keep(b.dataset.v === 'part'); },
   'keep-save': async () => { const d = D; if (d?.file && await saveFile(d.file)) { d.saved = true; if (T.screen === 'detail') draw(); } },
-  share: () => sendLink(T.open.id, T.open.title),
+  share: () => sendLink(T.open.id, loc(T.open).title),
   'share-link': (b) => run(b, async () => { const t = T.open; if (!t.shared) { await updateOwn({ shared: true }); x.toast('Alla som har länken kan öppna den nu.'); } await sendLink(t.id, t.title); }),
   unshare: (b) => run(b, () => updateOwn({ shared: false })),
   submit: (b) => { if (!store.publicName()) return x.toast('Skriv ditt namn först.'); if (!T.consent) return x.toast('Kryssa i rutan först.'); return run(b, async () => { await ensureCity(T.open.id); await updateOwn({ review: 'pending' }); T.consent = false; x.toast('Tack! Upplevelsen är inskickad för granskning.'); }); },
@@ -955,18 +1000,24 @@ const actions = {
   delete: (b) => { if (!x.confirmDelete(b)) return; const t = T.open; return run(b, async () => { if (t.savedAt || t.by) { if (!user()) return x.toast('Logga in för att ta bort turen, den finns i ditt konto.'); clearTimeout(timers[t.id]); await (saving[t.id] || Promise.resolve()).catch(() => {}); await store.deleteTour(t.id); T.loadedAt = 0; } removeLocal(t.id); go('list', { tab: 'mina' }); }); },
   'ask-reject': () => { T.reject = true; draw(); }, 'ask-block': () => { T.reject = true; draw(); }, 'no-reject': () => { T.reject = false; draw(); },
   approve: (b) => run(b, async () => { const t = T.open; try { await store.approveTour(t, cardOf(t)); } catch (e) { if (e.code !== 'changed') throw e; T.pending = null; x.toast('Skaparen har ändrat turen. Öppna den igen.'); return go('list', { tab: 'mina', mineAt: 0 }); } T.loadedAt = 0; T.pending = null; x.toast('Turen är publicerad.'); go('list', { tab: 'mina', mineAt: 0 }); }),
+  translate: async (b) => {
+    const t = T.open, show = (i, n) => { T.trBusy = [i, n]; if (T.screen === 'detail') draw(); };
+    if (T.trBusy) return;
+    await run(b, async () => { try { await translateTour(t, show); x.toast('Turen finns nu på alla språk.'); } finally { T.trBusy = null; T.loadedAt = 0; } });
+    if (T.screen === 'detail') draw();
+  },
   // Betyg
   star: (b) => { if (T.screen === 'play') { if (P.shots && !P.saved) return x.toast('Spara bilderna först, eller tryck Klar.'); return rateFromEnd(Number(b.dataset.v)); } T.rating = { text: $('[data-turbox="rtext"]')?.value || '', stars: Number(b.dataset.v) }; draw(); },
   'rate-edit': () => { const r = T.reviews.find((a) => a.uid === user().uid); T.rating = { stars: r.stars, text: r.text }; draw(); },
   'rate-del': (b) => { if (x.confirmDelete(b)) return run(b, () => afterReview(store.deleteReview(T.open.id))); },
   'rm-review': (b) => { if (x.confirmDelete(b)) return run(b, () => afterReview(store.deleteReview(T.open.id, b.dataset.u))); },
   // Gå turen
-  start: () => { const t = T.open; if (!P || P.phase === 'end') return startTour(t); if (P.tour.id === t.id && P.tour.src === t.src && P.tour.updatedAt === t.updatedAt) { unlockClip(); return P.phase === 'setup' ? go('play') : resumePlay(); } stopPlay(); return startTour(t); },
+  start: () => { const t = T.open; if (!P || P.phase === 'end') return startTour(t); if (P.tour.id === t.id && P.tour.src === t.src && P.tour.updatedAt === t.updatedAt) { unlockClip(); P.tour.to = pickedLang(t); return P.phase === 'setup' ? go('play') : resumePlay(); } stopPlay(); return startTour(t); },
   resume: () => { unlockClip(); return ['setup', 'end'].includes(P.phase) ? go('play') : resumePlay(); },
   quit: (b) => { if (P && P.phase !== 'setup' && !x.confirmDelete(b, 'Tryck igen för att avsluta')) return; stopPlay(); go('list'); },
   arrived: () => { unlockClip(); arrive(); },
   skip: () => { unlockClip(); nextStop(); }, step: () => { unlockClip(); nextStop(); },
-  hear: (b) => { unlockClip(); const t = T.screen === 'play' ? P.tour : T.open; const s = t.steps.find((a) => a.id === b.dataset.s); if (s) hear(t, s); },
+  hear: (b) => { unlockClip(); const t = loc(T.screen === 'play' ? P.tour : T.open); const s = t.steps.find((a) => a.id === b.dataset.s); if (s) hear(t, s); },
   hint: () => { P.hint = true; savePlay(); draw(); }, reveal: () => { P.show = true; savePlay(); draw(); },
   answer: (b) => { const s = P.tour.steps[P.i], ok = Number(b.dataset.i) === s.ch.correct; score(s, ok ? ptsOf(s) : 0, ok); },
   order: (b) => { const i = Number(b.dataset.i); P.picked = P.picked.includes(i) ? P.picked.filter((a) => a !== i) : [...P.picked, i]; savePlay(); draw(); },
@@ -992,7 +1043,7 @@ async function afterReview(p) {
 const forms = {
   place: () => searchPlace($('#tur-place').value.trim()),
   teams: (f) => { unlockClip(); P.teams = [...f.querySelectorAll('[name=t]')].map((i) => i.value.trim()).filter(Boolean).map((name) => ({ name, pts: 0 })); if (P.teams.length === 1) P.teams = []; begin(); },
-  answer: (f) => { const s = P.tour.steps[P.i], v = f.a.value; if (!v.trim()) return; if (s.ch.type === 'number') { if (!Number.isFinite(toNumber(v))) return x.toast('Skriv en siffra.'); const ok = closeEnough(v, s.ch); return score(s, ok ? ptsOf(s) : 0, ok); } if (rightAnswer(v, s.ch.answer)) return score(s, ptsOf(s), true); P.wrong = v; draw(); },
+  answer: (f) => { const s = P.tour.steps[P.i], v = f.a.value; if (!v.trim()) return; if (s.ch.type === 'number') { if (!Number.isFinite(toNumber(v))) return x.toast('Skriv en siffra.'); const ok = closeEnough(v, s.ch); return score(s, ok ? ptsOf(s) : 0, ok); } if (rightAnswer(v, `${s.ch.answer},${loc(P.tour).steps[P.i].ch.answer}`)) return score(s, ptsOf(s), true); P.wrong = v; draw(); },
   winners: (f) => { const s = P.tour.steps[P.i], w = [...f.querySelectorAll('[name=w]:checked')].map((i) => Number(i.value)); score(s, ptsOf(s), w.length > 0, w); },
   review: (f) => { const r = T.rating; if (!r?.stars) return x.toast('Välj antal stjärnor först.'); if (!store.publicName()) return x.toast('Skriv ditt namn först.'); return run(f.querySelector('.primary'), async () => { await afterReview(store.saveReview(T.open.id, r.stars, f.text.value.trim())); x.toast('Tack för ditt betyg!'); }); },
   reject: (f) => run(f.querySelector('.primary'), async () => { await store.rejectTour(T.open.id, f.note.value.trim()); T.pending = null; T.reject = false; go('list', { tab: 'mina', mineAt: 0 }); }),
@@ -1002,6 +1053,7 @@ const forms = {
 export function initTours(ctx) {
   x = ctx;
   store.useCloud(x.cloud);
+  initTourLang(x, textReady);
   const v = $('#view');
   v.addEventListener('click', (e) => { const b = e.target.closest('[data-tur]'); if (b && actions[b.dataset.tur]) actions[b.dataset.tur](b); });
   v.addEventListener('submit', (e) => { const f = e.target.closest('[data-turform]'); if (!f) return; e.preventDefault(); const a = document.activeElement; if (f.contains(a)) a.blur(); forms[f.dataset.turform]?.(f); });
@@ -1015,6 +1067,8 @@ export function initTours(ctx) {
   v.addEventListener('change', (e) => {
     const el = e.target, k = el.dataset.turbox;
     if (k === 'ftype' || k === 'ftheme') { T[k.slice(1)] = el.value; redrawList(); }
+    if (k === 'list-lang') { setListLang(el.value); el.blur(); redrawList(); }
+    if (k === 'tour-lang') { x.stopSpeaking(); stopClip(); setTourLang(T.open.id, el.value); draw(); }
     if (k === 'consent') T.consent = el.checked;
     if (k === 'name') { localStorage.setItem('own-name', el.value.trim()); const n = $('#own-name-set'); if (n) n.value = el.value.trim(); }
     if (!E) return;
@@ -1026,9 +1080,9 @@ export function initTours(ctx) {
   // Skärmlåset släpps när appen göms; ta tillbaka det när man kommer tillbaka mitt i en tur.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && tick) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); });
 }
-// Länken från "Dela": ?tur=id
+// Länken från "Dela": ?tur=id. Från storiway.com följer språket med (&sprak=de), och då visas turen på det.
 export function openFromLink() {
-  const id = new URLSearchParams(location.search).get('tur');
-  if (id && /^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); T.tab = 'hitta'; showResa(); openTour(id); return true; }
+  const q = new URLSearchParams(location.search), id = q.get('tur');
+  if (id && /^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (q.get('sprak')) setTourLang(id, q.get('sprak')); T.tab = 'hitta'; showResa(); openTour(id); return true; }
   return false;
 }

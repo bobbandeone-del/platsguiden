@@ -11,11 +11,14 @@
   <meta name="apple-mobile-web-app-title" content="Storiway">
   <meta name="description" content="Tryck på en knapp och hör historien om platsen du är på, sevärdheter i närheten och var du kan äta längs vägen.">
   <title>Storiway</title>
+  <script src="start.js?v=1"></script>
+  <style>html.wait body { visibility: hidden; } html.wait::after { content: ""; position: fixed; inset: 0; background: url(icons/storiway.svg) center / 72px no-repeat; }</style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=42">
-  <link rel="stylesheet" href="tours.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=44">
+  <link rel="stylesheet" href="tours.css?v=7">
+  <link rel="stylesheet" href="games.css?v=1">
 </head>
 <body>
   <div class="app">
@@ -224,10 +227,10 @@
   </dialog>
 
   <dialog id="create" class="sheet create" aria-labelledby="create-title">
+    <button type="button" class="sheet-x" data-create="close" aria-label="Stäng">✕</button>
     <h2 id="create-title">Vad vill du skapa?</h2>
     <p class="meta">Det är gratis. Bara du ser det tills du väljer att dela.</p>
     <div id="create-list"></div>
-    <button type="button" class="link" data-create="close">Stäng</button>
   </dialog>
 
   <dialog id="help" class="sheet help">
@@ -241,6 +244,7 @@
       <dt>Sevärt</dt><dd>Karta och lista över sevärdheter runt dig. <b>Hitta hit</b> öppnar vägbeskrivningen i Google Maps.</dd>
       <dt>Resa</dt><dd>Skriv vart du ska. Appen visar sevärt, mat och pauser (laddning, toaletter, rastplatser) längs vägen. <b>+ Stopp</b> lägger till ett stopp, och hela rutten öppnas i Google Maps. Du kan också ladda ner resan så att den fungerar utan nät.</dd>
       <dt>Upplevelser</dt><dd>Finns under <b>Resa</b>. Under <b>Upplev andras</b> hittar du turer, spel, quiz och berättelser som andra har gjort. Under <b>Skapa eget</b> bygger du egna av berättelser, frågor, uppdrag och foton, med eller utan platser. Dela med vänner via en länk, eller skicka in för granskning så att alla kan hitta det du gjort.</dd>
+      <dt>Spela tillsammans</dt><dd>Sällskapsspel som fungerar var som helst. De finns under <b>Resa</b> och <b>Upplevelser</b>, längst ner i listan.</dd>
       <dt>Fråga</dt><dd>Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.</dd>
     </dl>
     <h3>Knappar och lägen</h3>
@@ -283,6 +287,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=68" type="module"></script>
+  <script src="app.js?v=79" type="module"></script>
 </body>
 </html>

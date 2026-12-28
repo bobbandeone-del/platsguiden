@@ -1,0 +1,86 @@
+/* Sällskapsspel (games.js, games-quiz.js). Kvällsljus: mörk botten och en varm färg per spel, oavsett telefonens läge. */
+.spel { --ton: #f0a53a; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; color: #fbf3e6; background: #17131f; overflow: hidden; }
+.spel[open] { display: flex; flex-direction: column; }
+.spel::backdrop { background: #17131f; }
+.spel-flaskan { --ton: #58c495; } .spel-vemsade { --ton: #7fb4ff; } .spel-forfesten { --ton: #ff8a5c; } .spel-dejten { --ton: #f7c548; } .spel-vemljuger { --ton: #c79bff; }
+.spel-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top)) 12px 4px; max-width: 680px; width: 100%; margin: 0 auto; }
+.spel-x { width: 46px; height: 46px; border-radius: 50%; font-size: 22px; line-height: 1; }
+.spel-x[data-g="back"] { font-size: 32px; padding-bottom: 5px; }
+[dir="rtl"] .spel-x[data-g="back"] { transform: scaleX(-1); }
+.spel-body { flex: 1 1 auto; overflow-y: auto; width: 100%; max-width: 680px; margin: 0 auto; padding: 8px 18px calc(28px + env(safe-area-inset-bottom)); }
+.spel h1 { margin: 6px 0; font-size: 30px; line-height: 1.12; }
+.spel h2 { margin: 0 0 8px; font-size: 18px; }
+.spel p { margin: 8px 0; }
+.spel .meta, .spel-lead { color: #b9afc2; }
+.spel .primary { display: block; width: 100%; background: var(--ton); color: #17131f; box-shadow: none; margin-top: 14px; }
+.spel .primary:disabled { opacity: .4; }
+.spel .primary.small { width: auto; margin: 0; }
+.spel .link { display: block; width: 100%; min-height: 46px; color: var(--ton); text-align: center; }
+.spel .link.inline { width: auto; }
+.spel :focus-visible { outline: 3px solid var(--ton); outline-offset: 2px; }
+
+.spel-card { display: flex; gap: 16px; align-items: center; width: 100%; text-align: start; padding: 16px; margin-top: 12px; border-radius: 22px; background: #241e30; }
+.spel-card > span:last-child { display: grid; gap: 3px; min-width: 0; }
+.spel-card b { font-size: 19px; }
+.spel-card small { font-size: 14px; line-height: 1.4; color: #d3cadb; }
+.spel .spel-facts { color: var(--ton); font-weight: 650; }
+.spel-ic { font-size: 30px; flex: 0 0 58px; height: 58px; display: grid; place-items: center; border-radius: 18px; background: color-mix(in srgb, var(--ton) 26%, #241e30); }
+.spel-hero { padding: 4px 0; }
+.spel-hero > span, .spel-big { font-size: 56px; line-height: 1.1; display: block; }
+.spel-how { margin: 12px 0 18px; padding-inline-start: 22px; display: grid; gap: 6px; }
+.spel-how li::marker { color: var(--ton); font-weight: 800; }
+.spel-box { background: #241e30; border-radius: 20px; padding: 16px; margin: 14px 0; }
+.spel .chip { background: #352c45; color: #fbf3e6; border-color: transparent; min-height: 44px; }
+.spel .chip.on { background: var(--ton); color: #17131f; }
+.spel-row { display: flex; align-items: center; gap: 14px; }
+.spel-check { display: flex; gap: 12px; align-items: flex-start; }
+.spel-check input { width: 24px; height: 24px; flex: 0 0 auto; margin: 0; accent-color: var(--ton); }
+.spel-err { color: #ffb3a1; font-weight: 650; }
+.spel-names { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.spel-names li { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; background: #352c45; font-weight: 650; }
+.spel-names li.done { color: #17131f; background: var(--ton); }
+.spel-names button { width: 40px; height: 44px; margin-inline-end: -12px; color: #b9afc2; }
+.spel-add { display: flex; gap: 8px; align-items: center; }
+.spel input:not([type="checkbox"]), .spel textarea { width: 100%; min-width: 0; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 14px; border: 1px solid #55496a; background: #17131f; color: #fbf3e6; resize: none; }
+.spel-center { text-align: center; }
+
+/* Medan man spelar */
+.spel-play { display: flex; flex-direction: column; }
+.spel-say { text-align: center; padding: 8px 0; }
+.spel-say.big { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 4px; min-height: min(56dvh, 440px); }
+.spel .spel-who { color: var(--ton); font-weight: 750; font-size: 19px; }
+.spel .spel-text { font-size: clamp(25px, 7vw, 36px); line-height: 1.22; font-weight: 750; letter-spacing: -.015em; text-wrap: balance; overflow-wrap: anywhere; }
+.spel-text small { display: block; font-size: .62em; font-weight: 600; color: #b9afc2; margin-bottom: 4px; }
+.spel-foot { margin-top: auto; padding-top: 10px; }
+.spel-hint { text-align: center; font-size: 20px; font-weight: 700; }
+.spel-rule { background: #352c45; border-radius: 16px; padding: 12px 14px; font-size: 15px; }
+.spel-or { display: grid; gap: 8px; }
+.spel-or .spel-text { background: #241e30; border-radius: 20px; padding: 20px 14px; margin: 0; font-size: 24px; }
+.spel-or > span { color: var(--ton); font-weight: 750; }
+.spel-bar { height: 6px; border-radius: 3px; background: #352c45; overflow: hidden; margin: 4px 0 8px; flex: 0 0 auto; }
+.spel-bar i { display: block; height: 100%; background: var(--ton); border-radius: 3px; }
+
+.spel-table { position: relative; width: min(100%, 58dvh, 480px); aspect-ratio: 1; margin: auto; flex: 0 0 auto; border-radius: 50%; background: radial-gradient(circle, #6b3f26 0 56%, #54301c 57% 61%, transparent 62%); }
+.spel-table.small { width: min(76%, 36dvh); margin: 0 auto; }
+.spel-table ul { list-style: none; margin: 0; padding: 0; }
+.spel-table li { position: absolute; transform: translate(-50%, -50%); padding: 5px 11px; border-radius: 999px; background: #352c45; font-weight: 700; font-size: 15px; max-width: 34%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spel-table li.on { background: var(--ton); color: #17131f; z-index: 1; }
+.spel-bottle { position: absolute; left: 50%; top: 50%; height: 50%; aspect-ratio: 1 / 3; padding: 0; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+.spel-bottle svg { display: block; width: 100%; height: 100%; }
+
+.spel-ask { color: #b9afc2; font-size: 17px; }
+.spel-quote::before { content: '”'; color: var(--ton); } .spel-quote::after { content: '”'; color: var(--ton); }
+.spel-q { text-align: center; }
+.spel-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.spel-opts button { min-height: 60px; padding: 8px; border-radius: 16px; background: #352c45; font-weight: 700; font-size: 18px; overflow-wrap: anywhere; }
+.spel-opts button.on { background: var(--ton); color: #17131f; }
+.spel-board { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; }
+.spel-board li { display: flex; justify-content: space-between; padding: 12px 16px; border-radius: 14px; background: #241e30; font-size: 18px; }
+.spel-board li.top { background: var(--ton); color: #17131f; font-weight: 750; }
+.spel-qr { width: 190px; height: 190px; margin: 0 auto; background: #fff; border-radius: 14px; overflow: hidden; }
+.spel-qr svg { width: 100%; height: 100%; display: block; }
+.spel .spel-code { font-size: 38px; font-weight: 800; letter-spacing: .14em; text-align: center; }
+.spel-url { font-weight: 700; overflow-wrap: anywhere; }
+.spel summary { font-weight: 700; min-height: 30px; cursor: pointer; }
+.spel .spel-price { font-size: 26px; font-weight: 800; color: var(--ton); }
+.spel-add button { white-space: nowrap; flex: 0 0 auto; }

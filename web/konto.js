@@ -1,5 +1,5 @@
 // Kreatörens konto: turer, status, betyg och (när försäljningen är på) intäkter. Turerna ändras i appen.
-import { T, num, money as kr, lang } from './lang.js';
+import { T, num, money as kr, lang, withLang } from './lang.js';
 import { CONFIG, APP } from './config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
@@ -115,13 +115,13 @@ function viewAccount(d) {
   const earn = !d.open ? `<strong class="txt">${T('mClosedH')}</strong>${T('mClosedP')}`
     : !d.sales ? `<strong class="txt">${T('mFailH')}</strong>${T('mFailP')}`
     : `<strong>${money(d.sales.waiting + d.sales.paid)}</strong>${T('mSum', { n: num(d.sales.sold), a: money(d.sales.waiting), b: money(d.sales.paid) })}
-       ${d.sales.ready || demo ? '' : `<br><a class="btn dark" style="margin-top:16px" href="${APP}?saljare=1">${T('mBank')}</a>`}`;
+       ${d.sales.ready || demo ? '' : `<br><a class="btn dark" style="margin-top:16px" href="${esc(withLang(`${APP}?saljare=1`))}">${T('mBank')}</a>`}`;
   const item = (t) => {
     const [cls, label] = state(t), n = t.steps?.length || 0, sold = d.sales?.tours?.[t.id];
     const facts = [t.city, T('stops', { n }), t.price ? kr(t.price) : T('kFree'),
       t.pub?.ratingCount ? `${stars(t.pub.ratingSum, t.pub.ratingCount)} (${t.pub.ratingCount})` : '', sold ? T('kSold', { n: sold.sold, a: money(sold.creator) }) : ''].filter(Boolean);
     return `<div class="item"><div><h3>${esc(t.title) || T('kNoName')}</h3><p><span class="state ${cls}">${label}</span>${facts.map((x) => `<bdi>${esc(x)}</bdi>`).join(lang === 'ar' ? '، ' : ', ')}</p></div>
-      ${demo ? '' : `<a class="txtbtn" href="${APP}?tur=${encodeURIComponent(t.id)}">${T('kOpen')}</a>`}
+      ${demo ? '' : `<a class="txtbtn" href="${esc(withLang(`${APP}?tur=${encodeURIComponent(t.id)}`))}">${T('kOpen')}</a>`}
       ${t.note && ['rejected', 'blocked'].includes(t.review) ? `<p class="note">${T('kFrom')} ${esc(t.note)}</p>` : ''}</div>`;
   };
   const how = T('kEmptyP');
@@ -131,8 +131,8 @@ function viewAccount(d) {
     <div class="stats"><div>${earn}</div>
       <div><strong>${live.length}</strong>${T('kPub')}</div>
       <div><strong>${stars(sum, count)}</strong>${T('kRat', { n: count })}</div></div>
-    <div class="row"><h2>${T('kTours')}</h2>${d.tours.length ? `<a class="btn dark" href="${APP}">${T('kMore')}</a>` : ''}</div>
-    <div class="list">${d.tours.length ? d.tours.map(item).join('') : `<div class="empty"><h3>${T('kEmptyH')}</h3><p>${how}</p><a class="btn" href="${APP}">${T('nApp')}</a></div>`}</div>
+    <div class="row"><h2>${T('kTours')}</h2>${d.tours.length ? `<a class="btn dark" href="${esc(withLang(APP))}">${T('kMore')}</a>` : ''}</div>
+    <div class="list">${d.tours.length ? d.tours.map(item).join('') : `<div class="empty"><h3>${T('kEmptyH')}</h3><p>${how}</p><a class="btn" href="${esc(withLang(APP))}">${T('nApp')}</a></div>`}</div>
     ${reviews.length ? `<h2 class="sub">${T('kRev')}</h2><div class="list">${reviews.map((r) => `<div class="item"><div><h3>${'★'.repeat(Math.max(0, Math.min(5, r.stars | 0)))} ${esc(r.byName)}</h3><p>${esc(r.text)}</p><p class="small">${esc(r.tour)}</p></div></div>`).join('')}</div>` : ''}`;
   const out = document.getElementById('out');
   if (out) out.onclick = () => fb.a.signOut(fb.auth);
