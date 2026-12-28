@@ -3,11 +3,11 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=14';
+import * as cloud from './cloud.js?v=15';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=8';
-import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount } from './games.js?v=2';
-import * as i18n from './i18n.js?v=26';
+import * as tours from './tours.js?v=9';
+import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount } from './games.js?v=3';
+import * as i18n from './i18n.js?v=27';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=2';
 import * as places from './places.js?v=1';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=3';
@@ -916,7 +916,7 @@ SELECT ?item ?itemLabel ?itemDescription (MIN(?d) AS ?date) (SAMPLE(?dist0) AS ?
   OPTIONAL { ?item wdt:P31 ?t . ?t rdfs:label ?typeLabel . FILTER(LANG(?typeLabel) = "en") }
   OPTIONAL { ?item rdfs:label ?svl0 . FILTER(LANG(?svl0) IN (${(L().wikidata || [state.lang]).map((x) => `"${x}"`).join(', ')})) }
   OPTIONAL { ?sv schema:about ?item ; schema:isPartOf <https://${state.lang}.wikipedia.org/> ; schema:name ?sv0 . }
-  OPTIONAL { ?en schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?en0 . }
+  OPTIONAL { ?eng schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?en0 . }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "${wdLangs().join(',')}". }
 } GROUP BY ?item ?itemLabel ?itemDescription ORDER BY ?date LIMIT 300`;
   const res = await getJSON(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`, { headers: { Accept: 'application/sparql-results+json' } }, 45000);
@@ -2429,7 +2429,7 @@ function togglePick(k) {
   if (trip.picked.some((p) => pickKey(p) === k)) trip.picked = trip.picked.filter((p) => pickKey(p) !== k);
   else {
     if (trip.stops.length + trip.picked.length >= 9) { setStatus('Google Maps tar högst 9 stopp.'); return; }
-    trip.picked.push({ name: x.name, lat: x.lat, lon: x.lon, eta: x.eta ?? null, kind: x.kind || '' });
+    trip.picked.push({ name: x.name, lat: x.lat, lon: x.lon, eta: x.eta ?? null, sec: x.sec ?? null, extra: x.detour ? x.extra : null, kind: x.kind || '' });
   }
   saveTrip();
   render();
@@ -2487,7 +2487,7 @@ async function sightsOverpass(route) {
 // Wikipedia-artiklar nära punkter längs vägen, filtrerade med Wikidata på typ (slott, kyrka, museum …).
 async function sightsWikidata(route) {
   const total = route.distance / 1000;
-  const maxOff = total > 150 ? 4 : 2.5;
+  const maxOff = nearRouteKm(route);
   const pts = routePoints(route, Math.max(6, total / 25)).slice(0, 30);
   const found = new Map();
   const geo = async (lang, p) => {
@@ -2518,8 +2518,7 @@ async function sightsWikidata(route) {
   return preferLocal(out, 'name');
 }
 async function sightsAlongRoute(route) {
-  const total = route.distance / 1000;
-  const maxOff = total > 150 ? 4 : 2.5;
+  const maxOff = nearRouteKm(route);
   const [a, b] = await Promise.allSettled([sightsOverpass(route), sightsWikidata(route)]);
   await localLinks(a.value || []).catch(() => {});
   const own = allOwn().map((o) => ({ ...o, own: true, links: 5 }));
@@ -2531,15 +2530,131 @@ async function sightsAlongRoute(route) {
     .filter((x) => { const dup = seen.some((y) => y.name === x.name || distKm(y.lat, y.lon, x.lat, x.lon) < 0.15); if (!dup) seen.push(x); return !dup; })
     .map((x) => {
       const near = nearestOnRoute(route, x.lat, x.lon);
-      return { ...x, off: near.d, eta: Math.round((near.sec + near.d * 2 * 60) / 60), score: interestScore(x) + Math.min(3, Math.log2((x.links || 1) + 1)) - near.d / 2 };
+      return { ...x, off: near.d, sec: near.sec, eta: Math.round((near.sec + near.d * 2 * 60) / 60), score: interestScore(x) + Math.min(3, Math.log2((x.links || 1) + 1)) - near.d / 2 };
     })
     .filter((x) => x.off <= maxOff)
     .sort((a, b) => b.score - a.score).slice(0, 30)
     .sort((a, b) => a.eta - b.eta);
 }
 
+// ---------- Avstickare ----------
+// Hur mycket extra körtid en avstickare får ta, i minuter. 0 = bara det som ligger nära vägen.
+const DETOURS = [[0, 'Nära vägen'], [15, '15 min'], [30, '30 min'], [60, '1 tim']];
+// Platsen ska finnas på så här många språk på Wikipedia, och på fler om omvägen är längre än en halvtimme.
+const detourLinks = (extra) => (extra > 30 ? 3 : 2);
+const DETOUR_KM_MIN = 0.65;  // så långt från vägen, fågelvägen, hinner man högst per minut extra körtid
+const DETOUR_MIN_KM = 2.3;   // ungefärlig extra körtid per kilometer när vägtjänsten inte svarar
+const DETOUR_WINDOW = 1200;  // man får lämna rutten upp till 20 minuter före och komma tillbaka 20 minuter efter
+const DETOUR_MAX = 20;
+const detour = { loading: false, error: '' };
+const detourMin = () => { const m = Number(localStorage.getItem('detour')); return DETOURS.some(([x]) => x === m) ? m : 0; };
+const nearRouteKm = (route) => (route.distance > 150000 ? 4 : 2.5);
+
+// Kända platser inom en cirkel, från Wikidata. Bara de som har en artikel på valt språk eller engelska.
+// Typen måste filtreras före antalet språk, annars tar frågan för lång tid i städer.
+async function detourCircle(c, km) {
+  const classes = Object.keys(WD_CLASSES).filter((q) => q !== 'Q16970' || getInterests().includes('kyrkor'));
+  const sparql = `SELECT ?item ?cls ?links ?coord ?loc ?eng WHERE {
+  hint:Query hint:optimizer "None" .
+  SERVICE wikibase:around { ?item wdt:P625 ?coord . bd:serviceParam wikibase:center "Point(${c.lon.toFixed(3)} ${c.lat.toFixed(3)})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "${Math.ceil(km)}" . }
+  ?item wdt:P31 ?cls . FILTER(?cls IN (${classes.map((q) => 'wd:' + q).join(',')}))
+  ?item wikibase:sitelinks ?links . FILTER(?links >= ${detourLinks(0)})
+  OPTIONAL { ?loc schema:about ?item ; schema:isPartOf <https://${state.lang}.wikipedia.org/> }
+  OPTIONAL { ?eng schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> }
+} ORDER BY DESC(?links) LIMIT 400`;
+  const res = await getJSON('https://query.wikidata.org/sparql', { method: 'POST', headers: { Accept: 'application/sparql-results+json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'query=' + encodeURIComponent(sparql) }, 15000);
+  return (res.results?.bindings || []).map((b) => {
+    const m = b.coord.value.match(/^Point\(([-\d.]+) ([-\d.]+)\)/), w = parseWikiUrl(b.loc?.value || b.eng?.value || '');
+    return m && w ? { name: w.title, lat: Number(m[2]), lon: Number(m[1]), wiki: wikiUrl(w.lang, w.title), kind: WD_CLASSES[b.cls.value.split('/').pop()] || 'Sevärdhet', links: Number(b.links.value) } : null;
+  }).filter(Boolean);
+}
+// Verklig extra körtid: från rutten till platsen och tillbaka, minus tiden det ändå hade tagit att köra den biten.
+async function detourTimes(route, list) {
+  const at = (sec) => { const i = route.t.findIndex((t) => t >= sec); return i < 0 ? route.coords.length - 1 : i; };
+  // En omväg får inte hoppa över ett stopp man redan har lagt in.
+  const marks = [0, ...trip.stops.map((x) => nearestOnRoute(route, x.lat, x.lon).sec), route.duration];
+  for (const x of list) {
+    x.a = at(Math.max(x.sec - DETOUR_WINDOW, ...marks.filter((m) => m <= x.sec)));
+    x.b = at(Math.min(x.sec + DETOUR_WINDOW, ...marks.filter((m) => m >= x.sec)));
+  }
+  const ask = async (part) => {
+    const n = part.length, ll = (p) => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`;
+    const path = [...part.map((x) => route.coords[x.a]), ...part, ...part.map((x) => route.coords[x.b])].map(ll).join(';');
+    const idx = (from, to) => Array.from({ length: to - from }, (_, i) => from + i).join(';');
+    // Rader: vägen före och platserna. Kolumner: platserna och vägen efter.
+    const res = await getJSON(`https://router.project-osrm.org/table/v1/driving/${path}?annotations=duration&sources=${idx(0, 2 * n)}&destinations=${idx(n, 3 * n)}`, {}, 15000);
+    part.forEach((x, i) => {
+      const out = res.durations?.[i]?.[i], back = res.durations?.[n + i]?.[n + i];
+      if (out == null || back == null) { x.extra = Infinity; return; } // ingen bilväg dit, till exempel en ö
+      x.extra = Math.max(1, Math.round((out + back - (route.t[x.b] - route.t[x.a])) / 60));
+      x.eta = Math.round((route.t[x.a] + out) / 60);
+    });
+  };
+  for (let i = 0; i < list.length; i += 33) await ask(list.slice(i, i + 33)).catch(() => {}); // då gäller uppskattningen
+}
+async function detoursAlongRoute(route, limit) {
+  const total = route.distance / 1000, maxKm = limit * DETOUR_KM_MIN, nearKm = nearRouteKm(route);
+  const step = Math.max(maxKm * 1.6, total / 12);
+  const km = Math.min(60, Math.hypot(maxKm, step / 2));
+  const pts = routePoints(route, step);
+  const end = route.coords[route.coords.length - 1], last = pts[pts.length - 1];
+  if (distKm(last.lat, last.lon, end.lat, end.lon) > step / 2) pts.push(end);
+  const raw = allOwn().map((o) => ({ ...o, own: true, links: 5 }));
+  let failed = 0;
+  for (let i = 0; i < pts.length; i += 3) {
+    await Promise.all(pts.slice(i, i + 3).map(async (c) => {
+      try { raw.push(...await detourCircle(c, km)); } catch { failed++; }
+    }));
+  }
+  if (failed === pts.length) throw new Error('Kartdatabaserna svarar inte just nu. Försök igen om en stund.');
+  const near = trip.near || [], seen = [];
+  let list = raw.filter((x) => {
+    if (near.concat(seen).some((y) => y.name === x.name || distKm(y.lat, y.lon, x.lat, x.lon) < 0.15)) return false;
+    return seen.push(x);
+  }).map((x) => {
+    const n = nearestOnRoute(route, x.lat, x.lon);
+    const extra = Math.round(n.d * DETOUR_MIN_KM);
+    return { ...x, off: n.d, sec: n.sec, extra, eta: Math.round(n.sec / 60 + extra / 2) };
+  }).filter((x) => x.off > nearKm && x.off <= maxKm);
+  const score = (x) => interestScore(x) + Math.min(4, Math.log2(x.links + 1)) - x.extra / 15;
+  list = list.sort((a, b) => score(b) - score(a)).slice(0, 66);
+  await detourTimes(route, list);
+  // Högst fyra per tiondel av resan, så att förslagen inte samlas kring en enda stad.
+  const per = {};
+  list = list.filter((x) => x.extra <= limit && x.links >= detourLinks(x.extra)).map((x) => ({ ...x, score: score(x) })).sort((a, b) => b.score - a.score)
+    .filter((x) => { const k = Math.floor((x.sec / route.duration) * 10); per[k] = (per[k] || 0) + 1; return per[k] <= 4; }).slice(0, DETOUR_MAX);
+  return list.map(({ a, b, ...x }) => {
+    // Här säger reseguiden till: ungefär åtta minuter innan rutten är som närmast platsen, så att man hinner svänga av.
+    const c = route.coords[Math.max(a, route.t.findIndex((t) => t >= Math.max(0, x.sec - 480)))];
+    return { ...x, detour: true, leave: { lat: c.lat, lon: c.lon } };
+  });
+}
+async function findDetours() {
+  const route = trip.route, limit = detourMin();
+  trip.sights = trip.near; detour.error = ''; detour.loading = limit > 0;
+  render();
+  if (!limit) return;
+  const current = () => trip.route === route && detourMin() === limit;
+  try {
+    const far = await detoursAlongRoute(route, limit);
+    if (current()) trip.sights = [...trip.near, ...far].sort((a, b) => a.sec - b.sec);
+  } catch (e) { if (current()) detour.error = e.message || 'Något gick fel.'; }
+  if (current()) { detour.loading = false; render(); }
+}
+function setDetour(min) {
+  localStorage.setItem('detour', String(min));
+  if (trip.near && trip.route) findDetours(); else render();
+}
+function detourPicker() {
+  const min = detourMin();
+  return `<div class="card form"><label class="field-label">Så långa avstickare vill jag göra</label>
+    <div class="segmented four" role="radiogroup" aria-label="Så långa avstickare vill jag göra">${DETOURS.map(([m, l]) => `<button type="button" role="radio" aria-checked="${m === min}" data-detour="${m}">${l}</button>`).join('')}</div>
+    <p class="meta">${min ? 'Extra körtid fram och tillbaka till vägen. Tiden på platsen tillkommer.' : 'Visar bara det som ligger några kilometer från vägen.'}</p>
+    ${detour.loading ? '<p class="meta" role="status">Letar efter avstickare…</p>' : detour.error ? `<p class="meta err">${esc(detour.error)}</p>` : min && trip.sights && !trip.sights.some((x) => x.detour) ? '<p class="meta">Jag hittade inga avstickare inom den tiden.</p>' : ''}</div>`;
+}
+
 async function planTrip({ quiet = false } = {}) {
-  trip.loading = true; trip.error = ''; trip.sights = null; food.results = null;
+  trip.loading = true; trip.error = ''; trip.sights = trip.near = null; food.results = null;
   render();
   try {
     let here = null;
@@ -2550,11 +2665,16 @@ async function planTrip({ quiet = false } = {}) {
     }
     const route = await tripRoute(here);
     // Rutten kan ha ändrats, så räkna om när man passerar de valda stoppen.
-    for (const p of trip.picked) { const n = nearestOnRoute(route, p.lat, p.lon); p.eta = Math.round((n.sec + n.d * 2 * 60) / 60); }
+    for (const p of trip.picked) { const n = nearestOnRoute(route, p.lat, p.lon); p.sec = n.sec; p.eta = Math.round(n.sec / 60 + (p.extra ? p.extra / 2 : n.d * 2)); }
     trip.loading = false;
     suggestNights();
     render();
-    trip.sights = await sightsAlongRoute(route);
+    const near = await sightsAlongRoute(route);
+    if (trip.route !== route) return; // resan ändrades under tiden
+    trip.near = near;
+    trip.loading = false;
+    await findDetours();
+    if (trip.route !== route) return;
   } catch (e) {
     trip.error = e.message || 'Något gick fel.';
   } finally {
@@ -2827,11 +2947,11 @@ async function downloadTrip() {
       } catch { /* ok */ }
     }
     offline.progress = 'Sparar texter om sevärdheterna…'; renderOfflineProgress();
-    for (const x of (trip.sights || []).slice(0, 30)) {
+    for (const x of (trip.sights || []).slice(0, 30 + DETOUR_MAX)) {
       let text = x.desc || '';
       const w = parseWikiUrl(x.wiki);
       if (w) { try { text = firstSentences(await spokenSummary(w), 4) || text; } catch { /* ok */ } }
-      pack.sights.push({ name: x.name, kind: x.kind || '', lat: x.lat, lon: x.lon, text });
+      pack.sights.push({ name: x.name, kind: x.kind || '', lat: x.lat, lon: x.lon, text, ...(x.detour ? { detour: true, extra: x.extra, eta: x.eta, sec: x.sec, leave: x.leave } : {}) });
     }
     localStorage.setItem('offline-trip', JSON.stringify(pack));
     offline.progress = '';
@@ -2856,6 +2976,8 @@ function offlineNext(lat, lon, cfg, wanted) {
   if (!p) return null;
   const s = p.sights.map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => c.d <= Math.max(cfg.km, 3) && !guide.told.has('r' + c.x.name)).sort((a, b) => a.d - b.d)[0];
   if (s) { guide.told.add('r' + s.x.name); return { title: s.x.name, at: s.x, text: `På din rutt: ${s.x.name}, ${spokenDist(s.d)}. ${s.x.text}` }; }
+  const far = p.sights.find((x) => x.detour && detourDue(x, lat, lon) && (isPicked(x) || wanted(x)));
+  if (far) return detourStory(far, far.text);
   if (!cfg.only) {
     const t = p.towns.map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => c.d < 4 && c.x.name !== guide.town && !guide.told.has('t' + c.x.name)).sort((a, b) => a.d - b.d)[0];
     if (t) { guide.town = t.x.name; guide.told.add('t' + t.x.name); return { title: t.x.name, text: `Nu kommer du till ${t.x.name}${t.x.muni && t.x.muni !== t.x.name ? ` i ${t.x.muni}` : ''}. ${t.x.text}` }; }
@@ -2900,7 +3022,7 @@ function notePassed(lat, lon) {
 function tripMapsUrl(extra = []) {
   if (!trip.to) return '';
   const route = trip.route, here = tripHere();
-  const order = (x) => (x.eta != null ? x.eta * 60 : route ? nearestOnRoute(route, x.lat, x.lon).sec : 0);
+  const order = (x) => (x.sec != null ? x.sec : x.eta != null ? x.eta * 60 : route ? nearestOnRoute(route, x.lat, x.lon).sec : 0);
   const wps = [...[...trip.stops, ...trip.picked].filter((x) => !stopPassed(x, here)), ...extra]
     .filter((x, i, a) => a.findIndex((y) => pickKey(y) === pickKey(x)) === i)
     .map((x) => ({ ...x, o: order(x) })).sort((a, b) => a.o - b.o).slice(0, 9);
@@ -2915,7 +3037,7 @@ function tripMapsUrl(extra = []) {
 function tripSightItem(x) {
   const title = x.wiki ? `<a href="${esc(readUrl(x.wiki))}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name);
   return `<div class="item has-more"><div class="item-main"><h3>${title}</h3>
-    <div class="meta"><span class="badge">${esc(x.kind)}</span>om ca ${fmtMin(x.eta)} · ${fmtDist(x.off)} från vägen${foreignNote(x)}</div><div class="more-box" hidden></div></div>
+    <div class="meta"><span class="badge">${esc(x.kind)}</span>om ca ${fmtMin(x.eta)} · ${x.detour ? `avstickare, ca ${fmtMin(x.extra)} extra` : `${fmtDist(x.off)} från vägen`}${foreignNote(x)}</div><div class="more-box" hidden></div></div>
     <div class="item-actions">${pickBtn(x)}${x.wiki ? moreBtn(x) : ''}${ticketBtn(x, 'resa')}</div>${favBtn(x)}</div>`;
 }
 
@@ -3384,8 +3506,8 @@ function renderTrip() {
   html += bookingsCard();
   if (r && trip.to) {
     const mins = Math.round(r.duration / 60), h = Math.floor(mins / 60), m = mins % 60;
-    const n = trip.stops.length + trip.picked.length;
-    html += `<div class="card trip-sum"><div><b>${h ? `${h} tim ${m} min` : `${m} min`}</b><span>${Math.round(r.distance / 1000)} km till ${esc(trip.to.name)}${n ? ` · ${n} stopp` : ''}</span></div>
+    const n = trip.stops.length + trip.picked.length, more = trip.picked.reduce((sum, p) => sum + (p.extra || 0), 0);
+    html += `<div class="card trip-sum"><div><b>${h ? `${h} tim ${m} min` : `${m} min`}</b><span>${Math.round(r.distance / 1000)} km till ${esc(trip.to.name)}${n ? ` · ${n} stopp` : ''}</span>${more ? `<span>plus ca ${fmtMin(more)} för avstickare</span>` : ''}</div>
       <a class="go big" href="${esc(tripMapsUrl())}" target="_blank" rel="noopener">Öppna i Google Maps</a></div>`;
     html += '<div class="map-slot" data-map="resa"></div>';
     html += sleepBanner();
@@ -3393,6 +3515,7 @@ function renderTrip() {
     if (trip.picked.length) html += card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join(''));
     html += `<div class="segmented four" role="tablist">${[['sevart', 'Sevärt'], ['mat', 'Mat'], ['paus', 'Pauser'], ['sova', 'Sova']].map(([k, l]) => `<button role="tab" aria-selected="${trip.section === k}" aria-checked="${trip.section === k}" data-section="${k}">${l}</button>`).join('')}</div>`;
     if (trip.section === 'sevart') {
+      html += detourPicker();
       if (!trip.sights) html += skeleton('Letar sevärdheter längs vägen…');
       else if (!trip.sights.length) html += card('', '<p>Jag hittade inga kända sevärdheter nära vägen.</p>');
       else html += card('', '<p class="meta">Tryck på + Stopp för att lägga till ett stopp i rutten.</p>' + trip.sights.map(tripSightItem).join(''));
@@ -4059,7 +4182,7 @@ const guideCfg = () => ({
 });
 async function guideSay(text, title, at) {
   const { mode } = guideCfg();
-  const offer = at?.lat != null && at?.lon != null ? { name: at.name || title, lat: Number(at.lat), lon: Number(at.lon), kind: at.kind || '', eta: at.eta ?? null, wiki: at.wiki || '' } : null;
+  const offer = at?.lat != null && at?.lon != null ? { name: at.name || title, lat: Number(at.lat), lon: Number(at.lon), kind: at.kind || '', eta: at.eta ?? null, sec: at.sec ?? null, extra: at.detour ? at.extra : null, wiki: at.wiki || '' } : null;
   const listen = offer && mode !== 'notify' && voiceReplyOn();
   if (offer) { showOffer(offer); text = `${text.trim()} ${trip.to ? 'Vill du lägga till det som stopp?' : 'Vill du åka dit?'} ${listen ? 'Säg ja, nej eller berätta mer.' : 'Tryck på Åk dit.'}`; }
   if (mode !== 'notify') speak(text, 'Reseguide');
@@ -4081,7 +4204,7 @@ const offerUrl = (o) => (trip.to ? tripMapsUrl([o]) : `https://www.google.com/ma
 function addOfferStop(o) {
   if (!trip.to || isPicked(o)) return;
   if (trip.stops.length + trip.picked.length >= 9) return;
-  trip.picked.push({ name: o.name, lat: o.lat, lon: o.lon, eta: o.eta ?? null, kind: o.kind || '' });
+  trip.picked.push({ name: o.name, lat: o.lat, lon: o.lon, eta: o.eta ?? null, sec: o.sec ?? null, extra: o.extra ?? null, kind: o.kind || '' });
   saveTrip();
 }
 function showOffer(o) {
@@ -4220,6 +4343,11 @@ async function guideNext(lat, lon) {
   if (!navigator.onLine) return offlineNext(lat, lon, cfg, wanted);
   try { return await guideOnline(lat, lon, cfg, wanted); } catch (e) { const o = offlineNext(lat, lon, cfg, wanted); if (o) return o; throw e; }
 }
+const detourDue = (x, lat, lon) => x.leave && !guide.told.has('r' + x.name) && distKm(lat, lon, x.leave.lat, x.leave.lon) < 3;
+function detourStory(x, about) {
+  guide.told.add('r' + x.name);
+  return { title: x.name, at: x, text: `Snart kan du göra en avstickare till ${x.name}. Den tar ungefär ${spokenMin(x.extra)} extra. ${about}` };
+}
 async function guideOnline(lat, lon, cfg, wanted) {
   // 1. Egna och delade platser
   // Tips från andra användare tas bara när du är nära, så att de inte tränger undan det som är känt.
@@ -4241,6 +4369,13 @@ async function guideOnline(lat, lon, cfg, wanted) {
       if (!about && near.x.wiki) { try { const w = parseWikiUrl(near.x.wiki); if (w) about = firstSentences(await spokenSummary(w), 2); } catch { /* utan text */ } }
       return { title: `Snart: ${near.x.name}`, at: near.x, text: `På din rutt: ${near.x.name}, ${spokenDist(near.d)}. ${about}` };
     }
+  }
+  // En längre avstickare säger guiden till om innan man passerar avfarten, inte när man är nära platsen.
+  const far = (trip.sights || []).find((x) => x.detour && detourDue(x, lat, lon) && (isPicked(x) || wanted(x)));
+  if (far) {
+    let about = far.desc || '';
+    if (!about && far.wiki) { try { const w = parseWikiUrl(far.wiki); if (w) about = firstSentences(await spokenSummary(w), 2); } catch { /* utan text */ } }
+    return detourStory(far, about);
   }
   // 3. Ny ort (inte när du bara vill höra om dina intressen)
   if (!cfg.only && (!guide.lastTownCheck || distKm(guide.lastTownCheck.lat, guide.lastTownCheck.lon, lat, lon) > 2.5)) {
@@ -5423,6 +5558,8 @@ function init() {
     if (th) return showThen(Number(th.dataset.then));
     const a = e.target.closest('[data-ask]');
     if (a) { $('#ask-input').value = a.dataset.ask; ask(a.dataset.ask); return; }
+    const det = e.target.closest('[data-detour]');
+    if (det) { setDetour(Number(det.dataset.detour)); return; }
     const m = e.target.closest('[data-minutes]');
     if (m) { food.minutes = Number(m.dataset.minutes); localStorage.setItem('food-minutes', String(food.minutes)); food.results = null; render(); return; }
     const f = e.target.closest('[data-food]');

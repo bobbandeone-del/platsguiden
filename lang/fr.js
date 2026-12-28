@@ -41,6 +41,12 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Nära vägen": "Près de la route",
+    "Så långa avstickare vill jag göra": "Durée des détours qui me convient",
+    "Extra körtid fram och tillbaka till vägen. Tiden på platsen tillkommer.": "Temps de conduite en plus, aller-retour jusqu’à la route. Le temps sur place n’est pas compris.",
+    "Visar bara det som ligger några kilometer från vägen.": "Affiche seulement ce qui se trouve à quelques kilomètres de la route.",
+    "Letar efter avstickare…": "Recherche de détours…",
+    "Jag hittade inga avstickare inom den tiden.": "Je n’ai trouvé aucun détour dans ce temps.",
     "Förslag finns under Sova.": "Suggestions sous « Dormir ».",
     "Du har inte gett appen tillåtelse att se din position.": "Vous n'avez pas autorisé l'application à voir votre position.",
     "Telefonen kan inte ge din position.": "Le téléphone ne peut pas donner votre position.",
@@ -1377,6 +1383,9 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
+    "detour, about $1 extra": "détour, environ $1 en plus",
+    "plus about $1 for detours": "plus environ $1 de détours",
+    "You can soon take a detour to $1. It takes about $2 extra.": "Vous pourrez bientôt faire un détour vers $1. Il faut compter environ $2 en plus.",
     "$11 hour and $2 minutes": "$11 heure et $2 minutes",
     "$11 hour": "$11 heure",
     "The cloud voice did not respond ($1), so the phone's voice is used.": "La voix en ligne n'a pas répondu ($1) ; la voix du téléphone est utilisée.",

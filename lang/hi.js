@@ -41,6 +41,12 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Nära vägen": "सड़क के पास",
+    "Så långa avstickare vill jag göra": "मैं इतना लंबा चक्कर लगा सकता हूँ",
+    "Extra körtid fram och tillbaka till vägen. Tiden på platsen tillkommer.": "सड़क से जाने और लौटने का अतिरिक्त समय। वहाँ रुकने का समय अलग है।",
+    "Visar bara det som ligger några kilometer från vägen.": "सिर्फ़ सड़क से कुछ किलोमीटर के भीतर की जगहें दिखाता है।",
+    "Letar efter avstickare…": "रास्ते से हटकर जगहें खोजी जा रही हैं…",
+    "Jag hittade inga avstickare inom den tiden.": "इतने समय में कोई जगह नहीं मिली।",
     "Förslag finns under Sova.": "सुझाव \"ठहरना\" में हैं।",
     "Du har inte gett appen tillåtelse att se din position.": "आपने ऐप को अपनी लोकेशन देखने की अनुमति नहीं दी है।",
     "Telefonen kan inte ge din position.": "फ़ोन आपकी लोकेशन नहीं दे पा रहा है।",
@@ -1377,6 +1383,9 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
+    "detour, about $1 extra": "रास्ते से हटकर, लगभग $1 अतिरिक्त",
+    "plus about $1 for detours": "साथ में रास्ते से हटने के लगभग $1",
+    "You can soon take a detour to $1. It takes about $2 extra.": "जल्द ही आप रास्ते से हटकर $1 जा सकते हैं। इसमें लगभग $2 अतिरिक्त लगेंगे।",
     "$11 hour and $2 minutes": "$11 घंटा $2 मिनट",
     "$11 hour": "$11 घंटा",
     "The cloud voice did not respond ($1), so the phone's voice is used.": "क्लाउड आवाज़ ने जवाब नहीं दिया ($1), इसलिए फ़ोन की आवाज़ इस्तेमाल हो रही है।",

@@ -3,8 +3,8 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=3';
-import { START, initTourLang, loc, langsOf, nameOf, aiName, listLang, setListLang, setTourLang, pickedLang, keepText, cost, translateTour } from './tour-lang.js?v=1';
+import * as store from './tours-cloud.js?v=4';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, listLang, setListLang, setTourLang, pickedLang, keepText, cost, translateTour } from './tour-lang.js?v=2';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=1';
 
 let x = null; // hjälpfunktioner från app.js
