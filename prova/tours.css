@@ -191,3 +191,5 @@
 .tur-langs select { min-height: 44px; max-width: 62%; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 500; }
 .badge.tur-lang { background: var(--surface-2); color: var(--muted); }
 .tur-txt .skeleton { display: block; margin: 5px 0; }
+.tur-draft-note { margin: 0 4px 10px; }
+#tur-leave-miss { max-height: 30dvh; overflow-y: auto; }
