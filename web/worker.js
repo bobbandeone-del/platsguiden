@@ -4,6 +4,18 @@
 // Allt annat är vanliga filer. Läser Firestore utan inloggning, alltså bara det som reglerna gör öppet för alla.
 import { CONFIG, APP } from './config.js';
 import { texts, pick } from './delad-texter.js';
+import sv from './lang/sv.js';
+import en from './lang/en.js';
+import de from './lang/de.js';
+import es from './lang/es.js';
+import fr from './lang/fr.js';
+import pt from './lang/pt.js';
+import pl from './lang/pl.js';
+import zh from './lang/zh.js';
+import hi from './lang/hi.js';
+import ar from './lang/ar.js';
+
+const SITE = { sv, en, de, es, fr, pt, pl, zh, hi, ar };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const HEAD = {
@@ -40,7 +52,22 @@ async function getTour(env, id) {
   const t = await read(env, 'tours', id);
   if (!t) return null;
   const steps = t.steps || [];
-  return { ...t, id, col: 'tours', stops: steps.length, mins: 0, cover: steps.find((s) => s.img)?.id || '' };
+  return { ...t, id, col: 'tours', stops: steps.length, mins: 0, cover: steps.find((s) => s.img)?.id || '', free: steps.filter((s) => s.free).length };
+}
+
+// Turens namn på besökarens språk, om det finns: gratisturernas namn i lang/, andras i kortets tr (tour-lang.js i appen).
+// Beskrivningen följer med bara när den också finns översatt, så att sidan aldrig blandar språk.
+function local(x, lang) {
+  if (x.lang === lang) return x;
+  const own = x.owner === 'startturer' && SITE[lang]?.tours[x.id];
+  if (own) return { ...x, title: own[0], city: own[1], desc: '' };
+  return x.tr?.[lang] ? { ...x, title: x.tr[lang], desc: '' } : x;
+}
+async function localTour(env, x, lang) {
+  const y = local(x, lang);
+  if (y === x || x.owner === 'startturer' || x.price) return y;
+  const c = await read(env, 'market', x.id, 'content', lang).catch(() => null);
+  return { ...y, desc: c?.desc || '' };
 }
 
 // ---------- Sidorna ----------
@@ -76,14 +103,14 @@ ${index ? `<link rel="canonical" href="https://storiway.com${path}">` : '<meta n
 }
 const missing = (lang, t) => page({ lang, t, title: t('noH'), desc: t('noP'), path: '/', index: false, status: 404, body: `<div class="none"><h1>${t('noH')}</h1><p>${t('noP')}</p><a class="btn" href="/">storiway.com</a></div>` });
 
-const facts = (x, t) => [x.city, t('stops', x.stops), x.mins ? t('min', x.mins) : '', t(x.mode === 'drive' ? 'drive' : 'walk'), x.price ? `${x.price} kr` : t('free'),
+const facts = (x, t) => [x.city, t('stops', x.stops), x.mins ? t('min', x.mins) : '', x.free && x.free === x.stops ? '' : t(x.mode === 'drive' ? 'drive' : 'walk'), x.price ? `${x.price} kr` : t('free'),
   x.ratingCount ? `★ ${(x.ratingSum / x.ratingCount).toFixed(1)} (${x.ratingCount})` : ''].filter(Boolean);
 const hasImg = (x) => !!(x.cover || x.thumb);
 const short = (s, n) => { const a = String(s || '').replace(/\s+/g, ' ').trim(); return a.length > n ? `${a.slice(0, n - 1).replace(/\s\S*$/, '')}…` : a; };
 
 function tourPage(x, lang, t) {
   const raw = x.col === 'tours', by = x.ownerName || 'Storiway';
-  return page({ lang, t, title: x.title, desc: `${facts(x, t).join(', ')}. ${short(x.desc, 140)}`, path: `/t/${x.id}`, index: !raw, big: !!x.cover,
+  return page({ lang, t, title: x.title, desc: `${facts(x, t).join(', ')}. ${short(x.desc, 140)}`.trim(), path: `/t/${x.id}`, index: !raw, big: !!x.cover,
     image: hasImg(x) ? `https://storiway.com/t/${x.id}.jpg?v=${x.updatedAt || 0}` : '',
     body: `<article class="tour${hasImg(x) ? '' : ' plain'}">
   ${hasImg(x) ? `<img class="cover" src="/t/${x.id}.jpg?v=${x.updatedAt || 0}" alt="">` : ''}
@@ -93,7 +120,7 @@ function tourPage(x, lang, t) {
   <a class="btn" href="${APP}?tur=${x.id}">${t('open')}</a>
   <p class="small">${t('easy')}</p>
   ${raw ? `<p class="raw">${t('raw')}</p>` : ''}
-  <p class="desc" dir="auto">${esc(x.desc)}</p></div></article>` });
+  ${x.desc ? `<p class="desc" dir="auto">${esc(x.desc)}</p>` : ''}</div></article>` });
 }
 function creatorPage(uid, who, list, lang, t) {
   const name = list[0].ownerName || 'Storiway', me = who || {}, id = encodeURIComponent(uid);
@@ -121,9 +148,9 @@ async function tourImage(env, id) {
 async function build(env, kind, id, jpg, lang) {
   const t = texts(lang);
   if (jpg) return (kind === 't' ? await tourImage(env, id) : picture((await read(env, 'creators', id))?.img)) || new Response('', { status: 404, headers: { 'cache-control': `public, max-age=${CACHE}` } });
-  if (kind === 't') { const x = await getTour(env, id); return x ? tourPage(x, lang, t) : missing(lang, t); }
+  if (kind === 't') { const x = await getTour(env, id); return x ? tourPage(await localTour(env, x, lang), lang, t) : missing(lang, t); }
   const [list, who] = await Promise.all([toursBy(env, id), read(env, 'creators', id)]);
-  return list.length ? creatorPage(id, who, list, lang, t) : missing(lang, t);
+  return list.length ? creatorPage(id, who, list.map((x) => local(x, lang)), lang, t) : missing(lang, t);
 }
 
 export default {

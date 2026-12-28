@@ -1,7 +1,7 @@
 // Sidan där man tar bort sitt konto. Nås från inställningarna i appen och direkt på webben (krävs av Google Play),
 // så den fungerar även för den som inte har appen kvar. Själva raderingen görs i cloud.js (deleteAccount).
-import * as cloud from './cloud.js?v=12';
-import * as i18n from './i18n.js?v=20';
+import * as cloud from './cloud.js?v=18';
+import * as i18n from './i18n.js?v=32';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -94,12 +94,12 @@ async function detachPhone(uid) {
     dirty: (t.steps || []).flatMap((s) => ['img', 'aud'].filter((k) => s[k]).map((k) => `${s.id}_${k}`)) }));
 }
 
-// Samma språkval som i appen (resolveLang i app.js).
-const nav = (navigator.languages?.[0] || navigator.language || 'sv').slice(0, 2).toLowerCase();
-const saved = localStorage.getItem('lang');
-const lang = i18n.LANGS[saved] ? saved : ['nb', 'nn', 'no', 'da', 'fi'].includes(nav) ? 'sv' : i18n.LANGS[nav] ? nav : 'en';
+// Samma språkval som i appen (start.js).
+const lang = window.pickLang();
 await i18n.loadLang(lang);
 i18n.setLang(lang);
 i18n.watchDom();
+document.title = `${i18n.t('Ta bort mitt konto', true)} – Storiway`;
 draw();
+requestAnimationFrame(window.showPage);
 cloud.openAccountOnly(draw);

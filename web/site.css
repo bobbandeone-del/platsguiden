@@ -36,11 +36,13 @@ a { color: inherit; }
 .top .wrap { display: flex; align-items: center; gap: 28px; height: 68px; }
 .logo { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 22px; letter-spacing: -.02em; text-decoration: none; margin-inline-end: auto; }
 .logo img { width: 36px; height: 36px; } .logo span { padding-top: 4px; }
-.top nav { display: flex; gap: 26px; } .top nav a { text-decoration: none; font-weight: 600; padding: 12px 0; } .top nav a:hover { color: var(--amber); }
+.top nav { display: flex; gap: 26px; } .ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .ic.big { width: 46px; height: 46px; stroke-width: 1.7; margin: -4px 0 12px -3px; }
+.top nav a { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; padding: 12px 0; } .top nav a:hover { color: var(--amber); }
 .top nav a[aria-current] { color: var(--amber); }
-.lang { background: none; border: 0; color: inherit; font: inherit; font-weight: 600; min-height: 44px; max-width: 128px; cursor: pointer; } .lang option { background: #fff; color: var(--ink); }
+.lang { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18z'/%3E%3C/svg%3E") no-repeat left center / 20px; border: 0; color: inherit; font: inherit; font-weight: 600; min-height: 44px; max-width: 150px; padding-inline-start: 24px; cursor: pointer; } [dir=rtl] .lang { background-position: right center; } .lang option { background: #fff; color: var(--ink); }
 .top .btn { min-height: 44px; padding: 9px 18px 7px; }
-@media (max-width: 820px) { .top .wrap { flex-wrap: wrap; gap: 0 8px; height: auto; padding-top: 10px; } .top nav { order: 8; flex: 1 0 calc(100% - 100px); gap: 14px; } .acct .top nav { width: 100%; flex: none; order: 10; } .top .btn { padding-inline: 14px; font-size: 16px; } .lang { font-size: 16px; width: 92px; order: 9; } .logo { font-size: 20px; gap: 8px; } }
+@media (max-width: 960px) { .top .wrap { flex-wrap: wrap; gap: 0 8px; height: auto; padding-top: 10px; } .top nav { order: 8; flex: 1 0 calc(100% - 116px); gap: 20px; } .top nav a { flex-direction: column; gap: 3px; font-size: 14px; line-height: 1.2; padding: 8px 0 9px; } .acct .top nav { width: 100%; flex: none; order: 10; } .top .btn { padding-inline: 14px; font-size: 16px; } .lang { font-size: 16px; font-size: 14px; width: 108px; order: 9; } .logo { font-size: 20px; gap: 8px; } }
+@media (max-width: 380px) { .top nav { gap: 14px; } }
 
 .hero { position: relative; background: linear-gradient(#08323d, #0f5c6e 58%, #1b8ea3 88%); color: #fff; overflow: hidden; }
 .hero .wrap { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 40px; padding-top: clamp(44px, 6vw, 88px); min-height: min(860px, 100svh - 68px); }
@@ -58,7 +60,7 @@ a { color: inherit; }
 .home h1 { max-width: 14em; }
 .home .lead { margin: 20px 0 clamp(32px, 4vw, 52px); }
 .doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.door { display: grid; grid-template-columns: minmax(0, 1fr) clamp(130px, 13vw, 176px); gap: 24px; height: clamp(400px, 33vw, 440px); overflow: hidden; border-radius: 28px; padding: clamp(24px, 2.8vw, 40px); padding-bottom: 0; }
+.door { display: grid; grid-template-columns: minmax(0, 1fr) clamp(130px, 13vw, 176px); gap: 24px; min-height: clamp(400px, 33vw, 440px); overflow: hidden; border-radius: 28px; padding: clamp(24px, 2.8vw, 40px); padding-bottom: 0; }
 .door > div:first-child { display: flex; flex-direction: column; padding-bottom: clamp(24px, 2.8vw, 40px); }
 .door h2 { font-size: clamp(30px, 3.2vw, 44px); } .door p { margin-top: 14px; font-size: 18px; line-height: 1.45; }
 .door .btns { margin-top: auto; padding-top: 20px; }
@@ -66,16 +68,16 @@ a { color: inherit; }
 .see .btn:not(.line) { background: var(--teal); color: #fff; } .see .btn:not(.line):hover { background: var(--sea); }
 .door .btn.line:hover { background: rgb(8 50 61 / .1); } .door :focus-visible { outline-color: var(--night); }
 .hero .door .phone { align-self: start; margin: 0; width: 100%; border-radius: 30px; padding: 6px; box-shadow: 0 20px 44px rgb(4 22 27 / .3); } .door .phone img { border-radius: 24px; }
-@media (max-width: 1080px) { .doors { grid-template-columns: minmax(0, 1fr); } .door { height: auto; min-height: 330px; } }
-@media (max-width: 540px) { .door { grid-template-columns: minmax(0, 1fr) 104px; gap: 14px; min-height: 0; } .door .btns { grid-column: 1 / -1; } .door > div:first-child { display: contents; } .door h2 { grid-column: 1; align-self: end; } .door p { grid-column: 1; margin: 0; font-size: 17px; } .hero .door .phone { grid-area: 1 / 2 / 3; border-radius: 20px; padding: 4px; } .door .phone img { border-radius: 16px; } .door .btns { padding: 0 0 24px; margin: 0; } .door .btn { flex: 1 1 auto; } }
+@media (max-width: 1080px) { .doors { grid-template-columns: minmax(0, 1fr); } .door { min-height: 330px; } }
+@media (max-width: 540px) { .door { grid-template-columns: minmax(0, 1fr) 104px; gap: 14px; min-height: 0; } .door .btns { grid-column: 1 / -1; } .door > div:first-child { display: contents; } .door h2 { grid-column: 1; align-self: end; } .door p { grid-column: 1; margin: 0; font-size: 17px; } .hero .door .phone { grid-area: 1 / 2 / 4; border-radius: 20px; padding: 4px; } .door .phone img { border-radius: 16px; } .door .btns { padding: 0 0 24px; margin: 0; } .door .btn { flex: 1 1 auto; } }
 
 /* Idéerna: hållplatser längs en väg */
-.paper { background: var(--paper); } .paper .lead { margin: 18px 0 44px; color: var(--soft); }
-.ideas { list-style: none; margin: 0 0 48px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 44px; }
-.ideas li { position: relative; border-top: 3px dashed #9dc0c5; padding: 26px 28px 0 0; padding-inline: 0 28px; }
-.ideas li::before { content: ""; position: absolute; top: -14px; inset-inline-start: 0; width: 25px; height: 25px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 6px var(--paper); }
+.paper { background: var(--paper); } .paper .lead { margin: 18px 0 56px; color: var(--soft); }
+.ideas { list-style: none; margin: 0 0 48px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 56px; }
+.ideas li { position: relative; border-top: 3px dashed #9dc0c5; padding: 36px 0 0; padding-inline-end: 28px; }
+.stop { position: absolute; top: -25px; inset-inline-start: 0; width: 48px; height: 48px; display: grid; place-items: center; color: #241400; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 6px var(--paper); }
 .ideas h3 { font-size: clamp(22px, 2vw, 27px); } .ideas p { color: var(--soft); margin-top: 6px; }
-@media (max-width: 820px) { .ideas { grid-template-columns: minmax(0, 1fr); row-gap: 0; margin-bottom: 32px; } .ideas li { border-top: 0; border-inline-start: 3px dashed #9dc0c5; margin-inline-start: 12px; padding: 0 0 28px; padding-inline-start: 30px; } .ideas li::before { top: 0; inset-inline-start: -14px; } }
+@media (max-width: 820px) { .ideas { grid-template-columns: minmax(0, 1fr); row-gap: 0; margin-bottom: 32px; } .ideas li { border-top: 0; border-inline-start: 3px dashed #9dc0c5; margin-inline-start: 24px; padding: 0 0 32px; padding-inline-start: 44px; } .stop { top: -4px; inset-inline-start: -26px; } }
 
 /* Tyck till och skapa själv */
 .asks .wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 7vw, 104px); }
@@ -108,7 +110,8 @@ a { color: inherit; }
 .split i:nth-child(1) { background: var(--amber); width: 56%; } .split i:nth-child(2) { background: #8fd0d8; width: 24%; } .split i:nth-child(3) { background: #3b6a76; width: 20%; }
 .parts { display: grid; grid-template-columns: 56fr 24fr 20fr; gap: 8px; margin: 0; font-size: 15px; line-height: 1.35; } .parts dt { color: #bcd6da; } .parts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .calc .small { color: #bcd6da; margin-top: 20px; }
-@media (max-width: 820px) { .money .wrap { grid-template-columns: minmax(0, 1fr); } .parts { grid-template-columns: repeat(3, auto); justify-content: space-between; } }
+@media (max-width: 820px) { .money .wrap { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .parts { grid-template-columns: repeat(3, auto); justify-content: space-between; } }
 
 /* Vägskyltarna med turer */
 .signs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
