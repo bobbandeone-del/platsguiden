@@ -143,3 +143,7 @@ Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k`
 - Räkneexemplet i `site.js` ska stämma med `split()` i `firebase/functions/sales.js`. När försäljningen öppnar: ändra texterna som säger att den är stängd.
 - Intresseanmälningar för partner sparas i `reports` och läses av granskaren i appen.
 - Kräver att webbadressen finns i Firebase Authorized domains och på webbnyckelns lista.
+
+## Adminsidan
+
+`web/admin.html` visar ägarens siffror, förslag och kampanjer. Se `firebase/ADMIN.md`.
