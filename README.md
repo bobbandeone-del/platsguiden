@@ -83,6 +83,14 @@ En grupp spelar samma upplevelse på var sin telefon, och varje roll ser egna le
 - Rummet i nätet styr: en telefon ändrar det, och alla följer efter i `followRoom`. Reglerna i `firebase/firestore.rules` ser till att spelet bara går framåt och att ett svar inte kan ändras.
 - `rollspel.js` är det färdiga mordfallet. Det skapas från mallen "Gruppspel med roller" i `blocks.js`.
 
+### Öppet för alla eller bara för inbjudna
+
+Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited` eller `open`). Koden ligger i `tour-invite.js`.
+
+- En inbjudan är personlig: `tours/{id}/invites/{kod}` gäller en gång, och den som tar emot den blir `tours/{id}/guests/{uid}`. Länken är `?tur={id}#bjud={kod}`. Koden står efter `#`, så den skickas aldrig till webbservern.
+- Skyddet sitter i `firebase/firestore.rules` (`canRead`) och gäller text, bild och ljud. En stängd tur kan inte delas med öppen länk, skickas in för granskning eller säljas.
+- Granskaren kan inte läsa utkast eller stängda turer. En stängd tur kan stoppas efter en anmälan, och går först då att läsa.
+
 **Utkast.** En egen tur sparas medan man skriver. Lämnar man skaparen med "Klar" och något saknas (`problems`) får man välja att spara utkastet, fortsätta eller kasta det. En helt tom tur sparas aldrig (`isEmpty`). Utkast som inte är klara märks "Utkast, inte klart".
 
 **Språk.** `tour-lang.js` visar en tur på det språk man har valt, eller appens språk, om det finns en översättning. Översatta turer märks alltid med att det kan bli lite fel, och man kan byta till originalet på turens sida.
@@ -126,9 +134,10 @@ Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k`
 `web/` är säljsidan för storiway.com och kreatörernas kontosida. Den är fristående från appen men använder samma Firebase-konton.
 
 - `index.html` har två vägar in: `explore.html` för den som vill uppleva och `create.html` för den som vill skapa. Partneranmälan ligger på startsidan.
+- `business.html` är företagssidan. Förfrågningar sparas i `reports` som "Förfrågan: företag". `/foretag` leder dit (`_redirects`). När rollspelen är släppta: ändra texten "På gång" (`bn`, `bnp`) på alla språk.
 - Tio språk, med engelska som grund. Engelskan står i html-filerna (`data-t`) och alla tio språk i `lang/<kod>.js`. Ändras en text ska den ändras i alla, och engelskan även i html-filen. Översättningarna är inte granskade av modersmålstalare.
 - `start.js` väljer språk: det valda i menyn, annars det första av enhetens språk som finns, annars engelska. `lang.js` fyller i texterna.
-- `img/app-<kod>.webp` och `img/skapa-<kod>.webp` är skärmbilder av appen på varje språk.
+- `img/app-<kod>.webp`, `img/skapa-<kod>.webp` och `img/lag-<kod>.webp` är skärmbilder av appen på varje språk.
 - `konto.html` och `konto.js`: inloggning, det man skapat, status, betyg och intäkter. `konto.html#exempel` visar påhittade uppgifter.
 - `config.js`: Firebase och appens adress. Adressen står även i html-filerna.
 - Räkneexemplet i `site.js` ska stämma med `split()` i `firebase/functions/sales.js`. När försäljningen öppnar: ändra texterna som säger att den är stängd.
