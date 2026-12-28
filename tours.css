@@ -72,6 +72,21 @@
 .tur-end-rate { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
 .tur-end-rate .tur-pick { margin: 4px 0; }
 .tur-txt .meta > span:not(.badge) { margin-inline-end: 8px; }
+/* Vem får se det, och personliga inbjudningar (tour-invite.js) */
+.badge.tur-invited { background: var(--accent-soft); }
+.tur-aud { border: 0; padding: 0; margin: 14px 0; min-width: 0; }
+.tur-aud legend { font-weight: 700; padding: 0; margin: 0 0 8px; }
+.card > .tur-aud { margin: 0; }
+.card > .tur-aud legend { font-size: 20px; }
+.tur-form .tur-aud label.tur-aud-opt, .tur-aud-opt { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 10px; padding: 14px; border: 2px solid var(--line); border-radius: 18px; font-weight: 400; cursor: pointer; }
+.tur-form .tur-aud label.tur-aud-opt.on, .tur-aud-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.tur-aud-opt input { width: 24px; height: 24px; flex: 0 0 auto; margin: 0; accent-color: var(--accent); }
+.tur-aud-opt .meta { display: block; margin-top: 3px; }
+.tur-inv { list-style: none; margin: 14px 0; padding: 0; }
+.tur-inv li { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
+.tur-inv-who { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; }
+.tur-inv-who .meta { display: block; }
+.tur-inv .link.inline { min-height: 44px; }
 /* Upplev eller skapa */
 .segmented.tur-roles button { padding: 12px 10px; line-height: 1.25; white-space: normal; }
 .segmented.tur-roles b { display: block; font-size: 17px; }
@@ -104,6 +119,28 @@
 .tur-filters label { font-size: 14px; font-weight: 650; min-width: 0; }
 .tur-filters select { display: block; width: 100%; margin-top: 4px; padding: 11px 10px; font: inherit; font-size: 16px; font-weight: 500; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
 .tur-detail .badge, .tur-card .badge { margin-block: 2px; }
+/* Gruppspel med roller */
+.tur-role { border-top: 1px solid var(--line); padding: 12px 0; }
+.tur-role select { font: inherit; font-size: 22px; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.tur-rolelist { margin: 16px 0; }
+.tur-rolelist h2 { font-size: 18px; margin: 0; }
+.tur-rolerow { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tur-rolerow .meta { display: block; }
+.create-opt.on { outline: 3px solid var(--accent); outline-offset: -3px; }
+.create-opt:disabled { opacity: .55; }
+.tur-qr { width: min(260px, 100%); aspect-ratio: 1; margin: 4px auto 12px; border-radius: 16px; overflow: hidden; background: #fff; }
+.tur-qr svg { display: block; width: 100%; height: 100%; }
+.tur-invite { text-align: center; }
+.tur-players { list-style: none; margin: 10px 0; padding: 0; }
+.tur-players li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--line); font-weight: 650; }
+.tur-players li .meta { font-weight: 500; }
+.tur-players li .link { margin-inline-start: auto; }
+.tur-clue { border: 2px solid var(--warm); }
+.tur-clue h2 { margin: 6px 0 0; font-size: 20px; }
+.tur-clue .tur-story { margin-top: 6px !important; }
+.tur-play details.card summary, details.tur-clue summary { font-weight: 700; padding: 6px 0; cursor: pointer; }
+.tur-mole { font-size: 20px; }
+.tur-form form > .primary { margin-top: 14px; }
 .tur-langs { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; font-weight: 650; }
 .tur-langs select { min-height: 44px; max-width: 62%; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 500; }
 .badge.tur-lang { background: var(--surface-2); color: var(--muted); }

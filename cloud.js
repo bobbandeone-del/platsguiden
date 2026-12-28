@@ -1,10 +1,11 @@
 // Konto och delning via Google Firebase.
 // Laddas bara när den behövs. Allt annat i appen fungerar utan konto.
 //   users/{uid}            dina nycklar, inställningar och egna platser (bara du kan läsa)
-//                          leftGroups och reviewed: grupper du lämnat och turer du betygsatt, så att allt hittas när kontot tas bort
+//                          leftGroups, reviewed och invited: grupper du lämnat, turer du betygsatt och turer du är inbjuden till, så att allt hittas när kontot tas bort
 //   groups/{kod}           grupper; koden är inbjudan. groups/{kod}/places = gruppens platser
 //   submissions/{id}       platser som har skickats in, med resultatet av granskningen (se firebase/places)
 //   public/{id}            platser som alla ser. check säger om uppgifterna är bekräftade
+//   rooms/{kod}            gruppspel, se room-cloud.js
 //   admins/{uid}           granskare (läggs till i Firebase-konsolen)
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
@@ -512,7 +513,19 @@ async function eraseData() {
     await f.deleteDoc(t.ref);
   }
   await f.deleteDoc(f.doc(db, 'creators', uid)).catch((e) => { if (e.code !== 'permission-denied') throw e; }); // den öppna kreatörssidan
-  for (const t of await mine(['tours'], 'owner')) { await drop(await all('tours', t.id, 'media')); await f.deleteDoc(t.ref); }
+  // Spelrum man är värd för
+  for (const r of await mine(['rooms'], 'host')) { for (const sub of ['media', 'content']) await drop(await all('rooms', r.id, sub)); await f.deleteDoc(r.ref); }
+  for (const t of await mine(['tours'], 'owner')) { for (const sub of ['guests', 'invites', 'media']) await drop(await all('tours', t.id, sub)); await f.deleteDoc(t.ref); }
+
+  // Andras turer som man är inbjuden till: inbjudan, där namnet står, och platsen som gäst.
+  for (const id of meta.invited || []) {
+    const guest = f.doc(db, 'tours', id, 'guests', uid);
+    const g = await f.getDoc(guest);
+    if (!g.exists()) continue;
+    const b = f.writeBatch(db);
+    b.delete(guest); b.delete(f.doc(db, 'tours', id, 'invites', g.data().code));
+    await b.commit();
+  }
 
   // Quizrum man har startat (games-quiz.js), med allas svar. Nekas frågan är reglerna för quizrum inte publicerade, och då finns inga.
   const rooms = await mine(['quizrooms'], 'host').catch((e) => { if (e.code === 'permission-denied') return []; throw e; });
