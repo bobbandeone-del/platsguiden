@@ -57,7 +57,7 @@ export default {
   f6h: "无需下载",
   f6p: "应用直接在浏览器中打开。你也可以把它添加到主屏幕。",
   th: "现在就能走的路线",
-  tp: "全部免费，目前为瑞典语。随着更多人开始创作，路线会越来越多。",
+  tp: "全部免费，提供十种语言。随着更多人开始创作，路线会越来越多。",
   stops: "{n} 站",
   gh: "觉得少了什么？",
   gp: "告诉我们怎样能让 Storiway 更适合你。无需账号。",
@@ -154,4 +154,14 @@ export default {
   dC: "乘电车穿越百年",
   dR1: "我们住在这里，却有一半都不知道。",
   dR2: "孩子们马上就想再玩一次。",
+  // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-zh.js
+  tours: {
+    startgamlastan: ["一小时走遍老城 Gamla Stan", "斯德哥尔摩"],
+    startdrottning: ["皇后岛：王宫、剧院与花园", "皇后岛 Drottningholm"],
+    startgdansk: ["跟着海神游格但斯克", "格但斯克 Gdańsk"],
+    startgoteborg: ["哥德堡：从国王到王冠", "哥德堡"],
+    startpubsthlm: ["斯德哥尔摩的经典酒馆", "斯德哥尔摩"],
+    startmatgbg: ["品味哥德堡", "哥德堡"],
+    startmatgdansk: ["格但斯克：饺子、金箔酒和啤酒", "格但斯克 Gdańsk"],
+  },
 };
