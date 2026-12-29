@@ -1,6 +1,7 @@
 // Det som köp av turer (tours.js), presenter (tours-gift.js) och sällskapsspel (games.js) har gemensamt:
 // landet där köparen bor, och länken till köpvillkoren. Vilka länder som är öppna står i config/sales.
 import { TERMS } from './firebase/functions/villkor.js?v=1';
+import { openLands } from './firebase/functions/lander.js?v=1';
 
 export { TERMS };
 let lang = () => 'sv';
@@ -8,7 +9,7 @@ export const useLang = (fn) => { lang = fn; };
 const ELSE = 'xx';
 const name = (c) => { try { return new Intl.DisplayNames([lang()], { type: 'region' }).of(c.toUpperCase()); } catch { return c.toUpperCase(); } };
 const saved = () => { try { return localStorage.getItem('buy-land'); } catch { return null; } };
-const open = (sales) => Object.keys(sales?.countries || {}).sort((a, b) => name(a).localeCompare(name(b), lang()));
+const open = (sales) => Object.keys(openLands(sales) || {}).sort((a, b) => name(a).localeCompare(name(b), lang()));
 // Telefonens land är bara ett förslag. Köparen ser det och kan ändra.
 const guess = (sales) => { const c = (navigator.language || '').split('-')[1]?.toLowerCase(); return open(sales).includes(c) ? c : ''; };
 export const buyLand = (sales) => saved() ?? guess(sales);

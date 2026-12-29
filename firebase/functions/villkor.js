@@ -4,7 +4,7 @@
 export const TERMS = '2026-12-29';
 
 // Uppgifterna som lagen kräver att köparen får se. Så länge något saknas går det inte att ta betalt med riktiga pengar.
-export const FIRM = { name: 'HolsIT AB', org: '', vat: '', address: '', email: '', phone: '' };
+export const FIRM = { name: 'HolsIT AB', org: '559253-2757', vat: 'SE559253275701', address: 'Småstuguvägen 8, 165 72 Hässelby', email: '', phone: '' };
 export const firmReady = (f = FIRM) => ['name', 'org', 'vat', 'address', 'email', 'phone'].every((k) => f[k]);
 
 const A = {

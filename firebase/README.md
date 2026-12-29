@@ -31,9 +31,10 @@ Köpvillkoren och villkoren för skapare finns i `functions/villkor.js` och visa
 
 ## Land och moms
 
-- Köparen väljer landet där hen bor. `countries` i `config/sales` säger vilka länder som är öppna och momssatsen: `{ se: 0.25, de: 0.25 }`. Alla andra får veta att försäljningen inte är öppen där. Land, kortets land och Stripes adress sparas på raden i `sales`.
-- Andra EU-länder får ha svensk moms så länge försäljningen dit är högst 99 680 kr utan moms, i år och förra året. Servern stannar vid 95 000 kr (`EU_LIMIT`). Efter anslutning till OSS: sätt `oss: true` och varje lands egen momssats.
-- Länder utanför EU har egna gränser och regler. Öppna dem ett i taget när det är klart vad som gäller.
+- Köparen väljer landet där hen bor. `countries` i `config/sales` säger vilka länder som är öppna: `true` öppnar alla i `functions/lander.js`, en lista som `["se", "no"]` öppnar bara de. Alla andra får veta att försäljningen inte är öppen där. Land, kortets land och Stripes adress sparas på raden i `sales`.
+- `lander.js` har de länder där bolaget inte behöver registrera sig för moms innan försäljningen når en gräns, med källa. Servern stannar i god tid innan. När ett land stannar: registrera bolaget där, eller låt landet vara stängt.
+- Andra EU-länder får ha svensk moms så länge försäljningen dit är högst 99 680 kr utan moms, i år och förra året. Servern stannar vid 95 000 kr (`EU_LIMIT`). Efter anslutning till OSS: sätt `oss: true` och varje lands egen momssats i `countries`, till exempel `{ se: 0.25, de: 0.19 }`.
+- Gränserna är i lokal valuta och räknas om ungefärligt. Kontrollera kurser och regler minst en gång om året.
 
 ## Slå på försäljningen
 

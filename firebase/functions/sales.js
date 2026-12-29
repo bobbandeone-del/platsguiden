@@ -3,7 +3,7 @@
 //
 //   config/sales            { on, test, vat, cap, capFree }  on = alla kan köpa, test = bara granskare
 //                           cap = tillfälligt tak i kronor per skapare och kalenderår (0 = inget), capFree = länder utan tak
-//                           countries = { se: 0.25, de: 0.25 }: länder där köparen får bo, med momssatsen. Saknas den gäller vat för alla
+//                           countries: länder där köparen får bo. true = alla i lander.js, annars en lista med landskoder. Saknas den gäller vat för alla
 //                           (bara i testläge). mailFrom = avsändaren för bekräftelserna,
 //                           oss = true när företaget är anslutet till OSS (då gäller varje lands sats och ingen gräns)
 //   mails/{id}              bekräftelser som ska skickas. sent = skickad. Går det inte provas de igen varje dag
@@ -30,6 +30,7 @@ import { AggregateField } from 'firebase-admin/firestore';
 import { priceIn } from './priser.js';
 import { TERMS, firmReady } from './villkor.js';
 import { letter } from './mejl.js';
+import { openLands, EU_LAND } from './lander.js';
 
 export const PLATFORM_SHARE = 0.5;
 // Ångerrätten är 14 dagar, räknat från dagen efter köpet, så länge turen inte är öppnad. Slutar tiden på en helg eller
@@ -70,7 +71,6 @@ export function split(price, vat, fee = cardFee(Math.round(price * 100))) {
 // Digitala tjänster till privatpersoner i andra EU-länder får ha svensk moms så länge försäljningen dit är högst 99 680 kr
 // utan moms, i år och förra året. Försäljningen till dem stannar lite innan. Sedan krävs OSS och varje lands momssats.
 export const EU_LIMIT = 9500000; // öre
-const EU = ['at', 'be', 'bg', 'hr', 'cy', 'cz', 'dk', 'ee', 'fi', 'fr', 'de', 'gr', 'hu', 'ie', 'it', 'lv', 'lt', 'lu', 'mt', 'nl', 'pl', 'pt', 'ro', 'sk', 'si', 'es'];
 
 const newCode = () => randomBytes(12).toString('hex');
 const text = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').trim().slice(0, max);
@@ -111,15 +111,18 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), se
 
   // Landet där köparen bor avgör momsen. Köparen anger det själv, och kortets land sparas som bevis.
   async function vatFor(c, land) {
-    if (!c.countries) return c.vat;
-    const rate = typeof land === 'string' && Object.hasOwn(c.countries, land) ? c.countries[land] : undefined;
+    const lands = openLands(c);
+    if (!lands) return c.vat;
+    const l = typeof land === 'string' && Object.hasOwn(lands, land) ? lands[land] : null, rate = l?.vat;
     if (typeof rate !== 'number' || rate < 0 || rate > 0.3) fail('failed-precondition', 'land');
-    if (EU.includes(land) && c.oss !== true) {
-      const year = new Date(now()).getUTCFullYear();
-      for (const y of [year, year - 1]) {
-        const sum = (await col('sales').where('euYear', '==', y).aggregate({ total: AggregateField.sum('total') }).get()).data().total || 0;
-        if (sum / (1 + rate) >= EU_LIMIT) fail('failed-precondition', 'land');
-      }
+    const year = new Date(now()).getUTCFullYear(), years = [year, year - 1];
+    // Återbetalda köp räknas med, så att gränsen hellre nås för tidigt än för sent.
+    const sold = async (field, v) => (await col('sales').where(field, '==', v).aggregate({ total: AggregateField.sum('total'), n: AggregateField.count() }).get()).data();
+    if (EU_LAND.includes(land) && c.oss !== true) for (const y of years) if (((await sold('euYear', y)).total || 0) / (1 + rate) >= EU_LIMIT) fail('failed-precondition', 'land');
+    // Många länder räknar tolv månader i följd. I år och förra året tillsammans täcker alltid dem.
+    if (l.max || l.antal) {
+      const [a, b] = await Promise.all(years.map((y) => sold('landYear', `${land}_${y}`)));
+      if ((l.max && (a.total || 0) + (b.total || 0) >= l.max * 100) || (l.antal && a.n + b.n >= l.antal)) fail('failed-precondition', 'land');
     }
     return rate;
   }
@@ -439,7 +442,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), se
   // Köparen ska få sin tur direkt, även om Stripe inte har svarat om växling och avgift än.
   async function saleRow(session, m) {
     const row = { ...(m.product ? { product: true } : {}), buyer: m.uid, seller: m.seller || '', tour: m.tour, title: m.title || '', total: Number(m.sek), vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live,
-      land: m.land || '', billLand: (session.customer_details?.address?.country || '').toLowerCase(), terms: m.terms || '', lang: m.lang || 'sv', ...(EU.includes(m.land) ? { euYear: new Date(now()).getUTCFullYear() } : {}) };
+      land: m.land || '', billLand: (session.customer_details?.address?.country || '').toLowerCase(), terms: m.terms || '', lang: m.lang || 'sv', ...(m.land ? { landYear: `${m.land}_${new Date(now()).getUTCFullYear()}` } : {}), ...(EU_LAND.includes(m.land) ? { euYear: new Date(now()).getUTCFullYear() } : {}) };
     const got = await settled(session.payment_intent, Number(m.rate), row.product).catch(() => null);
     return { ...row, ...(session.currency === 'sek' ? {} : { charged: { amount: session.amount_total, currency: session.currency } }), ...(got || { settling: true, rate: Number(m.rate) }) };
   }

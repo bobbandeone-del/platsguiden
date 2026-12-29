@@ -8,6 +8,7 @@ import { fakeStripe } from './fake-stripe.js';
 import { PRICES, priceIn } from '../priser.js';
 import { TERMS, buyerTerms, sellerTerms, firmReady } from '../villkor.js';
 import { EU_LIMIT } from '../sales.js';
+import { OPEN } from '../lander.js';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Kör bara mot emulatorn: sätt FIRESTORE_EMULATOR_HOST');
 const projectId = 'demo-sales';
@@ -562,4 +563,20 @@ test('skaparen måste godkänna den senaste versionen av villkoren', async () =>
 test('villkoren har lika många rader på båda språken och inga tomma uppgifter när allt är ifyllt', () => {
   assert.ok(firmReady(FIRM));
   for (const f of [buyerTerms, sellerTerms]) { assert.equal(f('sv', FIRM).split('\n').length, f('en', FIRM).split('\n').length); assert.doesNotMatch(f('sv', FIRM) + f('en', FIRM), /[{}]|\[…\]/); }
+});
+
+test('länder i hela världen: listan öppnas med true, varje land stannar vid sin gräns, och okontrollerade länder är stängda', async () => {
+  await db.doc('config/sales').update({ countries: true });
+  for (const c of ['gb', 'in', 'ch', 'ca', 'br', 'cn']) await assert.rejects(sales.checkout('bo', { tour: TOUR, land: c }), reason('land'));
+  for (const c of ['se', 'de', 'no', 'us', 'hk']) await sales.checkout('bo', { tour: TOUR, land: c });
+  await sales.checkout('bo', { tour: TOUR, land: 'no' }); await event('checkout.session.completed', stripe.st.sessions.at(-1));
+  const s = (await db.collection('sales').get()).docs[0].data();
+  assert.deepEqual([s.landYear, s.vat, s.euYear], ['no_2027', 0, undefined]);
+  await db.doc('sales/n1').set({ landYear: 'no_2026', total: OPEN.no.max * 100 - 6900 });
+  await assert.rejects(sales.checkout('eva', { tour: TOUR, land: 'no' }), reason('land'));
+  const b = db.batch(); for (let i = 0; i < OPEN.us.antal; i++) b.set(db.doc(`sales/u${i}`), { landYear: 'us_2027', total: 100 }); await b.commit();
+  await assert.rejects(sales.checkout('eva', { tour: TOUR, land: 'us' }), reason('land'));
+  await db.doc('config/sales').update({ countries: ['se'] });
+  await sales.checkout('eva', { tour: TOUR, land: 'se' });
+  await assert.rejects(sales.checkout('eva', { tour: TOUR, land: 'de' }), reason('land'));
 });
