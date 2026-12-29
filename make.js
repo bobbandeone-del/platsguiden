@@ -3,7 +3,8 @@
 //   Efter sista frågan öppnas översikten, där man bygger vidare och kan ändra allt.
 //   tours.js skickar in sina hjälpfunktioner via initMake(ctx). Under tiden är T.screen 'make' och E utkastet:
 //   E.kind = mallen i blocks.js, E.step = vilken fråga man är på (från 1), E.page = steget i utkastet.
-import { icon, row, iconChip } from './icons.js?v=95';
+import { icon, row, iconChip } from './icons.js?v=96';
+import { earnCard } from './blocks.js?v=96';
 
 let c = null;
 export const initMake = (ctx) => { c = ctx; };
@@ -24,7 +25,7 @@ const choice = (ic, label, sub, on, attrs) => `<button type="button" class="nav-
 export function viewMake(E) {
   const n = E ? questions(E.kind).length : 4, at = E ? E.step : 0;
   const head = `<button type="button" class="link tur-back" data-tur="make-prev">‹ Tillbaka</button><div class="make-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${n + 1}" aria-valuenow="${at + 1}"><i style="width:${Math.round(((at + 1) / (n + 1)) * 100)}%"></i></div>`;
-  if (!E) return `${head}${title('Vad vill du göra?')}${KINDS.map(([k, ic, l, sub]) => row(ic, l, sub, `data-create="${k}"`)).join('')}
+  if (!E) return `${head}${title('Vad vill du göra?')}${earnCard(c.x.state.lang)}${KINDS.map(([k, ic, l, sub]) => row(ic, l, sub, `data-create="${k}"`)).join('')}
     <button type="button" class="link make-more" data-tur="make-more" aria-expanded="${more}">${more ? 'Färre val' : 'Fler val'}</button>
     ${more ? `<div class="chips">${MORE.map(([k, ic, l]) => iconChip(ic, l, false, `data-create="${k}"`)).join('')}</div>` : ''}`;
   const t = c.getMine(E.id), q = questions(E.kind)[at - 1];
