@@ -72,6 +72,9 @@ export function split(price, vat, fee = cardFee(Math.round(price * 100))) {
 // utan moms, i år och förra året. Försäljningen till dem stannar lite innan. Sedan krävs OSS och varje lands momssats.
 export const EU_LIMIT = 9500000; // öre
 
+// Turer som Storiway har gjort självt har den här ägaren. Ingen kan ha den som konto. Ingen skapare får del av dem.
+export const HOUSE = 'storiway';
+
 const newCode = () => randomBytes(12).toString('hex');
 const text = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').trim().slice(0, max);
 
@@ -176,7 +179,8 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), se
     // Den som ger bort turen kan ha den själv sedan tidigare.
     if (gift) { if (data.gift.consent !== true) fail('invalid-argument', 'consent'); } else if ((await purchaseRef(uid, id).get()).exists) fail('already-exists', 'bought');
     const land = String(data?.land || ''), rate = await vatFor(cfg, land), s = split(tour.price, rate);
-    if (!product) {
+    const house = !product && tour.owner === HOUSE;
+    if (!product && !house) {
       const seller = (await col('sellers').doc(tour.owner).get()).data();
       if (!accountOf(seller) || !seller.ready) fail('failed-precondition', 'seller');
       const cap = capOf(seller, cfg);
@@ -191,7 +195,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), se
       adaptive_pricing: { enabled: false }, // annars räknar Stripe om våra jämna priser
       line_items: [{ quantity: 1, price_data: { currency, unit_amount: price * 100, product_data: { name: String(tour.title).slice(0, 120) } } }],
       // Uppdelningen låses vid köpet, så att den inte ändras om priset eller momsen ändras innan betalningen är klar.
-      metadata: { uid, tour: id, ...(product ? { product: '1' } : { seller: tour.owner }), title: String(tour.title).slice(0, 120), creator: String(product ? 0 : s.creator), vat: String(s.vat), sek: String(s.total), rate: String(rate), land, terms: TERMS, lang: data?.lang === 'sv' ? 'sv' : 'en', ...(gift ? { gift } : {}) },
+      metadata: { uid, tour: id, ...(product ? { product: '1' } : house ? { house: '1' } : { seller: tour.owner }), title: String(tour.title).slice(0, 120), creator: String(product || house ? 0 : s.creator), vat: String(s.vat), sek: String(s.total), rate: String(rate), land, terms: TERMS, lang: data?.lang === 'sv' ? 'sv' : 'en', ...(gift ? { gift } : {}) },
       payment_intent_data: { capture_method: 'automatic', transfer_group: `tour_${id}`, metadata: { tour: id } },
       success_url: gift ? `${appUrl}?present=${gift}&kop=klar` : `${page}&kop=klar`,
       cancel_url: page,
@@ -396,7 +400,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), se
     const tour = tourId(data?.tour), ref = stopRef(tour);
     const m = (await col('market').doc(tour).get()).data();
     const old = (await ref.get()).data();
-    const seller = m?.owner || old?.seller || (await col('sales').where('tour', '==', tour).limit(1).get()).docs[0]?.data().seller || '';
+    const seller = m?.owner === HOUSE ? '' : m?.owner || old?.seller || (await col('sales').where('tour', '==', tour).limit(1).get()).docs[0]?.data().seller || '';
     if (data.release === true) {
       await ref.delete();
       return { ok: true };
@@ -430,25 +434,25 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), se
   // ---------- Händelser från Stripe ----------
 
   // Kronorna som köpet gav och avgiften som Stripe tog, delade enligt split(). null = Stripe är inte klart med köpet än.
-  async function settled(pi, rate, product) {
+  async function settled(pi, rate, own) {
     const p = await stripe.paymentIntents.retrieve(pi, { expand: ['latest_charge.balance_transaction'] });
     const b = p.latest_charge?.balance_transaction;
     if (!b?.amount) return null;
     if (b.currency !== 'sek') throw new Error(`Köpet ${pi} sattes in i ${b.currency}, inte i kronor`);
     const { total, vat, fee, creator } = split(b.amount / 100, rate, b.fee || 0);
     const card = p.latest_charge.payment_method_details?.card?.country;
-    return { total, vat, fee, creator: product ? 0 : creator, ...(card ? { cardLand: card.toLowerCase() } : {}) };
+    return { total, vat, fee, creator: own ? 0 : creator, ...(card ? { cardLand: card.toLowerCase() } : {}) };
   }
   // Köparen ska få sin tur direkt, även om Stripe inte har svarat om växling och avgift än.
   async function saleRow(session, m) {
-    const row = { ...(m.product ? { product: true } : {}), buyer: m.uid, seller: m.seller || '', tour: m.tour, title: m.title || '', total: Number(m.sek), vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live,
+    const row = { ...(m.product ? { product: true } : {}), ...(m.house ? { house: true } : {}), buyer: m.uid, seller: m.seller || '', tour: m.tour, title: m.title || '', total: Number(m.sek), vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live,
       land: m.land || '', billLand: (session.customer_details?.address?.country || '').toLowerCase(), terms: m.terms || '', lang: m.lang || 'sv', ...(m.land ? { landYear: `${m.land}_${new Date(now()).getUTCFullYear()}` } : {}), ...(EU_LAND.includes(m.land) ? { euYear: new Date(now()).getUTCFullYear() } : {}) };
-    const got = await settled(session.payment_intent, Number(m.rate), row.product).catch(() => null);
+    const got = await settled(session.payment_intent, Number(m.rate), row.product || row.house).catch(() => null);
     return { ...row, ...(session.currency === 'sek' ? {} : { charged: { amount: session.amount_total, currency: session.currency } }), ...(got || { settling: true, rate: Number(m.rate) }) };
   }
   // Köp som väntar på Stripe räknas klart i den dagliga körningen.
   async function settle(ref) {
-    const s = (await ref.get()).data(), got = await settled(s.pi, s.rate, s.product);
+    const s = (await ref.get()).data(), got = await settled(s.pi, s.rate, s.product || s.house);
     if (got) await ref.update({ ...got, settling: false });
   }
   const paidGift = (session, m, sale, row) => db.runTransaction(async (tx) => {
@@ -462,7 +466,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), se
   async function paid(session) {
     if (session.payment_status !== 'paid') return;
     const m = session.metadata || {};
-    if (!m.uid || !m.tour || !(m.seller || m.product)) return; // inte ett köp av en tur
+    if (!m.uid || !m.tour || !(m.seller || m.product || m.house)) return; // inte ett köp av en tur
     const sale = col('sales').doc(session.id), ref = purchaseRef(m.uid, m.tour);
     const row = await saleRow(session, m);
     if (m.gift) { await paidGift(session, m, sale, row); await orderMail(session.id, { ...row, gift: m.gift }); if (row.seller) await capMail(row.seller); return; }

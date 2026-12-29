@@ -318,6 +318,32 @@ test('egen produkt: ingen skapare och ingen andel, men samma köp, ånger och pr
   assert.equal(stripe.st.transfers.length, 0);
 });
 
+test('Storiways egen tur: ingen säljare, inget tak och ingen andel, men stopp, ånger och present fungerar', async () => {
+  const H = 'garbo12345';
+  await db.doc(`market/${H}`).set({ title: 'Garbo', owner: 'storiway', price: 99, status: 'hidden' });
+  await assert.rejects(sales.checkout('bo', { tour: H }), reason('tour'));
+  await db.doc(`market/${H}`).update({ status: 'live' });
+  const s = await buy('bo', H); assert.equal(s.metadata.seller, undefined);
+  const row = await get('sales', s.id); assert.deepEqual([row.creator, row.seller, row.house, row.product, row.total], [0, '', true, undefined, 9900]);
+  assert.equal((await get('purchases', `bo_${H}`)).product, undefined);
+  await sales.regret('bo', { tour: H }); assert.equal(await get('purchases', `bo_${H}`), undefined);
+  // Stripe är inte klart med avgiften vid köpet: andelen ska ändå bli noll när den räknas klart
+  await db.doc(`sales/${s.id}`).update({ status: 'paid', settling: true, rate: 0.25, creator: 0 });
+  t += 90 * DAY; await sales.payout({ create: true });
+  assert.deepEqual([(await get('sales', s.id)).settling, (await get('sales', s.id)).creator, stripe.st.transfers.length], [false, 0, 0]);
+  await db.doc(`sales/${s.id}`).update({ status: 'refunded' });
+  await sales.checkout('bo', { tour: H, gift: { consent: true } });
+  const g = stripe.st.sessions.at(-1); await event('checkout.session.completed', g);
+  assert.deepEqual(await sales.redeem('cia', { gift: g.metadata.gift }), { tour: H, product: false });
+  await sales.open('cia', { tour: H });
+  await buy('eva', H);
+  await db.doc('admins/robert').set({ x: 1 });
+  const out = await sales.stop('robert', { tour: H, reason: 'Fel', refund: true });
+  assert.deepEqual([out.refunded, out.left, (await get('stops', H)).seller], [2, 0, '']);
+  assert.equal(await get('purchases', `eva_${H}`), undefined);
+  assert.equal((await db.collection('mails').where('kind', '==', 'stop').get()).size, 0);
+});
+
 test('prisnivåerna är lika i appen, på hemsidan och på servern', async () => {
   for (const f of ['../../../priser.js', '../../../web/priser.js']) assert.deepEqual((await import(f)).PRICES, PRICES);
   for (const [, l] of Object.values(PRICES)) assert.equal(l.length, PRICES.sv[1].length);
