@@ -17,6 +17,14 @@ Försäljningen är avstängd så länge dokumentet `config/sales` inte finns i 
 
 Att avgöra innan `on: true`: räcker nedladdade bekräftelser, eller måste de skickas med e-post? Vem har ångerrätten till en inlöst present? Vad händer med köpta turer och presenter när skaparen tar bort sitt konto? I dag försvinner innehållet. `integritet.html` ska också beskriva köp, presenter och Stripe.
 
+## Priser och valutor
+
+- En tur har en av 14 prisnivåer. Den sparas i kronor (29–499), och varje nivå har ett eget jämnt belopp i dollar, euro, zloty, real, yuan och rupier. Appens språk avgör valutan. Tabellen finns i `priser.js`, `firebase/functions/priser.js` och `web/priser.js`; ett test kontrollerar att de är lika. Ändras kronorna måste även listan i `firestore.rules` ändras.
+- Stripe växlar till kronor. Skaparen får 70 % efter moms av det som faktiskt kom in, så en ändrad kurs kan aldrig göra att vi betalar ut mer än vi fått. `sales` är alltid i kronor. Vad köparen betalade står i `charged`.
+- Är växlingen inte klar när köpet kommer in får köparen turen ändå. Raden märks `settling` och räknas klart i den dagliga körningen, innan något betalas ut.
+- Stripe-kontot får bara ha ett bankkonto i kronor. Sätts pengar in i en annan valuta stannar de köpen som `settling` och felet syns i loggen.
+- Den som byter språk i appen får det språkets pris. Skillnaden är störst för hindi och kinesiska.
+
 ## Slå på försäljningen
 
 Gör allt i Stripes testläge först. Har appen fått en ny adress: byt `appUrl` och lägg till adressen i `origins` i `functions/index.js` innan steg 3. Tillåt bara adresser som är våra.
@@ -38,5 +46,7 @@ Innan `on: true` ska momsen, köpvillkoren och ångerrätten vara kontrollerade 
 Ägaren styr kampanjerna på adminsidan (`web/admin-kampanjer.js`), som sparar i `config/campaigns` via `saveCampaigns`. Det kräver `owner: true` i `admins/{uid}`, satt i konsolen. Finns inte dokumentet, eller är `on` falskt, har alla turer sitt vanliga pris.
 
 Kampanjer startar och slutar enligt klockan, utan något schemalagt jobb. Appen och servern räknar ut samma sak ur samma fil, och servern bestämmer alltid priset.
+
+Rabatten räknas på köparens belopp i köparens valuta och avrundas nedåt: till hela, eller till tiondelar för belopp under 20 (5 $ med 25 % blir 3,70 $). `expect` i `buyTour` är det beloppet. `full` i `sales` är ordinarie pris i öre enligt nivån i kronor, medan `total` är det som Stripe satte in.
 
 Texterna om rabatter bygger på 7 a § prisinformationslagen. Regeringen har föreslagit att den bara ska gälla varor från 1 mars 2027 (prop. 2026/27:14). Marknadsföringslagen gäller även därefter, så `GAP` och lägsta priset ska inte tas bort utan att någon som kan reglerna har sagt ja.

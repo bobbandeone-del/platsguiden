@@ -1,0 +1,26 @@
+// Priset i köparens valuta. En tur har en prisnivå, sparad som priset i kronor (29, 39 ... 499). Samma nivå har ett eget jämnt
+// belopp i varje valuta. Tabellen finns på tre ställen som måste vara lika (testas i firebase/functions/test): här,
+// firebase/functions/priser.js (som bestämmer vad som dras) och web/priser.js (hemsidan).
+const EUR = ['EUR', [3, 4, 5, 6, 7, 8, 9, 12, 15, 19, 25, 29, 39, 49]], USD = ['USD', EUR[1]];
+export const PRICES = {
+  sv: ['SEK', [29, 39, 49, 59, 69, 79, 99, 129, 149, 199, 249, 299, 399, 499]],
+  en: USD, ar: USD, de: EUR, es: EUR, fr: EUR,
+  pl: ['PLN', [12, 15, 19, 25, 29, 35, 39, 49, 59, 79, 99, 119, 159, 199]],
+  pt: ['BRL', [15, 19, 25, 29, 35, 39, 49, 65, 79, 99, 129, 149, 199, 249]],
+  zh: ['CNY', [18, 28, 38, 45, 48, 58, 68, 88, 98, 138, 168, 198, 268, 348]],
+  hi: ['INR', [199, 249, 299, 349, 399, 499, 599, 799, 999, 1299, 1499, 1999, 2499, 2999]],
+};
+const LOCALE = { sv: 'sv-SE', en: 'en-GB', pt: 'pt-BR', zh: 'zh-CN', ar: 'ar-u-nu-latn' }, SHARE = 0.7;
+let lang = () => 'sv';
+export const usePrices = (fn) => { lang = fn; };
+const mine = () => PRICES[lang()] || PRICES.en;
+export const levels = PRICES.sv[1];
+export const currency = () => mine()[0];
+export const cash = (n, code = currency()) => new Intl.NumberFormat(LOCALE[lang()] || lang(), { style: 'currency', currency: code, currencyDisplay: code === 'SEK' ? 'symbol' : 'narrowSymbol', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
+// Priset i språkets valuta. Ett pris mellan två nivåer finns inte på riktigt, men visas då som nivån under.
+export const amountOf = (sek) => mine()[1][Math.max(0, levels.findLastIndex((l) => l <= sek))];
+export const priceOf = (sek) => cash(amountOf(sek));
+// Skaparens del av ett köp: 70 % efter moms, samma som split() i firebase/functions/sales.js. Utanför kronor är det ungefär,
+// eftersom skaparen får sin del av de kronor som kommer in när Stripe har växlat.
+export const creatorShare = (n, vat = 0.25) => cash(Math.round(n * 100 / (1 + vat) * SHARE) / 100); // n i språkets valuta
+export const creatorGets = (sek, vat) => creatorShare(amountOf(sek), vat);

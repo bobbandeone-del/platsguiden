@@ -74,6 +74,7 @@ test('stoppad kampanj kan inte startas igen direkt, men en ändring under tiden 
 test('priset: hela kronor till köparens fördel, räknat på lägsta pris de senaste 30 dagarna', () => {
   const cfg = conf(), now = D('2027-07-05');
   assert.deepEqual([cut(49, 20), cut(29, 50), cut(100, 25)], [39, 14, 75]);
+  assert.deepEqual([cut(3, 20), cut(5, 30), cut(9, 25), cut(19, 30), cut(25, 30)], [2.4, 3.5, 6.7, 13.3, 17]);
   const o = offer(tour(), cfg, now);
   assert.equal(o.price, 39); assert.equal(o.full, 49); assert.equal(o.key, 'sommar-2027');
   // Höjt strax före kampanjen: rabatten räknas på det gamla priset.

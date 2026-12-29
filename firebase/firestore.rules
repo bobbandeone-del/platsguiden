@@ -3,6 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    // Ägaren av Storiway: fältet owner = true i admins/{uid}, sätts bara i konsolen. Vanliga granskare har det inte.
+    function isOwner() { return isAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('owner', false) == true; }
     function isMember(g) { return signedIn() && request.auth.uid in get(/databases/$(database)/documents/groups/$(g)).data.members; }
 
     // Egna inställningar och nycklar: bara ägaren
@@ -40,16 +42,24 @@ service cloud.firestore {
       }
     }
 
-    // Inskick för granskning
+    // Platser som skickas in. Servern (firebase/places) granskar dem automatiskt och fyller i todo, auto, check och sources.
+    // De fälten får inte sättas av den som skickar in, annars kan man märka sin egen plats som verifierad.
     match /submissions/{s} {
       allow create: if signedIn() && request.resource.data.by == request.auth.uid
-                    && request.resource.data.status == 'pending';
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.keys().hasOnly(['name', 'desc', 'how', 'lat', 'lon', 'by', 'byName', 'status', 'at'])
+                    && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+                    && request.resource.data.desc is string && request.resource.data.desc.size() <= 3000
+                    && request.resource.data.get('how', '') is string && request.resource.data.get('how', '').size() <= 500
+                    && request.resource.data.byName is string && request.resource.data.byName.size() <= 100
+                    && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+                    && request.resource.data.lon is number && request.resource.data.lon >= -180 && request.resource.data.lon <= 180;
       allow read: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
       allow update: if isAdmin();
       allow delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
     }
 
-    // Godkända platser: alla läser, bara granskare skriver. Platsen har samma id som inskicket, och den som skickade in får ta bort den.
+    // Platser som syns för alla: alla läser, bara servern och granskare skriver. check säger om uppgifterna är bekräftade. Platsen har samma id som inskicket, och den som skickade in får ta bort den.
     match /public/{p} {
       allow read: if true;
       allow create, update: if isAdmin();
@@ -71,9 +81,13 @@ service cloud.firestore {
       return d.title is string && d.title.size() > 0 && d.title.size() <= 120
         && d.desc is string && d.desc.size() <= 3000
         && d.steps is list && d.steps.size() <= 40
-        && d.shared is bool && d.price is int && (d.price == 0 || (d.price >= 29 && d.price <= 499))
+        // Priset är en av nivåerna i priser.js, i kronor
+        && d.shared is bool && d.price is int && d.price in [0, 29, 39, 49, 59, 69, 79, 99, 129, 149, 199, 249, 299, 399, 499]
         // en tur som kostar något kan inte delas gratis med länk
-        && (d.price == 0 || d.shared == false);
+        && (d.price == 0 || d.shared == false)
+        && d.get('audience', '') in ['', 'invited', 'open']
+        // Bara för inbjudna: kan varken delas med öppen länk, skickas in för publicering eller säljas
+        && (d.get('audience', '') != 'invited' || (d.shared == false && d.review in ['none', 'blocked'] && d.price == 0));
     }
     function tourDoc(t) { return get(/databases/$(database)/documents/tours/$(t)).data; }
     function marketDoc(t) { return get(/databases/$(database)/documents/market/$(t)).data; }
@@ -81,26 +95,65 @@ service cloud.firestore {
     // Stegen går att läsa när köparen har öppnat turen. Fram till dess går köpet att ångra.
     function hasOpened(t) { return hasBought(t) && get(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + t)).data.started == true; }
 
-    // Skaparens egen version. Bara skaparen skriver; den som har länken kan läsa om turen är delad.
+    function guestPath(t, u) { return /databases/$(database)/documents/tours/$(t)/guests/$(u); }
+    function invitePath(t, c) { return /databases/$(database)/documents/tours/$(t)/invites/$(c); }
+    function isGuest(t) { return signedIn() && exists(guestPath(t, request.auth.uid)); }
+    // Vem som får läsa skaparens version, med bild och ljud: skaparen, de inbjudna och, om turen är delad med länk, alla.
+    // Granskaren ser bara det som är delat, inskickat eller stoppat, alltså varken utkast eller det som bara är för inbjudna.
+    function canRead(t, d) {
+      return (d.review != 'blocked' && (d.shared == true || (d.price == 0 && isGuest(t))))
+        || (signedIn() && d.owner == request.auth.uid)
+        || ((d.shared == true || d.review != 'none') && isAdmin());
+    }
+
+    // Skaparens egen version. Bara skaparen skriver.
     match /tours/{t} {
-      allow get: if (resource != null && resource.data.shared == true && resource.data.review != 'blocked') || isAdmin()
-                 || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
-      allow list: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
+      allow get: if (resource == null && signedIn()) || (resource != null && canRead(t, resource.data));
+      allow list: if (resource.data.review == 'pending' && isAdmin()) || (signedIn() && resource.data.owner == request.auth.uid);
       allow create: if signedIn() && request.resource.data.owner == request.auth.uid && validTour(request.resource.data)
                     && request.resource.data.review in ['none', 'pending'] && request.resource.data.note == '';
       allow update: if (signedIn() && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid
                         && validTour(request.resource.data) && request.resource.data.note == resource.data.note
                         && (request.resource.data.review == resource.data.review
                             || (resource.data.review != 'blocked' && request.resource.data.review in ['none', 'pending'])))
-                    || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'note', 'reviewedAt']));
+                    // en privat tur går bara att stoppa, inte att öppna i smyg genom att ändra granskningen
+                    || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'note', 'reviewedAt'])
+                        && (resource.data.shared == true || resource.data.review != 'none' || request.resource.data.review == 'blocked'));
       allow delete: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
       // Bild och inspelad röst för varje steg
       match /media/{m} {
-        allow read: if isAdmin() || (tourDoc(t).shared == true && tourDoc(t).review != 'blocked') || (signedIn() && tourDoc(t).owner == request.auth.uid);
+        allow read: if canRead(t, tourDoc(t));
         allow create, update: if signedIn() && tourDoc(t).owner == request.auth.uid
                               && request.resource.data.keys().hasOnly(['data', 'at'])
                               && request.resource.data.data is string && request.resource.data.data.size() <= 950000;
         allow delete: if isAdmin() || (signedIn() && tourDoc(t).owner == request.auth.uid);
+      }
+      // Personliga inbjudningar. Koden är hemlig och gäller en gång: den första som tar emot den blir gäst, och ingen annan.
+      // Inbjudan och gästen skapas och tas bort i samma steg, så att skaparens lista alltid visar alla som kommer åt turen.
+      match /invites/{c} {
+        allow get: if signedIn() && (resource == null || resource.data.uid in ['', request.auth.uid] || tourDoc(t).owner == request.auth.uid);
+        allow list: if signedIn() && tourDoc(t).owner == request.auth.uid;
+        allow create: if signedIn() && tourDoc(t).owner == request.auth.uid && c.size() >= 20
+                      && request.resource.data.keys().hasOnly(['name', 'from', 'at', 'uid', 'byName', 'usedAt'])
+                      && request.resource.data.uid == '' && request.resource.data.at is int
+                      && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+                      && request.resource.data.from is string && request.resource.data.from.size() <= 60;
+        allow update: if signedIn() && resource.data.uid == '' && request.resource.data.uid == request.auth.uid
+                      && tourDoc(t).owner != request.auth.uid
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'byName', 'usedAt'])
+                      && request.resource.data.byName is string && request.resource.data.byName.size() <= 60 && request.resource.data.usedAt is int
+                      && getAfter(guestPath(t, request.auth.uid)).data.code == c;
+        allow delete: if signedIn() && (tourDoc(t).owner == request.auth.uid || resource.data.uid == request.auth.uid)
+                      && (resource.data.uid == '' || !existsAfter(guestPath(t, resource.data.uid)));
+      }
+      match /guests/{u} {
+        allow get: if signedIn() && (u == request.auth.uid || tourDoc(t).owner == request.auth.uid);
+        allow list: if signedIn() && tourDoc(t).owner == request.auth.uid;
+        allow create: if signedIn() && u == request.auth.uid
+                      && request.resource.data.keys().hasOnly(['code', 'at']) && request.resource.data.code is string && request.resource.data.at is int
+                      && get(invitePath(t, request.resource.data.code)).data.uid == ''
+                      && getAfter(invitePath(t, request.resource.data.code)).data.uid == u;
+        allow delete: if signedIn() && (u == request.auth.uid || tourDoc(t).owner == request.auth.uid);
       }
     }
 
@@ -145,7 +198,8 @@ service cloud.firestore {
         allow delete: if erasing(t);
       }
       match /media/{m} {
-        allow read: if canPlay(t);
+        // Omslagsbilden är öppen även när turen kostar, så att den syns när länken delas
+        allow read: if canPlay(t) || (marketDoc(t).status == 'live' && m == marketDoc(t).get('cover', '') + '_img');
         allow write: if isAdmin();
         allow delete: if erasing(t);
       }
@@ -163,21 +217,65 @@ service cloud.firestore {
       }
     }
 
+    // Kreatörens öppna sida (storiway.com/k/{uid}): bild, presentation och länk. Namnet tas från de granskade turerna,
+    // och sidan visas bara för den som har minst en publicerad tur.
+    match /creators/{uid} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['bio', 'link', 'img', 'at'])
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 600
+        && request.resource.data.link is string && request.resource.data.link.size() <= 200 && request.resource.data.link.matches('(https://.*)?')
+        && request.resource.data.img is string && request.resource.data.img.size() <= 200000 && request.resource.data.img.matches('(data:image/jpeg;base64,.*)?')
+        && request.resource.data.at is int;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+
+    // ---------- Kända personer ----------
+    // verified/{uid}: Storiways ägare har kontrollerat att kontot tillhör personen. Öppet, eftersom märket visas för alla.
+    // Namnet är det i ansökan, och det krävs att personen har skrivit in koden som skickades till den officiella kanalen.
+    function verifyDoc(u) { return get(/databases/$(database)/documents/verify/$(u)).data; }
+    function secretDoc(u) { return get(/databases/$(database)/documents/verify/$(u)/secret/code).data; }
+    match /verified/{u} {
+      allow read: if true;
+      allow create, update: if isOwner() && request.resource.data.keys().hasOnly(['name', 'at']) && request.resource.data.at is int
+        && verifyDoc(u).status == 'code' && request.resource.data.name == verifyDoc(u).name;
+      allow delete: if isOwner() || (signedIn() && request.auth.uid == u);
+    }
+    // Ansökan. status: new, sent (koden är skickad), code (rätt kod inskriven), approved, no
+    match /verify/{u} {
+      allow get: if (signedIn() && request.auth.uid == u) || isOwner();
+      allow list: if isOwner();
+      allow create: if signedIn() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['name', 'link', 'contact', 'at', 'status', 'tries', 'answer'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.link is string && request.resource.data.link.size() <= 200 && request.resource.data.link.matches('https://.*')
+        && request.resource.data.contact is string && request.resource.data.contact.size() <= 200
+        && request.resource.data.at == request.time && request.resource.data.status == 'new'
+        && request.resource.data.tries == 0 && request.resource.data.answer == '';
+      allow update: if (signedIn() && request.auth.uid == u && resource.data.status == 'sent' && (
+            // Ett försök sparas först och räknas alltid, högst fem per kod. Först därefter går det att få veta om koden var rätt.
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tries', 'answer'])
+              && resource.data.tries < 5 && request.resource.data.tries == resource.data.tries + 1
+              && request.resource.data.answer is string && request.resource.data.answer.size() <= 20)
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'code'
+              && resource.data.answer == secretDoc(u).code && resource.data.at == secretDoc(u).at && request.time < secretDoc(u).expires)))
+        || (isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'tries', 'answer'])
+            && request.resource.data.status in ['sent', 'approved', 'no']);
+      allow delete: if signedIn() && request.auth.uid == u;
+      // Koden, vart den skickades och när. Den sökande kan inte läsa den. at är ansökans tid: en ny ansökan kräver en ny kod.
+      match /secret/{s} {
+        allow read, write: if isOwner();
+        allow delete: if signedIn() && request.auth.uid == u;
+      }
+    }
+
     // Köp skrivs bara av servern när betalningen är klar
     match /purchases/{p} {
       allow read: if signedIn() && resource.data.buyer == request.auth.uid;
       allow write: if false;
     }
-    // Det Storiway säljer självt, till exempel sällskapsspel. Köpet är märkt product, så att en tur med samma id aldrig låser upp det.
+    // Köpet av något Storiway säljer självt är märkt product, så att en tur med samma id aldrig låser upp det.
     function openedProduct(p) { return hasOpened(p) && get(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + p)).data.get('product', false) == true; }
-    match /products/{p} {
-      allow read: if true;
-      allow write: if isAdmin();
-      match /content/{lang} {
-        allow read: if isAdmin() || openedProduct(p) || openedProduct('allaspel');
-        allow write: if isAdmin();
-      }
-    }
     // En present: den som har koden ser hälsningen. Koden går inte att gissa och presenterna går inte att bläddra i.
     match /gifts/{g} {
       allow get: if resource.data.status in ['ready', 'redeemed'] || (signedIn() && resource.data.buyer == request.auth.uid);
@@ -190,7 +288,7 @@ service cloud.firestore {
       allow write: if false;
     }
     // Skaparens koppling till Stripe. Försäljningar och utbetalningar (sales, payouts) läser bara servern.
-    match /creators/{uid} {
+    match /sellers/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow write: if false;
     }
@@ -198,6 +296,89 @@ service cloud.firestore {
     match /config/{c} {
       allow get: if true;
       allow write: if false;
+    }
+
+    // ---------- Gruppspel ----------
+    // Koden (20 slumpade tecken) är inbjudan: den som har den kan läsa rummet och spela utan konto, tills rummet går ut.
+    function roomOpen(d) { return d.expires is int && d.expires > request.time.toMillis(); }
+    function roomDoc(r) { return get(/databases/$(database)/documents/rooms/$(r)).data; }
+    function roomHost(r) { return signedIn() && roomDoc(r).host == request.auth.uid; }
+    match /rooms/{r} {
+      allow get: if resource == null || roomOpen(resource.data) || (signedIn() && resource.data.host == request.auth.uid);
+      allow list, delete: if signedIn() && resource.data.host == request.auth.uid;
+      allow create: if signedIn() && r.size() == 20 && request.resource.data.host == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['host', 'tour', 'src', 'owner', 'title', 'lang', 'mode', 'secret', 'size', 'steps', 'players', 'phase', 'i', 'here', 'hint', 'done', 'cast', 'mole', 'at', 'expires'])
+                    && request.resource.data.title is string && request.resource.data.title.size() <= 120
+                    && request.resource.data.size is int && request.resource.data.size >= 2 && request.resource.data.size <= 12
+                    && request.resource.data.players.size() == 1 && request.resource.data.phase == 'lobby' && request.resource.data.i == 0
+                    && request.resource.data.done.size() == 0
+                    && roomOpen(request.resource.data) && request.resource.data.expires < request.time.toMillis() + 8 * 86400000;
+      // Spelet går bara framåt, och en fråga som är besvarad kan ingen ändra
+      allow update: if roomOpen(resource.data)
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'phase', 'i', 'here', 'hint', 'done', 'cast', 'mole'])
+                    && request.resource.data.players is map && request.resource.data.players.size() <= resource.data.size
+                    && request.resource.data.cast is map && request.resource.data.cast.size() <= resource.data.size
+                    && (request.resource.data.phase == resource.data.phase || (resource.data.phase == 'lobby' && request.resource.data.phase == 'play' && signedIn() && resource.data.host == request.auth.uid))
+                    && request.resource.data.i is int && request.resource.data.i >= resource.data.i && request.resource.data.i <= resource.data.i + 1 && request.resource.data.i <= resource.data.steps
+                    && request.resource.data.here is int && request.resource.data.here >= resource.data.here && request.resource.data.here <= request.resource.data.i
+                    && request.resource.data.hint is int
+                    && request.resource.data.done.diff(resource.data.done).changedKeys().size() == 0
+                    && request.resource.data.done.diff(resource.data.done).removedKeys().size() == 0
+                    && request.resource.data.done.size() <= 40;
+      match /content/{c} {
+        allow read: if roomOpen(roomDoc(r)) || roomHost(r);
+        allow create, delete: if roomHost(r);
+      }
+      match /media/{m} {
+        allow read: if roomOpen(roomDoc(r)) || roomHost(r);
+        allow create: if roomHost(r) && request.resource.data.keys().hasOnly(['data'])
+                      && request.resource.data.data is string && request.resource.data.data.size() <= 950000;
+        allow delete: if roomHost(r);
+      }
+    }
+
+    // Det Storiway säljer självt, till exempel sällskapsspel. Ägaren har alltid allt öppet, utan köp.
+    // De betalda korten (content) är bara öppna för ägaren och den som har öppnat sitt köp, inte för granskare.
+    match /products/{p} {
+      allow read: if resource.data.status == 'live' || isOwner();
+      allow write: if isOwner();
+      match /content/{lang} {
+        allow read: if isOwner() || openedProduct(p) || openedProduct('allaspel');
+        allow write: if isOwner();
+      }
+    }
+
+    // ---------- Vem sa det? (games-quiz.js) ----------
+    // Koden (sex tecken) är inbjudan: den som har den kan läsa rummet och svara utan konto, i högst ett dygn.
+    // Slå på TTL för fältet expires i samlingarna quizrooms och secret, så att gamla rum och svar raderas av sig själva.
+    function quizDoc(q) { return get(/databases/$(database)/documents/quizrooms/$(q)).data; }
+    function quizHost(q) { return signedIn() && quizDoc(q).host == request.auth.uid; }
+    match /quizrooms/{q} {
+      allow get: if resource == null || resource.data.expires > request.time || (signedIn() && resource.data.host == request.auth.uid);
+      allow list, delete: if signedIn() && resource.data.host == request.auth.uid;
+      allow create: if signedIn() && q.matches('^[A-HJKMNP-Z2-9]{6}$') && request.resource.data.host == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['host', 'hostPid', 'expires', 'lang', 'per', 'pool', 'phase', 'players', 'i', 'n', 'now', 'who', 'guess', 'score'])
+                    && request.resource.data.phase == 'lobby' && request.resource.data.players.size() == 1
+                    && request.resource.data.per is int && request.resource.data.per <= 4 && request.resource.data.pool.size() <= 60
+                    && request.resource.data.expires is timestamp && request.resource.data.expires < request.time + duration.value(25, 'h');
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function playersDiff() { return request.resource.data.players.diff(resource.data.players); }
+      function guessDiff() { return request.resource.data.guess.diff(resource.data.guess); }
+      allow update: if resource.data.expires > request.time && request.resource.data.players.size() <= 12 && (
+        (signedIn() && resource.data.host == request.auth.uid && !changed().hasAny(['host', 'expires']))
+        // Gästerna går med eller blir klara (en spelare i taget) och gissar (en gissning i taget). De kan inte ta bort någon.
+        || (changed().hasOnly(['players']) && resource.data.phase in ['lobby', 'write']
+            && playersDiff().affectedKeys().size() == 1 && playersDiff().removedKeys().size() == 0)
+        || (changed().hasOnly(['guess']) && resource.data.phase == 'guess'
+            && guessDiff().affectedKeys().size() == 1 && guessDiff().removedKeys().size() == 0
+            && resource.data.players.keys().hasAll(request.resource.data.guess.keys())));
+      match /secret/{p} {
+        allow read, delete: if quizHost(q);
+        allow create, update: if quizHost(q)
+          || (quizDoc(q).phase == 'write' && quizDoc(q).expires > request.time && p in quizDoc(q).players
+              && request.resource.data.keys().hasOnly(['a', 'expires']) && request.resource.data.a is list && request.resource.data.a.size() <= 4
+              && request.resource.data.expires == quizDoc(q).expires);
+      }
     }
 
     match /admins/{uid} {

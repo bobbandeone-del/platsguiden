@@ -1,4 +1,8 @@
 {
   "firestore": { "rules": "firestore.rules" },
-  "functions": [{ "source": "functions", "codebase": "default", "runtime": "nodejs24", "ignore": ["node_modules", "test", ".git", "*-debug.log", ".env.local", ".secret.local"] }]
+  "functions": [
+    { "source": "functions", "codebase": "default", "runtime": "nodejs24", "ignore": ["node_modules", "test", ".git", "*-debug.log", ".env.local", ".secret.local"] },
+    { "source": "places", "codebase": "places", "runtime": "nodejs24", "ignore": ["node_modules", "test", ".git", "*-debug.log", ".env.local", ".secret.local"] },
+    { "source": "admin", "codebase": "admin", "runtime": "nodejs24", "ignore": ["node_modules", "test", ".git", "*-debug.log", ".env.local", ".secret.local"] }
+  ]
 }

@@ -1,9 +1,13 @@
 // Turer i Firebase (se firebase/firestore.rules).
 //   tours/{id}               skaparens egen version, med alla steg. shared = alla med länken kan läsa
-//   tours/{id}/media/{m}     bild ({steg}_img) och inspelad röst ({steg}_aud) som data-URL, högst ca 700 kB var
+//   tours/{id}/media/{m}     bild ({steg}_img) och inspelad röst ({steg}_aud) som data-URL, högst ca 700 kB per dokument, längre ljud i flera delar
+//   tours/{id}/invites/{kod} personlig inbjudan: name (skaparens ord), from, uid och byName (den som tog emot)
+//   tours/{id}/guests/{uid}  den som har tagit emot en inbjudan och får läsa. Se tour-invite.js
 //   market/{id}              granskad tur: det öppna kortet med betyg
 //   purchases/{uid}_{id}    köpt eller fått tur, gifts/{kod} present, receipts/{id} bekräftelse (skrivs bara av servern)
+//   market/{id}/content/{språk} översättning gjord av en granskare (se tour-lang.js). Kortets tr = { språk: titel }
 //   market/{id}/content/main stegen, market/{id}/media/{m} bild och ljud, market/{id}/reviews/{uid} recensioner
+//   verified/{uid}           kontot är kontrollerat och tillhör en känd person: name. Ansökan ligger i verify/{uid} (web/verifiera.js)
 // Skaparen kan alltså ändra sin tur utan att den publicerade versionen påverkas förrän den har granskats igen.
 
 let cloud = null;
@@ -13,8 +17,26 @@ const db = () => cloud.connect();
 // Namnet som andra ser. E-postadressen används aldrig, inte ens början av den.
 export const publicName = () => (localStorage.getItem('own-name') || cloud.account.user?.name || '').trim().slice(0, 60);
 
-const TOUR_FIELDS = ['title', 'desc', 'types', 'mode', 'secret', 'lang', 'city', 'country', 'steps', 'price', 'shared', 'review', 'thumb', 'updatedAt'];
+const TOUR_FIELDS = ['title', 'desc', 'types', 'themes', 'roles', 'players', 'mole', 'mode', 'secret', 'lang', 'city', 'country', 'steps', 'price', 'shared', 'audience', 'review', 'thumb', 'updatedAt'];
 export const mediaId = (step, kind) => `${step}_${kind}`;
+
+// Ett dokument rymmer högst 1 MB. Längre ljud delas: huvuddokumentet säger hur många delar det är, och delarna heter {id}_1, {id}_2 ...
+// Stämpeln finns i varje del, så att delar från två olika inspelningar aldrig blandas. Äldre appar läser upp texten i stället.
+const PART = 900000;
+const HEAD = /^parts:(\d+):(\w+)$/;
+export function splitMedia({ id, data }) {
+  if (data.length <= PART) return [{ id, data }];
+  const n = Math.ceil(data.length / PART), stamp = Date.now().toString(36);
+  return [...Array.from({ length: n }, (_, i) => ({ id: `${id}_${i + 1}`, data: `${stamp}|${data.slice(i * PART, (i + 1) * PART)}` })), { id, data: `parts:${n}:${stamp}` }];
+}
+async function putMedia(d, f, tour, m) {
+  const ref = (id) => f.doc(d, 'tours', tour, 'media', id);
+  const old = await f.getDoc(ref(m.id)), had = Number(HEAD.exec(old.data()?.data || '')?.[1] || 0);
+  const docs = m.data ? splitMedia(m) : [], n = Math.max(0, docs.length - 1);
+  for (const p of docs) await f.setDoc(ref(p.id), { data: p.data, at: Date.now() });
+  if (!m.data) await f.deleteDoc(ref(m.id));
+  for (let i = n + 1; i <= had; i++) await f.deleteDoc(ref(`${m.id}_${i}`));
+}
 
 // Sparar turen. media: [{ id, data }] som är nya, remove: [id] som ska bort.
 export async function saveTour(t, { media = [], remove = [] } = {}) {
@@ -22,13 +44,11 @@ export async function saveTour(t, { media = [], remove = [] } = {}) {
   const ref = f.doc(d, 'tours', t.id);
   const cur = await f.getDoc(ref);
   const doc = Object.fromEntries(TOUR_FIELDS.map((k) => [k, t[k]]));
-  doc.offers = t.offers !== false;
-  Object.assign(doc, { owner: uid(), ownerName: publicName(), note: cur.exists() ? cur.data().note || '' : '' });
+  Object.assign(doc, { offers: t.offers !== false, themes: t.themes || [], roles: t.roles || [], players: t.players || { min: 2, max: 8 }, mole: t.mole || '', audience: t.audience || '', owner: uid(), ownerName: publicName(), note: cur.exists() ? cur.data().note || '' : '' });
   // Granskarens beslut får inte skrivas över av en telefon med äldre uppgifter.
   if (cur.exists() && (cur.data().review === 'blocked' || !['none', 'pending'].includes(doc.review))) doc.review = cur.data().review;
   await f.setDoc(ref, doc);
-  for (const m of media) await f.setDoc(f.doc(d, 'tours', t.id, 'media', m.id), { data: m.data, at: Date.now() });
-  for (const id of remove) await f.deleteDoc(f.doc(d, 'tours', t.id, 'media', id));
+  for (const m of [...media, ...remove.map((id) => ({ id }))]) await putMedia(d, f, t.id, m);
 }
 export async function myTours() {
   const { db: d, f } = await db();
@@ -37,21 +57,124 @@ export async function myTours() {
 }
 export async function deleteTour(id) {
   const { db: d, f } = await db();
-  const m = await f.getDocs(f.collection(d, 'tours', id, 'media'));
-  for (const x of m.docs) await f.deleteDoc(x.ref);
+  // Gästerna före inbjudningarna, annars säger reglerna nej.
+  for (const sub of ['guests', 'invites', 'media']) for (const x of (await f.getDocs(f.collection(d, 'tours', id, sub))).docs) await f.deleteDoc(x.ref);
   const pub = await f.getDoc(f.doc(d, 'market', id));
   if (pub.exists() && pub.data().status === 'live' && pub.data().owner === uid()) await f.updateDoc(pub.ref, { status: 'hidden' });
   await f.deleteDoc(f.doc(d, 'tours', id));
 }
 export async function getMedia(where, id, mid) {
   const { db: d, f } = await db();
-  const s = await f.getDoc(f.doc(d, where, id, 'media', mid));
-  return s.exists() ? s.data().data : null;
+  const one = async (m) => (await f.getDoc(f.doc(d, where, id, 'media', m))).data()?.data ?? null;
+  const v = await one(mid), head = HEAD.exec(v || '');
+  if (!head) return v;
+  const parts = await Promise.all(Array.from({ length: Number(head[1]) }, (_, i) => one(`${mid}_${i + 1}`)));
+  if (parts.some((p) => !p?.startsWith(`${head[2]}|`))) return null;
+  return parts.map((p) => p.slice(head[2].length + 1)).join('');
+}
+
+// ---------- Bara för inbjudna ----------
+
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => 'abcdefghjkmnpqrstuvwxyz234567890'[b % 32]).join('');
+// Döljer den publicerade versionen om den syns. Ett fel (t.ex. inget nät) skickas vidare, så att turen inte ser stängd ut i onödan.
+export async function hideMarket(id) {
+  const { db: d, f } = await db();
+  const s = await f.getDoc(f.doc(d, 'market', id));
+  if (s.exists() && s.data().status === 'live') await f.updateDoc(s.ref, { status: 'hidden' });
+}
+export async function createInvite(id, name) {
+  const { db: d, f } = await db();
+  const code = newCode();
+  await f.setDoc(f.doc(d, 'tours', id, 'invites', code), { name: String(name).slice(0, 60), from: publicName(), at: Date.now(), uid: '', byName: '', usedAt: 0 });
+  return code;
+}
+export async function listInvites(id) {
+  const { db: d, f } = await db();
+  const s = await f.getDocs(f.collection(d, 'tours', id, 'invites'));
+  return s.docs.map((x) => ({ ...x.data(), code: x.id })).sort((a, b) => a.at - b.at);
+}
+export async function getInvite(id, code) {
+  const { db: d, f } = await db();
+  try { const s = await f.getDoc(f.doc(d, 'tours', id, 'invites', code)); return s.exists() ? s.data() : null; } catch (e) { if (e.code === 'permission-denied') return null; throw e; }
+}
+// Inbjudan och gästen tas bort i samma steg. Läses på nytt, eftersom någon kan ha hunnit ta emot den.
+async function dropInvite(id, code) {
+  const { db: d, f } = await db();
+  const ref = f.doc(d, 'tours', id, 'invites', code);
+  const s = await f.getDoc(ref);
+  if (!s.exists()) return;
+  const b = f.writeBatch(d);
+  if (s.data().uid) b.delete(f.doc(d, 'tours', id, 'guests', s.data().uid));
+  b.delete(ref);
+  await b.commit();
+}
+export const removeInvite = dropInvite;
+export async function acceptInvite(id, code) {
+  const { db: d, f } = await db();
+  // Så att turen hittas i "Delat med dig" och när kontot tas bort.
+  await f.setDoc(f.doc(d, 'users', uid()), { invited: f.arrayUnion(id) }, { merge: true });
+  const guest = f.doc(d, 'tours', id, 'guests', uid());
+  if ((await f.getDoc(guest)).exists()) return; // redan inbjuden med en annan länk, som då kan användas av någon annan
+  const b = f.writeBatch(d);
+  b.set(guest, { code, at: Date.now() });
+  b.update(f.doc(d, 'tours', id, 'invites', code), { uid: uid(), byName: publicName(), usedAt: Date.now() });
+  await b.commit();
+}
+export async function leaveTour(id) {
+  const { db: d, f } = await db();
+  const g = await f.getDoc(f.doc(d, 'tours', id, 'guests', uid()));
+  if (g.exists()) await dropInvite(id, g.data().code);
+  await f.updateDoc(f.doc(d, 'users', uid()), { invited: f.arrayRemove(id) });
+}
+// Det andra har delat med mig. gone = turer som är borttagna eller som jag inte längre får se.
+export async function invitedTours() {
+  const { db: d, f } = await db();
+  const ids = (await f.getDoc(f.doc(d, 'users', uid()))).data()?.invited || [];
+  const list = [], gone = [];
+  await Promise.all(ids.map(async (id) => {
+    try { const s = await f.getDoc(f.doc(d, 'tours', id)); if (s.exists()) list.push({ ...s.data(), id, src: 'tours' }); else gone.push(id); } catch (e) { if (e.code !== 'permission-denied') throw e; gone.push(id); }
+  }));
+  return { list: list.sort((a, b) => b.updatedAt - a.updatedAt), gone };
+}
+
+// ---------- Kontrollerade konton ----------
+
+// { uid: namn }. Sparas i telefonen, så att märket syns även utan nät.
+const KEEP = 600000;
+let checked = {}, checkedAt = 0;
+try { checked = JSON.parse(localStorage.getItem('verified')) || {}; } catch { /* hämtas på nytt */ }
+export async function loadVerified() {
+  if (Date.now() - checkedAt < KEEP) return;
+  const { db: d, f } = await db();
+  const s = await f.getDocs(f.query(f.collection(d, 'verified'), f.limit(1000)));
+  checked = Object.fromEntries(s.docs.map((v) => [v.id, v.data().name])); checkedAt = Date.now();
+  try { localStorage.setItem('verified', JSON.stringify(checked)); } catch { /* fullt */ }
+}
+export const verifiedName = (owner) => (Object.hasOwn(checked, owner || '') ? checked[owner] : '');
+// Antal ansökningar som ägaren behöver titta på. Andra granskare får inte läsa dem.
+export async function waitingVerify() {
+  const { db: d, f } = await db();
+  try { return (await f.getDocs(f.query(f.collection(d, 'verify'), f.where('status', 'in', ['new', 'code']), f.limit(100)))).size; } catch { return 0; }
 }
 
 // ---------- Publicerade turer ----------
 
+// Listan är öppen för alla och hämtas direkt, utan att vänta på hela Firebase. Det gör stor skillnad på ett långsamt nät.
+const value = (v) => {
+  const [k, x] = Object.entries(v)[0];
+  return k === 'integerValue' ? Number(x) : k === 'arrayValue' ? (x.values || []).map(value) : k === 'mapValue' ? fields(x) : k === 'nullValue' ? null : x;
+};
+const fields = (d) => Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, value(v)]));
+async function openMarket() {
+  const r = await fetch('https://firestore.googleapis.com/v1/projects/platsguiden/databases/(default)/documents:runQuery', {
+    method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'market' }], where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'live' } } }, limit: 500 } }),
+  });
+  if (!r.ok) throw new Error(`Firestore ${r.status}`);
+  return (await r.json()).filter((x) => x.document).map((x) => ({ ...fields(x.document), id: x.document.name.split('/').pop(), src: 'market' }));
+}
 export async function listMarket() {
+  if (!localStorage.getItem('fb-emu')) { try { return await openMarket(); } catch { /* försök med Firebase i stället */ } }
   const { db: d, f } = await db();
   const s = await f.getDocs(f.query(f.collection(d, 'market'), f.where('status', '==', 'live'), f.limit(500)));
   return s.docs.map((x) => ({ ...x.data(), id: x.id, src: 'market' }));
@@ -68,6 +191,22 @@ export async function marketSteps(id) {
   const { db: d, f } = await db();
   const s = await f.getDoc(f.doc(d, 'market', id, 'content', 'main'));
   return s.exists() ? s.data().steps : [];
+}
+export async function marketText(id, lang) {
+  const { db: d, f } = await db();
+  const s = await f.getDoc(f.doc(d, 'market', id, 'content', lang));
+  return s.exists() ? s.data() : null;
+}
+// Sparas bara om turen är densamma som den som översattes. Godkänns en ändring skrivs kortet om, och då försvinner tr.
+export async function saveMarketText(t, lang, text) {
+  const { db: d, f } = await db();
+  const ref = f.doc(d, 'market', t.id);
+  await f.runTransaction(d, async (tx) => {
+    const cur = await tx.get(ref);
+    if (!cur.exists() || cur.data().updatedAt !== t.updatedAt) throw Object.assign(new Error('changed'), { code: 'changed' });
+    tx.set(f.doc(d, 'market', t.id, 'content', lang), { ...text, at: Date.now() });
+    tx.update(ref, { [`tr.${lang}`]: text.title });
+  });
 }
 export async function setMarketStatus(id, status) {
   const { db: d, f } = await db();
@@ -101,7 +240,7 @@ export async function approveTour(t, card) {
     // Vilka priser turen har haft. Behövs för att räkna ut lägsta pris de senaste 30 dagarna (campaigns.js).
     const prices = o.prices || (old.exists() ? [{ p: o.price || 0, at: o.updatedAt || Date.now() }] : []);
     if (prices.at(-1)?.p !== card.price) prices.push({ p: card.price, at: Date.now() });
-    tx.set(dst, { ...card, owner: t.owner, ownerName: t.ownerName || '', status: 'live', offers: cur.offers !== false, prices: prices.slice(-20), at: o.at || Date.now(), updatedAt: Date.now(), ratingSum: o.ratingSum || 0, ratingCount: o.ratingCount || 0 });
+    tx.set(dst, { ...card, owner: t.owner, ownerName: verifiedName(t.owner) || t.ownerName || '', status: 'live', offers: cur.offers !== false, prices: prices.slice(-20), at: o.at || Date.now(), updatedAt: Date.now(), ratingSum: o.ratingSum || 0, ratingCount: o.ratingCount || 0 });
     tx.set(f.doc(d, 'market', t.id, 'content', 'main'), { steps: t.steps });
     tx.update(src, { review: 'approved', note: '', reviewedAt: Date.now() });
   });
@@ -179,13 +318,13 @@ export async function myPurchases() {
 }
 export async function isSeller() {
   const { db: d, f } = await db();
-  return (await f.getDoc(f.doc(d, 'creators', uid()))).exists();
+  return (await f.getDoc(f.doc(d, 'sellers', uid()))).exists();
 }
-// expect = priset som visades. Servern säger nej om det inte längre stämmer.
-export const buyTour = (tour, expect) => cloud.callServer('buyTour', { tour, expect });
+// expect = beloppet som visades, i köparens valuta. Servern säger nej om det inte längre stämmer.
+export const buyTour = (tour, currency, expect) => cloud.callServer('buyTour', { tour, currency: currency.toLowerCase(), expect });
 export const unlockTour = (tour, consent) => cloud.callServer('openTour', { tour, consent: !!consent });
 export const regretTour = (what) => cloud.callServer('regretTour', what); // { tour } eller { gift }
-export const giveTour = (tour, gift, expect) => cloud.callServer('buyTour', { tour, gift, expect });
+export const giveTour = (tour, gift, currency, expect) => cloud.callServer('buyTour', { tour, gift, currency: currency.toLowerCase(), expect });
 export const redeemGift = (gift) => cloud.callServer('redeemGift', { gift });
 export async function getGift(code) {
   const { db: d, f } = await db();
