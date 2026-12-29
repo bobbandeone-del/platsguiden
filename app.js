@@ -4355,7 +4355,7 @@ async function guideSay(text, title, at, scene) {
   const { mode } = guideCfg();
   const offer = at?.lat != null && at?.lon != null ? { name: at.name || title, lat: Number(at.lat), lon: Number(at.lon), kind: at.kind || '', eta: at.eta ?? null, sec: at.sec ?? null, extra: at.detour ? at.extra : null, wiki: at.wiki || '' } : null;
   const listen = offer && mode !== 'notify' && voiceReplyOn();
-  if (offer) { showOffer(offer); text = `${text.trim()} ${trip.to ? 'Vill du lägga till det som stopp?' : 'Vill du åka dit?'} ${listen ? 'Säg ja, nej eller berätta mer.' : 'Tryck på Åk dit.'}`; }
+  if (offer) { showOffer(offer); text = `${text.trim()} Vill du åka dit? ${listen ? 'Säg ja, nej eller berätta mer.' : 'Tryck på Åk dit.'}`; }
   else if (scene) setScene(scene);
   if (mode !== 'notify') speak(text, 'Reseguide');
   if (listen) voice.pending = 'offer';
@@ -4369,22 +4369,16 @@ async function guideSay(text, title, at, scene) {
     } catch { if (mode === 'notify') speak(text, 'Reseguide'); }
   }
 }
-// "Vill du åka dit?": stor knapp efter att reseguiden berättat. Med en planerad resa blir platsen ett stopp
-// (målet ligger kvar), annars navigerar Google Maps direkt dit.
+// "Vill du åka dit?": stor knapp efter att reseguiden berättat. Ett ja gäller bara den platsen, även om en resa är
+// sparad under Resa. Resans mål och stopp följer aldrig med till Google Maps härifrån, och resan ändras inte.
 let offerTimer = null;
-const offerUrl = (o) => (trip.to ? tripMapsUrl([o]) : `https://www.google.com/maps/dir/?api=1&destination=${o.lat.toFixed(5)},${o.lon.toFixed(5)}&travelmode=driving`);
-function addOfferStop(o) {
-  if (!trip.to || isPicked(o)) return;
-  if (trip.stops.length + trip.picked.length >= 9) return;
-  trip.picked.push({ name: o.name, lat: o.lat, lon: o.lon, eta: o.eta ?? null, sec: o.sec ?? null, extra: o.extra ?? null, kind: o.kind || '' });
-  saveTrip();
-}
+const offerUrl = (o) => `https://www.google.com/maps/dir/?api=1&destination=${o.lat.toFixed(5)},${o.lon.toFixed(5)}&travelmode=driving`;
 function showOffer(o) {
   guide.offer = o;
   const el = $('#offer');
   if (!el) return;
   $('#offer-name').textContent = o.name;
-  $('#offer .offer-q').textContent = trip.to ? 'Lägg till som stopp?' : 'Vill du åka dit?';
+  $('#offer .offer-q').textContent = 'Vill du åka dit?';
   el.hidden = false;
   if (drive.on) setScene({ ...o, offer: true });
   updateDrive();
@@ -4401,14 +4395,13 @@ function goOffer(byVoice = false) {
   if (!o) return;
   tasteFeedback(o, 1);
   const url = offerUrl(o);
-  addOfferStop(o);
   hideOffer();
   stopSpeaking();
   render();
   if (byVoice) {
     // Telefonen låter inte en webbapp öppna Google Maps utan ett tryck. Då visas en stor knapp i stället.
     showGoNow(o, url);
-    speak(trip.to ? `Klart, ${o.name} är tillagt som stopp. Tryck på den stora knappen så startar Google Maps.` : `Okej. Tryck på den stora knappen så startar Google Maps mot ${o.name}.`, 'Åk dit');
+    speak(`Okej. Tryck på den stora knappen så startar Google Maps mot ${o.name}.`, 'Åk dit');
     return;
   }
   const w = window.open(url, '_blank');
@@ -4865,7 +4858,7 @@ function updateScene() {
   if (!sc) return;
   const p = scenePos();
   $('#dsc-dist').textContent = sc.lat != null && p ? fmtDist(distKm(p.lat, p.lon, sc.lat, sc.lon)) : '';
-  $('#dsc-q').textContent = !sc.offer ? '' : trip.to ? 'Lägg till som stopp?' : 'Vill du åka dit?';
+  $('#dsc-q').textContent = !sc.offer ? '' : 'Vill du åka dit?';
   $('#drive-scene').classList.toggle('asking', !!sc.offer);
   $('#dsc-more').disabled = !!guide.offer?.toldMore;
   $('#dsc-quiet').disabled = $('#player').hidden;
@@ -5777,7 +5770,7 @@ function init() {
   $('#voice-reply').addEventListener('change', (e) => { localStorage.setItem('voice-reply', e.target.value); micAsked = false; prepareMic(); });
   navigator.serviceWorker?.addEventListener('message', (e) => {
     const o = e.data?.offer;
-    if (e.data?.type === 'went' && o) { addOfferStop(o); hideOffer(); render(); return; }
+    if (e.data?.type === 'went' && o) { hideOffer(); render(); return; }
     if (o) showOffer(o);
     if (e.data?.type === 'speak' && e.data.text) { unlockSpeech(); speak(e.data.text, 'Reseguide'); }
   });
