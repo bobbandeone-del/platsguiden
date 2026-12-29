@@ -37,6 +37,8 @@ final class Guide {
 
     static final class Story {
         final String title, subtitle;
+        /** Adressen till en bild av platsen, eller null. */
+        String image;
         final List<Part> parts = new ArrayList<>();
         Story(String title, String subtitle) { this.title = title; this.subtitle = subtitle; }
         Story add(String text) { return add(text, LANG); }
@@ -60,7 +62,7 @@ final class Guide {
     private boolean spotsOk;
     /** Den senaste sökningen efter en text fick inget svar från nätet. */
     private boolean textError;
-    private String town;
+    private String town, townImage;
     private double townLat, townLon;
 
     Guide(Net net) { this.net = net; }
@@ -93,7 +95,8 @@ final class Guide {
         textError = false;
         Spot c = firstWithText(near, 6, false);
         if (c != null) { told.add(c.key()); tell(s, c, c.km < 0.1 ? "Precis där du är: " : "Närmast dig: "); }
-        if (!place.isEmpty() && told.add("ort:" + place)) s.add(aboutTown(place, a, 3));
+        if (!place.isEmpty() && told.add("ort:" + place)) s.add(aboutTown(place, 3));
+        if (s.image == null) s.image = townImage;
 
         List<String> names = new ArrayList<>();
         for (Spot x : near) if (x != c && !told.contains(x.key()) && names.size() < 3) names.add(x.name);
@@ -118,7 +121,9 @@ final class Guide {
                 townLat = lat; townLon = lon;
                 town = now;
                 if (old != null && !now.isEmpty() && !now.equals(old) && told.add("ort:" + now)) {
-                    return new Story(now, "Ny ort").add("Nu kommer du till " + now + ".").add(aboutTown(now, a, 2));
+                    Story s = new Story(now, "Ny ort").add("Nu kommer du till " + now + ".").add(aboutTown(now, 2));
+                    s.image = townImage;
+                    return s;
                 }
             }
         }
@@ -139,6 +144,7 @@ final class Guide {
     }
 
     private static void tell(Story s, Spot x, String lead) {
+        s.image = x.image;
         String intro = lead + x.name + (x.km < 0.1 ? "" : ", " + Texts.distance(x.km)) + ".";
         if (x.textLang.equals(LANG)) s.add(intro + " " + x.text);
         else s.add(intro + " Det finns bara en engelsk text om det här, så den läses på engelska.").add(x.text, x.textLang);
@@ -169,12 +175,14 @@ final class Guide {
     }
 
     /** Något om orten. Artikeln måste ligga nära, så att en annan ort med samma namn aldrig läses upp. */
-    private String aboutTown(String name, JSONObject a, int n) {
+    private String aboutTown(String name, int n) {
+        townImage = null;
         try {
-            JSONArray p = pages(wiki(LANG, "action=query&redirects=1&prop=extracts|coordinates&exintro=1&explaintext=1&titles=" + enc(name)));
+            JSONArray p = pages(wiki(LANG, "action=query&redirects=1&prop=extracts|coordinates|pageimages&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&titles=" + enc(name)));
             if (p.length() == 0) return "";
             JSONArray c = p.getJSONObject(0).optJSONArray("coordinates");
             if (c == null || km(c.getJSONObject(0).getDouble("lat"), c.getJSONObject(0).getDouble("lon"), townLat, townLon) > 25) return "";
+            townImage = image(p.getJSONObject(0));
             return Texts.first(Texts.clean(p.getJSONObject(0).optString("extract")), n);
         } catch (IOException | JSONException e) {
             return "";
@@ -337,6 +345,7 @@ final class Guide {
         String text = "";
         if (x.wikiTitle != null) {
             JSONObject p = page(x.wikiLang, x.wikiTitle, "&exintro=1" + (x.wikiLang.equals(LANG) ? "" : "&lllang=" + LANG));
+            x.image = image(p);
             JSONArray ll = p.optJSONArray("langlinks");
             if (ll != null && ll.length() > 0) {
                 String local = ll.optJSONObject(0).optString("title");
@@ -380,8 +389,14 @@ final class Guide {
     // ---------- Nät ----------
 
     private JSONObject page(String wl, String title, String extra) throws IOException {
-        JSONArray p = pages(wiki(wl, "action=query&redirects=1&explaintext=1&prop=extracts" + (extra.contains("lllang") ? "|langlinks" : "") + extra + "&titles=" + enc(title)));
+        JSONArray p = pages(wiki(wl, "action=query&redirects=1&explaintext=1&piprop=thumbnail&pithumbsize=500&prop=extracts|pageimages" + (extra.contains("lllang") ? "|langlinks" : "") + extra + "&titles=" + enc(title)));
         return p.length() == 0 ? new JSONObject() : p.optJSONObject(0);
+    }
+
+    private static String image(JSONObject page) {
+        String u = at(page, "thumbnail").optString("source");
+        // Kartor, vapen och ritningar säger inget om hur platsen ser ut.
+        return u.matches("https://[a-z]+\\.wikimedia\\.org/.*") && !u.toLowerCase(java.util.Locale.ROOT).contains(".svg") ? u : null;
     }
 
     private JSONObject wiki(String wl, String q) throws IOException {

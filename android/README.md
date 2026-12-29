@@ -9,6 +9,8 @@ En liten Android-app som gör Storiway till en ljudapp på bilskärmen. Webbappe
 - **Nära dig** visar de tio närmaste platserna. Tryck på en för att höra om den.
 - **Nästa** berättar om det som ligger näst närmast. **Föregående** läser om från början.
 
+Fotot från platsens artikel visas som omslagsbild. Karta går inte att visa i en ljudapp.
+
 Reglerna är desamma som i webbappen: det närmaste först, även små platser, svenska före engelska, och inget två gånger.
 Källorna är Nominatim, Wikipedia, Wikidata och OpenStreetMap (Overpass). Appens egna texter finns bara på svenska än så länge.
 

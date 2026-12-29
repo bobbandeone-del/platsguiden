@@ -12,5 +12,8 @@ final class Spot {
     String text;
     String textLang = Guide.LANG;
 
+    /** Bilden i platsens egen artikel, om det finns en. */
+    String image;
+
     String key() { return wikiTitle != null ? wikiTitle : name; }
 }

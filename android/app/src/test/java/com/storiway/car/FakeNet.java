@@ -24,6 +24,13 @@ class FakeNet implements Net {
         return "{}";
     }
 
+    @Override
+    public byte[] bytes(String url) {
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        android.graphics.Bitmap.createBitmap(500, 300, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, o);
+        return o.toByteArray();
+    }
+
     /** Riddersvik i Hässelby: udden finns bara i kartan, och texten står i artikeln om gården. */
     static FakeNet riddersvik() {
         return new FakeNet()
@@ -34,7 +41,7 @@ class FakeNet implements Net {
                         + "{'title':'Hässelby skola','description':'skola i Stockholm','coordinates':[{'lat':59.4301,'lon':17.8201}]},"
                         + "{'title':'Långt bort','description':'slott','coordinates':[{'lat':59.4900,'lon':17.8201}]}]}}")
                 .on("list=search", "{'query':{'search':[{'title':'Riddersvik'}]}}")
-                .on("exintro=1&titles=Riddersvik", "{'query':{'pages':[{'title':'Riddersvik','extract':'Riddersvik ( ) är en herrgård vid Mälaren. Den byggdes på 1700-talet.'}]}}")
+                .on("exintro=1&titles=Riddersvik", "{'query':{'pages':[{'title':'Riddersvik','thumbnail':{'source':'https://thumb.wikimedia.org/r.jpg?utm_source=x'},'extract':'Riddersvik ( ) är en herrgård vid Mälaren. Den byggdes på 1700-talet.'}]}}")
                 .on("titles=Riddersvik", "{'query':{'pages':[{'title':'Riddersvik','extract':'Riddersvik är en herrgård vid Mälaren.\\n\\n== Parken ==\\nI parken finns flera uddar, bland annat Tempeludden som sticker ut i sjön. På udden stod ett tempel.\\n\\n== Referenser ==\\nTempeludden i en källa som inte ska läsas upp alls.'}]}}")
                 .on("titles=Stockholm", "{'query':{'pages':[{'title':'Stockholm','coordinates':[{'lat':59.33,'lon':18.06}],'extract':'Stockholm är Sveriges huvudstad. Staden grundades 1252.'}]}}");
     }

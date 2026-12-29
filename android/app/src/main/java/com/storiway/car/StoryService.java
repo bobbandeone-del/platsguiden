@@ -66,7 +66,7 @@ public class StoryService extends MediaBrowserService {
     static Net net = new Net.Http();
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final ExecutorService work = Executors.newSingleThreadExecutor(), speech = Executors.newSingleThreadExecutor();
+    private final ExecutorService work = Executors.newSingleThreadExecutor(), speech = Executors.newSingleThreadExecutor(), pictures = Executors.newSingleThreadExecutor();
     private final Map<String, Spot> listed = new HashMap<>();
     private MediaSession session;
     private AudioManager audio;
@@ -76,6 +76,8 @@ public class StoryService extends MediaBrowserService {
     private Guide guide;
     private Voice voice;
     private Bitmap cover;
+    /** Fotot av platsen som läses upp just nu. */
+    Bitmap photo;
 
     private Location here;
     private boolean guiding, guideAfterPause, starting, tracking, busy, foreground, resumeOnGain, noisyOn;
@@ -151,6 +153,7 @@ public class StoryService extends MediaBrowserService {
         main.removeCallbacksAndMessages(null);
         work.shutdownNow();
         speech.shutdownNow();
+        pictures.shutdownNow();
         guide.close();
         voice.close();
         getSystemService(NotificationManager.class).cancel(1);
@@ -293,6 +296,7 @@ public class StoryService extends MediaBrowserService {
         run++;
         clearQueue();
         dropPlayer();
+        photo = null;
         askForeground();
         track();
         show("Tar reda på var du är", "Storiway");
@@ -343,7 +347,18 @@ public class StoryService extends MediaBrowserService {
 
     private void speak(Guide.Story s, int mine) {
         story = s;
+        photo = null;
         show(s.title, s.subtitle);
+        if (s.image != null) pictures.execute(() -> {
+            Bitmap b = null;
+            try { byte[] d = net.bytes(s.image); b = BitmapFactory.decodeByteArray(d, 0, d.length); } catch (Exception e) { /* utan bild */ }
+            Bitmap got = b;
+            main.post(() -> {
+                if (got == null || mine != run || story != s) return;
+                photo = got;
+                show(s.title, s.subtitle + " · Bild: Wikipedia");
+            });
+        });
         for (Guide.Part p : s.parts) for (String c : Texts.chunks(p.text)) queue.add(speech.submit(() -> voice.synthesize(Texts.spoken(c, p.lang), p.lang)));
         playNext(mine);
     }
@@ -398,6 +413,7 @@ public class StoryService extends MediaBrowserService {
     }
 
     private void waiting() {
+        photo = null;
         show("Jag säger till när det finns mer", "Reseguiden är på");
         setState(PlaybackState.STATE_PLAYING, null);
     }
@@ -516,7 +532,7 @@ public class StoryService extends MediaBrowserService {
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, sub)
                 .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, title).putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, sub)
-                .putBitmap(MediaMetadata.METADATA_KEY_ART, cover).build());
+                .putBitmap(MediaMetadata.METADATA_KEY_ART, photo != null ? photo : cover).build());
         if (foreground) getSystemService(NotificationManager.class).notify(1, notification());
     }
 

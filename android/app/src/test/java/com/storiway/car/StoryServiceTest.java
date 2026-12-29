@@ -142,6 +142,7 @@ public class StoryServiceTest {
         move(59.4300, 17.8200);
         c.get().buttons.onPlayFromSearch("riddersvik", null);
         await("vald plats", () -> title().equals("Riddersvik"));
+        await("foto av platsen", () -> c.get().photo != null);
         assertNull(c.get().onGetRoot("com.okand.app", 12345, null));
         assertNotNull(c.get().onGetRoot("com.google.android.projection.gearhead", 12345, null));
     }
