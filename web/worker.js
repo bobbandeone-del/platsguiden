@@ -5,6 +5,7 @@
 import { CONFIG, APP } from './config.js';
 import { texts, pick } from './delad-texter.js';
 import { audio } from './ljud.js';
+import { priceOf } from './priser.js';
 import sv from './lang/sv.js';
 import en from './lang/en.js';
 import de from './lang/de.js';
@@ -104,7 +105,7 @@ ${index ? `<link rel="canonical" href="https://storiway.com${path}">` : '<meta n
 }
 const missing = (lang, t) => page({ lang, t, title: t('noH'), desc: t('noP'), path: '/', index: false, status: 404, body: `<div class="none"><h1>${t('noH')}</h1><p>${t('noP')}</p><a class="btn" href="/">storiway.com</a></div>` });
 
-const facts = (x, t) => [x.city, t('stops', x.stops), x.mins ? t('min', x.mins) : '', x.free && x.free === x.stops ? '' : t(x.mode === 'drive' ? 'drive' : 'walk'), x.price ? `${x.price} kr` : t('free'),
+const facts = (x, t, lang) => [x.city, t('stops', x.stops), x.mins ? t('min', x.mins) : '', x.free && x.free === x.stops ? '' : t(x.mode === 'drive' ? 'drive' : 'walk'), x.price ? priceOf(x.price, lang) : t('free'),
   x.ratingCount ? `★ ${(x.ratingSum / x.ratingCount).toFixed(1)} (${x.ratingCount})` : ''].filter(Boolean);
 const hasImg = (x) => !!(x.cover || x.thumb);
 const short = (s, n) => { const a = String(s || '').replace(/\s+/g, ' ').trim(); return a.length > n ? `${a.slice(0, n - 1).replace(/\s\S*$/, '')}…` : a; };
@@ -113,14 +114,14 @@ const short = (s, n) => { const a = String(s || '').replace(/\s+/g, ' ').trim();
 const mark = (sure, t) => (sure ? ` <span class="sure">✓ ${t('ver')}</span>` : '');
 function tourPage(x, sure, lang, t) {
   const raw = x.col === 'tours', by = sure || x.ownerName || 'Storiway';
-  return page({ lang, t, title: x.title, desc: `${facts(x, t).join(', ')}. ${short(x.desc, 140)}`.trim(), path: `/t/${x.id}`, index: !raw, big: !!x.cover,
+  return page({ lang, t, title: x.title, desc: `${facts(x, t, lang).join(', ')}. ${short(x.desc, 140)}`.trim(), path: `/t/${x.id}`, index: !raw, big: !!x.cover,
     image: hasImg(x) ? `https://storiway.com/t/${x.id}.jpg?v=${x.updatedAt || 0}` : '',
     body: `<article class="tour${hasImg(x) ? '' : ' plain'}">
   ${hasImg(x) ? `<img class="cover" src="/t/${x.id}.jpg?v=${x.updatedAt || 0}" alt="">` : ''}
   <div><h1 dir="auto">${esc(x.title)}</h1>
   ${raw && !sure ? '' : `<p class="by">${t('by')} ${raw ? `<b>${esc(by)}</b>` : `<a href="/k/${encodeURIComponent(x.owner)}">${esc(by)}</a>`}${mark(sure, t)}</p>`}
   ${sure ? `<p class="small">${esc(t('verP', sure))}</p>` : ''}${!raw && x.about && x.about !== sure ? `<p class="small">${esc(t('about', x.about))}</p>` : ''}
-  <p class="facts">${facts(x, t).map((f) => `<span>${esc(f)}</span>`).join('')}</p>
+  <p class="facts">${facts(x, t, lang).map((f) => `<span>${esc(f)}</span>`).join('')}</p>
   <a class="btn" href="${APP}?tur=${x.id}">${t('open')}</a>
   <p class="small">${t('easy')}</p>
   ${raw ? `<p class="raw">${t('raw')}</p>` : ''}
@@ -134,7 +135,7 @@ function creatorPage(uid, who, list, sure, lang, t) {
     image: pic ? `https://storiway.com${pic}` : hasImg(list[0]) ? `https://storiway.com/t/${list[0].id}.jpg` : '',
     body: `<section class="who">${pic ? `<img src="${pic}" alt="" width="180" height="180">` : ''}<div><h1 dir="auto">${esc(name)}</h1>${sure ? `<p class="by">${mark(sure, t)}</p><p class="small">${esc(t('verP', sure))}</p>` : ''}
   ${me.bio ? `<p class="desc" dir="auto">${esc(me.bio)}</p>` : ''}${link ? `<p><a class="out" href="${esc(link)}" rel="nofollow ugc noopener">${esc(new URL(link).hostname.replace(/^www\./, ''))}</a></p>` : ''}</div></section>
-  <h2>${t('tours')}</h2><ul class="list">${list.map((x) => `<li><a href="/t/${x.id}">${hasImg(x) ? `<img src="/t/${x.id}.jpg?v=${x.updatedAt || 0}" alt="" loading="lazy">` : '<i></i>'}<span><b dir="auto">${esc(x.title)}</b><small>${esc(facts(x, t).join(', '))}</small></span></a></li>`).join('')}</ul>` });
+  <h2>${t('tours')}</h2><ul class="list">${list.map((x) => `<li><a href="/t/${x.id}">${hasImg(x) ? `<img src="/t/${x.id}.jpg?v=${x.updatedAt || 0}" alt="" loading="lazy">` : '<i></i>'}<span><b dir="auto">${esc(x.title)}</b><small>${esc(facts(x, t, lang).join(', '))}</small></span></a></li>`).join('')}</ul>` });
 }
 
 function picture(data) {

@@ -1,9 +1,8 @@
 import { APP } from './config.js';
-import { PRICES } from './priser.js';
+import { PRICES, cash, locale } from './priser.js';
 
 // Texterna: grundspråket engelska står i html-filerna (data-t), alla språk i lang/<kod>.js. start.js har redan valt språk.
 const NAMES = { sv: 'Svenska', en: 'English', de: 'Deutsch', es: 'Español', pl: 'Polski', zh: '中文', fr: 'Français', pt: 'Português', hi: 'हिन्दी', ar: 'العربية' };
-const LOCALE = { sv: 'sv-SE', en: 'en-GB', pt: 'pt-BR', zh: 'zh-CN', ar: 'ar-u-nu-latn' };
 const html = document.documentElement;
 // Ett försök till om nätet hackar, så att sidan inte blir engelsk i onödan.
 const load = (l) => import(`./lang/${l}.js`).catch(() => import(`./lang/${l}.js?igen`)).then((m) => m.default);
@@ -13,12 +12,11 @@ let texts;
 try { texts = await load(lang); } catch { lang = 'en'; html.dir = 'ltr'; texts = await load('en'); }
 
 export const T = (key, v = {}) => texts[key].replace(/\{(\w+)\}/g, (_, k) => v[k]);
-const loc = LOCALE[lang] || lang;
+const loc = locale(lang);
 export const num = (n, d = 0) => new Intl.NumberFormat(loc, { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
-const cash = (currency) => (n, d = 0) => new Intl.NumberFormat(loc, { style: 'currency', currency, currencyDisplay: currency === 'SEK' ? 'symbol' : 'narrowSymbol', minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
-export const money = cash('SEK'); // riktiga belopp
+export const money = cash(lang, 'SEK'); // riktiga belopp
 export const [currency, prices] = PRICES[lang];
-export const example = cash(currency); // exempel, i språkets valuta
+export const example = cash(lang, currency); // exempel, i språkets valuta
 
 html.lang = lang;
 // Länkar till appen får alltid med språket (start.js i appen läser det). Länkar mellan hemsidans sidor får det när det inte är
