@@ -25,7 +25,7 @@ Att avgöra innan `on: true`: räcker nedladdade bekräftelser, eller måste de 
 - Stripe växlar till kronor. Skaparen får 70 % efter moms av det som faktiskt kom in, så en ändrad kurs kan aldrig göra att vi betalar ut mer än vi fått. `sales` är alltid i kronor. Vad köparen betalade står i `charged`.
 - Är växlingen inte klar när köpet kommer in får köparen turen ändå. Raden märks `settling` och räknas klart i den dagliga körningen, innan något betalas ut.
 - Stripe-kontot får bara ha ett bankkonto i kronor. Sätts pengar in i en annan valuta stannar de köpen som `settling` och felet syns i loggen.
-- Den som byter språk i appen får det språkets pris. Skillnaden är störst för hindi och kinesiska.
+- Alla får byta språk när som helst, och då byts även valutan. Därför är beloppen satta så att samma nivå är ungefär lika mycket värd i alla valutor (0,9–1,17 av kronpriset, testas). Kontrollera kurserna i testet någon gång i halvåret. Pris efter land är medvetet valt bort: EU:s regler om geoblockering (2018/302) gör det känsligt att ge olika villkor efter var köparen bor.
 
 ## Slå på försäljningen
 

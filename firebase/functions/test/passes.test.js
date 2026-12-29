@@ -170,7 +170,7 @@ test('borttaget konto: inget mer dras', async () => {
 });
 
 test('i språkets valuta: jämna priser, bokfört i kronor och återbetalt i köparens valuta', async () => {
-  for (const [plan, currency, amount] of [['week', 'eur', 400], ['month', 'inr', 29900], ['year', 'pln', 11900]]) {
+  for (const [plan, currency, amount] of [['week', 'eur', 400], ['month', 'inr', 44900], ['year', 'pln', 11900]]) {
     await passes.checkout(bo, '', { plan, currency });
     const { price_data } = stripe.st.sessions.at(-1).params.line_items[0];
     assert.deepEqual([price_data.currency, price_data.unit_amount, stripe.st.sessions.at(-1).params.adaptive_pricing.enabled], [currency, amount, false]);

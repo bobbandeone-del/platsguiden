@@ -318,6 +318,12 @@ test('prisnivåerna är lika i appen, på hemsidan och på servern', async () =>
   for (const [p, c] of [[50, 'sek'], [0, 'usd'], [99, 'gbp'], [99, 'constructor']]) assert.equal(priceIn(p, c), undefined);
 });
 
+test('samma nivå är ungefär lika mycket värd i alla valutor, så att ingen tjänar på att byta språk', () => {
+  // Kronor per enhet, ECB 24 december 2026. Uppdatera kurserna här och se om beloppen fortfarande håller.
+  const rate = { SEK: 1, USD: 10.508, EUR: 11.238, PLN: 2.54, BRL: 1.86, CNY: 1.573, INR: 0.1131 };
+  for (const [c, l] of Object.values(PRICES)) l.forEach((n, i) => { const k = n * rate[c] / PRICES.sv[1][i]; assert.ok(k > 0.9 && k < 1.17, `${n} ${c} är ${Math.round(k * 100)} % av ${PRICES.sv[1][i]} kr`); });
+});
+
 test('köp i dollar: nivåns belopp dras, och skaparen får sin del av kronorna som kom in', async () => {
   await sales.checkout('bo', { tour: TOUR, currency: 'usd' });
   const s = stripe.st.sessions[0];
@@ -351,5 +357,5 @@ test('present i en annan valuta, och ånger i samma valuta', async () => {
   stripe.st.settled.set(s.payment_intent, { amount: 2500, currency: 'sek' });
   await event('checkout.session.completed', s);
   assert.equal((await get('sales', s.id)).creator, 1400);
-  assert.deepEqual((await sales.regret('bo', { gift: s.metadata.gift })).receipt.charged, { amount: 29900, currency: 'inr' });
+  assert.deepEqual((await sales.regret('bo', { gift: s.metadata.gift })).receipt.charged, { amount: 44900, currency: 'inr' });
 });
