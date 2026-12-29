@@ -852,6 +852,7 @@ export default {
     "Du är granskare. Finns ingen annan granskare kan nya platser och turer inte godkännas när kontot är borta.": "You are a reviewer. Without another reviewer, new places and tours cannot be approved once the account is gone.",
     "Skapa eget": "अपना बनाएं",
     "Vad vill du skapa?": "आप क्या बनाना चाहते हैं?",
+    "Skapa hemma i soffan. Markera platserna på kartan och skriv eller spela in din berättelse. Du behöver inte gå rundan själv.": "घर पर सोफ़े पर बैठे-बैठे बनाएँ। नक्शे पर जगहें चुनें और अपनी कहानी लिखें या रिकॉर्ड करें। आपको ख़ुद उस रास्ते पर चलने की ज़रूरत नहीं है।",
     "Det är gratis. Bara du ser det tills du väljer att dela.": "यह मुफ़्त है। जब तक आप साझा न करें, इसे केवल आप देखते हैं।",
     "En tur": "एक टूर",
     "En plats": "एक जगह",

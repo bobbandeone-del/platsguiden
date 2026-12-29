@@ -66,6 +66,7 @@ export default {
   wp: "Tout le monde peut créer. Il suffit de connaître un lieu et de vouloir partager. À l’ouverture des ventes, vous pourrez aussi fixer un prix.",
   ch: "Créez une histoire que personne d’autre ne peut raconter.",
   cl: "Une visite guidée, un quiz, une chasse au trésor ou l’histoire de votre vie. Vous la créez sur votre téléphone, d’autres la vivent sur place, et vous pourrez la vendre à l’ouverture des ventes.",
+  cHome: "Créez depuis votre canapé. Marquez les lieux sur la carte, puis écrivez ou enregistrez votre histoire. Pas besoin de faire le parcours vous-même.",
   mh: "De l’idée à l’expérience",
   s1h: "Placez les étapes",
   s1p: "Cherchez un lieu ou touchez la carte. Le parcours se fait à pied ou en voiture.",

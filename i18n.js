@@ -683,6 +683,7 @@ const ROWS = [
   // Skapa eget och betyg
   ['Skapa eget', 'Create your own', 'Selbst erstellen'],
   ['Vad vill du skapa?', 'What do you want to create?', 'Was möchtest du erstellen?'],
+  ['Skapa hemma i soffan. Markera platserna på kartan och skriv eller spela in din berättelse. Du behöver inte gå rundan själv.', 'Create from your sofa. Mark the places on the map and write or record your story. You do not have to walk the route yourself.', 'Erstelle alles bequem vom Sofa aus. Markiere die Orte auf der Karte und schreib deine Geschichte oder nimm sie auf. Du musst die Runde nicht selbst gehen.'],
   ['Det är gratis. Bara du ser det tills du väljer att dela.', 'It is free. Only you see it until you choose to share.', 'Es ist kostenlos. Nur du siehst es, bis du es teilst.'],
   ['En tur', 'A tour', 'Eine Tour'],
   ['En plats', 'A place', 'Ein Ort'],
@@ -2070,7 +2071,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 36; // höj när en fil i lang/ ändras
+const PACK_VERSION = 37; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

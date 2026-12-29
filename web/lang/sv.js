@@ -66,6 +66,7 @@ export default {
   wp: "Alla kan skapa. Det räcker att du kan något om en plats och vill dela med dig. När försäljningen öppnar kan du också ta betalt.",
   ch: "Skapa något som bara du kan berätta.",
   cl: "En guidad tur, ett quiz, en skattjakt eller historien om ditt eget liv. Du bygger den i mobilen, andra upplever den på plats, och du kan ta betalt när försäljningen öppnar.",
+  cHome: "Skapa hemma i soffan. Markera platserna på kartan och skriv eller spela in din berättelse. Du behöver inte gå rundan själv.",
   mh: "Från idé till färdig upplevelse",
   s1h: "Sätt ut stoppen",
   s1p: "Sök efter en plats eller tryck på kartan. Man kan ta sig runt till fots eller med bil.",
