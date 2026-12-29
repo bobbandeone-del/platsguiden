@@ -118,6 +118,460 @@
   ]
  },
  {
+  "id": "startpiaf",
+  "title": "I Édith Piafs fotspår",
+  "desc": "Från trappan i Belleville där legenden börjar till torget som bär hennes namn. Fem stopp i östra Paris om flickan som sjöng på gatan och blev Frankrikes röst. Drygt fyra kilometer till fots.",
+  "types": [
+   "guide"
+  ],
+  "themes": [
+   "fotspar",
+   "musik"
+  ],
+  "city": "Paris",
+  "country": "Frankrike",
+  "steps": [
+   {
+    "id": "s1",
+    "name": "72 rue de Belleville",
+    "lat": 48.87351,
+    "lon": 2.38379,
+    "story": "Titta efter minnestavlan på huset. Den berättar att Édith Piaf föddes på trappan här den 19 december 1915, i största fattigdom.\n\nDet är en fin historia, men den stämmer nog inte. I födelseboken står det att hon föddes på sjukhuset Tenon, som du kommer till senare på promenaden.\n\nFattigdomen var däremot verklig. Édith följde med sin pappa på turné från ungefär sju års ålder, och när hon var omkring nio sjöng hon på gatorna.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Var föddes Édith Piaf enligt födelseboken?",
+     "hint": "Du kommer dit senare i dag.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "På trappan här",
+      "På ett sjukhus",
+      "I en teater"
+     ]
+    }
+   },
+   {
+    "id": "s2",
+    "name": "Musée Édith Piaf",
+    "lat": 48.86624,
+    "lon": 2.38174,
+    "story": "I det här huset bodde Édith i ungefär ett år 1933. Nu finns ett litet privat museum i en av lägenheterna, med hennes klänning, skor, brev och porslin. Man måste boka tid för att komma in.\n\nTvå år senare, hösten 1935, sjöng hon i ett gathörn nära Triumfbågen. Krogägaren Louis Leplée stannade och lyssnade. Han gav henne arbete på sin kabaré och ett nytt namn: La Môme Piaf. Piaf är slang för sparv. Hon var bara 1,47 meter lång.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "text",
+     "q": "Vilken fågel har Piaf fått sitt namn efter?",
+     "hint": "En liten brun fågel som är vanlig i städer.",
+     "answer": "sparv, en sparv, sparven, gråsparv",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s3",
+    "name": "Père-Lachaise",
+    "lat": 48.85968,
+    "lon": 2.39891,
+    "story": "Édith Piaf dog i oktober 1963, bara 47 år gammal. Kyrkan sa nej till en religiös begravning, men Paris kom ändå. Omkring en halv miljon människor följde henne hit.\n\nGraven ligger i avdelning 97, vid gången Avenue Transversale nummer 3. Det brukar ligga blommor på den.\n\nGå tyst här, och lyssna gärna på en av hennes sånger i hörlurar innan du går vidare.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Ungefär hur många följde Édith Piaf till graven?",
+     "hint": "Hela Paris verkade vara där.",
+     "answer": "",
+     "pts": 10,
+     "correct": 2,
+     "options": [
+      "Femhundra",
+      "Femtiotusen",
+      "En halv miljon"
+     ]
+    }
+   },
+   {
+    "id": "s4",
+    "name": "Hôpital Tenon",
+    "lat": 48.86636,
+    "lon": 2.40151,
+    "story": "Här är sjukhuset som står i födelseboken. Adressen var rue de la Chine 4, drygt en kilometer från trappan i Belleville.\n\nVarför berättas då den andra historien? Kanske för att den passar henne så bra. Édith Piaf sjöng om kärlek och olycka så att folk trodde på varje ord.\n\n1945 skrev hon texten till sin mest kända sång, La Vie en rose. Louiguy gjorde musiken, och skivan kom två år senare.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad gjorde Édith Piaf till sången La Vie en rose?",
+     "hint": "Musiken gjorde Louiguy.",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": [
+      "Hon skrev texten",
+      "Hon ritade omslaget",
+      "Hon spelade piano"
+     ]
+    }
+   },
+   {
+    "id": "s5",
+    "name": "Place Édith Piaf",
+    "lat": 48.86491,
+    "lon": 2.40513,
+    "story": "Promenaden slutar på hennes eget torg. Statyn är gjord av Lisbeth Delisle och kom på plats 2003, fyrtio år efter att Édith Piaf dog.\n\nFlickan som sjöng för småmynt på gatan har nu ett torg några minuter från sjukhuset där hon föddes. Slå dig ner på ett kafé, och skåla för sparven.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Nynna på en sång av Édith Piaf bredvid statyn. Känner någon igen den?",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "startdietrich",
+  "title": "I Marlene Dietrichs fotspår",
+  "desc": "Från födelsehuset i Schöneberg till gatan där hon blev världsstjärna på en kväll. Fyra stopp om flickan som sa nej till nazisterna. Omkring en mil, så ta cykeln. De tre sista stoppen ligger också nära tunnelbanans linje U9.",
+  "types": [
+   "guide"
+  ],
+  "themes": [
+   "fotspar",
+   "musik"
+  ],
+  "city": "Berlin",
+  "country": "Tyskland",
+  "steps": [
+   {
+    "id": "s1",
+    "name": "Leberstraße 65",
+    "lat": 52.48086,
+    "lon": 13.36159,
+    "story": "Här föddes Marie Magdalene Dietrich den 27 december 1901. Pappa var polis, och mammans familj gjorde klockor. När hon var omkring elva år satte hon ihop sina två förnamn till ett nytt: Marlene.\n\nHon drömde om att bli konsertviolinist, men en skadad handled satte stopp för det. I stället blev det revyer och film.\n\nMinnestavlan på huset sattes upp 1992, samma år som hon dog.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Hur fick hon namnet Marlene?",
+     "hint": "Säg Marie Magdalene snabbt.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "En regissör hittade på det",
+      "Hon satte ihop sina två förnamn",
+      "Hon ärvde det av mormor"
+     ]
+    }
+   },
+   {
+    "id": "s2",
+    "name": "Friedhof Stubenrauchstraße",
+    "lat": 52.47639,
+    "lon": 13.32278,
+    "story": "Marlene Dietrich dog i Paris den 6 maj 1992, 90 år gammal. I sitt testamente bad hon att få komma hem till Berlin. Tio dagar senare kördes kistan genom staden, och folk kastade blommor på den.\n\nHon ligger nära sin mamma. På stenen står en rad ur en dikt av Theodor Körner. Den betyder ungefär: Här står jag vid mina dagars gräns.\n\nÄven fotografen Helmut Newton är begravd på den här kyrkogården.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Var ville Marlene Dietrich bli begravd?",
+     "hint": "Hon ville hem.",
+     "answer": "",
+     "pts": 10,
+     "correct": 2,
+     "options": [
+      "I Hollywood",
+      "I Paris",
+      "I Berlin"
+     ]
+    }
+   },
+   {
+    "id": "s3",
+    "name": "Titania-Palast",
+    "lat": 52.46386,
+    "lon": 13.32717,
+    "story": "Biografen öppnade 1928. I maj 1960 stod Marlene Dietrich på scenen här, hemma i Berlin för första gången på många år.\n\nHon hade sagt nej till nazisterna, blivit amerikansk medborgare och sjungit för de allierade soldaterna under kriget. En del tyskar såg henne som en förrädare. Utanför stod det Marlene, go home på plakaten. Inne i salongen satt 1 800 personer, och hon fick komma in arton gånger för att ta emot applåderna.\n\nHuset är fortfarande biograf.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "För vilka sjöng Marlene Dietrich under kriget?",
+     "hint": "Hon hade blivit amerikansk medborgare.",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": [
+      "De allierade soldaterna",
+      "Den tyska armén",
+      "Ingen, hon hade slutat"
+     ]
+    }
+   },
+   {
+    "id": "s4",
+    "name": "Kurfürstendamm 12",
+    "lat": 52.50447,
+    "lon": 13.3332,
+    "story": "Här låg biografen Gloria-Palast. Den 1 april 1930 hade filmen Den blå ängeln premiär, med Marlene Dietrich som sångerskan Lola Lola. Publiken jublade. Samma kväll lämnade hon Berlin för Hollywood.\n\nBiografen brann under kriget, byggdes upp igen och revs till slut 2018.\n\nVill du se mer? Vid Potsdamer Platz ligger Marlene-Dietrich-Platz, som fick sitt namn 1997. Fem år senare blev hon hedersmedborgare i Berlin.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "text",
+     "q": "Vad hette filmen som gjorde henne till stjärna?",
+     "hint": "En färg och en figur med vingar.",
+     "answer": "Den blå ängeln, Blå ängeln, Der blaue Engel, The Blue Angel",
+     "pts": 20,
+     "correct": 0,
+     "options": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "startgardel",
+  "title": "I Carlos Gardels fotspår",
+  "desc": "Tangons störste sångare och kvarteren där han hörde hemma. Fyra stopp i Abasto och ett på kyrkogården Chacarita, dit tunnelbanans linje B går. Omkring sju kilometer, varav det mesta med tunnelbana om du vill.",
+  "types": [
+   "guide"
+  ],
+  "themes": [
+   "fotspar",
+   "musik"
+  ],
+  "city": "Buenos Aires",
+  "country": "Argentina",
+  "steps": [
+   {
+    "id": "s1",
+    "name": "Museo Casa Carlos Gardel",
+    "lat": -34.60167,
+    "lon": -58.40781,
+    "story": "Här bodde Carlos Gardel tillsammans med sin mamma Berta. Han köpte huset 1926, och de flyttade in året därpå.\n\nCarlos föddes i Toulouse i Frankrike 1890 och hette egentligen Charles Romuald Gardès. Han var två år när mamman tog honom med på båten till Buenos Aires. Där försörjde hon dem genom att stryka kläder.\n\nMamman bodde i huset under sina sista år och dog 1943. Sedan 2003 är det museum.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Var föddes Carlos Gardel?",
+     "hint": "Han hette Charles från början.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "I Buenos Aires",
+      "I Toulouse",
+      "I Madrid"
+     ]
+    }
+   },
+   {
+    "id": "s2",
+    "name": "Pasaje Zelaya",
+    "lat": -34.60186,
+    "lon": -58.40881,
+    "story": "På den här lilla gatan har konstnären Marino Santa María gjort Gardels ansikte i starka färger. Han kallar bilderna sin popgardel, efter Andy Warhols popkonst.\n\nGardel började med att sjunga på barer och privata fester. 1917 spelade han in Mi noche triste, som räknas som den första sjungna tangon av det nya slaget. Skivan såldes i tiotusen exemplar, och tangon fick en röst.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Hitta den Gardel som du tycker bäst om, och ställ dig bredvid med samma leende.",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s3",
+    "name": "Pasaje Carlos Gardel",
+    "lat": -34.60333,
+    "lon": -58.41,
+    "story": "Statyn i hörnet är gjord av Mariano Pagés och invigdes 2000. Den är 2,4 meter hög.\n\nGardel kallades El Morocho del Abasto, den mörkhårige från Abasto. Ett annat smeknamn var El Mudo, den stumme. Det var ett skämt om stadens mest kända röst.\n\nLängre in på gatan ligger restaurangen Esquina Carlos Gardel. Förr hette den Chanta Cuatro, och Gardel brukade gå dit med sina vänner.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vilket smeknamn på sångaren var ett skämt?",
+     "hint": "Han var ju känd för sin röst.",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": [
+      "Den stumme",
+      "Den långe",
+      "Den sovande"
+     ]
+    }
+   },
+   {
+    "id": "s4",
+    "name": "Abasto",
+    "lat": -34.60406,
+    "lon": -58.41062,
+    "story": "Det stora huset var stadens saluhall för frukt och grönt. Marknaden öppnade 1893, och den mäktiga byggnaden du ser invigdes i mars 1934.\n\nGardel fick aldrig se den färdig. Han lämnade Argentina för sista gången i november 1933, för att sjunga och filma utomlands.\n\nMarknaden stängde 1984. Sedan 1998 är huset köpcentrum. Härifrån tar du tunnelbanans linje B, från stationen Carlos Gardel till Federico Lacroze.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad var huset från början?",
+     "hint": "Här såldes frukt och grönsaker.",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": [
+      "En saluhall",
+      "En opera",
+      "En järnvägsstation"
+     ]
+    }
+   },
+   {
+    "id": "s5",
+    "name": "Chacarita",
+    "lat": -34.59085,
+    "lon": -58.45487,
+    "story": "Den 24 juni 1935 krockade två flygplan på flygplatsen i Medellín i Colombia. Carlos Gardel dog, mitt i karriären. Hela Latinamerika sörjde.\n\nHans grav har en staty i smoking, gjord av Manuel de Llano. På årsdagarna sätter beundrare en tänd cigarett mellan statyns fingrar och sjunger för honom.\n\nI Argentina finns ett uttryck för den som klagar förgäves: gå och sjung det för Gardel.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "text",
+     "q": "Vad brukar beundrarna sätta mellan statyns fingrar?",
+     "hint": "Den är tänd.",
+     "answer": "cigarett, en cigarett, en tänd cigarett, cigaretten",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   }
+  ]
+ },
+ {
+  "id": "startandersen",
+  "title": "I H.C. Andersens fotspår",
+  "desc": "Sagornas Köpenhamn, från Rådhuspladsen till huset i Nyhavn där de första sagorna skrevs. Fem stopp för både barn och vuxna. Ungefär tre och en halv kilometer.",
+  "types": [
+   "guide"
+  ],
+  "themes": [
+   "fotspar",
+   "historia"
+  ],
+  "city": "Köpenhamn",
+  "country": "Danmark",
+  "steps": [
+   {
+    "id": "s1",
+    "name": "Rådhuspladsen",
+    "lat": 55.67531,
+    "lon": 12.56912,
+    "story": "Här sitter H.C. Andersen i brons, gjord av Henry Luckow-Nielsen. Statyn kom på plats 1965. Gatan han sitter vid heter H.C. Andersens Boulevard och fick sitt namn 1955, 150 år efter att han föddes.\n\nHans Christian föddes i Odense 1805. Pappan dog tidigt, och mamman var tvätterska. När han var 14 år gav han sig av till Köpenhamn på egen hand, för att bli berömd.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Sätt dig hos H.C. Andersen och berätta en saga på tre meningar för honom.",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s2",
+    "name": "Rundetårn",
+    "lat": 55.68136,
+    "lon": 12.57579,
+    "story": "Rundetårn byggdes på 1600-talet av kung Christian den fjärde, för att man skulle kunna studera stjärnorna. Inne i tornet går en bred gång i spiral, sju och ett halvt varv, nästan hela vägen upp.\n\nI sagan Elddonet vaktar tre hundar en skatt. Den största har ögon som är lika stora som Rundetårn. Titta upp, och försök tänka dig den hunden.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "text",
+     "q": "I vilken saga finns hunden med ögon stora som Rundetårn?",
+     "hint": "Man gjorde upp eld med det.",
+     "answer": "Elddonet, Fyrtøjet, Fyrtöjet, The Tinderbox, Tinderbox",
+     "pts": 20,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s3",
+    "name": "Kongens Have",
+    "lat": 55.68561,
+    "lon": 12.58161,
+    "story": "Den här statyn planerades medan H.C. Andersen ännu levde. Konstnären August Saabye visade en skiss med barn tätt omkring honom.\n\nH.C. Andersen blev arg. I juni 1875 sa han till Saabye att han inte hade barn på ryggen, i knät eller på benen. Han ville inte bara ses som barnens författare.\n\nHan dog två månader senare. Statyn avtäcktes 1880, och barnen är borta.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad ville H.C. Andersen inte ha med på statyn?",
+     "hint": "De klättrade på honom i skissen.",
+     "answer": "",
+     "pts": 10,
+     "correct": 2,
+     "options": [
+      "Sin hatt",
+      "En bok",
+      "Barn"
+     ]
+    }
+   },
+   {
+    "id": "s4",
+    "name": "Det Kongelige Teater",
+    "lat": 55.67903,
+    "lon": 12.58643,
+    "story": "Hit ville den fjortonårige Hans Christian. Han kom in på teatern tack vare sin vackra sångröst, men snart kom målbrottet. Då sa någon på teatern att han var en poet. Det tog han på allvar.\n\nTeaterns direktör Jonas Collin såg till att han fick gå i skola, och kungen betalade en del av kostnaden.\n\nHuset du ser är från 1874. Den gamla teatern låg också här vid torget.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Varför kunde han inte fortsätta sjunga på teatern?",
+     "hint": "Det händer många i den åldern.",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": [
+      "Han kom i målbrottet",
+      "Han blev kung",
+      "Teatern brann"
+     ]
+    }
+   },
+   {
+    "id": "s5",
+    "name": "Nyhavn 20",
+    "lat": 55.67953,
+    "lon": 12.5905,
+    "story": "Här hyrde H.C. Andersen två rum från 1834 till 1838. I det här huset skrev han sina första sagor. De kom ut i maj 1835, och bland dem fanns Elddonet och Prinsessan på ärten.\n\nHan bodde också i nummer 67 på andra sidan vattnet, och mot slutet av livet i nummer 18.\n\nInför sin begravning ville han att musiken skulle passa små steg, eftersom de flesta som gick efter honom skulle vara barn. Graven finns på Assistens Kirkegård.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Varför skulle begravningsmusiken passa små steg?",
+     "hint": "Vilka tyckte mest om hans sagor?",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Gatan var smal",
+      "Många barn skulle gå med",
+      "Det var halt ute"
+     ]
+    }
+   }
+  ]
+ },
+ {
   "id": "startgamlastan",
   "title": "Gamla stan på en timme",
   "desc": "Från torget där blodbadet ägde rum till stadens smalaste gränd. Sex stopp med berättelser och frågor. Lätt promenad med trappor i en av gränderna.",

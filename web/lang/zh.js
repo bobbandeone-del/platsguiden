@@ -239,6 +239,10 @@ export default {
   // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-zh.js
   tours: {
     startgarbo: ["追寻葛丽泰·嘉宝的足迹", "斯德哥尔摩"],
+    startpiaf: ["追寻伊迪丝·琵雅芙的足迹", "巴黎"],
+    startdietrich: ["追寻玛琳·黛德丽的足迹", "柏林"],
+    startgardel: ["追寻卡洛斯·加德尔的足迹", "布宜诺斯艾利斯"],
+    startandersen: ["追寻安徒生的足迹", "哥本哈根"],
     startgamlastan: ["一小时走遍老城 Gamla Stan", "斯德哥尔摩"],
     startdrottning: ["皇后岛：王宫、剧院与花园", "皇后岛 Drottningholm"],
     startgdansk: ["跟着海神游格但斯克", "格但斯克 Gdańsk"],

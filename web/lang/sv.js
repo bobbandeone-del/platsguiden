@@ -239,6 +239,10 @@ export default {
   // Gratisturerna i explore.html: [namn, stad], samma som i firebase/startturer
   tours: {
     startgarbo: ["I Greta Garbos fotspår", "Stockholm"],
+    startpiaf: ["I Édith Piafs fotspår", "Paris"],
+    startdietrich: ["I Marlene Dietrichs fotspår", "Berlin"],
+    startgardel: ["I Carlos Gardels fotspår", "Buenos Aires"],
+    startandersen: ["I H.C. Andersens fotspår", "Köpenhamn"],
     startgamlastan: ["Gamla stan på en timme", "Stockholm"],
     startdrottning: ["Drottningholm: slott, teater och park", "Drottningholm"],
     startgdansk: ["Gdansk i Neptunus spår", "Gdansk"],

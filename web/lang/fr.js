@@ -239,6 +239,10 @@ export default {
   // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-fr.js
   tours: {
     startgarbo: ["Sur les pas de Greta Garbo", "Stockholm"],
+    startpiaf: ["Sur les pas d'Édith Piaf", "Paris"],
+    startdietrich: ["Sur les pas de Marlene Dietrich", "Berlin"],
+    startgardel: ["Sur les pas de Carlos Gardel", "Buenos Aires"],
+    startandersen: ["Sur les pas de Hans Christian Andersen", "Copenhague"],
     startgamlastan: ["Gamla Stan en une heure", "Stockholm"],
     startdrottning: ["Drottningholm : château, théâtre et parc", "Drottningholm"],
     startgdansk: ["Gdansk sur les traces de Neptune", "Gdansk"],
