@@ -12,9 +12,15 @@ export const PRICES = {
   hi: ['INR', [249, 349, 449, 549, 649, 749, 899, 1199, 1349, 1799, 2249, 2699, 3599, 4499]],
 };
 export const START = 6; // nivån som visas först
-// Skaparens del av priset, samma uppdelning som split() i firebase/functions/sales.js.
-const VAT = 0.25, SHARE = 0.7;
-export const split = (price) => { const net = price / (1 + VAT), you = Math.round(net * SHARE * 100) / 100; return { you, us: net - you, vat: price - net }; };
+// Skaparen och Storiway delar lika på det som är kvar efter moms och kortavgift, som i firebase/functions/sales.js.
+// Kortavgiften är ungefärlig: Stripes pris i Sverige (dec 2026), 1,80 kr plus en andel av priset. Andelen är 1,5 % för EU-kort,
+// 3,15 % för andra kort och 2 % till vid växling till kronor. Exemplen räknar med växling när priset inte är i kronor.
+const VAT = 0.25, SHARE = 0.5, FEE = { SEK: 0.015, EUR: 0.035 }, OTHER = 0.0515, FIXED = 1.8;
+export const split = (price, lang) => {
+  const [currency, levels] = PRICES[lang], sek = PRICES.sv[1][levels.indexOf(price)];
+  const net = price / (1 + VAT), fee = price * ((FEE[currency] ?? OTHER) + FIXED / sek), you = Math.floor((net - fee) * SHARE * 100) / 100;
+  return { you, us: net - fee - you, vat: price - net, fee };
+};
 // Summor i exemplen rundas nedåt till två siffror: 2 217 blir 2 200. Då lovar de aldrig för mycket.
 export const even = (n) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.floor(n / p) * p; };
 
