@@ -635,6 +635,7 @@ export default {
     "Ingen källa har bekräftat uppgifterna än.": "لم يؤكد أي مصدر المعلومات بعد.",
     "Klart! Nu ser alla din plats.": "تم! يمكن للجميع الآن رؤية مكانك.",
     "En granskare tittar på din plats innan alla ser den.": "سيطّلع مراجع على مكانك قبل أن يراه الجميع.",
+    "Berättarrösten är en påhittad AI-röst.": "صوت الراوي صوت مبتكر بالذكاء الاصطناعي.",
     "Innehållet kommer från skaparen. Storiway har inte verifierat uppgifterna.": "المحتوى من صانعه. لم يتحقق Storiway من المعلومات.",
     "Betalningen behandlas": "جارٍ معالجة الدفع",
     "Korten låses upp här om en liten stund.": "ستُفتح البطاقات هنا بعد قليل.",

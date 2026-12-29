@@ -5,7 +5,7 @@
 
 import * as store from './tours-cloud.js?v=10';
 import * as invites from './tour-invite.js?v=1';
-import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=14';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=15';
 import { icon, tile } from './icons.js?v=2';
 import { shortList, shortChips } from './lists.js?v=2';
 import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=10';
@@ -195,7 +195,7 @@ function cleanStep(s) {
 function clean(t) {
   const n = {};
   for (const k of ['lat', 'lon', 'km', 'mins', 'stops', 'free', 'games', 'ar', 'ratingSum', 'ratingCount', 'price', 'updatedAt']) n[k] = num(t[k]);
-  return { ...t, ...n, title: str(t.title, 120), desc: str(t.desc, 3000), city: str(t.city, 100), country: str(t.country, 100), lang: str(t.lang, 5) || 'sv', mode: t.mode === 'drive' ? 'drive' : 'walk', secret: t.secret === true, ownerName: str(t.ownerName, 60), about: str(t.about, 60), thumb: str(t.thumb, 60000),
+  return { ...t, ...n, title: str(t.title, 120), desc: str(t.desc, 3000), city: str(t.city, 100), country: str(t.country, 100), lang: str(t.lang, 5) || 'sv', mode: t.mode === 'drive' ? 'drive' : 'walk', secret: t.secret === true, ownerName: str(t.ownerName, 60), about: str(t.about, 60), narr: /^[A-Za-z]{2,30}$/.test(t.narr || '') ? t.narr : '', thumb: str(t.thumb, 60000),
     tr: Object.fromEntries(Object.entries(t.tr || {}).filter(([l]) => Object.hasOwn(x.langs, l)).map(([l, v]) => [l, str(v, 200)])),
     types: typesOf(t), themes: themesOf(t), roles: room.cleanRoles(t.roles), players: room.cleanPlayers(t.players), mole: str(t.mole, 600), ...(Array.isArray(t.steps) ? { steps: t.steps.map(cleanStep) } : {}) };
 }
@@ -414,6 +414,7 @@ function viewDetail() {
     ${t.games ? `<p class="meta"><span>Innehåller ${t.games} ${t.games === 1 ? 'utmaning' : 'utmaningar'} med poäng.</span></p>` : ''}
     ${closed ? '<p class="meta">🔒 <span>Bara du och andra inbjudna kan se det här.</span></p>' : t.src === 'tours' && !t.inspect ? '<p class="meta">Du ser upplevelsen via en länk från skaparen. Varken innehållet eller vem som har skapat den är granskat.</p>' : ''}
     ${t.src === 'market' && t.owner !== 'startturer' ? '<p class="meta">Innehållet kommer från skaparen. Storiway har inte verifierat uppgifterna.</p>' : ''}
+    ${narrNote(t)}
     ${t.offline ? '<p class="meta err">Kunde inte hämta stoppen. Kontrollera nätet.</p>' : ''}
     ${room.roleList(t)}
     ${!unfinished && steps.length && t.roles?.length && !t.inspect && !t.locked && !closed ? together('primary', 'Spela tillsammans') : ''}
@@ -765,6 +766,9 @@ export function stopClip() {
   clip.pause(); clipKey = '';
 }
 // Måste köras i ett tryck, så att telefonen tillåter ljud när man kommer fram till nästa stopp.
+const narrated = (t) => t.src === 'market' && t.owner === START && !!t.narr;
+const narrId = (lang) => `n_${lang}`; // dokumentet heter n_{språk}_{stopp}
+const narrNote = (t) => (narrated(t) ? '<p class="meta">🎙️ <span>Berättarrösten är en påhittad AI-röst.</span></p>' : '');
 function unlockClip() { x.unlockSpeech(); if (!clip.dataset.ok) { clip.dataset.ok = '1'; clip.src = x.silentWav(); clip.play().catch(() => { delete clip.dataset.ok; }); } }
 async function hear(t, s, after = '') {
   x.stopSpeaking(); stopClip();
@@ -775,20 +779,26 @@ async function hear(t, s, after = '') {
     if (story.text) x.speakIn(story.text, s.name || 'Tur', story.lang);
     if (after) { if (story.text) x.speakMore(after); else x.speak(after, 'Tur'); }
   };
+  // Gratisturernas påhittade AI-berättare. Ljudet finns färdigt för varje språk (firebase/startturer/rost.js), annars läser appen upp.
+  const told = narrated(t) ? await getMedia(t, narrId(t.lang), s.id) : null;
+  if (token !== clipToken) return;
+  if (told && /^data:audio\//.test(told)) return playClip(told, mediaKey(t, narrId(t.lang), s.id));
   // Är texten översatt läses översättningen upp. Skaparens egen röst hörs när man väljer originalets språk.
   if (!s.aud || (t.from && s.story.trim())) return say();
   const v = await getMedia(t, s.id, 'aud');
   if (token !== clipToken) return;
   if (!v || !/^data:audio\//.test(v)) return say();
-  if (clipUrl) URL.revokeObjectURL(clipUrl);
-  clip.src = clipUrl = URL.createObjectURL(dataToBlob(v));
-  const key = mediaKey(t, s.id, 'aud');
-  const from = spot.key === key ? spot.at : 0;
-  clip.onloadedmetadata = from ? () => { clip.onloadedmetadata = null; clip.currentTime = from; } : null;
-  forgetSpot(); clipKey = key;
-  clip.onended = () => { x.hidePlayer(); if (after && token === clipToken) x.speak(after, 'Tur'); };
-  clip.onerror = () => { if (token === clipToken) { x.hidePlayer(); say(); } };
-  try { await clip.play(); if (token === clipToken) x.showPlayer(s.name || 'Tur'); } catch { /* onerror tar hand om det */ if (token === clipToken && !clip.error) say(); }
+  return playClip(v, mediaKey(t, s.id, 'aud'));
+  async function playClip(data, key) {
+    if (clipUrl) URL.revokeObjectURL(clipUrl);
+    clip.src = clipUrl = URL.createObjectURL(dataToBlob(data));
+    const from = spot.key === key ? spot.at : 0;
+    clip.onloadedmetadata = from ? () => { clip.onloadedmetadata = null; clip.currentTime = from; } : null;
+    forgetSpot(); clipKey = key;
+    clip.onended = () => { x.hidePlayer(); if (after && token === clipToken) x.speak(after, 'Tur'); };
+    clip.onerror = () => { if (token === clipToken) { x.hidePlayer(); say(); } };
+    try { await clip.play(); if (token === clipToken) x.showPlayer(s.name || 'Tur'); } catch { /* onerror tar hand om det */ if (token === clipToken && !clip.error) say(); }
+  }
 }
 // Turens text på användarens språk om det går, annars på turens eget språk.
 async function translated(t, texts) {
@@ -804,10 +814,11 @@ async function startTour(t) {
   if (!t.steps?.length) return;
   unlisten?.(); unlisten = null; G = null;
   unlockClip();
-  P = { tour: { id: t.id, src: t.src, inspect: !!t.inspect, owner: t.owner || '', title: t.title, desc: '', city: '', country: '', tr: t.tr || {}, kept: keepText(t), to: pickedLang(t), mode: t.mode, secret: !!t.secret, lang: t.lang, updatedAt: t.updatedAt, roles: room.cleanRoles(t.roles), mole: '', steps: t.steps.filter((s) => s.free || placed(s)) }, i: 0, phase: 'setup', done: {}, teams: [], at: Date.now() };
+  P = { tour: { id: t.id, src: t.src, inspect: !!t.inspect, owner: t.owner || '', narr: t.narr || '', title: t.title, desc: '', city: '', country: '', tr: t.tr || {}, kept: keepText(t), to: pickedLang(t), mode: t.mode, secret: !!t.secret, lang: t.lang, updatedAt: t.updatedAt, roles: room.cleanRoles(t.roles), mole: '', steps: t.steps.filter((s) => s.free || placed(s)) }, i: 0, phase: 'setup', done: {}, teams: [], at: Date.now() };
   if (!P.tour.steps.length) { P = null; return x.toast('Det finns inget att starta än. Lägg till en del först.'); }
   // Bilder och ljud hämtas i förväg, så att turen fungerar även där täckningen är dålig.
-  (async () => { for (const s of P?.tour.steps || []) for (const k of ['img', 'aud']) if (s[k] && P) await getMedia(P.tour, s.id, k); })().catch(() => {});
+  (async () => { for (const s of P?.tour.steps || []) for (const k of ['img', 'aud']) if (s[k] && P) await getMedia(P.tour, s.id, k);
+    const now = P && loc(P.tour); if (now && narrated(now)) for (const s of now.steps) if (P) await getMedia(now, narrId(now.lang), s.id); })().catch(() => {});
   if (P.tour.steps.some((s) => s.ar?.cam)) preloadAR().catch(() => {});
   if (!t.steps.some((s) => s.ch)) return begin();
   savePlay(); go('play');
@@ -986,7 +997,7 @@ function viewPlay() {
   const cover = s.img && !(hunt && s.ar.items.some((a) => a.k === 'photo'));
   const told = s.name || s.story || cover || s.aud;
   return `<div class="tur-play">${bar}${!told ? '' : `<div class="card">${cover ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<h1 class="no-i18n">${esc(tr?.[0] || s.name)}</h1>
-      ${s.story || s.aud ? listen(s.id) : ''}<p class="no-i18n tur-pre tur-story">${esc(tr?.[1] || s.story)}</p></div>`}
+      ${s.story || s.aud ? listen(s.id) : ''}${s.story ? narrNote(t) : ''}<p class="no-i18n tur-pre tur-story">${esc(tr?.[1] || s.story)}</p></div>`}
       ${t.from || tr ? autoNote(t.from || t.lang) : ''}
       ${room.cluePanel(t, s, P.room && G, P.room, P.trClues?.[s.id])}${s.ar ? cluesHtml(s) : ''}${bookHtml()}${s.ch && !hunt ? challengeHtml(s, tr) : ''}
       <button type="button" class="${waiting ? 'link' : 'primary'}" data-tur="step">${hunt ? 'Hoppa över stoppet' : waiting ? 'Hoppa över utmaningen' : next}</button>${group}${quit}</div>`;

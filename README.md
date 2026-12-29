@@ -56,6 +56,7 @@ Länken `?skapa` (från Börja skapa på storiway.com) öppnar rutan Vad vill du
 Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förra. Ny byggsten eller mall: en ny rad i listan.
 Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).
 Idolers fotspår: temat `fotspar` lyfts fram med `idolCard` i `blocks.js` (startsidan och överst bland upplevelserna) och har mallen `idol`. På hemsidan ligger det i avsnittet `#idol` på `index.html` och `create.html` (texterna börjar på `id` i `web/lang/`). Skriv aldrig att en levande känd person är med förrän det stämmer. Turen `startgarbo` handlar om Greta Garbo och är Storiways egen, med fakta från Wikipedia. `startpiaf`, `startdietrich`, `startgardel` och `startandersen` är byggda på samma sätt. Turer om döda personer är gratis, bygger på fakta och har varken deras bilder, sångtexter eller röst. Kontrollera landets regler innan en ny person läggs till, och hoppa över den vars dödsbo är känt för att stämma.
+Berättarröster: fältet `narr` på en tur (`NARR` i `bygg.py`) är en påhittad röst från Google. `firebase/startturer/rost.js` gör ljudet en gång per språk och sparar det i `market/{tur}/media/n_{språk}_{stopp}`. Finns inget ljud läser appen upp texten som vanligt. Appen skriver alltid ut att rösten är en påhittad AI-röst. Ändras en text ska ljudet göras om med `force`.
 När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
 
 ## Vad ska vi göra?
