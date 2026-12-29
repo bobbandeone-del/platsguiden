@@ -5,10 +5,10 @@
 
 import * as store from './tours-cloud.js?v=10';
 import * as invites from './tour-invite.js?v=1';
-import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=12';
-import { icon, tile } from './icons.js?v=1';
-import { shortList, shortChips } from './lists.js?v=1';
-import { earnCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=8';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=13';
+import { icon, tile } from './icons.js?v=2';
+import { shortList, shortChips } from './lists.js?v=2';
+import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=9';
 import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=1';
 import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
@@ -25,9 +25,10 @@ const user = () => x.cloud.account.user;
 
 // Typ: vad det är (en per upplevelse). Tema: vad det handlar om (högst tre).
 export const TYPES = [['guide', 'Guidad tur'], ['spel', 'Spel'], ['skattjakt', 'Skattjakt'], ['quiz', 'Quiz'], ['berattelse', 'Berättelse'], ['upplevelse', 'Upplevelse'], ['annat', 'Annat']];
-export const THEMES = [['historia', 'museum', 'Historia'], ['spok', 'ghost', 'Spöken och mystik'], ['brott', 'search', 'Brott och deckare'], ['natur', 'tree', 'Natur'], ['mat', 'food', 'Mat och dryck'], ['konst', 'art', 'Konst och arkitektur'],
+export const THEMES = [['fotspar', 'feet', 'Idolers fotspår'], ['historia', 'museum', 'Historia'], ['spok', 'ghost', 'Spöken och mystik'], ['brott', 'search', 'Brott och deckare'], ['natur', 'tree', 'Natur'], ['mat', 'food', 'Mat och dryck'], ['konst', 'art', 'Konst och arkitektur'],
   ['musik', 'film', 'Musik och film'], ['barn', 'kid', 'Barn och familj'], ['fest', 'party', 'Fest'], ['romantik', 'heart', 'Romantik'], ['liv', 'book', 'Livet och släkten'], ['kul', 'smile', 'Kul'], ['annat', 'spark', 'Annat tema']];
 const MAX_THEMES = 3;
+const IDOL = 'fotspar'; // temat som lyfts fram i idolCard (blocks.js)
 // Äldre turer hade 'kul' bland typerna och inget tema.
 const typesOf = (t) => TYPES.map(([k]) => k).filter((k) => Array.isArray(t.types) && t.types.includes(k));
 const themesOf = (t) => THEMES.map(([k]) => k).filter((k) => (Array.isArray(t.themes) && t.themes.includes(k)) || (k === 'kul' && Array.isArray(t.types) && t.types.includes('kul'))).slice(0, MAX_THEMES);
@@ -279,6 +280,7 @@ function listHtml() {
   if (l.length) return shortList('upplev', l.map(({ t, d }) => cardHtml(t, d)));
   if (T.loading) return '<div class="skeleton"></div><div class="skeleton" style="width:70%"></div>';
   if (T.error) return `<p class="meta err">${T.error}</p><button type="button" class="link" data-tur="reload">Försök igen</button>`;
+  if (T.theme === IDOL && !T.q.trim() && !T.type) return '<p class="meta">Här finns inga fotspår än. Bli först: berätta om någon du beundrar.</p>';
   return `<p class="meta">${T.market.length ? 'Inget passar sökningen.' : 'Här finns inget publicerat än. Bli först: skapa något om det du kan mycket om.'}</p>`;
 }
 function redrawList() { const el = $('#tur-list'); if (el) el.innerHTML = listHtml(); else draw(); }
@@ -291,7 +293,7 @@ const stateBadge = (t) => `<span class="badge tur-${t.review !== 'none' ? t.revi
 
 // Upplev eller skapa: de två vägarna in. Samma val visas på startsidan, i Upplevelser och bakom +-knappen (#create i index.html).
 const opt = (k, ic, label, text) => `<button type="button" class="create-opt" data-create="${k}"><span class="create-ic" aria-hidden="true">${icon(ic)}</span><span><b>${label}</b><span class="meta">${text}</span></span></button>`;
-export const createList = (key = 'mallar') => earnCard(x.state.lang) + shortList(key, [...TEMPLATES.map((t) => opt(t.k, t.icon, t.label, t.help)), opt('place', 'pin', 'En plats i appen', 'Ett ställe som saknas i appen. Berättelsen läses upp när du är i närheten.')], 4);
+export const createList = (key = 'mallar') => earnCard(x.state.lang) + shortList(key, [...TEMPLATES.map((t) => opt(t.k, t.icon, t.label, t.help)), opt('place', 'pin', 'En plats i appen', 'Ett ställe som saknas i appen. Berättelsen läses upp när du är i närheten.')], 5);
 // Det färdiga detektivspelet läggs ut runt spelaren och går att spela eller bygga om direkt.
 async function createMystery() {
   T.tab = 'mina'; showResa(); x.toast('Lägger ut spelet runt dig…');
@@ -328,7 +330,7 @@ function viewList() {
   if (P) h += `<div class="card tur-resume">${now.waiting ? '<div class="skeleton"></div>' : `<h2 class="no-i18n">${esc(now.title)}</h2>`}<p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>`;
   h += `<div class="segmented two tur-roles" role="tablist">${[['hitta', 'play', 'Upplev andras', 'Turer, spel, quiz och berättelser'], ['mina', 'pen', 'Skapa eget', 'Om vad du vill']].map(([k, ic, l, sub]) => `<button type="button" role="tab" aria-selected="${T.tab === k}" data-tur="tab" data-v="${k}"><b>${icon(ic)}<span>${l}</span></b><small>${sub}</small></button>`).join('')}</div>`;
   if (T.tab === 'hitta') {
-    h += x.godaCard();
+    h += idolCard(x.state.lang, icon('feet'), T.theme === IDOL) + x.godaCard();
     if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
     return `${h}${invites.sharedPanel()}<div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller ämne, t.ex. Gdansk" aria-label="Sök stad eller ämne" value="${esc(T.q)}">
       <div class="tur-filters"><label>Typ<select data-turbox="ftype"><option value="">Alla</option>${TYPES.map(([k, l]) => `<option value="${k}" ${T.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Tema<select data-turbox="ftheme"><option value="">Alla</option>${THEMES.map(([k, , l]) => `<option value="${k}" ${T.theme === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
@@ -555,6 +557,7 @@ function viewEdit() {
     <div class="card tur-form"><fieldset><legend>Vad är det för upplevelse?</legend><div class="chips">${TYPES.map(([k, l]) => chip(l, typesOf(t)[0] === k, `data-tur="type" data-v="${k}"`)).join('')}</div></fieldset>
       <fieldset><legend>Tema</legend><div class="chips">${shortChips('turtema', THEMES.map((a) => [chip(themeText(a), themesOf(t).includes(a[0]), `data-tur="theme" data-v="${a[0]}"`), themesOf(t).includes(a[0])]))}</div></fieldset>
       ${help('Välj ett till tre teman, så hittar rätt personer hit.')}
+      ${themesOf(t).includes(IDOL) ? help('Handlar det om någon annan som lever? Ta inte med var personen bor i dag, och skriv inte som om det vore personen själv som berättar.') : ''}
       ${t.steps.some((s) => !s.free) ? `<fieldset><legend>Hur tar man sig mellan stoppen?</legend><div class="chips">${chip('Till fots', t.mode !== 'drive', 'data-tur="mode" data-v="walk"')}${chip('Med bil', t.mode === 'drive', 'data-tur="mode" data-v="drive"')}</div></fieldset>
       <label class="tur-check"><input type="checkbox" data-turbox="secret" ${t.secret ? 'checked' : ''}><span><b>Skattjakt</b><br>Göm nästa stopp. Deltagarna ser bara riktning och avstånd. Skriv gärna en ledtråd sist i varje berättelse.</span></label>` : ''}
       ${t.review === 'blocked' ? '' : invites.audienceField(t)}
@@ -1097,7 +1100,7 @@ export const fullScreen = () => T.screen !== 'list'; // då döljs flikarna Resa
 export const busy = () => (T.screen === 'edit' && !!E) || (T.screen === 'room' && !!R) || !!recorder || !!unlisten || (!!P && !!tick);
 export function homeCard() {
   const near = T.market.map((t) => ({ t, d: distTo(t) })).filter((a) => a.d != null && a.d < 30).sort((a, b) => a.d - b.d).slice(0, 2);
-  return `${earnCard(x.state.lang, true)}<div class="card"><h2>Upplevelser</h2><p class="meta">Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.</p>
+  return `${earnCard(x.state.lang, true)}${idolCard(x.state.lang, icon('feet'))}<div class="card"><h2>Upplevelser</h2><p class="meta">Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.</p>
     ${near.map(({ t, d }) => cardHtml(t, d)).join('')}
     <div class="tur-ways"><button type="button" data-tur="home">${icon('play')}<b>Upplev andras</b><small>Turer, spel, quiz och berättelser</small></button><button type="button" class="make" data-tur="studio">${icon('pen')}<b>Skapa eget</b><small>Om vad du vill</small></button></div></div>`;
 }
@@ -1309,6 +1312,8 @@ const showResa = () => { x.trip.mode = 'turer'; if (x.state.view !== 'resa') x.s
 const actions = {
   ...invites.actions,
   home: () => { T.screen = P ? T.screen : 'list'; T.tab = 'hitta'; showResa(); go('list'); },
+  idol: () => { T.screen = 'list'; showResa(); go('list', { tab: 'hitta', theme: IDOL, type: '', q: '', free: false }); $('#tur-list')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+  'idol-off': () => go('list', { theme: '' }),
   studio: () => { T.screen = 'list'; showResa(); T.mineAt = 0; go('list', { tab: 'mina' }); },
   tab: (b) => { T.mineAt = 0; go('list', { tab: b.dataset.v }); },
   list: () => { T.mineAt = 0; if (R) { R = null; history.replaceState(null, '', location.pathname); } go('list'); },
@@ -1473,7 +1478,7 @@ export function initTours(ctx) {
   });
   v.addEventListener('change', (e) => {
     const el = e.target, k = el.dataset.turbox;
-    if (k === 'ftype' || k === 'ftheme') { T[k.slice(1)] = el.value; redrawList(); }
+    if (k === 'ftype' || k === 'ftheme') { const was = T.theme; T[k.slice(1)] = el.value; if (was !== T.theme && [was, T.theme].includes(IDOL)) draw(); else redrawList(); }
     if (k === 'list-lang') { setListLang(el.value); el.blur(); redrawList(); }
     if (k === 'tour-lang') { x.stopSpeaking(); stopClip(); setTourLang(T.open.id, el.value); draw(); }
     if (k === 'consent') T.consent = el.checked;

@@ -2,7 +2,7 @@
 //   En lista visar högst 10 rader (5 om sidan har flera listor), sedan väljer man Visa fler eller Visa alla.
 //   Det som inte är sidans huvudsak ligger hopfällt bakom en rubrik med ikon.
 // Allt finns i sidan från början, så inget ritas om när man trycker och det man har öppnat ligger kvar.
-import { icon } from './icons.js?v=1';
+import { icon } from './icons.js?v=2';
 
 const open = new Map(); // nyckel → hur många grupper som visas
 const folds = new Map(); // nyckel → öppen eller stängd

@@ -2,6 +2,20 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  // Idolers fotspår (idolCard i blocks.js)
+  ['Idolers fotspår', 'Idols\' footsteps', 'Spuren der Idole'],
+  ['Gå i dina idolers fotspår', 'Walk in your idols\' footsteps', 'Folge den Spuren deiner Idole'],
+  ['Se platserna där de växte upp, slog igenom och blev dem du beundrar. Du får höra berättelsen på plats.', 'See the places where they grew up, got their break and became the people you admire. You hear the story right where it happened.', 'Sieh die Orte, an denen sie aufwuchsen, den Durchbruch schafften und zu den Menschen wurden, die du bewunderst. Die Geschichte hörst du direkt vor Ort.'],
+  ['Visa fotspåren', 'Show the footsteps', 'Spuren anzeigen'],
+  ['Visa alla upplevelser', 'Show all experiences', 'Alle Erlebnisse anzeigen'],
+  ['Är du själv känd? Berätta själv', 'Are you well known? Tell it yourself', 'Bist du selbst bekannt? Erzähl es selbst'],
+  ['Här finns inga fotspår än. Bli först: berätta om någon du beundrar.', 'There are no footsteps here yet. Be the first: tell the story of someone you admire.', 'Hier gibt es noch keine Spuren. Mach den Anfang: Erzähl von jemandem, den du bewunderst.'],
+  ['I en idols fotspår', 'In an idol\'s footsteps', 'Auf den Spuren eines Idols'],
+  ['Platserna som formade någon du beundrar. Eller ditt eget liv, om det är dig de följer.', 'The places that shaped someone you admire. Or your own life, if you are the one they follow.', 'Die Orte, die jemanden geprägt haben, den du bewunderst. Oder dein eigenes Leben, wenn man dir folgt.'],
+  ['Där drömmen började', 'Where the dream began', 'Wo der Traum begann'],
+  ['Genombrottet', 'The breakthrough', 'Der Durchbruch'],
+  ['Platsen som fansen vill se', 'The place fans want to see', 'Der Ort, den Fans sehen wollen'],
+  ['Handlar det om någon annan som lever? Ta inte med var personen bor i dag, och skriv inte som om det vore personen själv som berättar.', 'Is it about someone else who is alive? Leave out where they live today, and do not write as if they were telling the story themselves.', 'Geht es um eine andere lebende Person? Lass weg, wo sie heute wohnt, und schreib nicht so, als würde sie selbst erzählen.'],
   // Skapa och tjäna pengar (earnCard i blocks.js)
   ['Tjäna pengar på det du kan berätta', 'Earn money from the stories you know', 'Verdiene Geld mit deinen Geschichten'],
   ['Skapa en tur, ett spel eller en berättelse. När försäljningen öppnar sätter du priset, och 70 % efter moms går till dig.', 'Create a tour, a game or a story. When sales open you set the price, and 70% after VAT goes to you.', 'Erstelle eine Tour, ein Spiel oder eine Geschichte. Sobald der Verkauf startet, legst du den Preis fest, und 70 % nach Mehrwertsteuer gehen an dich.'],
@@ -2056,7 +2070,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 35; // höj när en fil i lang/ ändras
+const PACK_VERSION = 36; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

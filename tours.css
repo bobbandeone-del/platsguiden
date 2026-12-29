@@ -209,3 +209,11 @@
 .oq-row .meta { display: block; }
 .oq-row .primary { width: auto; margin: 0; }
 .own-quiz > button { margin-top: 12px; }
+/* Idolers fotspår (idolCard i blocks.js). Samma färger i ljust och mörkt läge. */
+.idol { position: relative; margin: 0 0 14px; padding: 20px; border-radius: var(--radius); background: #0f5c6e; color: #fff; overflow: hidden; }
+.idol h2 { margin: 0; padding-inline-end: 62px; font-size: 23px; line-height: 1.2; color: inherit; text-wrap: balance; }
+.idol p { margin: 8px 0 0; color: inherit; }
+.idol-ic { position: absolute; top: 14px; inset-inline-end: 16px; color: #f0a53a; }
+.idol-ic svg.i { width: 50px; height: 50px; transform: rotate(14deg); }
+.idol .primary { width: auto; margin: 0; background: #f0a53a; color: #241400; }
+.idol a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
