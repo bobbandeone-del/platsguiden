@@ -950,6 +950,8 @@ export default {
     "Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.": "टूर रोक दिया गया है और खोला नहीं जा सकता। आपको पैसे वापस मिल सकते हैं।",
     "Sålda": "बिके",
     "Din del": "आपका हिस्सा",
+    "Är det något fel på innehållet kan du klaga även efter att du har öppnat det.": "अगर सामग्री में कोई गड़बड़ी है, तो खोलने के बाद भी आप शिकायत कर सकते हैं।",
+    "Pengar kan betalas ut till konton i EU, Norge, Liechtenstein, Schweiz, Storbritannien, USA, Kanada, Australien och Singapore. I andra länder kan du lägga upp gratis turer, men inte sälja än.": "पैसे EU, नॉर्वे, लिकटेंस्टीन, स्विट्ज़रलैंड, ब्रिटेन, अमेरिका, कनाडा, ऑस्ट्रेलिया और सिंगापुर के खातों में भेजे जा सकते हैं। दूसरे देशों में आप मुफ़्त टूर डाल सकते हैं, पर अभी बेच नहीं सकते।",
     "Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.": "कम से कम 300 kr कमाने पर पैसे महीने की पहली तारीख को दिए जाते हैं। पहले तीन भुगतानों में हम हर खरीद के बाद 60 दिन रुकते हैं, उसके बाद 20 दिन।",
     "Köpta turer": "ख़रीदे गए टूर",
     "Öppnad": "खोला गया",

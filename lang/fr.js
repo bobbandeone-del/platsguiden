@@ -950,6 +950,8 @@ export default {
     "Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.": "Le circuit est bloqué et ne peut pas être ouvert. Tu peux être remboursé.",
     "Sålda": "Vendus",
     "Din del": "Ta part",
+    "Är det något fel på innehållet kan du klaga även efter att du har öppnat det.": "Si le contenu a un défaut, tu peux faire une réclamation même après l'avoir ouvert.",
+    "Pengar kan betalas ut till konton i EU, Norge, Liechtenstein, Schweiz, Storbritannien, USA, Kanada, Australien och Singapore. I andra länder kan du lägga upp gratis turer, men inte sälja än.": "Les versements sont possibles vers des comptes dans l'UE, en Norvège, au Liechtenstein, en Suisse, au Royaume-Uni, aux États-Unis, au Canada, en Australie et à Singapour. Dans les autres pays, tu peux publier des parcours gratuits, mais pas encore vendre.",
     "Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.": "L'argent est versé le premier du mois dès que tu as gagné au moins 300 kr. Pour les trois premiers versements, nous attendons 60 jours après chaque achat, puis 20 jours.",
     "Köpta turer": "Parcours achetés",
     "Öppnad": "Ouvert",

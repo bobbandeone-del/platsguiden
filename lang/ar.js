@@ -958,6 +958,8 @@ export default {
     "Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.": "تم إيقاف الجولة ولا يمكن فتحها. يمكنك استرداد أموالك.",
     "Sålda": "المبيعات",
     "Din del": "حصتك",
+    "Är det något fel på innehållet kan du klaga även efter att du har öppnat det.": "إذا كان في المحتوى خلل، يمكنك تقديم شكوى حتى بعد فتحه.",
+    "Pengar kan betalas ut till konton i EU, Norge, Liechtenstein, Schweiz, Storbritannien, USA, Kanada, Australien och Singapore. I andra länder kan du lägga upp gratis turer, men inte sälja än.": "يمكن الدفع إلى حسابات في الاتحاد الأوروبي والنرويج وليختنشتاين وسويسرا والمملكة المتحدة والولايات المتحدة وكندا وأستراليا وسنغافورة. في البلدان الأخرى يمكنك نشر جولات مجانية، لكن لا يمكنك البيع بعد.",
     "Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.": "يُدفع المال في أول الشهر عندما تكسب 300 kr على الأقل. في الدفعات الثلاث الأولى ننتظر 60 يومًا بعد كل عملية شراء، ثم 20 يومًا.",
     "Köpta turer": "الجولات المشتراة",
     "Öppnad": "مفتوحة",

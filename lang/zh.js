@@ -950,6 +950,8 @@ export default {
     "Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.": "该路线已被停用，无法打开。你可以拿回付款。",
     "Sålda": "已售",
     "Din del": "你的份额",
+    "Är det något fel på innehållet kan du klaga även efter att du har öppnat det.": "如果内容有问题，打开之后仍可投诉。",
+    "Pengar kan betalas ut till konton i EU, Norge, Liechtenstein, Schweiz, Storbritannien, USA, Kanada, Australien och Singapore. I andra länder kan du lägga upp gratis turer, men inte sälja än.": "可付款到以下地区的账户：欧盟、挪威、列支敦士登、瑞士、英国、美国、加拿大、澳大利亚和新加坡。在其他国家，你可以发布免费路线，但暂时不能出售。",
     "Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.": "收入满 300 瑞典克朗后，会在每月 1 日支付。前三次付款需在每笔购买后等待 60 天，之后为 20 天。",
     "Köpta turer": "已购路线",
     "Öppnad": "已打开",

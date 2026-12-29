@@ -4,7 +4,7 @@
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
 import * as store from './tours-cloud.js?v=12';
-import { initGifts, giftOffer, viewGift, viewReceipt, canRegret, regretBox, boughtCards, giftActions, giftForms, giftFromLink, afterRender } from './tours-gift.js?v=2';
+import { initGifts, giftOffer, viewGift, viewReceipt, canRegret, regretBox, boughtCards, giftActions, giftForms, giftFromLink, afterRender } from './tours-gift.js?v=3';
 import { usePrices, currency, priceOf, levels, creatorGets } from './priser.js?v=1';
 import * as invites from './tour-invite.js?v=2';
 import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=15';
@@ -181,7 +181,9 @@ async function syncMine() {
 
 // ---------- Köp och försäljning ----------
 
-const COUNTRIES = 'se,no,dk,fi,ee,lv,lt,pl,de,at,nl,be,lu,fr,es,pt,it,gr,cy,mt,ie,cz,sk,hu,si,hr,ro,bg,is,li,ch,gb'.split(',');
+// Dit kan ett svenskt företag betala ut med Stripe Connect (docs.stripe.com/connect/cross-border-payouts, dec 2026).
+const COUNTRIES = 'se,no,dk,fi,ee,lv,lt,pl,de,at,nl,be,lu,fr,es,pt,it,gr,cy,mt,ie,cz,sk,hu,si,hr,ro,bg,li,ch,gb,us,ca,au,sg'.split(',');
+const PAYS = 'Pengar kan betalas ut till konton i EU, Norge, Liechtenstein, Schweiz, Storbritannien, USA, Kanada, Australien och Singapore. I andra länder kan du lägga upp gratis turer, men inte sälja än.';
 // Försäljningen är dold tills den slås på i databasen. I testläge syns den bara för granskare.
 const salesOn = () => !!T.sales?.on || (!!T.sales?.test && x.cloud.account.admin);
 // Granskaren öppnar allt utan att köpa. I testläget visas köpet ändå, så att det går att prova med Stripes testkort.
@@ -189,7 +191,7 @@ const trying = (t) => mustBuy(t) && x.cloud.account.admin && !!T.sales?.test && 
 const kr = (ore) => `${(ore / 100).toLocaleString('sv-SE', { minimumFractionDigits: ore % 100 ? 2 : 0, maximumFractionDigits: 2 })} kr`;
 // Priset väljs bland jämna nivåer, som finns i alla språks valutor (priser.js). Det sparas som nivån i kronor.
 const priceField = (t) => `<label>Pris<select class="tur-in" data-turbox="price"><option value="0">Gratis</option>${levels.map((p) => `<option class="no-i18n" value="${p}" ${t.price === p ? 'selected' : ''}>${priceOf(p)}</option>`).join('')}</select></label>
-      ${help(t.price ? `Du får ${currency() === 'SEK' ? '' : 'ungefär '}${creatorGets(t.price, T.sales?.vat)} för varje köp.` : 'Du får 70 % av priset efter moms.')}${help('Den som köper ser priset i sitt eget språks valuta.')}`;
+      ${help(t.price ? `Du får ${currency() === 'SEK' ? '' : 'ungefär '}${creatorGets(t.price, T.sales?.vat)} för varje köp.` : 'Du får 70 % av priset efter moms.')}${help('Den som köper ser priset i sitt eget språks valuta.')}${help(PAYS)}`;
 async function loadSales() {
   if (T.sales || T.salesBusy) return;
   T.salesBusy = true;
@@ -216,7 +218,7 @@ function buyPanel(t) {
   if (b === undefined) return '<div class="card"><p class="meta">Hämtar…</p></div>';
   if (b?.started) return '';
   if (b?.gift) return '<div class="card tur-buy"><h2>🎁 Du har fått turen i present</h2><p>Öppna den när det passar dig.</p><button type="button" class="primary" data-tur="unlock">Öppna turen</button></div>';
-  if (b) return `<div class="card tur-buy"><h2>Du har köpt turen</h2><p>När du öppnar turen får du hela innehållet direkt, och då kan du inte längre ångra köpet.</p>
+  if (b) return `<div class="card tur-buy"><h2>Du har köpt turen</h2><p>När du öppnar turen får du hela innehållet direkt, och då kan du inte längre ångra köpet.</p><p class="meta">Är det något fel på innehållet kan du klaga även efter att du har öppnat det.</p>
       <label class="tur-check"><input type="checkbox" data-turbox="agree" ${T.agree ? 'checked' : ''}><span>Jag vill öppna turen nu och godkänner att ångerrätten upphör.</span></label>
       <button type="button" class="primary" data-tur="unlock">Öppna turen</button>
       ${canRegret(b) ? regretBox(b) : ''}</div>`;
@@ -226,7 +228,7 @@ function buyPanel(t) {
       <p class="meta"><span>Priset är med moms. Du betalar på Stripes säkra sida.</span> <span>Du kan ångra köpet i 14 dagar så länge du inte har öppnat turen.</span></p>
       ${T.sales.company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(T.sales.company)}</span></p>` : ''}</div>`;
 }
-const connectForm = () => `<form data-turform="seller" class="own-form"><label>Land där du bor eller har ditt företag<select class="tur-in no-i18n" name="country">${COUNTRIES.map((c) => `<option value="${c}">${esc(countryName(c))}</option>`).join('')}</select></label><button class="primary small">Koppla utbetalning</button></form>`;
+const connectForm = () => `<form data-turform="seller" class="own-form"><label>Land där du bor eller har ditt företag<select class="tur-in no-i18n" name="country">${COUNTRIES.map((c) => `<option value="${c}">${esc(countryName(c))}</option>`).join('')}</select></label>${help(PAYS)}<button class="primary small">Koppla utbetalning</button></form>`;
 const countryName = (c) => { try { return new Intl.DisplayNames([x.state.lang], { type: 'region' }).of(c.toUpperCase()); } catch { return c.toUpperCase(); } };
 function sellerPanel() {
   const s = T.seller;

@@ -724,6 +724,8 @@ const ROWS = [
   ['Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.', 'The tour has been blocked and can’t be opened. You can get your money back.', 'Die Tour ist gesperrt und kann nicht geöffnet werden. Du kannst dein Geld zurückbekommen.'],
   ['Sålda', 'Sold', 'Verkauft'],
   ['Din del', 'Your share', 'Dein Anteil'],
+  ['Är det något fel på innehållet kan du klaga även efter att du har öppnat det.', 'If something is wrong with the content, you can complain even after you have opened it.', 'Hat der Inhalt einen Fehler, kannst du ihn auch nach dem Öffnen reklamieren.'],
+  ['Pengar kan betalas ut till konton i EU, Norge, Liechtenstein, Schweiz, Storbritannien, USA, Kanada, Australien och Singapore. I andra länder kan du lägga upp gratis turer, men inte sälja än.', 'Payouts can go to accounts in the EU, Norway, Liechtenstein, Switzerland, the UK, the US, Canada, Australia and Singapore. In other countries you can publish free tours, but not sell yet.', 'Auszahlungen sind auf Konten in der EU, Norwegen, Liechtenstein, der Schweiz, Großbritannien, den USA, Kanada, Australien und Singapur möglich. In anderen Ländern kannst du kostenlose Touren veröffentlichen, aber noch nicht verkaufen.'],
   ['Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.', 'The money is paid out on the first of the month once you have earned at least 300 kr. For the first three payouts we wait 60 days after each purchase, then 20 days.', 'Das Geld wird am Ersten des Monats ausgezahlt, sobald du mindestens 300 kr verdient hast. Bei den ersten drei Auszahlungen warten wir 60 Tage nach jedem Kauf, danach 20 Tage.'],
   ['Köpta turer', 'Bought tours', 'Gekaufte Touren'],
   ['Öppnad', 'Opened', 'Geöffnet'],
@@ -2181,7 +2183,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 43; // höj när en fil i lang/ ändras
+const PACK_VERSION = 44; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

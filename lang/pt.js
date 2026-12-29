@@ -950,6 +950,8 @@ export default {
     "Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.": "O roteiro está bloqueado e não pode ser aberto. Você pode receber o dinheiro de volta.",
     "Sålda": "Vendidos",
     "Din del": "Sua parte",
+    "Är det något fel på innehållet kan du klaga även efter att du har öppnat det.": "Se houver algum defeito no conteúdo, você pode reclamar mesmo depois de abri-lo.",
+    "Pengar kan betalas ut till konton i EU, Norge, Liechtenstein, Schweiz, Storbritannien, USA, Kanada, Australien och Singapore. I andra länder kan du lägga upp gratis turer, men inte sälja än.": "Os pagamentos podem ir para contas na UE, Noruega, Liechtenstein, Suíça, Reino Unido, EUA, Canadá, Austrália e Singapura. Em outros países você pode publicar roteiros grátis, mas ainda não vender.",
     "Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.": "O dinheiro é pago no primeiro dia do mês quando você ganhou pelo menos 300 kr. Nos três primeiros pagamentos esperamos 60 dias após cada compra; depois, 20 dias.",
     "Köpta turer": "Roteiros comprados",
     "Öppnad": "Aberto",
