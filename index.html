@@ -11,13 +11,13 @@
   <meta name="apple-mobile-web-app-title" content="Storiway">
   <meta name="description" content="Tryck på en knapp och hör historien om platsen du är på, sevärdheter i närheten och var du kan äta längs vägen.">
   <title>Storiway</title>
-  <script src="start.js?v=1"></script>
+  <script src="start.js?v=2"></script>
   <style>html.wait body { visibility: hidden; } html.wait::after { content: ""; position: fixed; inset: 0; background: url(icons/storiway.svg) center / 72px no-repeat; }</style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=47">
-  <link rel="stylesheet" href="tours.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=48">
+  <link rel="stylesheet" href="tours.css?v=16">
   <link rel="stylesheet" href="games.css?v=1">
 </head>
 <body>
@@ -63,6 +63,7 @@
   </div>
 
   <section id="welcome" class="welcome" hidden aria-labelledby="welcome-title">
+    <button type="button" id="welcome-x" class="welcome-x" aria-label="Stäng">✕</button>
     <label class="lang-pick on-dark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><b class="lang-code no-i18n" aria-hidden="true"></b><select data-lang-pick aria-label="Innehållsspråk"></select></label>
     <div class="welcome-inner">
       <img class="logo" src="icons/storiway.svg" alt="">
@@ -85,7 +86,8 @@
     </div>
   </section>
 
-  <dialog id="settings" class="sheet">
+  <dialog id="settings" class="sheet" aria-label="Inställningar">
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2>Inställningar</h2>
     <details class="fold in-sheet" open><summary><i data-ic="me"></i><span class="fold-t"><b>Ditt konto</b></span></summary><div class="fold-body">
     <div id="account"></div>
@@ -235,7 +237,7 @@
   </dialog>
 
   <dialog id="create" class="sheet create" aria-labelledby="create-title">
-    <button type="button" class="sheet-x" data-create="close" aria-label="Stäng">✕</button>
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2 id="create-title">Vad vill du skapa?</h2>
     <p class="meta">Det är gratis. Bara du ser det tills du väljer att dela.</p>
     <div id="create-list"></div>
@@ -248,7 +250,7 @@
   </dialog>
 
   <dialog id="tur-leave" class="sheet" aria-labelledby="tur-leave-title">
-    <button type="button" class="sheet-x" data-leave="stay" aria-label="Stäng">✕</button>
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2 id="tur-leave-title">Upplevelsen är inte klar än</h2>
     <p>Vill du spara den som utkast? Bara du ser ett utkast, och du kan fortsätta när du vill.</p>
     <p class="meta">Det här saknas:</p>
@@ -258,7 +260,8 @@
       <button type="button" class="link inline tur-del" data-leave="drop">Kasta utkastet</button></div>
   </dialog>
 
-  <dialog id="help" class="sheet help">
+  <dialog id="help" class="sheet help" aria-label="Så fungerar appen">
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2>Så fungerar appen</h2>
     <p class="meta">Storiway berättar om platsen där du är, med hjälp av din position, Wikipedia, Wikidata och OpenStreetMap.</p>
     <details class="fold in-sheet" open><summary><i data-ic="lay"></i><span class="fold-t"><b>Flikarna längst ner</b></span></summary><div class="fold-body">
@@ -299,6 +302,7 @@
   </dialog>
 
   <dialog id="report" class="sheet" aria-label="Tyck till">
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2>Tyck till</h2>
     <p class="meta" id="report-what"></p>
     <form id="report-form">
@@ -317,6 +321,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=93" type="module"></script>
+  <script src="app.js?v=94" type="module"></script>
 </body>
 </html>

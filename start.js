@@ -13,9 +13,9 @@
     if (link) try { sessionStorage.setItem('link-lang', link); } catch (e) { /* lagringen är avstängd */ }
     link = link || read('sessionStorage', 'link-lang');
     if (has(link)) return link;
-    // Nordiska telefoner får svenska och övriga som appen inte har engelska.
-    var nav = String((navigator.languages && navigator.languages[0]) || navigator.language || 'sv').slice(0, 2).toLowerCase();
-    return ['nb', 'nn', 'no', 'da', 'fi'].indexOf(nav) >= 0 ? 'sv' : has(nav) ? nav : 'en';
+    // Det första av telefonens språk som appen har, annars engelska. Samma regel som i web/start.js.
+    var nav = (navigator.languages || [navigator.language]).map(function (l) { return String(l || '').slice(0, 2).toLowerCase(); }).filter(has);
+    return nav[0] || 'en';
   };
   var html = document.documentElement, lang = window.pickLang();
   window.showPage = function () { html.classList.remove('wait'); };

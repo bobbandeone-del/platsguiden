@@ -5,8 +5,8 @@
 
 import * as cloud from './cloud.js?v=19';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=23';
-import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=1';
+import * as tours from './tours.js?v=24';
+import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=2';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=4';
 import * as i18n from './i18n.js?v=41';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=4';
@@ -3951,7 +3951,6 @@ const ALL_INFO = 'Du behöver inte kunna bevisa det. Vi letar efter källor auto
 const openCreate = () => { $('#create-list').innerHTML = tours.createList(); $('#create').showModal(); };
 // Valen i rutan bakom + och under Skapa: en egen plats, eller en mall i blocks.js.
 function startCreate(k) {
-  if (k === 'close') return;
   if (k !== 'place') return tours.create(k);
   ownForm = true; setView('har'); render(); $('#own-form')?.scrollIntoView({ block: 'center' }); $('#own-name')?.focus({ preventScroll: true });
 }
@@ -4637,13 +4636,23 @@ function openReport(kind, el) {
   if (tour) Object.assign(reportCtx, tour);
   $('#report-what').textContent = tour ? `Gäller: ${tour.what}` : what ? `Gäller: ${what}${reportCtx.place && reportCtx.place !== what ? ` (nära ${reportCtx.place})` : ''}` : 'Skriv vad du saknar, vad som kan bli bättre eller vad som är fel.';
   setReportKind(kind === 'general' ? '' : 'fel');
-  $('#report-text').value = '';
   $('#report-status').textContent = '';
   $('#report-name').hidden = !!cloud.account.user;
   $('#report-name').value = localStorage.getItem('own-name') || '';
   $('#help').open && $('#help').close();
   $('#report').showModal();
   setTimeout(() => $('#report-text').focus(), 50);
+}
+// Alla rutor (dialog.sheet) stängs med krysset eller ett tryck utanför. Fältet man skriver i lämnas först,
+// så att det sparas. Drar man ut ur rutan när man markerar text ska den vara kvar, därför räknas var trycket började.
+function initSheets() {
+  const outside = (d, e) => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+  document.querySelectorAll('dialog.sheet').forEach((d) => {
+    let down = false;
+    const close = () => { if (d.contains(document.activeElement)) document.activeElement.blur(); d.close(); };
+    d.addEventListener('pointerdown', (e) => { down = outside(d, e); });
+    d.addEventListener('click', (e) => { if (e.target.closest('[data-sheet-close]') || (down && outside(d, e))) close(); });
+  });
 }
 function initReports() {
   document.addEventListener('click', (e) => {
@@ -4658,6 +4667,7 @@ function initReports() {
     btn.disabled = true; $('#report-status').textContent = 'Skickar…';
     try {
       await cloud.sendReport({ ...reportCtx, what: [REPORT_KINDS[reportKind], reportCtx.what].filter(Boolean).join(': '), text: $('#report-text').value.trim(), name: $('#report-name').value.trim(), app: document.querySelector('script[src^="app.js"]')?.getAttribute('src')?.split('v=')[1] || '' });
+      $('#report-text').value = ''; // annars ligger texten kvar till nästa gång, så att den inte försvinner om man råkar stänga
       $('#report-status').textContent = 'Tack! Vi har fått din synpunkt.';
       setTimeout(() => $('#report').close(), 1200);
     } catch { $('#report-status').textContent = 'Det gick inte att skicka. Kontrollera nätet och försök igen.'; }
@@ -5803,15 +5813,14 @@ function init() {
     unlockSpeech();
     whereAmI();
   });
+  $('#welcome-x').addEventListener('click', () => $('#welcome-skip').click());
   $('#welcome-skip').addEventListener('click', () => { localStorage.setItem('welcomed', '1'); $('#welcome').hidden = true; render(); });
   $('#welcome-interests').addEventListener('click', (e) => { const b = e.target.closest('[data-interest]'); if (b) toggleInterest(b.dataset.interest); });
   renderInterests();
   $('#btn-intro').addEventListener('click', () => { $('#settings').close(); renderInterests(); $('#welcome').hidden = false; });
   $('#btn-create').addEventListener('click', openCreate);
   $('#create').addEventListener('click', (e) => {
-    // Ett tryck utanför rutan träffar själva dialogen.
-    const r = $('#create').getBoundingClientRect(), outside = e.target === $('#create') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
-    const k = outside ? 'close' : e.target.closest('[data-create]')?.dataset.create;
+    const k = e.target.closest('[data-create]')?.dataset.create;
     if (!k) return;
     $('#create').close();
     startCreate(k);
@@ -5819,6 +5828,7 @@ function init() {
   $('#btn-help').addEventListener('click', () => $('#help').showModal());
   $('#help-close').addEventListener('click', () => $('#help').close());
   initReports();
+  initSheets();
   $('#manual-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const q = $('#manual-input').value.trim();

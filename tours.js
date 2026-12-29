@@ -1258,11 +1258,10 @@ function askLeave(t) {
   $('#tur-leave-miss').innerHTML = problems(t).map((m) => `<li>${m.text}</li>`).join('');
   $('#tur-leave').showModal();
 }
-// Rutan ligger i index.html. Kryss, Esc och tryck utanför gör ingenting: man är kvar i skaparen.
+// Rutan ligger i index.html. Kryss, Esc och tryck utanför (initSheets i app.js) gör ingenting: man är kvar i skaparen.
 function initLeave() {
   const box = $('#tur-leave');
   box.addEventListener('click', (e) => {
-    if (e.target === box) { const r = box.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) box.close(); return; }
     const b = e.target.closest('[data-leave]'), a = b?.dataset.leave;
     if (!a) return;
     if (a === 'drop' && E) { const t = getMine(E.id); if (!x.confirmDelete(b, 'Tryck igen för att ta bort')) return; box.close(); return void run(null, async () => { if (await destroy(t)) x.toast('Utkastet är borttaget.'); }); }

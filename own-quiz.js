@@ -125,10 +125,7 @@ export function initOwnQuiz(ctx) {
   x = ctx;
   const box = $('#own-quiz');
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-oq]'); if (b) ACTS[b.dataset.oq](b); });
-  box.addEventListener('click', (e) => {
-    const r = box.getBoundingClientRect(), outside = e.target === box && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
-    if (outside || e.target.closest('[data-sheet-close]')) close();
-  });
+  // Krysset och trycket utanför sköts av initSheets() i app.js.
   box.addEventListener('close', finish);
   box.addEventListener('input', (e) => {
     const k = e.target.dataset.oqf;
