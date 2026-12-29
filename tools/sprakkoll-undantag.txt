@@ -118,7 +118,11 @@ Västra Götalands län
 [sv en de] Skriv källan först, så att andra kan se den.
 [sv en de] Skäl
 [sv en de] Skäl om du avslår. Användaren ser det.
-[sv en de] Stoppa bara det som är olämpligt eller farligt. Att något inte går att bekräfta är inget skäl att neka.
+[sv en de] Stoppa det som är olämpligt eller farligt, och den som utger sig för att vara någon annan. Att andra uppgifter inte går att bekräfta är inget skäl att neka.
+[sv en de] Skaparen är inte verifierad. Om namnet, texten eller rösten ger sken av att det är en känd person som berättar ska turen skickas tillbaka. Personen kan ansöka på storiway.com/konto.html#verifiera.
+[sv en de] Handlar turen om en känd person? Skriv namnet, så står det att personen inte berättar själv.
+[sv en de] Kända personer att kontrollera
+[sv en de] Ansökningar som väntar på dig: {}
 [sv en de] Stoppa turen
 [sv en de] Stämmer det?
 [sv en de] Svarade inte:

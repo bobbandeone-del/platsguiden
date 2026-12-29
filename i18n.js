@@ -416,7 +416,10 @@ const ROWS = [
   ['Visa för alla', 'Show to everyone', 'Allen zeigen'],
   ['Kunde inte hämta platserna.', 'Could not load the places.', 'Die Orte konnten nicht geladen werden.'],
   ['Skriv källan först, så att andra kan se den.', 'Write the source first, so that others can see it.', 'Gib zuerst die Quelle an, damit andere sie sehen.'],
-  ['Stoppa bara det som är olämpligt eller farligt. Att något inte går att bekräfta är inget skäl att neka.', 'Only stop what is inappropriate or dangerous. That something cannot be confirmed is no reason to refuse it.', 'Stoppe nur Unangemessenes oder Gefährliches. Dass sich etwas nicht bestätigen lässt, ist kein Ablehnungsgrund.'],
+  ['Stoppa det som är olämpligt eller farligt, och den som utger sig för att vara någon annan. Att andra uppgifter inte går att bekräfta är inget skäl att neka.', 'Stop what is inappropriate or dangerous, and anyone pretending to be someone else. That other details cannot be confirmed is no reason to refuse.', 'Stoppe Unangemessenes oder Gefährliches und alle, die sich für jemand anderen ausgeben. Dass sich andere Angaben nicht bestätigen lassen, ist kein Ablehnungsgrund.'],
+  ['Skaparen är inte verifierad. Om namnet, texten eller rösten ger sken av att det är en känd person som berättar ska turen skickas tillbaka. Personen kan ansöka på storiway.com/konto.html#verifiera.', 'The creator is not verified. If the name, text or voice suggests that a well-known person is telling the story, send the tour back. The person can apply at storiway.com/konto.html#verifiera.', 'Das Konto ist nicht verifiziert. Wenn Name, Text oder Stimme den Eindruck erwecken, dass eine bekannte Person erzählt, schick die Tour zurück. Die Person kann sich unter storiway.com/konto.html#verifiera verifizieren lassen.'],
+  ['Handlar turen om en känd person? Skriv namnet, så står det att personen inte berättar själv.', 'Is the tour about a well-known person? Enter the name, and the tour will say that the person is not the one telling it.', 'Handelt die Tour von einer bekannten Person? Gib den Namen ein, dann steht dabei, dass die Person nicht selbst erzählt.'],
+  ['Kända personer att kontrollera', 'Well-known people to check', 'Bekannte Personen zu prüfen'],
   ['Automatisk publicering är avstängd', 'Automatic publishing is off', 'Automatische Veröffentlichung ist aus'],
   ['AI:n kunde inte svara', 'The AI could not answer', 'Die KI konnte nicht antworten'],
   ['Dagens gräns är nådd', 'The daily limit is reached', 'Das Tageslimit ist erreicht'],
@@ -689,7 +692,8 @@ const ROWS = [
   ['Kunde inte hämta upplevelsen. Kontrollera nätet.', 'Could not load the experience. Check your connection.', 'Das Erlebnis konnte nicht geladen werden. Prüfe die Verbindung.'],
   ['Kunde inte hämta upplevelserna. Kontrollera nätet och försök igen.', 'Could not load the experiences. Check your connection and try again.', 'Die Erlebnisse konnten nicht geladen werden. Prüfe die Verbindung und versuch es noch einmal.'],
   ['Den översätts när du startar.', 'It is translated when you start.', 'Es wird beim Start übersetzt.'],
-  ['Du ser upplevelsen via en länk från skaparen. Den är inte granskad.', 'You are viewing this experience through a link from its creator. It has not been reviewed.', 'Du siehst dieses Erlebnis über einen Link. Es wurde nicht geprüft.'],
+  ['Du ser upplevelsen via en länk från skaparen. Varken innehållet eller vem som har skapat den är granskat.', 'You are viewing this experience through a link from its creator. Neither the content nor who made it has been checked.', 'Du siehst dieses Erlebnis über einen Link. Weder der Inhalt noch wer es erstellt hat, wurde geprüft.'],
+  ['✓ Verifierad', '✓ Verified', '✓ Verifiziert'],
   ['Dela upplevelsen', 'Share the experience', 'Erlebnis teilen'],
   ['Logga in för att dela upplevelsen med vänner eller skicka in den för granskning.', 'Sign in to share the experience with friends or submit it for review.', 'Melde dich an, um das Erlebnis mit Freunden zu teilen oder zur Prüfung einzureichen.'],
   ['Alla som har länken kan öppna den. Den syns inte för andra.', 'Anyone with the link can open it. Others cannot see it.', 'Alle mit dem Link können es öffnen. Andere sehen es nicht.'],
@@ -920,7 +924,7 @@ const ROWS = [
   ['Från granskaren:', 'From the reviewer:', 'Von der Prüfung:'],
   ['Turen är stoppad och kan inte publiceras.', 'The tour is blocked and cannot be published.', 'Die Tour ist gesperrt und kann nicht veröffentlicht werden.'],
   ['Ångra inskicket', 'Withdraw', 'Zurückziehen'],
-  ['Jag har gjort innehållet själv eller får använda det. Alla får se texten, bilderna, rösten och mitt namn här ovanför.', 'I made the content myself or have the right to use it. Everyone may see the text, pictures, voice and my name above.', 'Ich habe die Inhalte selbst erstellt oder darf sie nutzen. Alle dürfen Text, Bilder, Stimme und meinen Namen oben sehen.'],
+  ['Jag har gjort innehållet själv eller får använda det. Jag utger mig inte för att vara någon annan. Alla får se texten, bilderna, rösten och mitt namn här ovanför.', 'I made the content myself or have the right to use it. I am not pretending to be someone else. Everyone may see the text, pictures, voice and my name above.', 'Ich habe die Inhalte selbst erstellt oder darf sie nutzen. Ich gebe mich nicht für jemand anderen aus. Alle dürfen Text, Bilder, Stimme und meinen Namen oben sehen.'],
   ['Ditt namn som andra ser', 'Your name as others see it', 'Dein Name, den andere sehen'],
   ['T.ex. ett förnamn eller smeknamn', 'E.g. a first name or nickname', 'Z. B. Vorname oder Spitzname'],
   ['Skicka in ändringen', 'Submit the change', 'Änderung einreichen'],
@@ -1852,6 +1856,9 @@ const PATTERNS = [
   [/^Översatt från (.+)\.$/, 'Translated from {1}.', 'Übersetzt aus: {1}.'],
   [/^Turen är på (.+)\.$/, 'The tour is in {1}.', 'Die Tour ist auf {1}.'],
   [/^Översatt automatiskt från (.+)\.$/, 'Automatically translated from {1}.', 'Automatisch übersetzt aus: {1}.'],
+  [/^Storiway har kontrollerat att kontot tillhör (.+)\.$/, 'Storiway has checked that the account belongs to $1.', 'Storiway hat geprüft, dass das Konto $1 gehört.'],
+  [/^Berättelse om (.+), inte av \1\.$/, 'A story about $1, not told by $1.', 'Eine Geschichte über $1, nicht von $1 erzählt.'],
+  [/^Ansökningar som väntar på dig: (\d+)$/, 'Applications waiting for you: $1', 'Anträge, die auf dich warten: $1'],
   [/^Innehåller (\d+) utmaning(?:ar)? med poäng\.$/, 'Challenges with points: $1.', 'Herausforderungen mit Punkten: $1.'],
   [/^Steg (\d+)$/, 'Step $1', 'Schritt $1'],
   [/^Steg (\d+): ge stoppet ett namn$/, 'Step $1: name the stop', 'Schritt $1: Gib dem Stopp einen Namen'],
@@ -2049,7 +2056,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 34; // höj när en fil i lang/ ändras
+const PACK_VERSION = 35; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

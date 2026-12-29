@@ -1,9 +1,10 @@
 // Kreatörens konto: turer, status, betyg och (när försäljningen är på) intäkter. Turerna ändras i appen.
 import { T, num, money as kr, lang, withLang } from './lang.js';
 import { profile } from './profil.js';
-import { CONFIG, APP } from './config.js';
+import { known } from './kand.js';
+import { connect as open } from './fb.js';
+import { APP } from './config.js';
 
-const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
 const main = document.getElementById('main');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const money = (ore) => kr(ore / 100);
@@ -12,16 +13,8 @@ const demo = location.hash === '#exempel';
 let fb = null, create = false, server = 'https://europe-north1-platsguiden.cloudfunctions.net';
 
 async function connect() {
-  const [appM, a, f] = await Promise.all(['app', 'auth', 'firestore'].map((m) => import(`${SDK}/firebase-${m}.js`)));
-  const app = appM.initializeApp(CONFIG), auth = a.getAuth(app), db = f.getFirestore(app);
-  auth.languageCode = lang;
-  // Bara för test på utvecklarens dator, precis som i cloud.js.
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('fb-emu')) {
-    a.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-    f.connectFirestoreEmulator(db, '127.0.0.1', 8085);
-    server = 'http://127.0.0.1:5001/platsguiden/europe-north1';
-  }
-  fb = { auth, db, a, f };
+  fb = await open(lang);
+  if (fb.local) server = 'http://127.0.0.1:5001/platsguiden/europe-north1';
 }
 
 function errText(e) {
@@ -137,7 +130,8 @@ function viewAccount(d) {
     ${reviews.length ? `<h2 class="sub">${T('kRev')}</h2><div class="list">${reviews.map((r) => `<div class="item"><div><h3>${'★'.repeat(Math.max(0, Math.min(5, r.stars | 0)))} ${esc(r.byName)}</h3><p>${esc(r.text)}</p><p class="small">${esc(r.tour)}</p></div></div>`).join('')}</div>` : ''}`;
   const out = document.getElementById('out');
   if (out) out.onclick = () => fb.a.signOut(fb.auth);
-  if (!demo) { const el = document.createElement('div'); main.append(el); profile(el, { fb, uid: fb.auth.currentUser.uid, live: live.length > 0, lang }); }
+  if (!demo) { const el = document.createElement('div'); main.append(el); profile(el, { fb, uid: fb.auth.currentUser.uid, live: live.length > 0, lang });
+    const el2 = document.createElement('div'); main.append(el2); known(el2, { fb, uid: fb.auth.currentUser.uid, lang }); }
 }
 
 const wait = () => { main.innerHTML = `<p class="lead" role="status">${T('kLoad')}</p>`; };

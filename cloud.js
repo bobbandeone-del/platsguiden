@@ -513,6 +513,8 @@ async function eraseData() {
     await f.deleteDoc(t.ref);
   }
   await f.deleteDoc(f.doc(db, 'creators', uid)).catch((e) => { if (e.code !== 'permission-denied') throw e; }); // den öppna kreatörssidan
+  // Ansökan om verifiering, koden och märket
+  for (const p of [['verify', uid, 'secret', 'code'], ['verify', uid], ['verified', uid]]) await f.deleteDoc(f.doc(db, ...p)).catch((e) => { if (e.code !== 'permission-denied') throw e; });
   // Spelrum man är värd för
   for (const r of await mine(['rooms'], 'host')) { for (const sub of ['media', 'content']) await drop(await all('rooms', r.id, sub)); await f.deleteDoc(r.ref); }
   for (const t of await mine(['tours'], 'owner')) { for (const sub of ['guests', 'invites', 'media']) await drop(await all('tours', t.id, sub)); await f.deleteDoc(t.ref); }

@@ -224,6 +224,45 @@ service cloud.firestore {
       allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
     }
 
+    // ---------- Kända personer ----------
+    // verified/{uid}: Storiways ägare har kontrollerat att kontot tillhör personen. Öppet, eftersom märket visas för alla.
+    // Namnet är det i ansökan, och det krävs att personen har skrivit in koden som skickades till den officiella kanalen.
+    function verifyDoc(u) { return get(/databases/$(database)/documents/verify/$(u)).data; }
+    function secretDoc(u) { return get(/databases/$(database)/documents/verify/$(u)/secret/code).data; }
+    match /verified/{u} {
+      allow read: if true;
+      allow create, update: if isOwner() && request.resource.data.keys().hasOnly(['name', 'at']) && request.resource.data.at is int
+        && verifyDoc(u).status == 'code' && request.resource.data.name == verifyDoc(u).name;
+      allow delete: if isOwner() || (signedIn() && request.auth.uid == u);
+    }
+    // Ansökan. status: new, sent (koden är skickad), code (rätt kod inskriven), approved, no
+    match /verify/{u} {
+      allow get: if (signedIn() && request.auth.uid == u) || isOwner();
+      allow list: if isOwner();
+      allow create: if signedIn() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['name', 'link', 'contact', 'at', 'status', 'tries', 'answer'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.link is string && request.resource.data.link.size() <= 200 && request.resource.data.link.matches('https://.*')
+        && request.resource.data.contact is string && request.resource.data.contact.size() <= 200
+        && request.resource.data.at == request.time && request.resource.data.status == 'new'
+        && request.resource.data.tries == 0 && request.resource.data.answer == '';
+      allow update: if (signedIn() && request.auth.uid == u && resource.data.status == 'sent' && (
+            // Ett försök sparas först och räknas alltid, högst fem per kod. Först därefter går det att få veta om koden var rätt.
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tries', 'answer'])
+              && resource.data.tries < 5 && request.resource.data.tries == resource.data.tries + 1
+              && request.resource.data.answer is string && request.resource.data.answer.size() <= 20)
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'code'
+              && resource.data.answer == secretDoc(u).code && resource.data.at == secretDoc(u).at && request.time < secretDoc(u).expires)))
+        || (isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'tries', 'answer'])
+            && request.resource.data.status in ['sent', 'approved', 'no']);
+      allow delete: if signedIn() && request.auth.uid == u;
+      // Koden, vart den skickades och när. Den sökande kan inte läsa den. at är ansökans tid: en ny ansökan kräver en ny kod.
+      match /secret/{s} {
+        allow read, write: if isOwner();
+        allow delete: if signedIn() && request.auth.uid == u;
+      }
+    }
+
     // Köp skrivs bara av servern när betalningen är klar
     match /purchases/{p} {
       allow read: if signedIn() && resource.data.buyer == request.auth.uid;
