@@ -5,11 +5,14 @@
 //   billing/{uid}         { customer, test, sub, plan, ends, last }  sub = pågående abonnemang, ends = uppsagt till,
 //                         last = senaste köpet som går att ångra
 //   passes/{id}           en rad per betalning (Stripes session eller faktura). Tas aldrig bort, behövs i bokföringen
+//                         total och refunded är i öre. charged = vad köparen betalade i en annan valuta, settling = växlingen är inte klar
 //
 // Allt i Stripe märks med metadata.kind = 'pass', så att det inte blandas ihop med köp av turer.
 import { fail } from './usage.js';
+import { priceIn } from './priser.js';
+import { inSek } from './sales.js';
 
-export const PRICES = { week: 39, month: 49, year: 299 }; // kronor med moms. Visas också i app.js
+export const PRICES = { week: 39, month: 49, year: 299 }; // prisnivåer i kronor, med moms (se priser.js). Visas också i app.js
 const NAMES = { week: 'Storiway respass, 7 dagar', month: 'Storiway Premium, månad', year: 'Storiway Premium, år' };
 export const REGRET_DAYS = 14;
 const DAY = 86400000;
@@ -26,6 +29,8 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
     const cfg = await usage.config(), plan = data?.plan;
     if (cfg.sell !== true || (cfg.on !== true && !(await doc('admins', user.uid).get()).exists)) fail('failed-precondition', 'closed');
     if (typeof plan !== 'string' || !Object.hasOwn(PRICES, plan)) fail('invalid-argument', 'plan');
+    const currency = String(data.currency || 'sek'), price = priceIn(PRICES[plan], currency);
+    if (!price) fail('invalid-argument', 'currency');
     const b = await billingOf(user.uid);
     if (plan !== 'week' && b.sub) fail('already-exists', 'bought');
     let { customer } = b;
@@ -34,9 +39,10 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
       await billing(user.uid).set({ customer, test: !live });
     }
     const metadata = { kind: 'pass', uid: user.uid, plan };
-    const price_data = { currency: 'sek', unit_amount: PRICES[plan] * 100, product_data: { name: NAMES[plan] } };
+    const price_data = { currency, unit_amount: price * 100, product_data: { name: NAMES[plan] } };
     const session = await stripe.checkout.sessions.create({
       customer, client_reference_id: user.uid, metadata,
+      adaptive_pricing: { enabled: false }, // annars räknar Stripe om våra jämna priser
       ...(plan === 'week'
         ? { mode: 'payment', line_items: [{ quantity: 1, price_data }], payment_intent_data: { metadata } }
         : { mode: 'subscription', line_items: [{ quantity: 1, price_data: { ...price_data, recurring: { interval: plan } } }], subscription_data: { metadata } }),
@@ -65,12 +71,13 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
     if (!['paid', 'refunding'].includes(p.status)) fail('failed-precondition', 'state');
     if (p.status === 'paid' && now() - p.at > REGRET_DAYS * DAY) fail('failed-precondition', 'late');
     await ref.update({ status: 'refunding' });
-    const back = Math.round(p.total * (1 - await usage.revoke(last.id)));
+    const left = 1 - await usage.revoke(last.id), { amount, currency } = p.charged || { amount: p.total, currency: 'sek' };
+    const back = Math.round(amount * left); // i den valuta köparen betalade
     if (p.sub) await stop(p.sub);
     if (back > 0) await refund(p.pi, back, `regret_${last.id}`);
-    await ref.update({ status: 'refunded', refunded: back, refundedAt: now() });
+    await ref.update({ status: 'refunded', refunded: Math.round(p.total * left), refundedAt: now() });
     await billing(user.uid).update({ last: null, ...(p.sub ? { sub: null, ends: null } : {}) });
-    return { ok: true, back };
+    return { ok: true, back, currency };
   }
 
   // När kontot tas bort: abonnemanget avslutas direkt, så att inget mer dras. Raderna i passes behövs i bokföringen.
@@ -83,6 +90,26 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
   }
 
   // ---------- Händelser från Stripe ----------
+
+  // Beloppet i öre. Tillgången ska inte vänta på växlingen, så dröjer den gäller en beräkning tills den dagliga körningen (settle).
+  async function money(plan, amount, currency, pi) {
+    if (currency === 'sek') return { total: amount };
+    const total = pi && await inSek(stripe, pi).catch(() => null);
+    return { charged: { amount, currency }, total: total || PRICES[plan] * 100, ...(total ? {} : { settling: true }) };
+  }
+  async function settle() {
+    const errors = [];
+    for (const d of (await db.collection('passes').where('settling', '==', true).get()).docs) {
+      const p = d.data();
+      if (p.test !== !live) continue;
+      try {
+        const total = await inSek(stripe, p.pi);
+        // En återbetalning som redan är gjord räknas om i samma förhållande.
+        if (total) await d.ref.update({ total, settling: false, ...(p.refunded ? { refunded: Math.round(p.refunded * total / p.total) } : {}) });
+      } catch (e) { errors.push(e); }
+    }
+    if (errors.length) throw new AggregateError(errors, `${errors.length} köp gick inte att räkna om till kronor`);
+  }
 
   // Raden skrivs före tillgången. Kommer samma händelse igen görs bara det som saknas.
   async function paid(id, row, until) {
@@ -107,7 +134,7 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
       return;
     }
     const end = Math.max(...inv.lines.data.map((l) => l.period.end)) * 1000;
-    await paid(inv.id, { uid: m.uid, plan: m.plan, total: inv.amount_paid, pi, sub, first: inv.billing_reason === 'subscription_create' }, end + GRACE);
+    await paid(inv.id, { uid: m.uid, plan: m.plan, ...await money(m.plan, inv.amount_paid, inv.currency, pi), pi, sub, first: inv.billing_reason === 'subscription_create' }, end + GRACE);
   }
   // Läser alltid det aktuella läget, eftersom händelserna kan komma i fel ordning.
   async function syncSub(id) {
@@ -143,7 +170,7 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
     if (e.type === 'checkout.session.completed' || e.type === 'checkout.session.async_payment_succeeded') {
       if (o.metadata?.kind !== 'pass') return;
       if (o.mode === 'subscription') return syncSub(typeof o.subscription === 'string' ? o.subscription : o.subscription.id);
-      if (o.payment_status === 'paid') return paid(o.id, { uid: o.metadata.uid, plan: o.metadata.plan, total: o.amount_total, pi: o.payment_intent, first: true });
+      if (o.payment_status === 'paid') return paid(o.id, { uid: o.metadata.uid, plan: o.metadata.plan, ...await money(o.metadata.plan, o.amount_total, o.currency, o.payment_intent), pi: o.payment_intent, first: true });
       return;
     }
     if (e.type === 'invoice.paid') return invoicePaid(o);
@@ -153,5 +180,5 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
     if (e.type === 'charge.dispute.closed') return disputeClosed(o);
   }
 
-  return { checkout, manage, regret, forget, event };
+  return { checkout, manage, regret, forget, event, settle };
 }

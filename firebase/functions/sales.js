@@ -2,7 +2,7 @@
 // Ren logik utan Firebase-omslag, så att den går att testa med en låtsas-Stripe. index.js kopplar in den riktiga.
 //
 //   config/sales            { on, test, vat }  on = alla kan köpa, test = bara granskare
-//   creators/{uid}          { account, ready, test }  skaparens konto hos Stripe
+//   sellers/{uid}           { account, ready, test }  skaparens konto hos Stripe
 //   purchases/{uid}_{tur}   finns = köpt eller fått, started = öppnad (då går stegen att läsa, se firestore.rules)
 //                           product = true är något Storiway säljer självt (products/{id}): ingen skapare, ingen andel
 //   gifts/{kod}             en present: pending > ready > redeemed, eller refunded. Den som har koden kan lösa in den
@@ -10,15 +10,17 @@
 //   sales/{session}         en rad per betalning. Tas aldrig bort, behövs i bokföringen
 //   payouts/{uid}_{månad}   en utbetalning till en skapare
 //
-// Belopp i Stripe och i sales är i öre. Priset på turen är i hela kronor, med moms.
+// Priset på turen är en nivå i hela kronor, med moms. Köparen betalar nivåns belopp i sin egen valuta (priser.js).
+// Belopp i sales är alltid i öre, svenska kronor. Vid köp i en annan valuta (charged) räknas de på vad Stripe faktiskt
+// satte in efter växlingen. Dröjer det beskedet står en beräkning så länge och settling = true, och inget betalas ut.
 // Skaparen får sin del av en present när ångertiden har gått, även om presenten inte är inlöst. Pengarna kan inte
 // vänta på mottagaren, eftersom Stripe håller dem i högst 90 dagar.
 // En sale går: paid > paying > paid_out. Eller refunding > refunded, disputed, och clawback/settled när pengar
 // som redan är utbetalda ska dras av på nästa utbetalning.
 
 import { randomBytes } from 'node:crypto';
+import { priceIn } from './priser.js';
 
-export const MIN_PRICE = 29, MAX_PRICE = 499;
 export const PLATFORM_SHARE = 0.3;
 // Ångerrätten är 14 dagar, räknat från dagen efter köpet, så länge turen inte är öppnad. Slutar tiden på en helg eller
 // helgdag gäller nästa vardag. Fem extra dagar täcker det utan en helgkalender.
@@ -44,6 +46,15 @@ export function split(price, vat) {
 
 const newCode = () => randomBytes(12).toString('hex');
 const text = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').trim().slice(0, max);
+
+// Vad Stripe satte in för en betalning, i ören efter växlingen. null = Stripe har inte växlat klart.
+export async function inSek(stripe, pi) {
+  const p = await stripe.paymentIntents.retrieve(pi, { expand: ['latest_charge.balance_transaction'] });
+  const b = p.latest_charge?.balance_transaction;
+  if (!b?.amount) return null;
+  if (b.currency !== 'sek') throw new Error(`Köpet ${pi} sattes in i ${b.currency}, inte i kronor`);
+  return b.amount;
+}
 
 export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) {
   const col = (c) => db.collection(c);
@@ -71,12 +82,13 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     const tour = (await col(product ? 'products' : 'market').doc(id).get()).data();
     if (!tour || tour.status !== 'live') fail('not-found', 'tour');
     if (!product && tour.owner === uid) fail('failed-precondition', 'own');
-    if (!Number.isInteger(tour.price) || tour.price < MIN_PRICE || tour.price > MAX_PRICE) fail('failed-precondition', 'free');
+    const currency = String(data?.currency || 'sek'), price = priceIn(tour.price, currency);
+    if (!price) fail('failed-precondition', 'free');
     const gift = data?.gift ? newCode() : '';
     // Den som ger bort turen kan ha den själv sedan tidigare.
     if (gift) { if (data.gift.consent !== true) fail('invalid-argument', 'consent'); } else if ((await purchaseRef(uid, id).get()).exists) fail('already-exists', 'bought');
     if (!product) {
-      const seller = (await col('creators').doc(tour.owner).get()).data();
+      const seller = (await col('sellers').doc(tour.owner).get()).data();
       if (!accountOf(seller) || !seller.ready) fail('failed-precondition', 'seller');
     }
     const s = split(tour.price, cfg.vat);
@@ -86,10 +98,11 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       client_reference_id: uid,
-      line_items: [{ quantity: 1, price_data: { currency: 'sek', unit_amount: s.total, product_data: { name: String(tour.title).slice(0, 120) } } }],
+      adaptive_pricing: { enabled: false }, // annars räknar Stripe om våra jämna priser
+      line_items: [{ quantity: 1, price_data: { currency, unit_amount: price * 100, product_data: { name: String(tour.title).slice(0, 120) } } }],
       // Uppdelningen låses vid köpet, så att den inte ändras om priset eller momsen ändras innan betalningen är klar.
-      metadata: { uid, tour: id, ...(product ? { product: '1' } : { seller: tour.owner }), title: String(tour.title).slice(0, 120), creator: String(product ? 0 : s.creator), vat: String(s.vat), ...(gift ? { gift } : {}) },
-      payment_intent_data: { transfer_group: `tour_${id}`, metadata: { tour: id } },
+      metadata: { uid, tour: id, ...(product ? { product: '1' } : { seller: tour.owner }), title: String(tour.title).slice(0, 120), creator: String(product ? 0 : s.creator), vat: String(s.vat), sek: String(s.total), rate: String(cfg.vat), ...(gift ? { gift } : {}) },
+      payment_intent_data: { capture_method: 'automatic', transfer_group: `tour_${id}`, metadata: { tour: id } },
       success_url: gift ? `${appUrl}?present=${gift}&kop=klar` : `${page}&kop=klar`,
       cancel_url: page,
     });
@@ -112,7 +125,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
       tx.update(ref, { started: true, startedAt: at });
       tx.update(sr, { startedAt: at });
       if (gift) { if (g.exists) tx.update(g.ref, { startedAt: at }); return null; }
-      const r = { buyer: uid, kind: 'start', title, total: s.total, sale, boughtAt: s.at, at };
+      const r = { buyer: uid, kind: 'start', title, total: s.total, ...(s.charged ? { charged: s.charged } : {}), sale, boughtAt: s.at, at };
       tx.set(col('receipts').doc(`start_${sale}`), r);
       return r;
     });
@@ -155,7 +168,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
         throw e;
       }
     }
-    const receipt = { buyer: uid, kind: 'regret', title: sale.title, total: sale.total, sale: saleRef.id, boughtAt: sale.at, at };
+    const receipt = { buyer: uid, kind: 'regret', title: sale.title, total: sale.total, ...(sale.charged ? { charged: sale.charged } : {}), sale: saleRef.id, boughtAt: sale.at, at };
     const batch = db.batch();
     batch.update(saleRef, { status: 'refunded', refundedAt: now(), regretAt: at });
     batch.set(col('receipts').doc(`regret_${saleRef.id}`), receipt);
@@ -190,7 +203,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     for (const d of (await col('gifts').where('buyer', '==', uid).get()).docs) await (d.data().status === 'ready' ? d.ref.update({ buyer: '', from: '', note: '' }) : d.ref.delete());
     // Kopplingen till Stripe behövs tills skaparen har fått sina pengar.
     const left = await col('sales').where('seller', '==', uid).where('status', 'in', ['paid', 'paying', 'disputed', 'clawback']).limit(1).get();
-    if (left.empty) await col('creators').doc(uid).delete();
+    if (left.empty) await col('sellers').doc(uid).delete();
     return { ok: true };
   }
 
@@ -202,7 +215,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
   // Öppnar Stripes egen sida, där skaparen fyller i legitimation och bankkonto. Inget av det passerar appen.
   async function connect(uid, email, data) {
     await config(uid);
-    const ref = col('creators').doc(uid), back = `${appUrl}?saljare=1`;
+    const ref = col('sellers').doc(uid), back = `${appUrl}?saljare=1`;
     let account = accountOf((await ref.get()).data());
     if (!account) {
       const country = String(data?.country || '').toLowerCase();
@@ -235,7 +248,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
   }
 
   async function earnings(uid) {
-    const ref = col('creators').doc(uid), c = (await ref.get()).data();
+    const ref = col('sellers').doc(uid), c = (await ref.get()).data();
     let ready = false;
     const account = accountOf(c);
     if (account) {
@@ -259,11 +272,29 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
 
   // ---------- Händelser från Stripe ----------
 
-  const saleRow = (session, m) => ({ ...(m.product ? { product: true } : {}), buyer: m.uid, seller: m.seller || '', tour: m.tour, title: m.title || '', total: session.amount_total, vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live });
-  const paidGift = (session, m, sale) => db.runTransaction(async (tx) => {
+  // Kronorna som ett köp i en annan valuta gav, delade som ett vanligt köp. null = Stripe har inte växlat klart.
+  async function settled(pi, rate, product) {
+    const amount = await inSek(stripe, pi);
+    if (!amount) return null;
+    const { total, vat, creator } = split(amount / 100, rate);
+    return { total, vat, creator: product ? 0 : creator };
+  }
+  // Köparen ska få sin tur direkt, även om Stripe inte har svarat om växlingen än.
+  async function saleRow(session, m) {
+    const row = { ...(m.product ? { product: true } : {}), buyer: m.uid, seller: m.seller || '', tour: m.tour, title: m.title || '', total: Number(m.sek), vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live };
+    if (session.currency === 'sek') return row;
+    const got = await settled(session.payment_intent, Number(m.rate), row.product).catch(() => null);
+    return { ...row, charged: { amount: session.amount_total, currency: session.currency }, ...(got || { settling: true, rate: Number(m.rate) }) };
+  }
+  // Köp som väntar på växlingen räknas klart i den dagliga körningen.
+  async function settle(ref) {
+    const s = (await ref.get()).data(), got = await settled(s.pi, s.rate, s.product);
+    if (got) await ref.update({ ...got, settling: false });
+  }
+  const paidGift = (session, m, sale, row) => db.runTransaction(async (tx) => {
     const ref = giftRef(m.gift), [s, g] = [await tx.get(sale), await tx.get(ref)];
     if (s.exists) return;
-    tx.set(sale, { ...saleRow(session, m), status: 'paid', gift: m.gift });
+    tx.set(sale, { ...row, status: 'paid', gift: m.gift });
     // Betalades den först efter att den städats bort finns inte hälsningen kvar, men presenten gäller.
     tx.set(ref, { ...(m.product ? { product: true } : {}), buyer: m.uid, tour: m.tour, title: m.title || '', from: '', to: '', note: '', ...g.data(), status: 'ready', sale: session.id, at: now() });
   });
@@ -273,14 +304,14 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     const m = session.metadata || {};
     if (!m.uid || !m.tour || !(m.seller || m.product)) return; // inte ett köp av en tur
     const sale = col('sales').doc(session.id), ref = purchaseRef(m.uid, m.tour);
-    if (m.gift) return paidGift(session, m, sale);
+    const row = await saleRow(session, m);
+    if (m.gift) return paidGift(session, m, sale, row);
     const double = await db.runTransaction(async (tx) => {
       const [s, p] = [await tx.get(sale), await tx.get(ref)];
       if (s.exists) return s.data().status === 'refunding' && s.data().double === true;
-      const row = saleRow(session, m);
       if (p.exists) { tx.set(sale, { ...row, status: 'refunding', double: true }); return true; }
       tx.set(sale, { ...row, status: 'paid' });
-      tx.set(ref, { ...(m.product ? { product: true } : {}), buyer: m.uid, tour: m.tour, title: row.title, total: row.total, at: row.at, started: false, sale: session.id });
+      tx.set(ref, { ...(m.product ? { product: true } : {}), buyer: m.uid, tour: m.tour, title: row.title, total: row.total, ...(row.charged ? { charged: row.charged } : {}), at: row.at, started: false, sale: session.id });
       return false;
     });
     if (!double) return;
@@ -335,8 +366,10 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
   // Körs varje dag. Den första i månaden skapas nya utbetalningar, övriga dagar provas de som inte gick igenom igen.
   async function payout({ create }) {
     const month = new Date(now()).toISOString().slice(0, 7), errors = [];
+    const fx = await col('sales').where('settling', '==', true).get();
+    for (const d of fx.docs) if (d.data().test === !live) await settle(d.ref).catch((e) => errors.push(e));
     if (create) {
-      const creators = await col('creators').where('ready', '==', true).get();
+      const creators = await col('sellers').where('ready', '==', true).get();
       for (const c of creators.docs) if (accountOf(c.data())) await claim(c.id, c.data().account, month).catch((e) => errors.push(e));
     }
     const open = await col('payouts').where('status', '==', 'sending').get();
@@ -352,7 +385,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     const mine = await tx.get(col('sales').where('seller', '==', uid).where('status', 'in', ['paid', 'clawback']));
     const docs = mine.docs.filter((d) => d.data().test === !live);
     const back = docs.filter((d) => d.data().status === 'clawback');
-    const due = docs.filter((d) => d.data().status === 'paid' && now() - d.data().at >= HOLD_DAYS * DAY).sort((a, b) => a.data().at - b.data().at);
+    const due = docs.filter((d) => d.data().status === 'paid' && !d.data().settling && now() - d.data().at >= HOLD_DAYS * DAY).sort((a, b) => a.data().at - b.data().at);
     const rows = [...back, ...due].slice(0, MAX_SALES);
     const amount = rows.reduce((a, d) => a + (d.data().status === 'clawback' ? -1 : 1) * d.data().creator, 0);
     if (amount < MIN_PAYOUT) return;

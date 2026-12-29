@@ -57,7 +57,9 @@ export const stripeEvents = onRequest({ region, secrets: [KEY, HOOK], maxInstanc
 });
 
 export const payCreators = onSchedule({ schedule: '0 6 * * *', timeZone: 'Europe/Stockholm', region, secrets: [KEY], timeoutSeconds: 540, maxInstances: 1 }, async () => {
-  await setup().sales.payout({ create: new Intl.DateTimeFormat('en', { day: 'numeric', timeZone: 'Europe/Stockholm' }).format(new Date()) === '1' });
+  const jobs = await Promise.allSettled([setupPasses().settle(), setup().sales.payout({ create: new Intl.DateTimeFormat('en', { day: 'numeric', timeZone: 'Europe/Stockholm' }).format(new Date()) === '1' })]);
+  const failed = jobs.filter((j) => j.status === 'rejected').map((j) => j.reason);
+  if (failed.length) throw new AggregateError(failed, 'Den dagliga körningen');
 });
 
 // ---------- Betald röst och AI ----------

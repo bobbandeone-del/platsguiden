@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-t="tC">Skapa med Storiway</title>
-<meta name="description" content="Skapa en tur, ett quiz, en skattjakt eller historien om ditt eget liv. Gratis att skapa.">
+<title data-t="tC">Create and earn with Storiway</title>
+<meta name="description" content="Create a tour, a quiz, a treasure hunt or the story of your own life. Free to create, and you can charge for it when sales open.">
 <meta name="theme-color" content="#08323d">
 <link rel="icon" href="img/storiway.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/storiway-apple-180.png">
 <link rel="canonical" href="https://storiway.com/create">
-<meta property="og:title" content="Skapa med Storiway">
-<meta property="og:description" content="Skapa en tur, ett quiz, en skattjakt eller historien om ditt eget liv. Gratis att skapa.">
+<meta property="og:title" content="Create and earn with Storiway">
+<meta property="og:description" content="Create a tour, a quiz, a treasure hunt or the story of your own life. Free to create, and you can charge for it when sales open.">
 <meta property="og:image" content="https://storiway.com/img/dela.png">
 <meta property="og:url" content="https://storiway.com/create">
 <meta name="twitter:card" content="summary_large_image">
@@ -21,62 +21,78 @@
 <body>
 <header class="top"><div class="wrap">
   <a class="logo" href="./"><img src="img/storiway.svg" alt=""><span>Storiway</span></a>
-  <nav><a href="explore.html" data-t="nEx">Upptäck</a><a href="create.html" aria-current="page" data-t="nCr">Skapa</a><a href="./#partner" data-t="nPa">Partner</a></nav>
-  <select class="lang" id="lang" aria-label="Språk"><option>Svenska</option></select>
-  <a class="btn" href="konto.html" data-t="nLogin">Logga in</a>
+  <nav><a href="explore.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.200l-2.300 5.300-5.300 2.300 2.300-5.300z"/></svg><span data-t="nEx">Explore</span></a><a href="create.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span data-t="nCr">Create and earn</span></a><a href="business.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3"/></svg><span data-t="nBu">Business</span></a></nav>
+  <select class="lang" id="lang" aria-label="Language"><option>English</option></select>
+  <a class="btn" href="konto.html" data-t="nLogin">Log in</a>
 </div></header>
 <main>
 <section class="hero">
   <div class="wrap">
     <div class="txt">
-      <h1 data-t="ch">Skapa något som bara du kan berätta.</h1>
-      <p class="lead" data-t="cl">En guidad tur, ett quiz, en skattjakt eller historien om ditt eget liv. Du bygger den i mobilen, och andra upplever den på plats.</p>
-      <div class="btns"><a class="btn" href="konto.html" data-t="start">Börja skapa</a></div>
+      <h1 data-t="ch">Create something only you can tell.</h1>
+      <p class="lead" data-t="cl">A guided tour, a quiz, a treasure hunt or the story of your own life. You build it on your phone, others experience it on the spot, and you can charge for it when sales open.</p>
+      <p class="lead sofa" data-t="cHome">Create from your sofa. Mark the places on the map and write or record your story. You do not have to walk the route yourself.</p>
+      <div class="btns"><a class="btn" href="https://bobbandeone-del.github.io/platsguiden/?skapa" data-t="start">Start creating</a><a class="btn line" href="#earn" data-t="calc">See what you could earn</a></div>
     </div>
-    <div class="phone"><img data-shot="skapa" src="img/skapa-sv.webp" width="640" height="1385" alt=""></div>
+    <div class="phone"><img data-shot="skapa" src="img/skapa-en.webp" width="640" height="1385" alt=""></div>
   </div>
   <img class="sky" src="img/sky.svg" alt="">
 </section>
-<section class="band make"><div class="wrap">
-    <h2 data-t="mh">Från idé till färdig upplevelse</h2>
-    <ol class="steps">
-      <li data-n="1"><h3 data-t="s1h">Sätt ut stoppen</h3><p data-t="s1p">Sök efter en plats eller tryck på kartan. Man kan ta sig runt till fots eller med bil.</p></li>
-      <li data-n="2"><h3 data-t="s2h">Berätta</h3><p data-t="s2p">Skriv, så läser appen upp texten vid varje stopp. Eller spela in din egen röst.</p></li>
-      <li data-n="3"><h3 data-t="s3h">Lägg till quiz och uppdrag</h3><p data-t="s3p">Frågor, uppdrag, poäng och lag. I en skattjakt är nästa stopp hemligt.</p></li>
-      <li data-n="4"><h3 data-t="s4h">Skicka in</h3><p data-t="s4p">Vi granskar den innan den blir synlig för alla. Sedan kan den få betyg och omdömen.</p></li>
-      </ol>
-</div></section>
-<section class="band money"><div class="wrap">
+<section class="band money" id="earn"><div class="wrap">
     <div>
-      <h2 data-t="eh">Du skapar. Du får största delen.</h2>
-      <p class="lead" data-t="ep">Av varje köp går 70 % av priset efter moms till dig. Storiway tar 30 % och betalar kortavgiften ur sin del.</p>
-      <p class="lead"><b data-t="ep1">Försäljningen har inte öppnat än.</b> <span data-t="ep2">Skapa och publicera gratis nu, samla betyg och sätt ett pris när den öppnar.</span></p>
+      <h2 data-t="eh">You create. You get the biggest share.</h2>
+      <p class="lead" data-t="ep">From every purchase, 70% of the price after VAT goes to you. Storiway takes 30% and pays the card fee out of its share.</p>
+      <p class="lead"><b data-t="ep1">Sales have not opened yet.</b> <span data-t="ep2">Create and publish for free now, collect ratings, and set a price when they do.</span></p>
     </div>
     <div class="calc">
-      <label for="price"><span data-t="cp">Pris</span><b id="priceOut"></b></label>
-      <input id="price" type="range" min="29" max="499" step="10" value="99">
-      <label for="sold"><span data-t="cs">Sålda per månad</span><b id="soldOut"></b></label>
+      <label for="price"><span data-t="cp">Price</span><b id="priceOut"></b></label>
+      <input id="price" type="range" min="0" max="13" value="6">
+      <label for="sold"><span data-t="cs">Sold per month</span><b id="soldOut"></b></label>
       <input id="sold" type="range" min="1" max="200" value="40">
-      <div class="sum" aria-live="polite"><span data-t="cy">Till dig per månad</span><strong id="total"></strong></div>
+      <div class="sum" aria-live="polite"><span data-t="cy">To you per month</span><strong id="total"></strong></div>
       <div class="split" aria-hidden="true"><i></i><i></i><i></i></div>
-      <dl class="parts"><div><dt data-t="c1">Du, per köp</dt><dd id="p1"></dd></div><div><dt>Storiway</dt><dd id="p2"></dd></div><div><dt data-t="c3">Moms</dt><dd id="p3"></dd></div></dl>
-      <p class="small" data-t="cn">Räkneexempel med 25 % moms, före din egen skatt. Det är inget löfte om hur mycket du säljer.</p>
+      <dl class="parts"><div><dt data-t="c1">You, per sale</dt><dd id="p1"></dd></div><div><dt>Storiway</dt><dd id="p2"></dd></div><div><dt data-t="c3">VAT</dt><dd id="p3"></dd></div></dl>
+      <p class="small" data-t="cn">Example with 25% VAT, before your own tax. It is not a promise of how much you will sell. The total is rounded.</p>
     </div>
 </div></section>
+<section class="band paper know"><div class="wrap">
+    <h2 data-t="kh">What do you know that others would pay for?</h2>
+    <ul class="ideas">
+      <li><span class="stop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/></svg></span><h3 data-t="k1h">The streets you grew up on</h3><p data-t="k1p">The bars, the feuds and the characters no guidebook mentions.</p></li>
+      <li><span class="stop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.600-5-2-9-2v14c4 0 7 .4 9 2 2-1.600 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg></span><h3 data-t="k2h">A subject you know by heart</h3><p data-t="k2p">Football, architecture, ghosts or music. Show people where it happened.</p></li>
+      <li><span class="stop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l5-13 8 8zM14 4v2M19 5l-2 2M20 10h-2"/></svg></span><h3 data-t="k3h">A party to remember</h3><p data-t="k3p">Build the stag do or the treasure hunt once, and many can buy it.</p></li>
+      </ul>
+    <a class="btn dark" href="https://bobbandeone-del.github.io/platsguiden/?skapa" data-t="start">Start creating</a>
+</div></section>
+<section class="band idol one" id="idol"><div class="wrap"><div>
+    <h2 data-t="idm">Are you the one they follow?</h2>
+    <p class="lead" data-t="idmp">Tell it yourself, in your own voice. Your fans get to stand where it happened and hear it from you.</p>
+    <p class="lead" data-t="idv">We make sure nobody can pretend to be you. You get a code through your official channel and have a short video call with us. After that, the Verified badge shows that the account is really yours.</p>
+    <div class="btns"><a class="btn" href="konto.html#verifiera" data-t="idvb">Get verified</a></div>
+</div></div></section>
+<section class="band make"><div class="wrap">
+    <h2 data-t="mh">From idea to finished experience</h2>
+    <ol class="steps">
+      <li data-n="1"><h3 data-t="s1h">Place your stops</h3><p data-t="s1p">Search for a place or tap the map. People can get around on foot or by car.</p></li>
+      <li data-n="2"><h3 data-t="s2h">Tell the story</h3><p data-t="s2p">Write it, and the app reads it aloud at each stop. Or record your own voice.</p></li>
+      <li data-n="3"><h3 data-t="s3h">Add quizzes and missions</h3><p data-t="s3p">Questions, missions, points and teams. In a treasure hunt, the next stop is a secret.</p></li>
+      <li data-n="4"><h3 data-t="s4h">Send it in</h3><p data-t="s4p">We review it before everyone can see it. After that it can collect ratings and reviews.</p></li>
+      </ol>
+</div></section>
 <section class="band faq"><div class="wrap">
-    <h2 data-t="qh">Vanliga frågor</h2>
-    <details><summary data-t="q1">När kan jag börja ta betalt?</summary><p data-t="a1">Försäljningen är byggd men inte öppen än. Du kan skapa, dela och publicera gratis redan nu. När den öppnar väljer du själv om något ska kosta.</p></details>
-    <details><summary data-t="q2">Vad kostar det att skapa?</summary><p data-t="a2">Ingenting. Storiway får sin del först när någon köper.</p></details>
-    <details><summary data-t="q3">Hur ska utbetalningen gå till?</summary><p data-t="a3">Planen är en utbetalning i månaden till ditt bankkonto genom betaltjänsten Stripe, när du har tjänat minst 300 kronor. Exakta villkor visas innan du sätter ett pris. Du ansvarar själv för skatten på det du tjänar.</p></details>
-    <details><summary data-t="q4">Vem kan se det jag skapar?</summary><p data-t="a4">Bara du, tills du delar en länk eller skickar in det för granskning. När det är godkänt kan alla hitta det i appen. Du kan dölja det igen när du vill.</p></details>
-    <details><summary data-t="q5">Måste jag vara guide?</summary><p data-t="a5">Nej. Fakta ska stämma, och bilder och texter ska vara dina egna eller sådana du får använda. Resten bestämmer du.</p></details>
+    <h2 data-t="qh">Common questions</h2>
+    <details><summary data-t="q1">When can I start charging?</summary><p data-t="a1">Sales are built but not open yet. You can create, share and publish for free today. When they open, you decide whether anything should cost money.</p></details>
+    <details><summary data-t="q2">What does it cost to create?</summary><p data-t="a2">Nothing. Storiway only gets its share when someone buys.</p></details>
+    <details><summary data-t="q3">How will I get paid?</summary><p data-t="a3">The plan is one payout a month to your bank account through the payment service Stripe, once you have earned about $30. The exact terms are shown before you set a price. You are responsible for tax on what you earn.</p></details>
+    <details><summary data-t="q4">Who can see what I create?</summary><p data-t="a4">Only you, until you share a link or send it in for review. Once it is approved, everyone can find it in the app. You can hide it again whenever you like.</p></details>
+    <details><summary data-t="q5">Do I have to be a guide?</summary><p data-t="a5">No. Facts must be right, and pictures and texts must be your own or ones you are allowed to use. The rest is up to you.</p></details>
     
-    <a class="btn dark" href="konto.html" data-t="start">Börja skapa</a>
+    <a class="btn dark" href="https://bobbandeone-del.github.io/platsguiden/?skapa" data-t="start">Start creating</a>
 </div></section>
 </main>
 <footer><div class="wrap">
   <a class="logo" href="./"><img src="img/storiway.svg" alt=""><span>Storiway</span></a>
-  <a href="explore.html" data-t="nEx">Upptäck</a><a href="create.html" data-t="nCr">Skapa</a><a href="https://bobbandeone-del.github.io/platsguiden/" data-t="nApp">Öppna appen</a><a href="https://bobbandeone-del.github.io/platsguiden/integritet.html" data-t="nPriv">Integritet</a><a href="https://bobbandeone-del.github.io/platsguiden/?synpunkt" data-t="nContact">Tyck till</a>
+  <a href="explore.html" data-t="nEx">Explore</a><a href="create.html" data-t="nCr">Create and earn</a><a href="business.html" data-t="nBu">Business</a><a href="./#partner" data-t="nPa">Partners</a><a href="https://bobbandeone-del.github.io/platsguiden/" data-t="nApp">Open the app</a><a href="https://bobbandeone-del.github.io/platsguiden/integritet.html" data-t="nPriv">Privacy</a><a href="https://bobbandeone-del.github.io/platsguiden/?synpunkt" data-t="nContact">Feedback</a>
 </div></footer>
 <script type="module" src="site.js"></script>
 </body>

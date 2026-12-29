@@ -26,7 +26,7 @@ async function week() {
   await event('checkout.session.completed', s);
   return s;
 }
-const invoice = (id, plan, reasonOf, sub = 'sub_1') => ({ id, amount_paid: plan === 'year' ? 29900 : 4900, billing_reason: reasonOf, lines: { data: [{ period: { end: (t + (plan === 'year' ? 365 : 31) * DAY) / 1000 } }] },
+const invoice = (id, plan, reasonOf, sub = 'sub_1') => ({ id, currency: 'sek', amount_paid: plan === 'year' ? 29900 : 4900, billing_reason: reasonOf, lines: { data: [{ period: { end: (t + (plan === 'year' ? 365 : 31) * DAY) / 1000 } }] },
   parent: { subscription_details: { subscription: sub, metadata: { kind: 'pass', uid: 'bo', plan } } } });
 async function subscribe(plan = 'month') {
   await passes.checkout(bo, 'bo@test.se', { plan });
@@ -167,4 +167,41 @@ test('borttaget konto: inget mer dras', async () => {
   assert.equal(stripe.st.subs.get('sub_1').status, 'canceled');
   assert.equal(stripe.st.refunds.size, 1);
   assert.equal(await get('access/bo'), undefined);
+});
+
+test('i språkets valuta: jämna priser, bokfört i kronor och återbetalt i köparens valuta', async () => {
+  for (const [plan, currency, amount] of [['week', 'eur', 400], ['month', 'inr', 29900], ['year', 'pln', 11900]]) {
+    await passes.checkout(bo, '', { plan, currency });
+    const { price_data } = stripe.st.sessions.at(-1).params.line_items[0];
+    assert.deepEqual([price_data.currency, price_data.unit_amount, stripe.st.sessions.at(-1).params.adaptive_pricing.enabled], [currency, amount, false]);
+  }
+  for (const currency of ['gbp', 'EUR', 'constructor']) await assert.rejects(passes.checkout(bo, '', { plan: 'week', currency }), reason('currency'));
+
+  await passes.checkout(bo, '', { plan: 'week', currency: 'eur' });
+  const s = { ...stripe.st.sessions.at(-1), mode: 'payment' };
+  await event('checkout.session.completed', s);
+  let p = await get(`passes/${s.id}`);
+  assert.deepEqual([p.total, p.charged, p.settling], [3900, { amount: 400, currency: 'eur' }, true]);
+  assert.ok(await paidOf());
+  await passes.settle();
+  assert.equal((await get(`passes/${s.id}`)).settling, true);
+  stripe.st.settled.set(s.payment_intent, { amount: 4400, currency: 'sek' });
+  await spend(5);
+  const r = await passes.regret(bo);
+  assert.deepEqual([r.back, r.currency], [200, 'eur']);
+  assert.equal([...stripe.st.refunds.values()].at(-1).amount, 200);
+  await passes.settle();
+  p = await get(`passes/${s.id}`);
+  assert.deepEqual([p.total, p.refunded, p.settling], [4400, 2200, false]);
+});
+
+test('abonnemang i en annan valuta: varje faktura räknas om till kronor', async () => {
+  stripe.st.settled.set('pi_in_1', { amount: 5450, currency: 'sek' });
+  await passes.checkout(bo, '', { plan: 'month', currency: 'eur' });
+  await event('invoice.paid', { ...invoice('in_1', 'month', 'subscription_create'), currency: 'eur', amount_paid: 500 });
+  const p = await get('passes/in_1');
+  assert.deepEqual([p.total, p.charged, p.settling], [5450, { amount: 500, currency: 'eur' }, undefined]);
+  stripe.st.settled.set('pi_in_2', { amount: 500, currency: 'eur' });
+  await event('invoice.paid', { ...invoice('in_2', 'month', 'subscription_cycle'), currency: 'eur', amount_paid: 500 });
+  await assert.rejects(passes.settle());
 });

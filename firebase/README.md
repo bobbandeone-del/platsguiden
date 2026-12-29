@@ -19,6 +19,14 @@ Försäljningen är avstängd så länge dokumentet `config/sales` inte finns i 
 
 Att avgöra innan `on: true`: räcker nedladdade bekräftelser, eller måste de skickas med e-post? Vem har ångerrätten till en inlöst present? Vad händer med köpta turer och presenter när skaparen tar bort sitt konto? I dag försvinner innehållet. `integritet.html` ska också beskriva köp, presenter och Stripe.
 
+## Priser och valutor
+
+- En tur har en av 14 prisnivåer. Den sparas i kronor (29–499), och varje nivå har ett eget jämnt belopp i dollar, euro, zloty, real, yuan och rupier. Appens språk avgör valutan. Tabellen finns i `priser.js`, `firebase/functions/priser.js` och `web/priser.js`; ett test kontrollerar att de är lika. Ändras kronorna måste även listan i `firestore.rules` ändras.
+- Stripe växlar till kronor. Skaparen får 70 % efter moms av det som faktiskt kom in, så en ändrad kurs kan aldrig göra att vi betalar ut mer än vi fått. `sales` är alltid i kronor. Vad köparen betalade står i `charged`.
+- Är växlingen inte klar när köpet kommer in får köparen turen ändå. Raden märks `settling` och räknas klart i den dagliga körningen, innan något betalas ut.
+- Stripe-kontot får bara ha ett bankkonto i kronor. Sätts pengar in i en annan valuta stannar de köpen som `settling` och felet syns i loggen.
+- Den som byter språk i appen får det språkets pris. Skillnaden är störst för hindi och kinesiska.
+
 ## Slå på försäljningen
 
 Gör allt i Stripes testläge först. Har appen fått en ny adress: byt `appUrl` och lägg till adressen i `origins` i `functions/index.js` innan steg 3. Tillåt bara adresser som är våra.
@@ -47,7 +55,7 @@ Firebase-projektet måste ha betalplanen Blaze för att köra servern, och Googl
 4. Kör `firebase deploy --only functions --project platsguiden`. Det kräver att `STRIPE_KEY` och `STRIPE_WEBHOOK` finns. Utan dem: `--only functions:aiText,functions:aiSpeak,functions:aiTranslate,functions:giveAccess`.
 5. Publicera `firestore.rules`.
 6. Skapa `config/premium`: `test: true`, `on: false`, `dayCap: 50`, `trialCap: 100`, `rate: 12` (kronor per dollar, räkna högt). Nu fungerar det bara för granskare och för dem som har fått tillgång.
-7. Ge testare tillgång, inloggad som granskare, i webbläsarens konsol på appens sida: `(await import('./cloud.js?v=13')).callServer('giveAccess', { email: '…', plan: 'month' })`.
+7. Ge testare tillgång, inloggad som granskare, i webbläsarens konsol på appens sida: `(await import('./cloud.js?v=22')).callServer('giveAccess', { email: '…', plan: 'month' })`.
 8. Jämför `meter` i databasen med Googles faktura efter några dagar. Priserna i `ai.js` måste stämma.
 9. Sätt fältet `owner` till `true` (boolean) i ägarens dokument under `admins`, om det inte redan är gjort för adminsidan. Ägaren har då röst och AI utan köp och utan pott. Bara `dayCap` gäller, som skydd om något blir fel.
 10. Sätt `on: true`. Då får alla inloggade med bekräftad e-post fem provberättelser.
@@ -55,6 +63,8 @@ Firebase-projektet måste ha betalplanen Blaze för att köra servern, och Googl
 ### Sälja respass och Premium
 
 Logiken ligger i `passes.js`. Den använder samma Stripe-konto och samma webhook som turerna, och reagerar bara på det som är märkt `metadata.kind = 'pass'`. Gör allt i Stripes testläge först.
+
+Priserna (39, 49 och 299 kr) är tre av prisnivåerna i `priser.js`, så köparen betalar nivåns belopp i sitt språks valuta, precis som för turer. `total` i `passes` är i ören, omräknat från det Stripe satte in. `charged` är vad köparen betalade.
 
 1. Lägg till händelserna `invoice.paid`, `customer.subscription.updated` och `customer.subscription.deleted` i webhooken, utöver dem som turerna behöver.
 2. Spara inställningarna för kundportalen i Stripe: uppsägning vid periodens slut på, byte av plan av.

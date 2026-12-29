@@ -28,7 +28,7 @@ const own = (o, k, reason) => (typeof k === 'string' && Object.hasOwn(o, k) ? o[
 function prompt(d) {
   const lang = own(LANGS, d?.lang, 'lang');
   if (d.kind === 'ask') return {
-    system: `Du är Storiway, en reseguide som läses upp i bilen. Svara på ${lang} i 2–5 meningar, i talspråk utan listor, rubriker eller markdown. Bygg svaret på underlaget om platsen. Om underlaget inte räcker får du använda allmän kunskap men säg då att du är osäker. Hitta aldrig på årtal eller namn. Svara bara på sådant som rör platser, resor, historia, natur och kultur.`,
+    system: `Du är Storiway, en reseguide som läses upp i bilen. Svara på ${lang} i 2–5 meningar, i talspråk utan listor, rubriker eller markdown. Bygg svaret på underlaget om platsen. Om underlaget inte räcker får du använda allmän kunskap men säg då att du är osäker. Hitta aldrig på årtal eller namn. Står det i underlaget att något inte är verifierat ska du säga det. Svara bara på sådant som rör platser, resor, historia, natur och kultur.`,
     text: `Underlag om platsen där användaren är:\n${str(d.context, 14000, 'context')}\n\nFråga: ${str(d.question, 500, 'question')}`, temperature: 0.4, max: 400,
   };
   if (d.kind === 'story') return {
@@ -116,6 +116,7 @@ export function makeAI({ usage, key, token, project, fetch: get = fetch }) {
     });
   }
 
+  // html: egennamn är märkta så att Google inte översätter dem. Märkningen räknas som tecken även hos Google.
   async function translate(user, d) {
     const texts = d?.texts, code = /^[a-z]{2}(-[A-Z]{2})?$/;
     if (!Array.isArray(texts) || !texts.length || texts.length > 100 || !texts.every((t) => typeof t === 'string' && t)) fail('invalid-argument', 'texts');
@@ -124,7 +125,7 @@ export function makeAI({ usage, key, token, project, fetch: get = fetch }) {
     if (chars > 12000) fail('invalid-argument', 'texts');
     const cost = Math.ceil(chars * TRANSLATE_PRICE * (await usage.config()).rate);
     return usage.spend(user, { kind: 'other', cost }, async () => {
-      const r = await google('https://translation.googleapis.com/language/translate/v2', await auth(), { q: texts, source: d.source, target: d.target, format: 'text' }, 15000);
+      const r = await google('https://translation.googleapis.com/language/translate/v2', await auth(), { q: texts, source: d.source, target: d.target, format: d.html === true ? 'html' : 'text' }, 15000);
       return { texts: r.data.translations.map((t) => t.translatedText), cost };
     });
   }
