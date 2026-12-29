@@ -87,7 +87,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     // Kampanjer gäller bara turer. Det sänkta priset delas 70/30, så både skaparen och plattformen får mindre per köp.
     const deal = product ? null : offer(tour, (await col('config').doc('campaigns').get()).data(), now());
     // Rabatten räknas på köparens belopp. Kronorna behövs till bokföringen tills Stripe har växlat.
-    const price = deal ? cut(priceIn(deal.full, currency), deal.pct) : priceIn(tour.price, currency);
+    const price = deal ? cut(priceIn(deal.full, currency), deal.pct, currency) : priceIn(tour.price, currency);
     if (!price) fail('failed-precondition', 'free'); // lägsta priset var ingen av nivåerna
     // Köparen ska aldrig betala något annat än det som stod på knappen, till exempel när en kampanj just har tagit slut.
     if (data.expect !== undefined && data.expect !== price) fail('failed-precondition', 'price');

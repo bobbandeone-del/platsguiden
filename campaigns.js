@@ -88,9 +88,9 @@ function lowest(tour, start, now) {
   const used = log.filter((e, i) => e.at <= now && (log[i + 1]?.at ?? Infinity) > from).map((e) => e.p);
   return Math.min(tour.price, ...used);
 }
-// Rabatterat belopp, avrundat till köparens fördel: till hela, eller till tiondelar för belopp under 20 (6,30 $).
-// Annars skulle avrundningen göra 20 % av 3 $ till en tredjedel, och skaparen förlora på det.
-export const cut = (price, pct) => { const step = price < 20 ? 10 : 100; return (Math.floor((price * (100 - pct)) / step) * step) / 100; };
+// Rabatterat belopp, avrundat till köparens fördel: kronor och belopp från 100 till hela, andra valutor till tiondelar (3,70 $).
+// Hela dollar skulle göra 25 % av 25 $ till 28 %, och då lönar det sig att byta språk innan man köper.
+export const cut = (price, pct, currency = 'sek') => { const step = /^sek$/i.test(currency) || price >= 100 ? 100 : 10; return (Math.floor((price * (100 - pct)) / step) * step) / 100; };
 
 // Kampanjpriset för en tur just nu, eller null. full = lägsta pris de senaste 30 dagarna, det som visas överstruket.
 export function offer(tour, cfg, now = Date.now()) {

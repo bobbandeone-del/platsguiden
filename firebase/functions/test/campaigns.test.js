@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { active, addDays, blackWeek, cut, dayOf, easter, midnight, offer, schedule, update, GAP } from '../campaigns.js';
+import { PRICES } from '../priser.js';
 
 const D = (d, h = 12) => midnight(d) + h * 3600000;
 const reason = (r) => (e) => e.reason === r;
@@ -74,7 +75,10 @@ test('stoppad kampanj kan inte startas igen direkt, men en ändring under tiden 
 test('priset: hela kronor till köparens fördel, räknat på lägsta pris de senaste 30 dagarna', () => {
   const cfg = conf(), now = D('2027-07-05');
   assert.deepEqual([cut(49, 20), cut(29, 50), cut(100, 25)], [39, 14, 75]);
-  assert.deepEqual([cut(3, 20), cut(5, 30), cut(9, 25), cut(19, 30), cut(25, 30)], [2.4, 3.5, 6.7, 13.3, 17]);
+  assert.deepEqual([cut(3, 20, 'usd'), cut(5, 30, 'EUR'), cut(25, 25, 'usd'), cut(449, 25, 'inr')], [2.4, 3.5, 18.7, 336]);
+  // Ingen valuta får bli märkbart billigare än kronor bara för att rabatten avrundas.
+  const off = (code, l, i, pct) => 100 * (1 - cut(l[i], pct, code) / l[i]);
+  for (const [code, l] of Object.values(PRICES)) for (let i = 0; i < l.length; i++) for (const pct of [15, 20, 25, 30]) assert.ok(off(code, l, i, pct) - pct < 3 && off(code, l, i, pct) - off('SEK', PRICES.sv[1], i, pct) < 2, `${code} ${l[i]} ${pct}`);
   const o = offer(tour(), cfg, now);
   assert.equal(o.price, 39); assert.equal(o.full, 49); assert.equal(o.key, 'sommar-2027');
   // Höjt strax före kampanjen: rabatten räknas på det gamla priset.

@@ -207,7 +207,7 @@ async function loadSales() {
 const offersShown = () => localStorage.getItem('offers') !== 'off';
 const dealOf = (t) => (t.src === 'market' && t.price > 0 && salesOn() ? offer(t, T.camp) : null);
 // Det köparen betalar, i sin valuta. Samma uträkning som på servern (sales.js).
-const payOf = (t) => { const d = dealOf(t); return d ? cut(amountOf(d.full), d.pct) : amountOf(t.price); };
+const payOf = (t) => { const d = dealOf(t); return d ? cut(amountOf(d.full), d.pct, currency()) : amountOf(t.price); };
 const payText = (t) => cash(payOf(t));
 // Köp till priset som visas. Har det hunnit ändras visas det nya, och köparen får trycka igen.
 const atPrice = (fn) => fn(payOf(T.open)).catch(async (e) => {
@@ -235,7 +235,7 @@ function offersPanel(t) {
   const next = schedule(T.camp, now).filter((c) => !c.dropped && c.end > now).slice(0, 4);
   const row = (name, days, n) => `<tr><td>${name}${days ? `<br><span class="meta no-i18n">${days}</span>` : ''}</td><td class="no-i18n"><bdi>${cash(n)}</bdi></td><td class="no-i18n"><bdi>${currency() === 'SEK' ? '' : '≈\u00a0'}${creatorShare(n, T.sales?.vat)}</bdi></td></tr>`;
   return `<div class="card"><h2>Kampanjer</h2><label class="tur-check"><input type="checkbox" data-turbox="offers" ${on ? 'checked' : ''}><span><b>Var med när Storiway har kampanj</b><br>Priset sänks av sig självt under kampanjen och går sedan tillbaka. Du och Storiway får båda mindre per köp.</span></label>
-      ${on ? `<table class="tur-table"><thead><tr><th>Kampanj</th><th>Pris</th><th>Du får</th></tr></thead><tbody>${row('Vanligt pris', '', amountOf(t.price))}${next.map((c) => row(`<span>${esc(c.name)}</span> <bdi class="no-i18n">−${c.pct} %</bdi>`, dayOf(c.start) === dayOf(c.end - 1) ? dayText(c.start) : `${dayText(c.start)} – ${dayText(c.end - 1)}`, cut(amountOf(t.price), c.pct))).join('')}</tbody></table>
+      ${on ? `<table class="tur-table"><thead><tr><th>Kampanj</th><th>Pris</th><th>Du får</th></tr></thead><tbody>${row('Vanligt pris', '', amountOf(t.price))}${next.map((c) => row(`<span>${esc(c.name)}</span> <bdi class="no-i18n">−${c.pct} %</bdi>`, dayOf(c.start) === dayOf(c.end - 1) ? dayText(c.start) : `${dayText(c.start)} – ${dayText(c.end - 1)}`, cut(amountOf(t.price), c.pct, currency()))).join('')}</tbody></table>
       ${next.length ? '' : '<p class="meta">Ingen kampanj är planerad just nu.</p>'}<p class="meta">Rabatten räknas på turens lägsta pris de senaste 30 dagarna. En tur måste ha varit till salu i 30 dagar innan den kan vara med.</p>` : ''}</div>`;
 }
 const mustBuy = (t) => t.src === 'market' && t.price > 0 && t.owner !== user()?.uid;
