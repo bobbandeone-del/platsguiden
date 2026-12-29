@@ -53,7 +53,7 @@ Innan `on: true` ska momsen, köpvillkoren och ångerrätten vara kontrollerade 
 
 Allt är avstängt så länge `config/audio` och `config/check` inte finns i databasen.
 
-**Före sammanslagning till `main`:** skapa hinken `storiway-ljud` i Cloudflare R2 med jurisdiktionen EU. Finns den inte misslyckas utläggningen av hela storiway.com. R2 kräver ett betalkort hos Cloudflare även om man håller sig inom det som är gratis. Publicera också `firestore.rules`, annars misslyckas "Ta bort mitt konto".
+**Före sammanslagning till `main`:** hinken `storiway-ljud` i Cloudflare R2, med jurisdiktionen EU och utan öppen åtkomst, är skapad 29 december 2026. Ta inte bort den, då misslyckas utläggningen av hela storiway.com. Publicera `firestore.rules`, annars misslyckas "Ta bort mitt konto".
 
 Slå på i den här ordningen:
 

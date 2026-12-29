@@ -3,7 +3,7 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=12';
+import * as store from './tours-cloud.js?v=13';
 import { initGifts, giftOffer, viewGift, viewReceipt, canRegret, regretBox, boughtCards, giftActions, giftForms, giftFromLink, afterRender } from './tours-gift.js?v=3';
 import { usePrices, currency, priceOf, levels, creatorGets, about } from './priser.js?v=1';
 import * as invites from './tour-invite.js?v=2';
