@@ -8,7 +8,7 @@ import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=32';
 import { priceOf, currency, cash } from './priser.js?v=1';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
-import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=6';
+import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=7';
 import * as i18n from './i18n.js?v=52';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
@@ -1544,7 +1544,9 @@ async function prepareMic() {
   } catch { micAsked = false; }
 }
 const CMD = {
-  yes: /^(ja|jag|jo|japp|jajamän|javisst|ja visst|jaha|absolut|gärna|ja gärna|ja tack|åk dit|åka dit|kör|kör dit|kör på|okej|ok|yes|yeah|yep|sure|go|let's go|ja bitte|gerne|fahr hin|los)\b|^(ja|jo)[.!]?$/i,
+  yes: /^(ja|jo|japp|jajamän|javisst|absolut|gärna|åk dit|åka dit|kör dit|okej|ok|yes|yeah|yep|sure|gerne)(?!\p{L})/iu,
+  // Hela svaret ska vara ett ja. Prat i bilen och radion börjar ofta med "jag" eller "ja" utan att vara ett svar till appen.
+  onlyYes: /^((ja|jo|japp|jajamän|javisst|visst|absolut|gärna|tack|okej|ok|(jag vill |vill |vi |du kan )?(åka?|åker|köra?) dit|kör på|det vill (jag|vi)|(jag|vi) vill( det)?|yes|yeah|yep|sure|please|let['’]?s go|go there|take me there|bitte|gerne|klar|na klar|fahr hin)([\s,.!]+|$))+$/iu,
   more: /(berätta mer|mer om|mera|mer\b|tell me more|more|mehr|erzähl mehr)/i,
   no: /^(nej|nä+|inte|no|nope|nein|nicht jetzt|tyst|stopp|sluta|stop|quiet|ruhe)(?!\p{L})/iu,
   not: /(^|[^\p{L}])(inte|aldrig|nej|not|don['’]?t|never|nicht|kein\p{L}*)(?!\p{L})/iu, // "jag vill inte" är ett nej
@@ -1599,6 +1601,12 @@ function setListening(on) {
   if (hint && on) { hint.textContent = '🎤 Lyssnar: säg ja, nej eller berätta mer'; hint.hidden = false; }
   if (on && drive.on) $('#drive-said').textContent = 'Jag lyssnar… Säg till exempel "ja", "berätta mer", "nej" eller "var är jag".';
 }
+// Telefonen hör ofta ett kort "ja" som "jag", så det räknas när det är hela svaret. På språk med egen ordlista
+// (se i18n.hear) är bara ja-ordet översatt, så där räcker det att svaret är kort och börjar med ja.
+function saidYes(a) {
+  if (CMD.onlyYes.test(a) || /^jag[.!]?$/i.test(a)) return true;
+  return !['sv', 'en', 'de'].includes(state.lang) && CMD.yes.test(a) && a.split(/\s+/).length <= 4;
+}
 function handleCommand(alts, kind) {
   const t = alts[0] || '';
   const heard = alts.map((a) => i18n.hear(a));
@@ -1606,9 +1614,9 @@ function handleCommand(alts, kind) {
   if (guide.offer) {
     // Den tolkning som telefonen är säkrast på gäller först.
     for (const a of heard) {
-      if (CMD.no.test(a) || (CMD.not.test(a) && (CMD.yes.test(a) || CMD.more.test(a)))) { tasteFeedback(guide.offer, -1); hideOffer(); stopSpeaking(); return; }
+      if (CMD.no.test(a) || (CMD.not.test(a) && (CMD.yes.test(a) || CMD.more.test(a) || /^(jag|vi) (vill|ska) /i.test(a)))) { tasteFeedback(guide.offer, -1); hideOffer(); stopSpeaking(); return; }
       if (CMD.more.test(a)) return tellMore(guide.offer);
-      if (CMD.yes.test(a)) return goOffer(true);
+      if (saidYes(a)) return goOffer(true);
     }
   }
   if (any(CMD.no)) { stopSpeaking(); return; }

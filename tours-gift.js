@@ -3,6 +3,7 @@
 
 import { saveFile } from './tour-export.js?v=3';
 import { priceOf, currency, cash } from './priser.js?v=1';
+import { landField, landStop, termsLine, buyInfo } from './kop.js?v=1';
 
 let c = null; // { T, x, store, esc, kr, user, salesOn, back, go, draw, run, openTour } från tours.js
 export function initGifts(ctx) { c = ctx; }
@@ -26,8 +27,8 @@ export function giftOffer(t) {
       <label>Från<input class="tur-in" name="from" maxlength="60" value="${esc(c.store.publicName())}"></label>
       <label>Hälsning<textarea class="tur-in" name="note" rows="3" maxlength="300"></textarea></label>
       <label class="tur-check"><input type="checkbox" name="ok"><span>Jag godkänner att ångerrätten upphör när mottagaren öppnar turen.</span></label>
-      <button class="primary">Köp och betala ${priceOf(t.price)}</button></form>
-      <p class="meta"><span>Priset är med moms. Du betalar på Stripes säkra sida.</span> <span>Du kan ångra köpet i 14 dagar så länge mottagaren inte har öppnat turen.</span></p>
+      ${landField(T.sales)}<button class="primary">Köp och betala ${priceOf(t.price)}</button></form>
+      <p class="meta"><span>Priset är med moms. Du betalar på Stripes säkra sida.</span> <span>Du kan ångra köpet i 14 dagar så länge mottagaren inte har öppnat turen.</span></p>${termsLine}
       ${T.sales.company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(T.sales.company)}</span></p>` : ''}`
     : '<p>Logga in för att köpa en present.</p><button type="button" class="primary" data-acct="open">Logga in</button>'}</div>`;
 }
@@ -88,7 +89,7 @@ export const canRegret = (b) => !b.startedAt && !b.started && Date.now() - b.at 
 // Lagen kräver en tydlig ångerfunktion i två steg: välja att ångra, och sedan bekräfta med köpets uppgifter framför sig.
 export function regretBox(b) {
   const { T, esc, user } = c, key = b.gift || b.tour;
-  if (T.regretting !== key) return `<button type="button" class="link" data-tur="regret-ask" data-id="${esc(key)}">Ångra köpet</button>`;
+  if (T.regretting !== key) return `<button type="button" class="link" data-tur="regret-ask" data-id="${esc(key)}">Ångra köpet här</button>`;
   return `<div class="tur-regret"><h3>Ångra köpet</h3><p><b class="no-i18n">${esc(b.title)}</b><br><span class="meta"><span>Köpt</span> <span class="no-i18n">${esc(day(b.at))}</span></span><br><span class="meta"><span>Konto:</span> <span class="no-i18n">${esc([user().name, user().email].filter((v, i, a) => v && a.indexOf(v) === i).join(', '))}</span></span></p>
     <p class="meta">Du får tillbaka hela beloppet till kortet du betalade med. Du behöver inte ange något skäl.</p>
     ${b.gift ? '<p class="meta">Mottagaren kan då inte längre använda presenten.</p>' : ''}
@@ -149,7 +150,9 @@ export const giftActions = {
 export const giftForms = {
   gift: (f) => {
     if (!f.ok.checked) return c.x.toast('Kryssa i rutan först.');
-    return c.run(f.querySelector('.primary'), async () => { location.href = (await c.store.giveTour(c.T.open.id, { to: f.to.value, from: f.from.value, note: f.note.value, consent: true }, currency())).url; });
+    const stop = landStop(c.T.sales);
+    if (stop) return c.x.toast(stop);
+    return c.run(f.querySelector('.primary'), async () => { location.href = (await c.store.giveTour(c.T.open.id, { to: f.to.value, from: f.from.value, note: f.note.value, consent: true }, currency(), buyInfo(c.T.sales))).url; });
   },
 };
 export function giftFromLink(q) {

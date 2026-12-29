@@ -14,7 +14,7 @@ Försäljningen är avstängd så länge dokumentet `config/sales` inte finns i 
 ## Ångerrätt och presenter
 
 - Köparen får hela beloppet tillbaka så länge turen inte är öppnad. Appen säger 14 dagar, servern släpper igenom 19 eftersom fristen räknas från dagen efter köpet och flyttas till nästa vardag. Pengarna till skaparen bokas tidigast efter 20 dagar, och efter 60 dagar vid en ny skapares tre första utbetalningar (Roberts val 29 december 2026, mot risken att en olaglig tur redan är utbetald).
-- Samtycket till att ångerrätten upphör ges när turen öppnas och sparas i `receipts`, liksom bekräftelsen på ånger. Köparen kan ladda ner dem. De skickas inte med e-post, eftersom servern inte har någon e-posttjänst.
+- Samtycket till att ångerrätten upphör ges när turen öppnas och sparas i `receipts`, liksom bekräftelsen på ånger. Köparen kan ladda ner dem. De skickas även med mejl (`mejl.js`, tjänsten Resend). Varje mejl sparas i `mails` tills det är skickat och provas igen varje dag.
 - En present godkänns av givaren vid köpet, och bara givaren kan ångra den. Skaparen får sin del när ångertiden har gått även om presenten inte är inlöst (Stripe håller pengar i högst 90 dagar). Presenten har inget slutdatum.
 
 - Tar skaparen bort sitt konto finns köpta turer kvar för köparna, dolda och utan namn. De raderas när alla köpare har haft dem öppna i minst 365 dagar. Det som inte är öppnat eller inlöst finns kvar tills det händer. Skaparens sista pengar betalas ut utan minsta gräns.
@@ -22,7 +22,7 @@ Försäljningen är avstängd så länge dokumentet `config/sales` inte finns i 
 - Tillfälligt tak: en skapare får högst 990 kr per kalenderår, räknat på det som betalas ut (`CAP` i `sales.js`). När nästa köp skulle gå över taket pausas försäljningen av den turen. Skapare med land USA, Kanada, Australien eller Singapore har inget tak (`CAP_FREE`). Ändra utan ny kod: sätt `cap` (kronor, 0 = inget tak) eller `capFree` (lista med landskoder) i `config/sales`.
 - Häv ett stopp: ta bort `stops/{tur}` i Firestore (eller anropa `stopTour` med `release: true`), och sätt turens `status` till `live`. Återbetalda köp kommer inte tillbaka.
 
-Att avgöra innan `on: true`: räcker nedladdade bekräftelser, eller måste de skickas med e-post? Vem har ångerrätten till en inlöst present? `integritet.html` ska också beskriva köp, presenter och Stripe.
+Köpvillkoren och villkoren för skapare finns i `functions/villkor.js` och visas på `villkor.html`. De ligger också i mejlet till köparen. Ändras de: ändra båda språken och höj `TERMS`. Skaparen godkänner en viss version, och den sparas.
 
 ## Priser och valutor
 
@@ -32,12 +32,18 @@ Att avgöra innan `on: true`: räcker nedladdade bekräftelser, eller måste de 
 - Stripe-kontot får bara ha ett bankkonto i kronor. Sätts pengar in i en annan valuta stannar de köpen som `settling` och felet syns i loggen.
 - Alla får byta språk när som helst, och då byts även valutan. Därför är beloppen satta så att samma nivå är ungefär lika mycket värd i alla valutor (0,9–1,17 av kronpriset, testas). Kontrollera kurserna i testet någon gång i halvåret. Pris efter land är medvetet valt bort: EU:s regler om geoblockering (2018/302) gör det känsligt att ge olika villkor efter var köparen bor.
 
+## Land och moms
+
+- Köparen väljer landet där hen bor. `countries` i `config/sales` säger vilka länder som är öppna och momssatsen: `{ se: 0.25, de: 0.25 }`. Alla andra får veta att försäljningen inte är öppen där. Land, kortets land och Stripes adress sparas på raden i `sales`.
+- Andra EU-länder får ha svensk moms så länge försäljningen dit är högst 99 680 kr utan moms, i år och förra året. Servern stannar vid 95 000 kr (`EU_LIMIT`). Efter anslutning till OSS: sätt `oss: true` och varje lands egen momssats.
+- Länder utanför EU har egna gränser och regler. Öppna dem ett i taget när det är klart vad som gäller.
+
 ## Slå på försäljningen
 
 Gör allt i Stripes testläge först. Har appen fått en ny adress: byt `appUrl` och lägg till adressen i `origins` i `functions/index.js` innan steg 3. Tillåt bara adresser som är våra.
 
 1. Skapa ett Stripe-konto för företaget och slå på Connect som marknadsplats. Ställ Stripes egna utbetalningar till företaget på manuella, annars kan pengarna till skaparna ta slut på kontot innan de skickas.
-2. Lägg `STRIPE_KEY` (hemlig nyckel) i Google Secret Manager. Skriv aldrig in den i koden.
+2. Lägg `STRIPE_KEY` (hemlig nyckel) i Google Secret Manager. Skapa också `RESEND_KEY` där: nyckeln från mejltjänsten Resend, eller ordet `nej` tills den finns. Skriv aldrig in den i koden.
 3. Kör `firebase deploy --only functions:default --project platsguiden` i den här mappen.
 4. Skapa en webhook i Stripe till adressen för `stripeEvents`, med händelserna `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created` och `charge.dispute.closed`. Lägg dess hemlighet som `STRIPE_WEBHOOK` och kör steg 3 igen.
 5. Slå på kvitton via e-post i Stripe för köp och återbetalningar.
@@ -46,7 +52,9 @@ Gör allt i Stripes testläge först. Har appen fått en ny adress: byt `appUrl`
 8. Prova ett köp, en ånger och en skapare med Stripes testkort.
 9. Byt till de riktiga nycklarna, ta bort testköpen i `purchases` och sätt `on: true`.
 
-Innan `on: true` ska momsen, köpvillkoren och ångerrätten vara kontrollerade av någon som kan reglerna. `vat` ska vara den momssats som faktiskt gäller, och 0 om företaget är momsbefriat. Servern räknar med samma sats för alla köpare.
+Med riktiga nycklar säger servern nej till alla köp tills det här finns: `countries` och `mailFrom` (till exempel `Storiway <kop@storiway.com>`) i `config/sales`, en riktig `RESEND_KEY`, och alla uppgifter i `FIRM` i `functions/villkor.js`.
+
+Innan `on: true` ska momsen, köpvillkoren och ångerrätten vara kontrollerade av någon som kan reglerna.
 
 ## Slå på betald röst och AI
 

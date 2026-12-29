@@ -6,12 +6,15 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { makeSales, split, HOLD_DAYS, NEW_HOLD_DAYS, NEW_PAYOUTS, KEEP_DAYS } from '../sales.js';
 import { fakeStripe } from './fake-stripe.js';
 import { PRICES, priceIn } from '../priser.js';
+import { TERMS, buyerTerms, sellerTerms, firmReady } from '../villkor.js';
+import { EU_LIMIT } from '../sales.js';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Kör bara mot emulatorn: sätt FIRESTORE_EMULATOR_HOST');
 const projectId = 'demo-sales';
 initializeApp({ projectId });
 const db = getFirestore();
 const DAY = 86400000, TOUR = 'tur123abc', T0 = Date.UTC(2027, 0, 5);
+const FIRM = { name: 'Test AB', org: '1', vat: '1', address: 'x', email: 'x', phone: '1' };
 let stripe, sales, t;
 const get = async (c, id) => (await db.collection(c).doc(id).get()).data();
 const reason = (r) => (e) => e.reason === r;
@@ -179,7 +182,7 @@ test('bestridd betalning hålls inne', async () => {
 test('skaparen kopplar konto', async () => {
   await assert.rejects(sales.connect('ny', 'n@x.se', { country: 'Sverige' }), reason('country'));
   assert.equal((await sales.earnings('ny')).started, false);
-  const a = await sales.connect('ny', 'n@x.se', { country: 'SE' });
+  const a = await sales.connect('ny', 'n@x.se', { country: 'SE', terms: TERMS });
   assert.match(a.url, /account_onboarding/);
   const b = await sales.connect('ny', 'n@x.se', {});
   assert.equal(b.url, a.url);
@@ -193,10 +196,11 @@ test('skaparen kopplar konto', async () => {
 test('testköp betalas aldrig ut med riktiga pengar', async () => {
   for (let i = 0; i < 12; i++) await buy(`k${i}`);
   t += HOLD_DAYS * DAY;
-  const real = makeSales({ db, stripe, appUrl: 'https://app.test/', live: true, now: () => t });
+  const real = makeSales({ db, stripe, appUrl: 'https://app.test/', live: true, now: () => t, send: async () => {}, emailOf: async () => null, firm: FIRM });
+  await db.doc('config/sales').update({ countries: { se: 0.25 }, mailFrom: 'a@test' });
   await real.payout({ create: true });
   assert.equal(stripe.st.transfers.length, 0);
-  await assert.rejects(real.checkout('x', { tour: TOUR }), reason('seller'));
+  await assert.rejects(real.checkout('x', { tour: TOUR, land: 'se' }), reason('seller'));
   assert.equal((await real.earnings('anna')).sold, 0);
 });
 
@@ -489,4 +493,73 @@ test('tillfälligt tak: köp som hann gå förbi taket betalas ut först nästa 
   await db.doc('sellers/anna').update({ closing: true });
   t += 340 * DAY; await sales.payout({ create: true });
   assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [36 * 2730, 4 * 2730]);
+});
+
+test('land: momsen följer landet, stängda länder nekas, och landet sparas som bevis', async () => {
+  await db.doc('config/sales').update({ countries: { se: 0.25, de: 0.25, no: 0 } });
+  await assert.rejects(sales.checkout('bo', { tour: TOUR }), reason('land'));
+  await assert.rejects(sales.checkout('bo', { tour: TOUR, land: 'us' }), reason('land'));
+  await assert.rejects(sales.checkout('bo', { tour: TOUR, land: 'constructor' }), reason('land'));
+  await sales.checkout('bo', { tour: TOUR, land: 'no' });
+  assert.equal(stripe.st.sessions.at(-1).metadata.rate, '0');
+  await sales.checkout('bo', { tour: TOUR, land: 'de' });
+  await event('checkout.session.completed', { ...stripe.st.sessions.at(-1), customer_details: { address: { country: 'DE' } } });
+  const s = (await db.collection('sales').get()).docs[0].data();
+  assert.deepEqual([s.land, s.billLand, s.euYear, s.terms, s.vat], ['de', 'de', 2027, TERMS, 1380]);
+});
+
+test('andra EU-länder stannar vid gränsen för svensk moms, men inte med OSS, och Sverige påverkas inte', async () => {
+  await db.doc('config/sales').update({ countries: { se: 0.25, de: 0.25 } });
+  await db.doc('sales/stor').set({ euYear: 2026, total: EU_LIMIT * 1.25, status: 'paid_out' });
+  await assert.rejects(sales.checkout('bo', { tour: TOUR, land: 'de' }), reason('land'));
+  await sales.checkout('bo', { tour: TOUR, land: 'se' });
+  await db.doc('config/sales').update({ oss: true });
+  await sales.checkout('bo', { tour: TOUR, land: 'de' });
+});
+
+test('riktiga pengar kräver länder, avsändare och ifyllda uppgifter om säljaren', async () => {
+  await db.doc('sellers/anna').update({ test: false });
+  const make = (more) => makeSales({ db, stripe, appUrl: 'https://app.test/', live: true, now: () => t, emailOf: async () => 'x@test', ...more });
+  const send = async () => {}, d = { tour: TOUR, land: 'se' };
+  await assert.rejects(make({ send, firm: FIRM }).checkout('bo', d), reason('closed'));
+  await db.doc('config/sales').update({ countries: { se: 0.25 }, mailFrom: 'a@test' });
+  await assert.rejects(make({ firm: FIRM }).checkout('bo', d), reason('closed'));
+  await assert.rejects(make({ send, firm: { ...FIRM, org: '' } }).checkout('bo', d), reason('closed'));
+  await make({ send, firm: FIRM }).checkout('bo', d);
+});
+
+test('mejl: köp, öppning, ånger, stopp och tak skickas en gång och provas igen om tjänsten är nere', async () => {
+  await db.doc('config/sales').update({ mailFrom: 'Storiway <kop@test>' });
+  const out = []; let down = true;
+  sales = makeSales({ db, stripe, appUrl: 'https://app.test/', live: false, now: () => t, emailOf: async (u) => (u === 'borta' ? null : `${u}@test`), send: async (m) => { if (down) throw new Error('nere'); out.push(m); } });
+  const s = await buy('bo');
+  assert.equal(out.length, 0);
+  down = false; await sales.payout({ create: false });
+  await event('checkout.session.completed', s); await sales.payout({ create: false });
+  assert.deepEqual(out.map((m) => [m.id, m.to]), [[`order_${s.id}`, 'bo@test']]);
+  assert.match(out[0].text, /Withdrawal form|WITHDRAWAL FORM/); assert.match(out[0].text, /tur=tur123abc/);
+  await sales.open('bo', { tour: TOUR, consent: true });
+  await sales.checkout('eva', { tour: TOUR, lang: 'sv' }); await event('checkout.session.completed', stripe.st.sessions.at(-1));
+  await sales.regret('eva', { tour: TOUR });
+  assert.match(out.at(-1).subject, /ångrat/); assert.match(out.at(-1).text, /69,00/);
+  await buy('borta'); assert.ok(!out.some((m) => m.to === 'borta@test'));
+  await db.doc('sellers/anna').update({ country: 'se', lang: 'sv' });
+  for (let i = 0; i < 34; i++) await buy(`m${i}`);
+  assert.equal(out.filter((m) => m.id === 'cap_anna_2027').length, 1);
+  await db.doc('admins/robert').set({ x: 1 });
+  await sales.stop('robert', { tour: TOUR, refund: false, reason: 'Fel bild' }); await sales.stop('robert', { tour: TOUR, refund: true, reason: 'Fel bild' });
+  assert.equal(out.filter((m) => m.id.startsWith('stop_')).length, 1); assert.match(out.find((m) => m.id.startsWith('stop_')).text, /Skäl: Fel bild/);
+  await sales.forget('bo'); assert.ok((await db.collection('mails').where('uid', '==', 'bo').get()).empty);
+});
+
+test('skaparen måste godkänna den senaste versionen av villkoren', async () => {
+  await assert.rejects(sales.connect('ny', 'ny@test', { country: 'se' }), reason('terms'));
+  await assert.rejects(sales.connect('ny', 'ny@test', { country: 'se', terms: '2020-01-01' }), reason('terms'));
+  await sales.connect('ny', 'ny@test', { country: 'se', terms: TERMS });
+  assert.deepEqual([(await get('sellers', 'ny')).terms, (await get('sellers', 'ny')).termsAt], [TERMS, T0]);
+});
+
+test('villkoren har lika många rader på båda språken och inga tomma uppgifter när allt är ifyllt', () => {
+  assert.ok(firmReady(FIRM));
+  for (const f of [buyerTerms, sellerTerms]) { assert.equal(f('sv', FIRM).split('\n').length, f('en', FIRM).split('\n').length); assert.doesNotMatch(f('sv', FIRM) + f('en', FIRM), /[{}]|\[…\]/); }
 });
