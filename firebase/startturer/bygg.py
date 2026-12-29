@@ -10,7 +10,11 @@ import pathlib
 
 
 # Teman, se THEMES i tours.js
-THEMES = {'startgarbo': ['fotspar', 'musik'], 'startpiaf': ['fotspar', 'musik'], 'startdietrich': ['fotspar', 'musik'], 'startgardel': ['fotspar', 'musik'], 'startandersen': ['fotspar', 'historia'], 'startgamlastan': ['historia'], 'startdrottning': ['historia', 'konst'], 'startgdansk': ['historia'], 'startgoteborg': ['historia'], 'startpubsthlm': ['mat', 'historia'], 'startmatgbg': ['mat'], 'startmatgdansk': ['mat']}
+THEMES = {'startgarbo': ['fotspar', 'musik'], 'startpiaf': ['fotspar', 'musik'], 'startdietrich': ['fotspar', 'musik'], 'startgardel': ['fotspar', 'musik'], 'startandersen': ['fotspar', 'historia'], 'startgustav': ['fotspar', 'historia'], 'startengelbrekt': ['fotspar', 'historia'], 'starthenrik': ['fotspar', 'historia'], 'startshakespeare': ['fotspar', 'historia'], 'startvictoria': ['fotspar', 'historia'], 'startnapoleon': ['fotspar', 'historia'], 'startantoinette': ['fotspar', 'historia'], 'startjeanne': ['fotspar', 'historia'], 'startcaesar': ['fotspar', 'historia'], 'startmichelangelo': ['fotspar', 'konst'], 'startdante': ['fotspar', 'historia'], 'startvivaldi': ['fotspar', 'musik'], 'startgaudi': ['fotspar', 'konst'], 'startgoya': ['fotspar', 'konst'], 'startmozart': ['fotspar', 'musik'], 'startsisi': ['fotspar', 'historia'], 'startkafka': ['fotspar', 'historia'], 'startrembrandt': ['fotspar', 'konst'], 'startsuleiman': ['fotspar', 'historia'], 'startsokrates': ['fotspar', 'historia'], 'startmaria': ['fotspar', 'historia'], 'starthamilton': ['fotspar', 'historia'], 'startshahjahan': ['fotspar', 'historia'], 'startryoma': ['fotspar', 'historia'], 'startgamlastan': ['historia'], 'startdrottning': ['historia', 'konst'], 'startgdansk': ['historia'], 'startgoteborg': ['historia'], 'startpubsthlm': ['mat', 'historia'], 'startmatgbg': ['mat'], 'startmatgdansk': ['mat']}
+
+# Påhittad berättarröst (Google Chirp 3: HD) per tur. Den härmar aldrig personens riktiga röst. Ljudet görs med rost.js.
+NARR = {'startgustav': 'Algieba', 'startengelbrekt': 'Orus', 'starthenrik': 'Alnilam', 'startshakespeare': 'Sadachbia', 'startvictoria': 'Gacrux', 'startnapoleon': 'Fenrir', 'startantoinette': 'Despina', 'startjeanne': 'Zephyr', 'startcaesar': 'Charon', 'startmichelangelo': 'Algenib', 'startdante': 'Enceladus', 'startvivaldi': 'Zubenelgenubi', 'startgaudi': 'Umbriel', 'startgoya': 'Rasalgethi', 'startmozart': 'Puck', 'startsisi': 'Vindemiatrix', 'startkafka': 'Iapetus', 'startrembrandt': 'Schedar', 'startsuleiman': 'Sadaltager', 'startsokrates': 'Achird', 'startmaria': 'Sulafat', 'starthamilton': 'Fenrir', 'startshahjahan': 'Algieba', 'startryoma': 'Orus'}
+
 
 def quiz(q, options, correct, hint='', pts=10):
     return {'type': 'quiz', 'q': q, 'hint': hint, 'answer': '', 'pts': pts, 'correct': correct, 'options': options}
@@ -87,6 +91,264 @@ TOURS = [
          quiz('Varför kunde han inte fortsätta sjunga på teatern?', ['Han kom i målbrottet', 'Han blev kung', 'Teatern brann'], 0, 'Det händer många i den åldern.')),
         ('Nyhavn 20', 55.67953, 12.5905, 'Här hyrde H.C. Andersen två rum från 1834 till 1838. I det här huset skrev han sina första sagor. De kom ut i maj 1835, och bland dem fanns Elddonet och Prinsessan på ärten.\n\nHan bodde också i nummer 67 på andra sidan vattnet, och mot slutet av livet i nummer 18.\n\nInför sin begravning ville han att musiken skulle passa små steg, eftersom de flesta som gick efter honom skulle vara barn. Graven finns på Assistens Kirkegård.',
          quiz('Varför skulle begravningsmusiken passa små steg?', ['Gatan var smal', 'Många barn skulle gå med', 'Det var halt ute'], 1, 'Vilka tyckte mest om hans sagor?'))]),
+
+    ('startgustav', 'I Gustav III:s fotspår', 'Stockholm', 'Sverige', ['guide'],
+     'Teaterkungen som blev skjuten på maskerad. Fyra stopp i centrala Stockholm om kungen som gav Sverige en opera och en akademi, och som fick betala med livet.', [
+        ('Börshuset', 59.32527, 18.07055, 'Kung Gustav den tredje älskade ord, teater och fest. 1786 grundade han Svenska Akademien, som skulle vårda det svenska språket. Den har 18 ledamöter som väljs på livstid.\n\nAkademien håller till här i Börshuset vid Stortorget. Det är den som utser vem som får Nobelpriset i litteratur.',
+         quiz('Hur många ledamöter har Svenska Akademien?', ['12', '18', '25'], 1)),
+        ('Gustav III:s staty', 59.32675, 18.07497, 'Här vid vattnet står kungen i brons. Statyn är gjord av Johan Tobias Sergel och avtäcktes i januari 1808, nästan sexton år efter att kungen dog.\n\n1772 tog Gustav makten från riksdagen i en kupp utan blodspillan. Många gillade honom, men adeln blev allt argare.',
+         quiz('Vem gjorde statyn?', ['Carl Larsson', 'Johan Tobias Sergel', 'Anders Zorn'], 1)),
+        ('Kungliga Operan', 59.32972, 18.07056, 'Gustav den tredje grundade operan 1773. Den 16 mars 1792 var det maskeradbal i det gamla operahuset, som låg på samma plats.\n\nUnder middagen fick kungen ett varningsbrev utan namn. Han gick på balen ändå. Där omringades han av män i mask, och Jacob Johan Anckarström sköt honom i ryggen. Kungen dog tretton dagar senare.',
+         quiz('Hur blev kungen varnad?', ['Av en spåkvinna', 'Av en hund', 'Av ett brev utan namn'], 2)),
+        ('Riddarholmskyrkan', 59.32472, 18.06472, 'I den här kyrkan ligger de flesta av Sveriges kungar, och här vilar även Gustav den tredje.\n\nMordet blev känt i hela Europa. Den italienske tonsättaren Giuseppe Verdi gjorde en opera av historien, Maskeradbalen. Kungen som älskade teater blev själv en roll på scenen. Det hade han nog tyckt om.',
+         mission('Hitta på en egen maskeradmask och beskriv den för någon.'))]),
+
+    ('startengelbrekt', 'I Engelbrekts fotspår', 'Örebro', 'Sverige', ['guide'],
+     'Mannen som ledde ett uppror mot kungen och blev en hjälte. Tre korta stopp i centrala Örebro, perfekt för en fikapromenad.', [
+        ('Engelbrekts staty', 59.2721, 15.2131, 'På Stortorget står Engelbrekt Engelbrektsson, gjord i brons av Carl Gustaf Qvarnström. Statyn avtäcktes 1865.\n\nEngelbrekt kom från gruvtrakterna. Där var folk trötta på höga skatter och på kung Eriks fogdar. Fogden Jösse Eriksson i Västerås var särskilt hatad. 1434 ledde Engelbrekt gruvarbetare och bönder i ett uppror som spred sig över hela landet.',
+         quiz('Vilka följde Engelbrekt först?', ['Gruvarbetare och bönder', 'Riddare och biskopar', 'Sjömän och fiskare'], 0)),
+        ('Örebro slott', 59.27389, 15.21528, 'Det äldsta i slottet är ett försvarstorn från medeltiden. Under upproret fick Engelbrekt hand om slottet.\n\n1435 valdes han till rikets hövitsman, landets högsta befälhavare, vid ett möte i Arboga. Mötet brukar kallas Sveriges första riksdag. Men de rika herrarna ville ha makten själva, och de sköt honom åt sidan.',
+         quiz('Var hölls mötet 1435?', ['Örebro', 'Arboga', 'Stockholm'], 1)),
+        ('Sankt Nikolai kyrka', 59.2722, 15.2114, 'Våren 1436 kallades Engelbrekt till Stockholm. Han var sjuk och reste med båt från slottet. Den 4 maj gjorde han en paus på en holme i sjön Hjälmaren. Där dödades han av adelsmannen Måns Bengtsson.\n\nHan begravdes här i kyrkan. Folk vallfärdade till graven och trodde att den kunde göra sjuka friska. Holmen heter i dag Engelbrektsholmen.',
+         quiz('Vilken sjö hände det i?', ['Vättern', 'Mälaren', 'Hjälmaren'], 2))]),
+
+    ('starthenrik', 'I Henrik VIII:s fotspår', 'London', 'Storbritannien', ['guide'],
+     'Kungen med sex fruar, egen kyrka och hett humör. Fyra stopp från Charterhouse till Towern i London, drygt fyra kilometer.', [
+        ('Charterhouse', 51.5215, -0.1001, 'Här låg ett kloster, grundat 1371. När Henrik den åttonde gjorde sig själv till kyrkans överhuvud vägrade munkarna att gå med på det.\n\nKlostrets ledare, John Houghton, avrättades 1535. Två år senare stängdes klostret. Kungen lät stänga kloster i hela England och tog deras pengar och mark.',
+         quiz('Vad vägrade munkarna att godkänna?', ['Kungens bröllopsklänning', 'Kungen som kyrkans överhuvud', 'En ny kalender'], 1)),
+        ('St Bartholomew\'s Hospital', 51.5182, -0.1007, 'Titta upp ovanför porten. Där står Henrik den åttonde. Porten är från 1702, och det här är Londons enda staty av honom utomhus.\n\nSjukhuset grundades redan 1123. När kungen stängde klostren förlorade det sina inkomster. Till slut lät han sjukhuset leva vidare, och därför fick han en hedersplats över porten.',
+         quiz('När grundades sjukhuset?', ['1123', '1702', '1901'], 0)),
+        ('Blackfriars', 51.5124, -0.1033, 'Här låg ett stort kloster där en ovanlig rättegång hölls 1529. Kungen ville bli av med sin första fru, Katarina av Aragonien, för att hon inte hade fött någon son som överlevde.\n\nKatarina föll på knä framför honom och bad om rättvisa. Sedan gick hon ut och vägrade att komma tillbaka. Påven sa nej, så Henrik bröt med påven och gifte om sig ändå.',
+         quiz('Vem var Henriks första fru?', ['Anne Boleyn', 'Jane Seymour', 'Katarina av Aragonien'], 2)),
+        ('Tower of London', 51.50806, -0.07611, 'Anne Boleyn, fru nummer två, bodde här i Towern före sin kröning 1533. Tre år senare kom hon tillbaka som fånge. Den 19 maj 1536 halshöggs hon med svärd.\n\nÄven Catherine Howard, fru nummer fem, avrättades här. Bara den sjätte, Catherine Parr, var fortfarande gift med Henrik när han dog 1547.',
+         quiz('Hur många fruar hade Henrik den åttonde?', ['Tre', 'Sex', 'Åtta'], 1))]),
+
+    ('startshakespeare', 'I Shakespeares fotspår', 'London', 'Storbritannien', ['guide'],
+     'Teater, öl och kanoner vid Themsen. Fyra stopp i Southwark, där London gick på teater när Shakespeare levde. En dryg kilometer.', [
+        ('The George Inn', 51.50418, -0.09002, 'Innan London fick riktiga teatrar spelades pjäser ofta på gården till värdshus. Publiken stod på marken eller tittade från balkongerna.\n\nThe George är det sista värdshuset i London med sådana balkonger. Huset byggdes upp efter en brand 1676, så Shakespeare har inte druckit öl i just det här huset. Men han kan ha gått förbi föregångaren.',
+         quiz('Var spelades pjäser förr?', ['I tunnelbanan', 'På värdshusens gårdar', 'På båtar'], 1)),
+        ('Southwark Cathedral', 51.50611, -0.08972, 'Det här var kyrkan för skådespelarna på södra sidan av Themsen. Williams yngre bror Edmund, som också var skådespelare, begravdes här 1607.\n\nInne i kyrkan finns ett minnesmärke över William Shakespeare och ett fönster med figurer ur hans pjäser. Själv ligger han i sin hemstad Stratford.',
+         quiz('Vem ligger begravd här?', ['Williams far', 'Williams fru', 'Williams bror'], 2)),
+        ('The Rose', 51.5072, -0.09547, 'Teatern The Rose byggdes 1587. Här spelades två av Shakespeares tidigaste pjäser, Titus Andronicus och första delen av Henrik den sjätte.\n\nTeatern glömdes bort. 1989, när ett kontorshus skulle byggas, hittade man resterna i marken. Skådespelare och publik protesterade för att rädda dem, och de finns kvar under huset.',
+         quiz('Vad skulle byggas när resterna hittades?', ['Ett kontorshus', 'Ett slott', 'Ett zoo'], 0)),
+        ('Shakespeare\'s Globe', 51.50806, -0.09722, 'Den första Globe byggdes 1599 ungefär 230 meter härifrån. 1613 sköt man med en kanon under en föreställning. Taket av halm tog eld, och teatern brann ner.\n\nSkådespelaren Sam Wanamaker kämpade i många år för att bygga upp den igen. Den nya teatern öppnade 1997. Den ser ut som på Shakespeares tid, med öppet tak.',
+         mission('Säg en replik med hög röst, som om du stod på scenen.'))]),
+
+    ('startvictoria', 'I drottning Victorias fotspår', 'London', 'Storbritannien', ['guide'],
+     'Prinsessan som väcktes en morgon och var drottning. Fyra stopp i London om makt, kärlek och 63 år på tronen. Drygt fyra kilometer.', [
+        ('Kensington Palace', 51.50528, -0.18833, 'Här föddes Victoria den 24 maj 1819, och här växte hon upp under sträng uppsikt. Hon fick inte ens sova i ett eget rum.\n\nTidigt på morgonen den 20 juni 1837 väcktes hon. Hennes farbror kungen var död. Victoria var 18 år och drottning.',
+         quiz('Hur gammal var Victoria när hon blev drottning?', ['12 år', '18 år', '30 år'], 1)),
+        ('Albert Memorial', 51.50241, -0.17774, 'Victoria gifte sig med sin kusin Albert 1840. De fick nio barn. När Albert dog 1861, bara 42 år gammal, slutade världen nästan för henne. Hon bar svarta sorgkläder resten av livet.\n\nHon lät resa det här minnesmärket. Det är 54 meter högt, och mitt i sitter Albert.',
+         quiz('Hur många barn fick Victoria och Albert?', ['Två', 'Fem', 'Nio'], 2)),
+        ('Royal Albert Hall', 51.5011, -0.1774, 'Konserthuset mitt emot är också ett minne av Albert. Victoria öppnade det 1871. Det sägs att hon var så rörd att hon inte kunde hålla talet själv, så hennes son fick göra det.\n\nSedan 1941 hålls konserterna The Proms här varje sommar.',
+         quiz('Vilka konserter hålls här varje sommar?', ['The Proms', 'The Kings', 'The Jubilee'], 0)),
+        ('Victoria Memorial', 51.50185, -0.14065, 'Framför Buckingham Palace sitter Victoria i vit marmor. Hon var den första regenten som hade slottet som sitt hem i London.\n\nHon regerade i 63 år och 216 dagar, längre än någon före henne. Rekordet stod sig till 2015, då Elizabeth den andra gick om. Minnesmärket avtäcktes 1911.',
+         mission('Vinka som en drottning till någon som går förbi.'))]),
+
+    ('startnapoleon', 'I Napoleons fotspår', 'Paris', 'Frankrike', ['guide'],
+     'Från skolbänken till kejsartronen och graven. Fyra stopp i Paris om den lille korpralen som ville ha hela Europa. Drygt sex kilometer.', [
+        ('Place Vendôme', 48.8675, 2.32944, 'Högst upp på pelaren står Napoleon, klädd som en romersk kejsare. Han lät resa pelaren efter segern vid Austerlitz 1805. Den är klädd med brons från fiendens kanoner.\n\n1871 drog upprorsmän ner hela pelaren. Några år senare restes den igen.',
+         quiz('Vad är pelaren klädd med?', ['Guld från Egypten', 'Brons från kanoner', 'Marmor från Rom'], 1)),
+        ('Triumfbågen', 48.87378, 2.29503, 'Napoleon beställde Triumfbågen 1806 för att hylla sina soldater. Den tog trettio år att bygga, så han fick aldrig se den färdig.\n\nMen han kom hit till slut. I december 1840 fördes hans kista genom bågen, nitton år efter att han dog. På väggarna står namnen på hans generaler och segrar.',
+         quiz('Fick Napoleon se bågen färdig?', ['Ja, 1806', 'Ja, 1815', 'Nej'], 2)),
+        ('École Militaire', 48.8525, 2.30361, 'Hösten 1784 började en 15-årig pojke från Korsika här på militärskolan. Han pratade franska med stark brytning och var duktig i matematik.\n\nNapoleon gjorde klart utbildningen på ett år. Han slutade som nummer 42 av 58. Tjugo år senare var han kejsare.',
+         quiz('Vilken plats fick Napoleon i klassen?', ['1 av 58', '42 av 58', '58 av 58'], 1)),
+        ('Les Invalides', 48.855, 2.3125, 'Napoleon dog 1821 på ön Sankt Helena, långt ute i Atlanten, som britternas fånge. Nitton år senare fördes han hem.\n\nHan ligger under den gyllene kupolen i en stor röd sten, i flera kistor inuti varandra. Och nej, han var inte särskilt kort. Han var omkring 168 centimeter, ungefär som andra män på den tiden.',
+         quiz('På vilken ö dog Napoleon?', ['Korsika', 'Elba', 'Sankt Helena'], 2))]),
+
+    ('startantoinette', 'I Marie-Antoinettes fotspår', 'Paris', 'Frankrike', ['guide'],
+     'Prinsessan från Wien som blev Frankrikes sista drottning före revolutionen. Fyra stopp genom Paris, knappt fyra kilometer.', [
+        ('Conciergerie', 48.8564, 2.3456, 'Här satt Marie-Antoinette fängslad från augusti 1793. Hon vaktades dag och natt. Rättegången tog två dagar, och domen var nog bestämd från början.\n\nHon var 37 år gammal. En gång hade hon haft tusentals rum i Versailles. Nu hade hon en cell.',
+         quiz('Var hade hon bott tidigare?', ['I Versailles', 'I ett kloster', 'På en båt'], 0)),
+        ('Tuilerierna', 48.86222, 2.3325, 'Här låg ett slott som brann 1871. I oktober 1789 tvingade folket kungafamiljen att flytta hit från Versailles.\n\nEn natt i juni 1791 smet de ut, förklädda. De kom ända till Varennes i östra Frankrike innan någon kände igen kungen. Sedan fördes de tillbaka till Paris.',
+         quiz('Var blev de upptäckta?', ['I Wien', 'I Varennes', 'I Marseille'], 1)),
+        ('Place de la Concorde', 48.86563, 2.32124, 'Den 16 oktober 1793 kördes Marie-Antoinette hit i en öppen kärra. Det sägs att hon råkade trampa på bödelns fot och bad om ursäkt. Det var bland det sista hon sa.\n\nOch orden om att folket kunde äta kakor? Det finns inget bevis för att hon någonsin sa dem.',
+         quiz('Vad vet vi om orden om kakorna?', ['Hon skrev dem i ett brev', 'Hon ropade dem här', 'Det finns inget bevis för dem'], 2)),
+        ('Chapelle expiatoire', 48.87375, 2.32303, 'Marie-Antoinette och hennes man Ludvig den sextonde begravdes på en liten kyrkogård här. En granne lade märke till platsen och vaktade den.\n\n1815 flyttades de till kungarnas kyrka i Saint-Denis. Ludvigs bror, som då var kung, lät bygga kapellet här till deras minne. Det är en av de lugnaste platserna i Paris.',
+         mission('Sätt dig en minut i parken utan att säga något. Vad hör du?'))]),
+
+    ('startjeanne', 'I Jeanne d\'Arcs fotspår', 'Rouen', 'Frankrike', ['guide'],
+     'Bondflickan som ledde en armé och dömdes i Rouen. Fyra stopp i den gamla staden, ungefär två kilometer.', [
+        ('Donjon de Rouen', 49.44645, 1.09413, 'Tornet är det enda som finns kvar av slottet där Jeanne d\'Arc satt fången från december 1430. Hon satt i ett annat torn, som är borta nu.\n\nMen hon har varit här. Den 9 maj 1431 visade domarna henne tortyrredskapen. Hon svarade att hon ändå inte skulle säga något annat. De lät henne vara.',
+         quiz('Vad visade domarna henne här?', ['En krona', 'Tortyrredskap', 'En karta'], 1)),
+        ('Abbatiale Saint-Ouen', 49.44252, 1.09974, 'Jeanne var ungefär 19 år. Hon sa att hon hörde röster från himlen, som bad henne att rädda Frankrike. Det kallade domarna för kätteri.\n\nDen 24 maj 1431 stod hon på kyrkogården här, framför en stor folkmassa. Hon hotades med bålet och skrev under att hon ångrade sig. Några dagar senare tog hon tillbaka det.',
+         quiz('Vad gjorde Jeanne några dagar senare?', ['Tog tillbaka sin ånger', 'Flydde till England', 'Gifte sig'], 0)),
+        ('Historial Jeanne d\'Arc', 49.44047, 1.09586, 'Det här var ärkebiskopens palats. 25 år efter Jeannes död prövades hennes fall igen. Hennes egen mor hade krävt det.\n\nI juli 1456 lästes den nya domen upp här: den gamla rättegången var full av fel och gällde inte längre. Jeanne var oskyldig. I dag finns ett museum om henne här.',
+         quiz('Vem krävde en ny rättegång?', ['Hennes häst', 'Englands kung', 'Hennes mor'], 2)),
+        ('Place du Vieux-Marché', 49.44292, 1.08839, 'Här på torget brändes Jeanne d\'Arc på bål den 30 maj 1431. Ett högt kors visar platsen.\n\nBredvid står en modern kyrka från 1979, med tak som liknar lågor eller ett skepp. Den har gamla glasfönster från 1500-talet. 1920 blev Jeanne helgon.',
+         quiz('När blev Jeanne helgon?', ['1431', '1789', '1920'], 2))]),
+
+    ('startcaesar', 'I Julius Caesars fotspår', 'Rom', 'Italien', ['guide'],
+     'Makt, svek och 23 knivhugg. Fyra stopp i Rom, från torget Caesar byggde till platsen där han dog. Knappt två kilometer.', [
+        ('Foro di Cesare', 41.89401, 12.48494, 'Det gamla torget i Rom hade blivit för trångt. Caesar byggde ett nytt, bredvid det gamla, och öppnade det 46 före Kristus.\n\nMitt på stod ett tempel för gudinnan Venus. Caesar sa att hans familj var släkt med henne. Det var ett smart sätt att säga att han själv var lite av en gud.',
+         quiz('Vilken gudinna sa Caesar att han var släkt med?', ['Diana', 'Venus', 'Minerva'], 1)),
+        ('Curia Julia', 41.8929, 12.4854, 'Här möttes senaten, de mäktiga männen i Rom. Caesar började bygga huset 44 före Kristus men hann inte bli klar. Hans arvinge Augustus gjorde färdigt det.\n\nHuset står kvar för att det gjordes om till kyrka på sexhundratalet. Caesar gjorde också om kalendern till 365 dagar med skottår. Juli har fått sitt namn efter honom.',
+         quiz('Vilken månad har namn efter Caesar?', ['Mars', 'Juli', 'Oktober'], 1)),
+        ('Tempio del Divo Giulio', 41.89194, 12.48625, 'Efter mordet bars Caesars kropp hit till torget. Folket blev utom sig. De byggde ett bål av bänkar och bord och brände honom på plats.\n\nSenare restes ett tempel här, för nu räknades Caesar som en gud. Fortfarande lägger människor blommor här, särskilt den 15 mars.',
+         quiz('Vad lägger människor här i dag?', ['Blommor', 'Svärd', 'Bröd'], 0)),
+        ('Largo di Torre Argentina', 41.89528, 12.47694, 'Den 15 mars år 44 före Kristus samlades senaten här, i en sal vid Pompejus teater. Omkring sextio män var med i sammansvärjningen. En av dem var Brutus, som Caesar litade på.\n\nCaesar fick 23 knivhugg. I dag bor det katter bland ruinerna.',
+         quiz('Hur många knivhugg fick Caesar?', ['3', '13', '23'], 2))]),
+
+    ('startmichelangelo', 'I Michelangelos fotspår', 'Rom', 'Italien', ['guide'],
+     'Han sa att han var skulptör, men påvarna ville ha allt. Fyra stopp i Rom, från badhus till Peterskyrkan. Drygt sex kilometer.', [
+        ('Santa Maria degli Angeli', 41.90306, 12.49694, 'Utifrån ser det ut som en ruin, och det är det också. Här låg kejsar Diocletianus enorma badhus.\n\nMichelangelo var över 85 år när han fick i uppdrag att göra en kyrka av det. Han lät de gamla romerska valven stå kvar. Gå in och titta upp, så ser du hur stort badhuset var.',
+         quiz('Vad var kyrkan från början?', ['Ett stall', 'Ett badhus', 'En teater'], 1)),
+        ('San Pietro in Vincoli', 41.89389, 12.49306, 'Här sitter Moses, en av Michelangelos mest kända skulpturer. Den gjordes till påven Julius den andres grav.\n\nVarför har Moses horn? Det beror troligen på en gammal översättning av Bibeln. Där det kan ha stått att hans ansikte strålade, stod det i stället att han hade horn.',
+         quiz('Varför har Moses horn?', ['Han var viking', 'Det var ett skämt', 'På grund av en översättning'], 2)),
+        ('Piazza del Campidoglio', 41.89333, 12.48278, 'Påven ville ha ett torg som gjorde intryck. Michelangelo ritade allt: den breda trappan, husens fasader och det stjärnformade mönstret i marken.\n\nHan fick aldrig se det färdigt. Mönstret lades först 1940. I mitten står en kopia av kejsar Marcus Aurelius till häst. Originalet finns i museet bredvid.',
+         quiz('När lades mönstret i marken?', ['1540', '1640', '1940'], 2)),
+        ('Peterskyrkan', 41.90222, 12.45333, 'Till höger när du kommer in finns Pietà, Maria med den döde Jesus. Michelangelo var omkring 24 år när han gjorde den. Det är det enda verk han signerade.\n\nNär han var över 70 fick han ansvaret för hela kyrkan. Han ritade den stora kupolen men dog 1564, innan den var klar.',
+         quiz('Hur gammal var Michelangelo när han gjorde Pietà?', ['Omkring 24 år', 'Omkring 50 år', 'Omkring 80 år'], 0))]),
+
+    ('startdante', 'I Dantes fotspår', 'Florens', 'Italien', ['guide'],
+     'Poeten som skickade sina fiender till helvetet, på papper. Fyra stopp i Florens, drygt en kilometer.', [
+        ('Battistero di San Giovanni', 43.7731, 11.255, 'I den här åttakantiga byggnaden döptes Dante Alighieri på 1260-talet. Titta upp i taket: där finns en jättelik bild av domedagen, med en djävul som äter människor.\n\nBilden gjordes när Dante levde. Kanske tänkte han på den när han skrev om helvetet i Den gudomliga komedin.',
+         quiz('Vad gör djävulen i taket?', ['Dansar', 'Äter människor', 'Spelar luta'], 1)),
+        ('Museo Casa di Dante', 43.77109, 11.25705, 'Dante växte upp i de här kvarteren. Huset är byggt i början av 1900-talet för att se ut som på hans tid, och nu är det museum.\n\nAlldeles intill ligger den lilla kyrkan Santa Margherita. Det sägs att Dante mötte Beatrice här. Han älskade henne hela livet, men hon gifte sig med en annan. I hans bok visar hon vägen i paradiset.',
+         quiz('Vad hette Dantes stora kärlek?', ['Laura', 'Beatrice', 'Giulia'], 1)),
+        ('Palazzo Vecchio', 43.7694, 11.2561, 'Dante var också politiker. 1302 tog hans fiender makten i Florens. Han dömdes att lämna staden, och kom han tillbaka skulle han brännas.\n\nHan fick aldrig se Florens igen. Först 2008, efter mer än 700 år, röstade stadens politiker för att ta tillbaka domen. Här inne finns en mask som länge troddes vara Dantes dödsmask.',
+         quiz('När ville Florens ta tillbaka domen?', ['1321', '1865', '2008'], 2)),
+        ('Santa Croce', 43.76842, 11.26272, 'Utanför kyrkan står Dante, och inne finns hans stora grav. Men den är tom.\n\nDante dog 1321 i Ravenna och ligger kvar där. Florens har bett att få honom tillbaka, men Ravenna säger nej. En gång gömde munkarna till och med benen. Florens skickar i stället olja till lampan vid hans grav.',
+         quiz('Var ligger Dante begravd?', ['Ravenna', 'Florens', 'Venedig'], 0))]),
+
+    ('startvivaldi', 'I Vivaldis fotspår', 'Venedig', 'Italien', ['guide'],
+     'Den rödhårige prästen som skrev De fyra årstiderna. Fyra stopp i Venedig, från dopkyrkan till operan. Knappt två kilometer.', [
+        ('San Giovanni in Bragora', 45.4344, 12.347, 'Antonio Vivaldi föddes i Venedig den 4 mars 1678. Han var så svag att barnmorskan döpte honom direkt hemma. Två månader senare gjordes dopet klart här i kyrkan.\n\nHan utbildade sig till präst. För sitt röda hår fick han smeknamnet Il Prete Rosso, den röde prästen.',
+         quiz('Varför kallades han den röde prästen?', ['Han hade röda skor', 'Han hade rött hår', 'Han drack rött vin'], 1)),
+        ('Ospedale della Pietà', 45.4341, 12.3446, 'Pietà var ett hem för övergivna flickor. Vivaldi började undervisa här 1703, och han skrev massor av musik för dem.\n\nFlickorna blev så skickliga att folk reste från hela Europa för att höra dem. De spelade bakom galler, så att publiken bara anade dem. Kyrkan som står här nu blev klar efter Vivaldis död.',
+         quiz('Var satt flickorna när de spelade?', ['På taket', 'I en båt', 'Bakom galler'], 2)),
+        ('Basilica di San Marco', 45.43444, 12.33972, 'Vivaldis pappa var först barberare. Sedan fick han arbete som violinist här i Markuskyrkan. Det var han som lärde Antonio att spela.\n\nTillsammans spelade far och son runt om i staden. Antonio blev en av Europas bästa på violin. De fyra årstiderna trycktes 1725.',
+         quiz('Vad arbetade pappan med först?', ['Barberare', 'Bagare', 'Gondoljär'], 0)),
+        ('Campo Sant\'Angelo', 45.4339, 12.3321, 'Nere vid Canal Grande låg teatern Sant\'Angelo. Här visade Vivaldi många av sina operor från omkring 1715 och framåt. Han skrev musiken och skötte affärerna.\n\nSedan ändrades modet. Vivaldi flyttade till Wien, där han dog fattig 1741. Hans musik glömdes bort i nästan 200 år. I dag är den spelad över hela världen.',
+         mission('Nynna på den årstid du tycker bäst om. Kan någon gissa vilken?'))]),
+
+    ('startgaudi', 'I Gaudís fotspår', 'Barcelona', 'Spanien', ['guide'],
+     'Hus som drakar, tak som vågor och en kyrka som tar över hundra år. Fyra stopp i Barcelona, drygt fyra kilometer.', [
+        ('Plaça Reial', 41.38, 2.175, 'Titta på lyktorna närmast fontänen. De har sex armar och en hjälm på toppen. Antoni Gaudí ritade dem 1879, när han nyss hade blivit arkitekt. Det var hans första uppdrag från staden.\n\nNär han tog examen ska skolans chef ha undrat om de gav papperet till en tok eller ett geni.',
+         quiz('Vad finns på toppen av lyktorna?', ['En hjälm', 'En fisk', 'En klocka'], 0)),
+        ('Casa Batlló', 41.39158, 2.16492, 'Gaudí byggde om huset i början av 1900-talet. Balkongerna liknar masker, pelarna ser ut som ben, och taket har fjäll som en drake.\n\nMånga tror att det handlar om Sankt Göran som dödar draken. Gaudí själv förklarade det aldrig. Vad ser du?',
+         quiz('Vad liknar taket?', ['En båt', 'En drake', 'En hatt'], 1)),
+        ('Casa Milà', 41.39528, 2.16167, 'Grannarna skrattade åt huset och kallade det La Pedrera, stenbrottet. Namnet blev kvar.\n\nHuset byggdes 1906 till 1912 och har knappt en enda rak linje. Skorstenarna på taket ser ut som krigare i hjälm. Det blev det sista bostadshuset Gaudí ritade.',
+         quiz('Vad betyder La Pedrera?', ['Slottet', 'Vågen', 'Stenbrottet'], 2)),
+        ('Sagrada Família', 41.40369, 2.17433, 'Gaudí tog över bygget 1883 och arbetade här i över fyrtio år. När någon klagade på att det tog tid ska han ha svarat att hans kund inte hade bråttom. Han menade Gud.\n\nI juni 1926 blev han påkörd av en spårvagn. Han var så enkelt klädd att folk trodde att han var tiggare. Han dog tre dagar senare och ligger begravd här i kyrkan.',
+         quiz('Vad blev Gaudí påkörd av?', ['En häst', 'En spårvagn', 'En cykel'], 1))]),
+
+    ('startgoya', 'I Goyas fotspår', 'Madrid', 'Spanien', ['guide'],
+     'Från kungens porträtt till mörka drömmar. Fyra stopp i Madrid om målaren som blev döv och såg allt. Drygt fem kilometer.', [
+        ('Museo del Prado', 40.4139, -3.6922, 'Här finns fler av Francisco Goyas målningar än någon annanstans. Leta efter Tredje maj 1808, där soldater skjuter män i en mörk natt.\n\nSök också upp de svarta målningarna. Goya målade dem direkt på väggarna hemma i sitt hus, när han var gammal. Han visade dem nog aldrig för publik.',
+         quiz('Var målade Goya de svarta målningarna?', ['På väggarna hemma', 'I en kyrka', 'På ett skepp'], 0)),
+        ('Real Academia de San Fernando', 40.4178, -3.7007, 'Som ung sökte Goya in till konstakademien två gånger. Han fick nej båda gångerna.\n\nHan gav inte upp. 1780 blev han invald, och senare fick han leda undervisningen i måleri. I dag hänger flera av hans tavlor här på museet, bland annat Sardinens begravning.',
+         quiz('Hur många gånger fick Goya nej?', ['En', 'Två', 'Tio'], 1)),
+        ('San Francisco el Grande', 40.4105, -3.7144, 'Den här kyrkan har en av Spaniens största kupoler. På 1780-talet fick Goya måla en av altartavlorna, tillsammans med andra kända målare. Det var en tävling om vem som var bäst.\n\nTitta noga på folket i tavlan, till höger. Mannen som ser ut mot dig sägs vara Goya själv.',
+         quiz('Vem finns med i tavlan?', ['Kungens hund', 'Picasso', 'Goya själv'], 2)),
+        ('San Antonio de la Florida', 40.42536, -3.7256, 'Goya målade taket i kapellet 1798. Då hade han varit döv i flera år efter en svår sjukdom. I stället för änglar i kupolen målade han vanliga Madridbor.\n\nHär ligger han begravd, men utan huvud. När graven i Bordeaux öppnades var skallen borta. Svaret från Madrid lär ha varit: Skicka Goya, med eller utan huvud.',
+         quiz('Vad saknas i graven?', ['Händerna', 'Huvudet', 'Målarpenslarna'], 1))]),
+
+    ('startmozart', 'I Mozarts fotspår', 'Salzburg', 'Österrike', ['guide'],
+     'Underbarnet som ville bort från sin hemstad. Fyra stopp i Salzburg, en dryg kilometer.', [
+        ('Mozart-Wohnhaus', 47.80265, 13.04377, 'Familjen Mozart flyttade hit 1773, när Wolfgang var 17 år. Här fanns gott om plats för musik, gäster och sällskapsspel.\n\nHuset skadades svårt av en bomb 1944 och byggdes senare upp igen. Nu är det museum. 1781 bröt Mozart med sin chef, ärkebiskopen, och stannade i Wien. Han blev bokstavligen utsparkad.',
+         quiz('Vem var Mozarts chef?', ['Kejsaren', 'Ärkebiskopen', 'Borgmästaren'], 1)),
+        ('Mozarts Geburtshaus', 47.8, 13.04333, 'I det gula huset på Getreidegasse 9 föddes Mozart den 27 januari 1756. Han var nummer sju av barnen, men bara han och systern Nannerl blev vuxna.\n\nHan komponerade redan som femåring. När han var sex år spelade han för kejsarinnan i Wien. Hans lilla barnviolin finns kvar här.',
+         quiz('Vad finns kvar i huset?', ['Hans säng', 'Hans häst', 'Hans barnviolin'], 2)),
+        ('Salzburger Dom', 47.79778, 13.04694, 'Dagen efter att Mozart föddes bars han hit för att döpas. Dopfunten finns kvar till vänster när du kommer in.\n\nHan fick det långa namnet Joannes Chrysostomus Wolfgangus Theophilus. Senare arbetade han här som organist, och flera av hans mässor skrevs för domkyrkan.',
+         quiz('Vad arbetade Mozart som här?', ['Organist', 'Kock', 'Klockringare'], 0)),
+        ('Mozartplatz', 47.79887, 13.04781, 'Statyn avtäcktes 1842. Två av Mozarts söner var där och såg den.\n\nNär man grävde för statyn hittade man golv från romartiden, så invigningen fick vänta ett år. Mozart dog 1791, bara 35 år gammal. Då hade han skrivit över 600 verk.',
+         quiz('Vad hittade man under platsen?', ['En skatt av guld', 'Golv från romartiden', 'En gammal violin'], 1))]),
+
+    ('startsisi', 'I kejsarinnan Sisis fotspår', 'Wien', 'Österrike', ['guide'],
+     'Bröllop, frihetslängtan och långt, långt hår. Fyra stopp i Wien om kejsarinnan Elisabeth. En dryg kilometer.', [
+        ('Augustinerkirche', 48.20572, 16.36722, 'Elisabeth, som kallades Sisi, var 16 år när hon gifte sig här den 24 april 1854. Brudgummen var kejsar Franz Joseph.\n\nDet var tänkt att han skulle gifta sig med hennes storasyster. Men han blev kär i Sisi i stället. Hon var van vid att rida och springa fritt. Nu väntade ett liv med stränga regler.',
+         quiz('Vem skulle kejsaren ha gift sig med?', ['Hennes kusin', 'En skådespelerska', 'Hennes storasyster'], 2)),
+        ('Hofburg', 48.20639, 16.36528, 'Här i slottet hade Sisi ett eget gymnastikrum, med ringar och stänger. Hovet blev chockat.\n\nHennes hår nådde nästan till golvet och tog flera timmar att sköta varje dag. Medan frisören arbetade lärde sig Sisi språk, bland annat ungerska och grekiska. I dag finns ett Sisimuseum här.',
+         quiz('Vad gjorde Sisi medan håret sköttes?', ['Lärde sig språk', 'Sov', 'Spelade kort'], 0)),
+        ('Volksgarten', 48.20806, 16.36111, 'I den lugnaste änden av parken sitter Sisi i vit marmor. Minnesmärket invigdes 1907.\n\nSisi älskade att resa och var sällan hemma i Wien. I Ungern var hon mycket omtyckt. 1867 kröntes hon till drottning där. Runt henne i parken blommar rosor hela sommaren.',
+         quiz('I vilket land kröntes hon till drottning?', ['Italien', 'Ungern', 'Spanien'], 1)),
+        ('Kaisergruft', 48.20556, 16.36972, 'I september 1898 gick Sisi vid sjön i Genève. En italiensk anarkist, Luigi Lucheni, stack henne i hjärtat med en slipad fil. Hon reste sig och gick ombord på båten innan hon föll ihop.\n\nHon ligger här bland Habsburgs kejsare, bredvid sin man och sin son Rudolf. Det finns nästan alltid blommor på hennes kista.',
+         quiz('I vilken stad dog Sisi?', ['Genève', 'Wien', 'Budapest'], 0))]),
+
+    ('startkafka', 'I Franz Kafkas fotspår', 'Prag', 'Tjeckien', ['guide'],
+     'Försäkringsmannen som skrev om nätterna. Fyra stopp i Prag, från gamla torget till borgen. Drygt fyra kilometer.', [
+        ('Staroměstské náměstí', 50.0875, 14.4214, 'Franz Kafka föddes den 3 juli 1883 i ett hus precis vid torget. Nästan hela sitt liv bodde han bara några minuter härifrån.\n\nHans pappa hade en affär i det rosa och vita palatset Kinský, där Franz också gick i skolan. Pappan var stark och högljudd. Franz var tyst och skrev i stället.',
+         quiz('Vad hade Kafkas pappa?', ['En cirkus', 'En affär', 'Ett bryggeri'], 1)),
+        ('Hlava Franze Kafky', 50.08166, 14.42082, 'Kafkas ansikte är nästan elva meter högt och består av 42 lager som snurrar åt olika håll. Ibland passar allt ihop, ibland faller det isär. David Černý gjorde skulpturen 2014.\n\nKafka arbetade på ett försäkringsbolag i närheten. Han utredde olyckor på fabriker på dagen och skrev på natten.',
+         quiz('Hur många lager har huvudet?', ['12', '42', '100'], 1)),
+        ('Muzeum Franze Kafky', 50.088, 14.41, 'I museet finns brev, dagböcker och första utgåvor. I Förvandlingen vaknar en man och har blivit en stor insekt. Kafka ville inte att insekten skulle ritas på omslaget.\n\nHan bad sin vän Max Brod att bränna allt som var opublicerat. Brod vägrade. Tack vare honom kan vi läsa Processen och Slottet.',
+         quiz('Vad bad Kafka sin vän att göra?', ['Bränna texterna', 'Sälja texterna', 'Översätta texterna'], 0)),
+        ('Zlatá ulička', 50.0922, 14.4039, 'Den lilla blå stugan med nummer 22 hyrdes av Kafkas syster Ottla. Vintern 1916 till 1917 kom Franz hit på kvällarna för att få vara i fred. Här skrev han flera noveller.\n\nKafka dog 1924, bara 40 år gammal. Då var han nästan okänd. I dag har han till och med fått ett eget ord: kafkaartad. Det kostar inträde till gränden på dagen.',
+         mission('Hitta det minsta huset i gränden. Vad skulle du skriva där?'))]),
+
+    ('startrembrandt', 'I Rembrandts fotspår', 'Amsterdam', 'Nederländerna', ['guide'],
+     'Rik, berömd och sedan pank. Fyra stopp i Amsterdam om målaren som fångade ljuset. Knappt tre kilometer.', [
+        ('Museum Het Rembrandthuis', 52.3694, 4.90129, '1639 köpte Rembrandt det här stora huset. Han var stadens mest omtyckta målare, men huset var alldeles för dyrt.\n\nHär målade han Nattvakten 1642. Han samlade på allt möjligt: snäckor, svärd och konst. 1656 var pengarna slut, och allt såldes. Listan över sakerna finns kvar, och därför vet museet hur det såg ut.',
+         quiz('Varför vet man hur huset såg ut?', ['Det finns foton', 'Det finns en lista över sakerna', 'En granne filmade'], 1)),
+        ('De Waag', 52.37278, 4.90028, 'Den gamla stadsporten är från 1400-talet. Senare hade stadens kirurger sitt rum här uppe.\n\n1632 målade den unge Rembrandt deras lektion: doktor Tulp visar musklerna i en död mans arm. Mannen var en tjuv som nyss hade avrättats. Tavlan gjorde Rembrandt berömd och hänger i dag i Haag.',
+         quiz('Vad visar doktor Tulp på tavlan?', ['Ett skelett av en häst', 'En ny hatt', 'Musklerna i en arm'], 2)),
+        ('Rembrandtplein', 52.36611, 4.89667, 'Här var det smörmarknad förr. Statyn av Rembrandt sattes upp 1852 och är en av stadens äldsta. Torget fick hans namn 1876.\n\nRembrandt målade och ritade sig själv nästan hundra gånger, från ung och kaxig till gammal och trött. Det var lite som dagens selfies, fast det tog längre tid.',
+         quiz('Vad såldes på torget förr?', ['Smör', 'Tulpaner', 'Diamanter'], 0)),
+        ('Westerkerk', 52.37444, 4.88361, 'Rembrandt dog den 4 oktober 1669 och begravdes här i en hyrd grav. Han hade överlevt både sin Hendrickje och sin son Titus.\n\nEfter tjugo år togs graven bort, som man gjorde med fattiga på den tiden. Ingen vet exakt var han låg. En sten på väggen minner om honom.',
+         mission('Ta en selfie och försök se lika allvarlig ut som Rembrandt.'))]),
+
+    ('startsuleiman', 'I Süleyman den stores fotspår', 'Istanbul', 'Turkiet', ['guide'],
+     'Sultanen som styrde över tre världsdelar och skrev kärleksdikter. Fyra stopp i Istanbul, drygt tre kilometer.', [
+        ('Topkapı Sarayı', 41.013, 28.984, 'Härifrån styrde Süleyman ett rike som sträckte sig över Europa, Asien och Afrika. Han blev sultan 1520 och regerade i 46 år, längre än någon annan osmansk sultan.\n\nI Europa kallades han den store. Hemma kallas han lagstiftaren, för att han ordnade rikets lagar.',
+         quiz('Vad kallas han i Turkiet?', ['Sjöfararen', 'Lagstiftaren', 'Trädgårdsmästaren'], 1)),
+        ('İbrahim Paşa Sarayı', 41.00583, 28.97444, 'Ibrahim var Süleymans bästa vän. Han kom till hovet som slav och blev storvesir, näst mäktigast i riket. Det här stora palatset blev hans.\n\nMen makt är farligt. En natt i mars 1536 ströps Ibrahim på sultanens order, efter att de hade ätit middag tillsammans. I dag är huset museum för turkisk och islamisk konst.',
+         quiz('Vad är huset i dag?', ['Ett hotell', 'En skola', 'Ett museum'], 2)),
+        ('Şehzade Camii', 41.01381, 28.95717, 'Süleymans son Mehmed dog 1543, bara omkring 21 år gammal. Sultanen sörjde djupt och lät bygga den här moskén till hans minne. Namnet betyder prinsens moské.\n\nArkitekten hette Mimar Sinan. Han kallade senare moskén för sitt verk som lärling. Han byggde hundratals hus till.',
+         quiz('Vad betyder namnet Şehzade?', ['Prinsen', 'Stjärnan', 'Havet'], 0)),
+        ('Süleymaniye Camii', 41.01611, 28.96389, 'Sinan byggde Süleymans egen moské på 1550-talet, högt över staden. Här fanns även skolor, sjukhus och ett kök för fattiga.\n\nSüleyman dog 1566 under ett krig i Ungern. Hans död hölls hemlig i veckor, så att soldaterna inte skulle ge upp. Han ligger begravd här, nära sin hustru Hürrem, som han skrev kärleksdikter till.',
+         quiz('Varför hölls hans död hemlig?', ['För att spara pengar', 'För att soldaterna inte skulle ge upp', 'För att ingen frågade'], 1))]),
+
+    ('startsokrates', 'I Sokrates fotspår', 'Aten', 'Grekland', ['guide'],
+     'Mannen som aldrig slutade fråga varför. Fyra stopp i Aten, från teatern till torget. Drygt två kilometer.', [
+        ('Théatro tou Dionýsou', 37.97059, 23.72763, 'År 423 före Kristus visades en komedi här som hette Molnen. Den drev med Sokrates, som hängde i en korg och funderade på konstiga saker.\n\nDet sägs att Sokrates satt i publiken och ställde sig upp, så att alla kunde jämföra honom med skådespelaren. Själv skrev han aldrig någon bok. Det mesta vi vet kommer från hans elev Platon.',
+         quiz('Hur många böcker skrev Sokrates?', ['Inga', 'Tio', 'Hundra'], 0)),
+        ('Filakí tou Sokráti', 37.96935, 23.72074, 'Grottorna kallas Sokrates fängelse. Men det är nog bara en sägen. Det riktiga fängelset låg troligen nere vid torget.\n\nUnder andra världskriget gömde man skatter från Akropolis här och murade igen öppningen. Så platsen har en egen, sann hemlighet.',
+         quiz('Vad gömdes här under kriget?', ['Vin och ost', 'Flygplan', 'Skatter från Akropolis'], 2)),
+        ('Pnýka', 37.97154, 23.71938, 'På den här kullen möttes Atens män för att rösta om lagar och krig. Vem som helst av dem fick kliva upp på stenen och tala. Kvinnor och slavar fick inte vara med.\n\nSokrates själv gillade inte politik. Han gick hellre runt och ställde frågor. Hans mor var barnmorska, och han sa att han gjorde samma sak, fast med tankar.',
+         quiz('Vad arbetade Sokrates mor som?', ['Lärare', 'Barnmorska', 'Vävare'], 1)),
+        ('Archaía Agorá', 37.97471, 23.72249, 'Här på torget pratade Sokrates med alla, från skomakare till generaler. Till slut tröttnade några på frågorna. 399 före Kristus dömdes han till döden för att han skadade ungdomen och inte trodde på stadens gudar.\n\nHans vänner ville hjälpa honom att fly. Han sa nej, drack giftet och pratade lugnt till slutet.',
+         mission('Ställ frågan varför tre gånger i rad till någon. Vad fick du veta?'))]),
+
+    ('startmaria', 'I Maria Stuarts fotspår', 'Edinburgh', 'Storbritannien', ['guide'],
+     'Drottning när hon var sex dagar gammal, och sedan gick det mesta fel. Fyra stopp längs Royal Mile i Edinburgh, knappt två kilometer.', [
+        ('Edinburgh Castle', 55.94869, -3.20043, 'Maria Stuart blev Skottlands drottning när hon var sex dagar gammal. Hon växte upp i Frankrike och kom hem som 18-årig änka.\n\nI ett litet rum här i slottet födde hon sin son Jakob den 19 juni 1566. Han blev kung över både Skottland och England. Maria själv fick aldrig se honom växa upp.',
+         quiz('Hur gammal var Maria när hon blev drottning?', ['Sex dagar', 'Sex år', 'Sexton år'], 0)),
+        ('St Giles\' Cathedral', 55.94948, -3.19087, 'Här predikade John Knox, ledaren för den nya protestantiska kyrkan i Skottland. Maria var katolik, och Knox talade hårt mot henne från predikstolen.\n\nHon kallade honom till sig flera gånger för att prata. Det sägs att hon grät av ilska. Ingen av dem gav sig.',
+         quiz('Vad var Maria och Knox oense om?', ['Maten', 'Vädret', 'Religionen'], 2)),
+        ('John Knox House', 55.95065, -3.1851, 'Huset är ett av de äldsta på gatan. Det sägs att Knox bodde här, men det är osäkert.\n\nSäkert är att James Mossman bodde här. Han var guldsmed åt Maria och stod på hennes sida även när det gick illa för henne. Det kostade honom livet 1573.',
+         quiz('Vad arbetade James Mossman som?', ['Bagare', 'Guldsmed', 'Präst'], 1)),
+        ('Palace of Holyroodhouse', 55.95269, -3.17161, 'En kväll i mars 1566 åt Maria middag här med sin sekreterare och vän David Rizzio. Hennes svartsjuke man, lord Darnley, stormade in med beväpnade män. De släpade ut Rizzio och knivhögg honom. Maria var gravid i sjätte månaden.\n\nÅret därpå mördades Darnley. Maria flydde till England, satt fången i 19 år och halshöggs 1587.',
+         quiz('Vem var David Rizzio?', ['Marias sekreterare', 'Marias bror', 'Marias läkare'], 0))]),
+
+    ('starthamilton', 'I Alexander Hamiltons fotspår', 'New York', 'USA', ['guide'],
+     'Föräldralös från Karibien, sedan med och skapade USA:s ekonomi. Fyra stopp på södra Manhattan, drygt en kilometer.', [
+        ('The Battery', 40.70279, -74.01577, 'Alexander Hamilton kom till New York som tonåring från Karibien. Han var fattig och föräldralös men skrev så bra att folk samlade in pengar till hans studier.\n\nI augusti 1775, mitt i natten, hjälpte han till att släpa bort britternas kanoner härifrån, medan ett krigsfartyg sköt mot dem. Kanonerna behövdes i kriget för självständighet.',
+         quiz('Vad tog Hamilton och hans vänner?', ['Segel', 'Kanoner', 'Guld'], 1)),
+        ('Fraunces Tavern', 40.70339, -74.01134, 'I december 1783 tog general George Washington farväl av sina officerare i det här värdshuset. Hamilton hade varit en av hans närmaste medarbetare i kriget.\n\nDen 4 juli 1804 var det fest här. Både Hamilton och hans rival Aaron Burr var med. Hamilton lär ha sjungit, men Burr var tyst. En vecka senare möttes de med pistoler.',
+         quiz('Vem var Hamiltons rival?', ['George Washington', 'Thomas Edison', 'Aaron Burr'], 2)),
+        ('Federal Hall', 40.70732, -74.01026, '1789 svor George Washington eden här som USA:s första president. Han gjorde Hamilton till landets första finansminister.\n\nLandet var nytt och hade stora skulder. Hamilton fick delstaterna att dela på dem och skapade en nationell bank. Huset som står här nu är från 1842.',
+         quiz('Vad blev Hamilton?', ['Finansminister', 'President', 'Borgmästare'], 0)),
+        ('Trinity Church', 40.70805, -74.0122, 'Hamilton och Burr duellerade den 11 juli 1804 på andra sidan floden, i New Jersey. Hamilton träffades och dog dagen efter. Hans äldste son hade dött i en duell nästan på samma plats tre år tidigare.\n\nGraven ligger på södra sidan av kyrkogården. Bredvid vilar hans fru Eliza. Hon levde femtio år till och var med och startade ett barnhem.',
+         quiz('Vad var Eliza med och startade?', ['En bank', 'Ett barnhem', 'En teater'], 1))]),
+
+    ('startshahjahan', 'I Shah Jahans fotspår', 'Agra', 'Indien', ['guide'],
+     'Kejsaren som byggde världens mest kända kärleksgåva. Tre stopp i Agra, drygt tre kilometer. Kom tidigt på morgonen, då är det svalare.', [
+        ('Jama Masjid', 27.18206, 78.01619, 'Shah Jahan var stormogul, kejsare över en stor del av Indien, från 1628. Den här moskén byggdes av hans äldsta dotter Jahanara, som blev en av rikets mäktigaste kvinnor.\n\nNär hennes mor dog var Jahanara bara 17 år. Hon tog över som hovets första dam och hjälpte sin far genom sorgen.',
+         quiz('Vem lät bygga moskén?', ['Shah Jahans kock', 'Shah Jahans dotter', 'En engelsk kung'], 1)),
+        ('Agra Fort', 27.17954, 78.0211, 'Här bodde kejsaren, bakom murar av röd sandsten. Shah Jahan lade till palats av vit marmor.\n\n1658 tog hans son Aurangzeb makten och låste in sin egen far här. Shah Jahan levde som fånge i åtta år. Från fortet kunde han se Taj Mahal på andra sidan flodkröken. Jahanara stannade hos honom till slutet.',
+         quiz('Vem låste in Shah Jahan?', ['Hans son', 'Hans bror', 'Hans fiender i Persien'], 0)),
+        ('Taj Mahal', 27.17501, 78.0421, 'Mumtaz Mahal var Shah Jahans älskade hustru. Hon dog 1631, när hon födde deras fjortonde barn. Då lät han bygga den här graven av vit marmor. Omkring 20 000 människor arbetade med den.\n\nAllt är exakt likadant på båda sidor, utom en sak: Shah Jahans egen kista. Den ställdes bredvid hennes 1666. Taj Mahal är stängt på fredagar.',
+         quiz('Vad är det enda som inte är lika på båda sidor?', ['Trädgården', 'Tornen', 'Shah Jahans kista'], 2))]),
+
+    ('startryoma', 'I Sakamoto Ryōmas fotspår', 'Kyoto', 'Japan', ['guide'],
+     'Samurajen som ville ha ett nytt Japan. Tre stopp i Kyoto, knappt tre kilometer, från gatan där han dödades till graven på kullen.', [
+        ('Ōmiya', 35.00559, 135.76909, 'Här på den livliga gatan låg affären Ōmiya, som sålde sojasås. En sten visar platsen. Sakamoto Ryōma gömde sig på övervåningen.\n\nDen 10 december 1867 knackade några män på. De dödade både Ryōma och hans vän Nakaoka Shintarō. Ryōma var 31 år. Enligt den gamla kalendern var det hans födelsedag. Ingen vet säkert vilka som gjorde det.',
+         quiz('Vad sålde affären Ōmiya?', ['Svärd', 'Sojasås', 'Paraplyer'], 1)),
+        ('Maruyama-kōen', 35.00376, 135.78147, 'I parken står Ryōma och Nakaoka i brons. Ryōma var en samuraj av låg rang som ville öppna Japan mot världen.\n\nHan hjälpte två områden som var fiender, Satsuma och Chōshū, att gå samman. Tillsammans blev de starka nog att få bort shogunen, som hade styrt landet. Året efter Ryōmas död fick kejsaren makten igen.',
+         quiz('Vad fick Ryōma två fiender att göra?', ['Dansa', 'Byta namn', 'Gå samman'], 2)),
+        ('Ryōzen Gokoku-jinja', 34.99953, 135.78325, 'Uppe på kullen ligger Ryōma och Nakaoka sida vid sida, med utsikt över Kyoto. Besökare lämnar hälsningar till honom här.\n\nÅret innan han dog räddades han av Oryō, som arbetade på ett värdshus. Hon såg fienden komma, sprang rakt ur badet och varnade honom. De gifte sig, och deras resa efteråt brukar kallas Japans första bröllopsresa.',
+         quiz('Vad gjorde Oryō när hon såg fienden?', ['Varnade Ryōma', 'Gömde sig', 'Ringde polisen'], 0))]),
 
     ('startgamlastan', 'Gamla stan på en timme', 'Stockholm', 'Sverige', ['guide', 'kul'],
      'Från torget där blodbadet ägde rum till stadens smalaste gränd. Sex stopp med berättelser och frågor. Lätt promenad med trappor i en av gränderna.', [
@@ -190,7 +452,7 @@ def build():
     for tid, title, city, country, types, desc, stops in TOURS:
         steps = [{'id': f's{i}', 'name': n, 'lat': lat, 'lon': lon, 'story': story, 'img': False, 'aud': False, 'ch': ch}
                  for i, (n, lat, lon, story, ch) in enumerate(stops, 1)]
-        out.append({'id': tid, 'title': title, 'desc': desc, 'types': types, 'themes': THEMES[tid], 'city': city, 'country': country, 'steps': steps})
+        out.append({'id': tid, 'title': title, 'desc': desc, 'types': types, 'themes': THEMES[tid], 'city': city, 'country': country, **({'narr': NARR[tid]} if tid in NARR else {}), 'steps': steps})
     return out
 
 
