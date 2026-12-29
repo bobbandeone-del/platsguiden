@@ -8,7 +8,7 @@ import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=26';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=4';
-import * as i18n from './i18n.js?v=45';
+import * as i18n from './i18n.js?v=46';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -759,6 +759,7 @@ function movedHere(lat, lon) {
   if (state.lat == null || state.loading || state.loadingCore) return;
   state.lat = lat; state.lon = lon;
   refreshDistances(lat, lon);
+  sceneMove();
   if (!readingNow()) render();
   describeNear(lat, lon);
 }
@@ -4751,6 +4752,7 @@ async function openDrive() {
   try { drive.lock = await navigator.wakeLock?.request('screen'); } catch { /* inte alla telefoner */ }
   if (guide.offer && !drive.scene) setScene({ ...guide.offer, offer: true });
   updateDrive();
+  driveMap();
 }
 function closeDrive() {
   drive.on = false;
@@ -4770,15 +4772,19 @@ function updateDrive() {
   else $('#drive-said').textContent = drive.said ? firstSentences(drive.said, 2) : 'Tryck på Berätta så läser jag upp om platsen. Starta reseguiden så säger jag till om sevärt på vägen.';
   const g = $('#drive-guide');
   g.classList.toggle('on', guide.on);
+  g.setAttribute('aria-pressed', String(guide.on));
   g.querySelector('b').textContent = guide.on ? 'Reseguiden på' : 'Reseguiden av';
   g.querySelector('small').textContent = guide.on ? 'Tryck för att stänga av' : 'Säger till om sevärt';
   const go = $('#drive-go');
-  go.disabled = !guide.offer;
-  go.querySelector('small').textContent = guide.offer ? guide.offer.name : 'När guiden föreslår en plats';
-  $('#drive-quiet').disabled = $('#player').hidden;
+  go.hidden = !guide.offer;
+  go.querySelector('small').textContent = guide.offer?.name || '';
+  // Berätta och Tyst delar plats: samma knapp startar och stoppar rösten.
+  $('#drive-quiet').hidden = $('#player').hidden;
+  $('#drive-tell').hidden = !$('#player').hidden;
   const mic = $('#drive-mic');
   if (mic) mic.hidden = !SR;
   updateScene();
+  if (!smap.me && state.lat != null) driveMap(); // positionen kom efter att läget öppnades
 }
 
 // ---------- Körlägets bild och karta: visas medan appen berättar och försvinner sedan av sig själv ----------
@@ -4791,24 +4797,24 @@ function setScene(sc, spare) {
   if (!drive.on || !sc) return;
   clearTimeout(drive.scene?.timer);
   drive.scene = sc;
-  const el = $('#drive-scene');
-  el.querySelector('.dsc-photo').hidden = true;
+  $('#dsc-photo').hidden = true;
   $('#drive').classList.add('has-scene');
-  el.hidden = false;
+  $('#drive-scene').hidden = false;
   $('#dsc-name').textContent = sc.name;
   updateScene();
-  sceneMap(sc);
+  driveMap();
   scenePhoto(sc).then((src) => {
     if (drive.scene !== sc) return;
-    if (src) { $('#dsc-img').src = src; el.querySelector('.dsc-photo').hidden = false; smap.m?.invalidateSize(); sceneFit(); }
+    if (src) { $('#dsc-img').src = src; $('#dsc-photo').hidden = false; sceneFit(); }
     else if (spare) scenePhoto(spare).then((s) => { if (s && drive.scene === sc) setScene(spare); });
   });
 }
 function closeScene() {
   clearTimeout(drive.scene?.timer);
   drive.scene = null;
-  $('#drive-scene').hidden = true;
+  $('#drive-scene').hidden = $('#dsc-photo').hidden = true;
   $('#drive').classList.remove('has-scene');
+  driveMap();
 }
 function updateScene() {
   const sc = drive.scene;
@@ -4848,43 +4854,52 @@ async function scenePhoto(sc) {
     return src;
   } catch { return ''; } // kartan räcker
 }
-async function sceneMap(sc) {
-  const box = $('#dsc-map');
+// Kartan ligger bakom hela körläget. Den går inte att dra i: den som kör ska bara behöva titta.
+const PIN = '<svg viewBox="0 0 32 42"><path d="M16 41S2 26 2 15.500a14 14 0 0 1 28 0C30 26 16 41 16 41z" fill="#f0a53a" stroke="#fff" stroke-width="3"/><circle cx="16" cy="15.500" r="5" fill="#fff"/></svg>';
+async function driveMap() {
+  if (!drive.on) return;
+  const p = scenePos();
+  if (!p && drive.scene?.lat == null) return;
   let L;
-  try { L = await loadLeaflet(); } catch { box.hidden = true; return; }
-  if (drive.scene !== sc) return;
-  box.hidden = false;
+  try { L = await loadLeaflet(); } catch { return; } // bakgrunden räcker
+  if (!drive.on) return;
   if (!smap.m) {
-    // Kartan går inte att dra i: den som kör ska bara behöva titta.
-    smap.m = L.map(box, { zoomControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, fadeAnimation: false, zoomAnimation: false });
-    smap.m.attributionControl.setPrefix('');
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(smap.m);
+    smap.m = L.map($('#dsc-map'), { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomAnimation: false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(smap.m); // källan står i .dsc-credit
     smap.layer = L.layerGroup();
+    window.addEventListener('resize', () => { if (drive.on) sceneFit(); });
   }
-  smap.m.invalidateSize();
   sceneFit();
   if (!smap.m.hasLayer(smap.layer)) smap.layer.addTo(smap.m);
   smap.layer.clearLayers();
-  smap.me = null;
-  if (sc.lat != null) L.circleMarker([sc.lat, sc.lon], { radius: 13, color: '#fff', weight: 4, fillColor: '#e8452c', fillOpacity: 1 }).addTo(smap.layer);
-  const p = scenePos();
-  if (p) smap.me = L.circleMarker([p.lat, p.lon], { radius: 10, color: '#fff', weight: 4, fillColor: '#2a7ae2', fillOpacity: 1 }).addTo(smap.layer);
+  const sc = drive.scene, now = scenePos();
+  const mark = (at, className, html, size, anchor) => L.marker([at.lat, at.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className, html, iconSize: size, iconAnchor: anchor }) }).addTo(smap.layer);
+  smap.me = now ? mark(now, 'dsc-me', '', [26, 26], [13, 13]) : null;
+  if (sc?.lat != null) mark(sc, 'dsc-pin', PIN, [44, 58], [22, 56]);
+}
+// Den del av kartan som syns mellan rubriken, bilden och panelen, i kartans egna pixlar.
+function freeMap() {
+  const all = $('#drive').getBoundingClientRect(), g = $('.dsc-gap').getBoundingClientRect();
+  return { l: g.left - all.left, t: g.top - all.top, r: all.right - g.right, b: all.bottom - g.bottom, w: all.width, h: all.height };
 }
 function sceneFit() {
   const sc = drive.scene, p = scenePos();
-  if (!sc || !smap.m) return;
-  const pts = [sc.lat != null && [sc.lat, sc.lon], p && [p.lat, p.lon]].filter(Boolean);
-  if (pts.length > 1) smap.m.fitBounds(pts, { padding: [36, 36], maxZoom: 16, animate: false });
-  else if (pts.length) smap.m.setView(pts[0], sc.town ? 12 : 15, { animate: false });
+  if (!smap.m) return;
+  const pts = [sc?.lat != null && [sc.lat, sc.lon], p && [p.lat, p.lon]].filter(Boolean);
+  if (!pts.length) return;
+  smap.m.invalidateSize({ animate: false });
+  const f = freeMap(), x = Math.min(44, (f.w - f.l - f.r) / 4), y = Math.min(60, (f.h - f.t - f.b) / 3);
+  smap.m.fitBounds(pts, { paddingTopLeft: [f.l + x, f.t + y], paddingBottomRight: [f.r + x, f.b + y / 2], maxZoom: pts.length > 1 ? 16 : 14, animate: false });
 }
 // Bilen rör sig på kartan. Utsnittet ändras bara när bilen är på väg ut ur det, så att bilden är lugn.
 function sceneMove() {
   const p = scenePos();
-  if (!drive.scene || !p) return;
+  if (!drive.on || !p) return;
   updateScene();
   if (!smap.me) return;
   smap.me.setLatLng([p.lat, p.lon]);
-  if (!smap.m.getBounds().pad(-0.08).contains([p.lat, p.lon])) sceneFit();
+  const f = freeMap(), c = smap.m.latLngToContainerPoint([p.lat, p.lon]);
+  if (c.x < f.l + 24 || c.x > f.w - f.r - 24 || c.y < f.t + 24 || c.y > f.h - f.b - 24) sceneFit();
 }
 // "Berätta": det som ligger närmast visas om det har en säker bild, annars orten.
 function hereScene() {

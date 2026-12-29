@@ -37,7 +37,7 @@ Artiklar och beskrivningar som bara finns på svenska visas inte på andra språ
 - Ska appen bläddra till något i en hopfälld avdelning: `reveal(element)` först.
 
 ## Körläget
-`drive` i `app.js`. Medan appen berättar byts de fyra knapparna mot `#drive-scene`: bild, karta och svarsknappar (`setScene`, `closeScene`).
+`drive` i `app.js`. Kartan ligger bakom hela vyn (`driveMap`), knapparna i en panel längst ner. Berätta och Tyst delar plats. Medan appen berättar visas en bild och `#drive-scene` med svarsknappar (`setScene`, `closeScene`). `.dsc-gap` är den fria delen av kartan, som `sceneFit` lägger bilen och platsen i.
 - Frågan "Vill du åka dit?" stängs 15 sekunder efter att appen har slutat prata och lyssna (`SCENE_ASK_MS`), annars 6 sekunder. "Berätta mer" börjar om nedräkningen. Tiden ska vara kortare än `GUIDE_PAUSE_MS`.
 - Bilden kommer från platsens egen Wikipedia-artikel och visas bara om artikeln ligger högst 3 km från platsen (15 km för en ort). Annars visas bara kartan.
 

@@ -1211,7 +1211,7 @@ export default {
     "Du är nära": "أنت بالقرب من",
     "E-post": "البريد الإلكتروني",
     "Egna platser": "أماكنك الخاصة",
-    "En enkel skärm med fyra stora knappar:": "شاشة بسيطة بأربعة أزرار كبيرة:",
+    "En enkel skärm med karta och stora knappar:": "شاشة بسيطة بخريطة وأزرار كبيرة:",
     "Engelska": "الإنجليزية",
     "Svenska": "السويدية",
     "Tyska": "الألمانية",
