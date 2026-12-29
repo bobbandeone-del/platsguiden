@@ -6,7 +6,7 @@
 import * as store from './tours-cloud.js?v=9';
 import * as invites from './tour-invite.js?v=1';
 import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=11';
-import { BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=4';
+import { earnCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=5';
 import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=1';
 import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
@@ -288,7 +288,7 @@ const stateBadge = (t) => `<span class="badge tur-${t.review !== 'none' ? t.revi
 
 // Upplev eller skapa: de två vägarna in. Samma val visas på startsidan, i Upplevelser och bakom +-knappen (#create i index.html).
 const opt = (k, icon, label, text) => `<button type="button" class="create-opt" data-create="${k}"><span class="create-ic" aria-hidden="true">${icon}</span><span><b>${label}</b><span class="meta">${text}</span></span></button>`;
-export const createList = () => TEMPLATES.map((t) => opt(t.k, t.icon, t.label, t.help)).join('') + opt('place', '📍', 'En plats i appen', 'Ett ställe som saknas i appen. Berättelsen läses upp när du är i närheten.');
+export const createList = () => earnCard(x.state.lang) + TEMPLATES.map((t) => opt(t.k, t.icon, t.label, t.help)).join('') + opt('place', '📍', 'En plats i appen', 'Ett ställe som saknas i appen. Berättelsen läses upp när du är i närheten.');
 // Det färdiga detektivspelet läggs ut runt spelaren och går att spela eller bygga om direkt.
 async function createMystery() {
   T.tab = 'mina'; showResa(); x.toast('Lägger ut spelet runt dig…');
@@ -1078,7 +1078,7 @@ export const fullScreen = () => T.screen !== 'list'; // då döljs flikarna Resa
 export const busy = () => (T.screen === 'edit' && !!E) || (T.screen === 'room' && !!R) || !!recorder || !!unlisten || (!!P && !!tick);
 export function homeCard() {
   const near = T.market.map((t) => ({ t, d: distTo(t) })).filter((a) => a.d != null && a.d < 30).sort((a, b) => a.d - b.d).slice(0, 2);
-  return `<div class="card"><h2>Upplevelser</h2><p class="meta">Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.</p>
+  return `${earnCard(x.state.lang, true)}<div class="card"><h2>Upplevelser</h2><p class="meta">Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.</p>
     ${near.map(({ t, d }) => cardHtml(t, d)).join('')}
     <div class="tur-ways"><button type="button" data-tur="home"><span aria-hidden="true">🎧</span><b>Upplev andras</b><small>Turer, spel, quiz och berättelser</small></button><button type="button" class="make" data-tur="studio"><span aria-hidden="true">✏️</span><b>Skapa eget</b><small>Om vad du vill</small></button></div></div>`;
 }

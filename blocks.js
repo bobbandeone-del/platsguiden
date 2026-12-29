@@ -89,3 +89,9 @@ export function challengeReady(c) {
   if (c.type === 'number') return Number.isFinite(toNumber(c.answer));
   return true;
 }
+
+// Skapa och tjäna pengar. Visas på startsidan (med knappen), i Skapa eget och i rutan "Vad vill du skapa?".
+// Försäljningen är inte öppen: ändra texterna här, i välkomsten och i hjälpen (index.html) när den öppnar.
+export const earnCard = (lang, button) => `<section class="earn"><h2>Tjäna pengar på det du kan berätta</h2>
+    <p>Skapa en tur, ett spel eller en berättelse. När försäljningen öppnar sätter du priset, och 70 % efter moms går till dig.</p>
+    <div class="earn-row">${button ? '<button type="button" class="primary" data-earn="create">Börja skapa</button>' : ''}<a href="https://storiway.com/create?sprak=${lang}#earn" target="_blank" rel="noopener">Räkna på vad du kan tjäna</a></div></section>`;

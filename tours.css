@@ -187,3 +187,12 @@
 #tur-leave h2 { padding-inline-end: 48px; }
 .sheet-x { position: absolute; top: 12px; inset-inline-end: 12px; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); color: var(--ink); font-size: 18px; }
 #tur-leave-miss { max-height: 30dvh; overflow-y: auto; }
+/* Skapa och tjäna pengar (earnCard i blocks.js). Samma färger i ljust och mörkt läge. */
+.earn { margin: 0 0 14px; padding: 20px; border-radius: var(--radius); background: #f0a53a; color: #241400; }
+.earn h2 { margin: 0; font-size: 23px; line-height: 1.2; color: inherit; text-wrap: balance; }
+.earn p { margin: 8px 0 0; color: inherit; }
+.earn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 12px; }
+.earn .primary { width: auto; margin: 0; background: #08323d; color: #fff; }
+.earn a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
+.create .earn, .card .earn { margin: 14px 0 0; }
+.create .earn h2, .card .earn h2 { font-size: 19px; }
