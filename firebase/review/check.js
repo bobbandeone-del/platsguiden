@@ -102,8 +102,9 @@ export function makeCheck({ db, key, audioUrl, fetch: get = fetch, now = () => D
 
     const base = doc('tourchecks', id), before = new Map((await base.collection('steps').get()).docs.map((d) => [d.id, d.data()]));
     const steps = Array.isArray(t.steps) ? t.steps.slice(0, 40) : [];
-    const jobs = [{ id: 'card', text: `Turens namn: ${t.title}\nBeskrivning: ${t.desc}\nSkaparens namn: ${t.ownerName || ''}` },
-      ...steps.map((s) => ({ id: String(s.id), step: s, text: [`Stopp: ${s.name || ''}`, s.story, s.ch && `Utmaning: ${s.ch.q} ${s.ch.hint || ''} ${s.ch.answer || ''} ${(s.ch.options || []).join(' / ')}`].filter(Boolean).join('\n') }))];
+    const jobs = [{ id: 'card', text: `Turens namn: ${t.title}\nBeskrivning: ${t.desc}\nSkaparens namn: ${t.ownerName || ''}${(t.roles || []).map((r) => `\nRoll: ${r.name} ${r.desc || ''}`).join('')}${t.mole ? `\nHemligt uppdrag: ${t.mole}` : ''}` },
+      ...steps.map((s) => ({ id: String(s.id), step: s, text: [`Stopp: ${s.name || ''}`, s.story, s.ch && `Utmaning: ${s.ch.q} ${s.ch.hint || ''} ${s.ch.answer || ''} ${(s.ch.options || []).join(' / ')}`,
+        ...(s.ar?.items || []).map((a) => a.text && `Föremål: ${a.text}`), ...Object.values(s.clues || {}).map((c) => `Ledtråd: ${c}`)].filter(Boolean).join('\n') }))];
     const reasons = {};
     let retry = false;
     const one = async (j) => {

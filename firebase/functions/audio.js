@@ -3,9 +3,11 @@
 //                      store: nytt ljud sparas i Cloudflare R2 (web/ljud.js) i stället för i Firestore.
 //   audiofees/{tur}    avgiften är betald, eller skänkt av en granskare (free). Reglerna släpper ljudet till andra först då.
 //   audiosales/{id}    betalningarna, för bokföringen. Bara servern läser.
-// Den som är granskare eller ägare betalar inget. Att spela in och lyssna själv är alltid gratis.
+// fee är en av prisnivåerna i priser.js, så att den har ett jämnt belopp i varje valuta. Bokföringen är i kronor.
+// Granskare, ägare och verifierade kända personer (verified/{uid}) betalar inget. Att spela in och lyssna själv är alltid gratis.
 
-import { SalesError, REGRET_DAYS } from './sales.js';
+import { SalesError, REGRET_DAYS, inKronor } from './sales.js';
+import { priceIn } from './priser.js';
 
 const DAY = 86400000;
 const fail = (code, reason) => { throw new SalesError(code, reason); };
@@ -18,38 +20,57 @@ export function makeAudio({ db, stripe, appUrl, live, now = () => Date.now() }) 
   async function config(uid) {
     const c = (await col('config').doc('audio').get()).data() || {};
     if (c.on !== true && !(c.test === true && await isAdmin(uid))) fail('failed-precondition', 'closed');
-    if (!Number.isInteger(c.fee) || c.fee < 10 || c.fee > 2000 || typeof c.vat !== 'number' || c.vat < 0 || c.vat > 0.3) fail('failed-precondition', 'closed');
+    if (!priceIn(c.fee, 'sek') || typeof c.vat !== 'number' || c.vat < 0 || c.vat > 0.3) fail('failed-precondition', 'closed');
     return c;
   }
 
   async function checkout(uid, data) {
     const id = tourId(data?.tour), c = await config(uid);
     if (data?.consent !== true) fail('invalid-argument', 'consent');
+    if ((await col('verified').doc(uid).get()).exists) fail('failed-precondition', 'free');
+    const currency = String(data?.currency || 'sek'), price = priceIn(c.fee, currency);
+    if (!price) fail('invalid-argument', 'currency');
     const t = (await col('tours').doc(id).get()).data();
     if (!t || t.owner !== uid) fail('not-found', 'tour');
     if (t.review === 'blocked') fail('failed-precondition', 'state');
     if ((await col('audiofees').doc(id).get()).exists) fail('already-exists', 'paid');
-    const total = c.fee * 100, vat = total - Math.round(total / (1 + c.vat)), title = String(t.title || '').slice(0, 120);
+    const total = c.fee * 100, title = String(t.title || '').slice(0, 120);
     const page = `${appUrl}?ljud=${id}`;
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       client_reference_id: uid,
-      line_items: [{ quantity: 1, price_data: { currency: 'sek', unit_amount: total, product_data: { name: `Egen röst: ${title}`.slice(0, 120) } } }],
-      metadata: { kind: 'audio', uid, tour: id, title, vat: String(vat), consentAt: String(now()) },
+      adaptive_pricing: { enabled: false }, // annars räknar Stripe om våra jämna priser
+      line_items: [{ quantity: 1, price_data: { currency, unit_amount: price * 100, product_data: { name: `Egen röst: ${title}`.slice(0, 120) } } }],
+      metadata: { kind: 'audio', uid, tour: id, title, sek: String(total), rate: String(c.vat), consentAt: String(now()) },
       success_url: `${page}&kop=klar`,
       cancel_url: page,
     });
     return { url: session.url };
   }
 
+  const parts = (total, rate) => ({ total, vat: total - Math.round(total / (1 + rate)) });
+  // Betalades avgiften i en annan valuta räknas kronorna ut från det Stripe satte in, direkt eller i den dagliga körningen.
+  async function amounts(session, m) {
+    const rate = Number(m.rate), row = parts(Number(m.sek), rate);
+    if (session.currency === 'sek') return row;
+    const got = await inKronor(stripe, session.payment_intent).catch(() => null);
+    return { ...(got ? parts(got, rate) : { ...row, settling: true, rate }), charged: { amount: session.amount_total, currency: session.currency } };
+  }
+  async function settle(log = () => {}) {
+    for (const d of (await col('audiosales').where('settling', '==', true).get()).docs) {
+      try { const got = await inKronor(stripe, d.data().pi); if (got) await d.ref.update({ ...parts(got, d.data().rate), settling: false }); } catch (e) { log(e); }
+    }
+  }
+
   async function paid(session) {
     const m = session.metadata || {};
     if (m.kind !== 'audio' || session.payment_status !== 'paid') return;
     const sale = col('audiosales').doc(session.id), ref = col('audiofees').doc(m.tour);
+    const sums = await amounts(session, m);
     const back = await db.runTransaction(async (tx) => {
       const [s, f] = [await tx.get(sale), await tx.get(ref)];
       if (s.exists) return s.data().status === 'refunding' && s.data().double === true;
-      const row = { owner: m.uid, tour: m.tour, title: m.title || '', total: session.amount_total, vat: Number(m.vat), pi: session.payment_intent, consentAt: Number(m.consentAt) || 0, at: now(), test: !live };
+      const row = { owner: m.uid, tour: m.tour, title: m.title || '', ...sums, pi: session.payment_intent, consentAt: Number(m.consentAt) || 0, at: now(), test: !live };
       // Redan betald i en annan flik, eller skänkt under tiden: pengarna går tillbaka.
       if (f.exists) { tx.set(sale, { ...row, status: 'refunding', double: true }); return true; }
       tx.set(sale, { ...row, status: 'paid' });
@@ -118,5 +139,5 @@ export function makeAudio({ db, stripe, appUrl, live, now = () => Date.now() }) 
     return { ok: true };
   }
 
-  return { checkout, regret, event, forget };
+  return { checkout, regret, event, settle, forget };
 }

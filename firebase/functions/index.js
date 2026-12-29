@@ -56,5 +56,6 @@ export const stripeEvents = onRequest({ region, secrets: [KEY, HOOK], maxInstanc
 });
 
 export const payCreators = onSchedule({ schedule: '0 6 * * *', timeZone: 'Europe/Stockholm', region, secrets: [KEY], timeoutSeconds: 540, maxInstances: 1 }, async () => {
+  await setup().audio.settle(logError);
   await setup().sales.payout({ create: new Intl.DateTimeFormat('en', { day: 'numeric', timeZone: 'Europe/Stockholm' }).format(new Date()) === '1' });
 });

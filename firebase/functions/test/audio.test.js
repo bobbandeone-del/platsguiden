@@ -15,6 +15,7 @@ let stripe, audio, sales, t;
 const get = async (path) => (await db.doc(path).get()).data();
 const reason = (r) => (e) => e.reason === r;
 const event = async (type, object) => { const e = { type, data: { object } }; await sales.event(e); await audio.event(e); };
+const payIn = async (currency, settled) => { await audio.checkout('anna', { tour: TOUR, consent: true, currency }); const s = stripe.st.sessions.at(-1); if (settled) stripe.st.settled.set(s.payment_intent, settled); await event('checkout.session.completed', s); return s; };
 const pay = async (uid = 'anna') => { await audio.checkout(uid, { tour: TOUR, consent: true }); const s = stripe.st.sessions.at(-1); await event('checkout.session.completed', s); return s; };
 
 beforeEach(async () => {
@@ -35,6 +36,25 @@ test('avgiften tas ut med rätt belopp och moms och låser upp turen', async () 
   assert.equal(row.vat, 2980); assert.equal(row.total, 14900); assert.equal(row.status, 'paid'); assert.equal(row.consentAt, t);
   assert.equal(await get(`sales/${s.id}`), undefined); // blandas inte ihop med sålda turer
   await assert.rejects(audio.checkout('anna', { tour: TOUR, consent: true }), reason('paid'));
+});
+test('i en annan valuta: jämnt belopp, och bokfört i kronorna som kom in', async () => {
+  const s = await payIn('eur', { amount: 14400, currency: 'sek' });
+  assert.equal(s.params.line_items[0].price_data.currency, 'eur'); assert.equal(s.params.line_items[0].price_data.unit_amount, 1500); assert.equal(s.params.adaptive_pricing.enabled, false);
+  const row = await get(`audiosales/${s.id}`);
+  assert.equal(row.total, 14400); assert.equal(row.vat, 2880); assert.deepEqual(row.charged, { amount: 1500, currency: 'eur' }); assert.equal((await get(`audiofees/${TOUR}`)).total, 14400);
+});
+test('växlingen är inte klar: ljudet öppnas direkt och kronorna räknas ut senare', async () => {
+  const s = await payIn('usd'); assert.ok(await get(`audiofees/${TOUR}`));
+  let row = await get(`audiosales/${s.id}`); assert.equal(row.settling, true); assert.equal(row.total, 14900);
+  await audio.settle(); assert.equal((await get(`audiosales/${s.id}`)).settling, true);
+  stripe.st.settled.set(s.payment_intent, { amount: 15000, currency: 'sek' }); await audio.settle();
+  row = await get(`audiosales/${s.id}`); assert.equal(row.settling, false); assert.equal(row.total, 15000); assert.equal(row.vat, 3000);
+});
+test('okänd valuta, avgift utanför prisnivåerna och verifierade kända personer', async () => {
+  await assert.rejects(audio.checkout('anna', { tour: TOUR, consent: true, currency: 'toString' }), reason('currency'));
+  await db.doc('config/audio').update({ fee: 150 }); await assert.rejects(audio.checkout('anna', { tour: TOUR, consent: true }), reason('closed'));
+  await db.doc('config/audio').update({ fee: 149 }); await db.doc('verified/anna').set({ name: 'Anna', at: 1 });
+  await assert.rejects(audio.checkout('anna', { tour: TOUR, consent: true }), reason('free'));
 });
 test('stängt, utan samtycke, någon annans tur och stoppad tur nekas', async () => {
   await assert.rejects(audio.checkout('anna', { tour: TOUR }), reason('consent'));

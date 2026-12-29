@@ -1,10 +1,11 @@
 // Sällskapsspel från Storiway. Spelas var som helst, i helskärm ovanpå appen (dialogen #games skapas här).
-//   games/free-sv.js, free-en.js   gratiskorten
+//   games/free-{språk}.js          gratiskorten, på alla appens språk
 //   products/{id}                  { title, price, total, status } i Firestore. Paketet heter allaspel
 //   products/{id}/content/{språk}  { cards } de betalda korten, JSON. Läses av den som har öppnat sitt köp
-// Korten finns på svenska och engelska. Den betalda delen får aldrig läggas i repot (se firebase/spel/bygg.js).
+// De betalda korten finns på svenska och engelska. Den betalda delen får aldrig läggas i repot (se firebase/spel/bygg.js).
 // Vem sa det? ligger i games-quiz.js.
 
+import { priceOf, currency } from './priser.js?v=1';
 import { initQuiz, quizView, quizAction, quizForm, quizStart, quizBack, quizLeave, quizInvite, quizStored, quizAccount } from './games-quiz.js?v=1';
 
 let x = null; // { state, cloud, esc, lang } från app.js
@@ -42,12 +43,16 @@ const saveNames = () => { write('spel-namn', S.names); write('spel-par', S.pair)
 
 // ---------- Kort ----------
 
-const cardLang = () => (x.state.lang === 'sv' ? 'sv' : 'en');
+// Går språkets kort inte att hämta (utan nät) används de engelska, som alltid finns i telefonen.
+const cardLang = () => (S.noFree === x.state.lang ? 'en' : x.state.lang);
+const paidLang = () => (x.state.lang === 'sv' ? 'sv' : 'en');
+const freeCards = async (l) => { S.free[l] ||= (await import(`./games/free-${l}.js?v=1`)).default; };
 async function loadFree() {
-  const l = cardLang();
-  if (!S.free[l]) S.free[l] = (await import(`./games/free-${l}.js?v=1`)).default;
+  const l = x.state.lang;
+  S.noFree = '';
+  try { await freeCards(l); } catch (e) { if (['sv', 'en'].includes(l)) throw e; await freeCards('en'); S.noFree = l; }
 }
-const paidKey = (id) => `${id}:${cardLang()}`;
+const paidKey = (id) => `${id}:${paidLang()}`;
 const paidStore = (id) => `spel-kort:${user()?.uid}:${paidKey(id)}`;
 // Alla kort man har tillgång till: { lugn: [...], vass: [...] }. Gratiskorten först, så att numren i listan över visade kort håller.
 export function deck(id) {
@@ -57,9 +62,9 @@ export function deck(id) {
 const owned = (id) => !!S.paid[paidKey(id)];
 // Drar ett kort som inte har visats på länge. null = alla är slut (bara när man spelar med gratiskorten).
 function drawCard(id, kinds) {
-  const d = deck(id), key = `spel-sedda:${id}`;
+  const d = deck(id), free = S.free[cardLang()]?.[id] || {}, key = `spel-sedda:${id}`;
   let seen = read(key, []);
-  const all = kinds.flatMap((k) => (d[k] || []).map((t, i) => ({ k, t, id: `${k}:${i}` })));
+  const all = kinds.flatMap((k) => (d[k] || []).map((t, i) => ({ k, t, id: `${k}:${i}`, lang: i < (free[k]?.length || 0) ? cardLang() : paidLang() })));
   let left = all.filter((c) => !seen.includes(c.id));
   if (!left.length) {
     if (!owned(id) || !all.length) return null;
@@ -102,7 +107,7 @@ async function loadBuy(id) {
     S.buys = Object.fromEntries(s.docs.map((d) => d.data()).filter((b) => b.product).map((b) => [b.tour, b]));
     const open = S.buys[id]?.started || S.buys[BUNDLE]?.started || x.cloud.account.admin;
     if (open) {
-      const c = await f.getDoc(f.doc(db, 'products', id, 'content', cardLang()));
+      const c = await f.getDoc(f.doc(db, 'products', id, 'content', paidLang()));
       if (c.exists()) { S.paid[paidKey(id)] = JSON.parse(c.data().cards); write(paidStore(id), S.paid[paidKey(id)]); }
     } else { delete S.paid[paidKey(id)]; localStorage.removeItem(paidStore(id)); } // ångrat köp
   } catch { /* utan nät gäller det som finns i telefonen */ }
@@ -137,9 +142,9 @@ function shopPanel(id) {
   if (owned(id)) return '';
   const p = S.products[id], all = S.products[BUNDLE];
   if (!salesOn() || !p) return '';
-  const row = (k, label, pr) => `<button type="button" class="${k === id ? 'primary' : 'link'}" data-g="buy" data-v="${k}"><span>${label}</span> <span class="no-i18n">${pr} kr</span></button>`;
+  const row = (k, label, pr) => `<button type="button" class="${k === id ? 'primary' : 'link'}" data-g="buy" data-v="${k}"><span>${label}</span> <span class="no-i18n">${priceOf(pr)}</span></button>`;
   return `<div class="spel-box"><h2>Lås upp alla kort</h2><p><b>${p.total}</b> <span>kort i stället för</span> <b>${freeCount(id)}</b>. <span>Bara en i gänget behöver köpa.</span></p>
-    ${user() ? `${row(id, 'Köp och betala', p.price)}${all ? row(BUNDLE, 'Köp alla fem spelen och betala', all.price) : ''}` : `<p class="spel-price no-i18n">${p.price} kr</p><button type="button" class="primary" data-g="login">Logga in för att köpa</button>`}
+    ${user() ? `${row(id, 'Köp och betala', p.price)}${all ? row(BUNDLE, 'Köp alla fem spelen och betala', all.price) : ''}` : `<p class="spel-price no-i18n">${priceOf(p.price)}</p><button type="button" class="primary" data-g="login">Logga in för att köpa</button>`}
     <p class="meta"><span>Priset är med moms. Du betalar på Stripes säkra sida.</span> <span>Du kan ångra köpet i 14 dagar så länge du inte har öppnat spelet.</span></p>
     ${S.sales.company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(S.sales.company)}</span></p>` : ''}</div>`;
 }
@@ -149,14 +154,14 @@ function shopPanel(id) {
 const head = (title, no = false) => `<header class="spel-head"><button type="button" class="spel-x" data-g="back" aria-label="Tillbaka">‹</button><b ${no ? 'class="no-i18n"' : ''}>${title}</b><button type="button" class="spel-x" data-g="close" aria-label="Stäng">✕</button></header>`;
 const people = (g) => (g.min === g.max ? g.min : `${g.min}–${g.max}`);
 const facts = (g) => `<span class="no-i18n">${people(g)}</span> <span>personer</span> · <span>ungefär</span> <span class="no-i18n">${g.mins} min</span>`;
-const langNote = () => (['sv', 'en'].includes(x.state.lang) ? '' : '<p class="meta">Korten finns på svenska och engelska.</p>');
+const langNote = (id) => (['sv', 'en'].includes(x.state.lang) || !(owned(id) || (salesOn() && S.products[id])) ? '' : '<p class="meta">De betalda korten finns på svenska och engelska.</p>');
 const msg = () => (S.msg ? `<p class="spel-err" role="alert">${S.msg}</p>` : '');
 
 function viewList() {
   const st = quizStored();
   return `${head('Spela tillsammans')}<div class="spel-body"><h1>Vad vill ni spela?</h1><p class="spel-lead">En telefon räcker. Ingen behöver konto för att prova.</p>
     ${st ? '<button type="button" class="spel-card" data-g="quiz-resume"><span class="spel-ic" aria-hidden="true">↩︎</span><span><b>Fortsätt quizet</b><small>Ni är mitt i Vem sa det?</small></span></button>' : ''}
-    ${GAMES.map((g) => `<button type="button" class="spel-card spel-${g.id}" data-g="open" data-v="${g.id}"><span class="spel-ic" aria-hidden="true">${g.icon}</span><span><b>${g.name}</b><small>${g.desc}</small><small class="spel-facts">${facts(g)}</small></span></button>`).join('')}${langNote()}</div>`;
+    ${GAMES.map((g) => `<button type="button" class="spel-card spel-${g.id}" data-g="open" data-v="${g.id}"><span class="spel-ic" aria-hidden="true">${g.icon}</span><span><b>${g.name}</b><small>${g.desc}</small><small class="spel-facts">${facts(g)}</small></span></button>`).join('')}</div>`;
 }
 function namesForm(g) {
   const full = named().length >= g.max;
@@ -174,7 +179,7 @@ function viewGame() {
   const first = S.waiting || (purchase(g.id) && !purchase(g.id).started);
   const n = named().length, few = !g.optional && !quiz && n < g.min;
   return `${head(g.name)}<div class="spel-body spel-${g.id}"><div class="spel-hero"><span aria-hidden="true">${g.icon}</span><h1>${g.name}</h1><p>${g.desc}</p><p class="spel-facts">${facts(g)}</p></div>${first ? shopPanel(g.id) : ''}
-    <ol class="spel-how">${g.how.map((h) => `<li>${h}</li>`).join('')}</ol>${langNote()}
+    <ol class="spel-how">${g.how.map((h) => `<li>${h}</li>`).join('')}</ol>${langNote(g.id)}
     ${g.levels ? levelsForm(g) : ''}
     ${g.id === 'dejten' ? `<div class="spel-box"><h2>Hur länge?</h2><div class="chips">${LENS.map(([l], i) => `<button type="button" class="chip ${S.len === i ? 'on' : ''}" aria-pressed="${S.len === i}" data-g="len" data-v="${i}">${l}</button>`).join('')}</div></div>` : ''}
     ${quiz ? '' : namesForm(g)}${msg()}
@@ -194,11 +199,13 @@ function viewEnd() {
 // ---------- Snurra flaskan ----------
 
 const BOTTLE = '<svg viewBox="0 0 80 240" aria-hidden="true"><defs><linearGradient id="spel-glas" x1="0" x2="1"><stop offset="0" stop-color="#0c5a43"/><stop offset=".35" stop-color="#3fae83"/><stop offset=".6" stop-color="#16795a"/><stop offset="1" stop-color="#073b2c"/></linearGradient></defs><rect x="29" y="2" width="22" height="16" rx="4" fill="#e9b44c"/><path d="M31 18h18v52c0 16 21 22 21 48v104c0 9-5 14-14 14H24c-9 0-14-5-14-14V118c0-26 21-32 21-48z" fill="url(#spel-glas)"/><path d="M10 142h60v52H10z" fill="#f7efdc"/><path d="M40 152l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#c2412d"/><path d="M20 118c1-10 6-16 10-21" stroke="#fff" stroke-opacity=".55" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
+// Början på meningen som korten avslutar
+const NEVER = { sv: 'Jag har aldrig', en: 'Never have I ever', de: 'Ich habe noch nie', es: 'Yo nunca', pl: 'Nigdy nie zdarzyło mi się', zh: '我从来没有', fr: 'Je n’ai jamais', pt: 'Eu nunca', hi: 'मैंने कभी ऐसा नहीं किया:', ar: 'لم يسبق لي أن' };
 function viewBottle() {
   const P = S.play, n = P.names.length;
   const seats = P.names.map((a, i) => { const v = (i / n) * 2 * Math.PI; return `<li class="no-i18n ${P.card && P.at === i ? 'on' : ''}" style="left:${50 + 43 * Math.sin(v)}%;top:${50 - 43 * Math.cos(v)}%">${esc(a)}</li>`; }).join('');
   return `${head('Snurra flaskan')}<div class="spel-body spel-flaskan spel-play"><div class="spel-table ${P.card ? 'small' : ''}">${n ? `<ul>${seats}</ul>` : ''}<button type="button" class="spel-bottle" data-g="spin" aria-label="Snurra flaskan" style="transform:translate(-50%,-50%) rotate(${P.deg}deg)">${BOTTLE}</button></div>
-    ${P.card ? `<div class="spel-say" aria-live="polite">${n ? `<p class="spel-who no-i18n">${esc(P.names[P.at])}</p>` : '<p class="spel-who">Du som flaskan pekar på</p>'}<p class="spel-text no-i18n"><small>${cardLang() === 'sv' ? 'Jag har aldrig' : 'Never have I ever'}</small>${esc(P.card.t)}</p><p class="meta">Läs högt. Alla som har gjort det räcker upp handen, och du väljer vem som ska berätta.</p></div>
+    ${P.card ? `<div class="spel-say" aria-live="polite">${n ? `<p class="spel-who no-i18n">${esc(P.names[P.at])}</p>` : '<p class="spel-who">Du som flaskan pekar på</p>'}<p class="spel-text no-i18n"><small>${NEVER[P.card.lang]}</small>${esc(P.card.t)}</p><p class="meta">Läs högt. Alla som har gjort det räcker upp handen, och du väljer vem som ska berätta.</p></div>
       <div class="spel-foot"><button type="button" class="primary" data-g="spin">Snurra igen</button><button type="button" class="link" data-g="swap">Byt kort</button></div>`
     : `<div class="spel-foot"><p class="spel-hint">${P.spinning ? '&nbsp;' : 'Tryck på flaskan'}</p></div>`}</div>`;
 }
@@ -395,8 +402,8 @@ const ACTS = {
   show: () => { S.play.step = 'see'; draw(); },
   hide: () => { const P = S.play; P.i++; P.step = P.i < P.names.length ? 'pass' : 'talk'; draw(); },
   reveal: () => { S.play.step = 'end'; draw(); },
-  login: () => { root.close(); document.querySelector('#btn-settings')?.click(); document.querySelector('#account')?.scrollIntoView({ block: 'start' }); },
-  buy: (v, b) => run(b, async () => { location.href = (await x.cloud.callServer('buyTour', { product: v })).url; }),
+  login: () => { root.close(); document.querySelector('#btn-settings')?.click(); const a = document.querySelector('#account'); a?.closest('details')?.setAttribute('open', ''); a?.scrollIntoView({ block: 'start' }); },
+  buy: (v, b) => run(b, async () => { location.href = (await x.cloud.callServer('buyTour', { product: v, currency: currency().toLowerCase() })).url; }),
   unlock: (v, b) => { if (!S.agree && !purchase(S.id)?.gift) { S.msg = REASONS.consent; return draw(); } return run(b, async () => { await x.cloud.callServer('openTour', { tour: v, consent: S.agree }); await loadBuy(S.id); draw(); }); },
   'regret-ask': () => { S.sure = true; draw(); },
   regret: (v, b) => run(b, async () => { await x.cloud.callServer('regretTour', { tour: v }); S.sure = false; await loadBuy(S.id); S.msg = 'Köpet är ångrat. Pengarna kommer tillbaka till ditt kort inom några dagar.'; draw(); }),

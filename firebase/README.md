@@ -16,6 +16,14 @@ Försäljningen är avstängd så länge dokumentet `config/sales` inte finns i 
 
 Att avgöra innan `on: true`: räcker nedladdade bekräftelser, eller måste de skickas med e-post? Vem har ångerrätten till en inlöst present? Vad händer med köpta turer och presenter när skaparen tar bort sitt konto? I dag försvinner innehållet. `integritet.html` ska också beskriva köp, presenter och Stripe.
 
+## Priser och valutor
+
+- En tur har en av 14 prisnivåer. Den sparas i kronor (29–499), och varje nivå har ett eget jämnt belopp i dollar, euro, zloty, real, yuan och rupier. Appens språk avgör valutan. Tabellen finns i `priser.js`, `firebase/functions/priser.js` och `web/priser.js`; ett test kontrollerar att de är lika. Ändras kronorna måste även listan i `firestore.rules` ändras.
+- Stripe växlar till kronor. Skaparen får 70 % efter moms av det som faktiskt kom in, så en ändrad kurs kan aldrig göra att vi betalar ut mer än vi fått. `sales` är alltid i kronor. Vad köparen betalade står i `charged`.
+- Är växlingen inte klar när köpet kommer in får köparen turen ändå. Raden märks `settling` och räknas klart i den dagliga körningen, innan något betalas ut.
+- Stripe-kontot får bara ha ett bankkonto i kronor. Sätts pengar in i en annan valuta stannar de köpen som `settling` och felet syns i loggen.
+- Den som byter språk i appen får det språkets pris. Skillnaden är störst för hindi och kinesiska.
+
 ## Slå på försäljningen
 
 Gör allt i Stripes testläge först. Har appen fått en ny adress: byt `appUrl` och lägg till adressen i `origins` i `functions/index.js` innan steg 3. Tillåt bara adresser som är våra.
@@ -34,7 +42,7 @@ Innan `on: true` ska momsen, köpvillkoren och ångerrätten vara kontrollerade 
 
 ## Avgift för egen inspelad röst och AI:ns genomgång
 
-- `functions/audio.js`: avgiften (149 kr per tur) för att dela eller publicera en tur med egen inspelad röst. Granskare betalar inget och kan bjuda andra, till exempel verifierade kända personer.
+- `functions/audio.js`: avgiften (149 kr per tur) för att dela eller publicera en tur med egen inspelad röst. Granskare och verifierade kända personer (`verified/{uid}`) betalar inget, och en granskare kan bjuda andra. Den som betalar ser priset i sitt språks valuta. Bara avgiften för att dela med länk eller publicera tas ut: personliga inbjudningar är gratis och gås inte igenom av AI:n.
 - `review/check.js`: Gemini går igenom text, bilder och ljud innan någon annan kan öppna en delad eller inskickad tur. AI:n kan bara hålla inne en tur. En person avgör.
 - `../web/ljud.js`: ljudet i Cloudflare R2. Vem som får lyssna avgörs av reglerna i databasen.
 
@@ -58,6 +66,8 @@ Bra att veta:
 - Reglerna jämför turens `updatedAt`. Den som ändrar appens kod kan byta en bild eller ett ljud utan att ändra den, och då gäller den gamla genomgången. Anmälningar är skyddet mot det. En inskickad tur granskas alltid av en person.
 - Stoppar du en betald tur betalas avgiften inte tillbaka av sig själv. Gör det i Stripe.
 - En skapare kan skicka in samma tur flera gånger utan ny avgift.
+- `fee` måste vara en av prisnivåerna i `functions/priser.js`.
+- Den som startar ett gruppspel lägger en kopia av ljudet i spelrummet. Där tas ingen avgift ut, men ett rum har få platser och gäller i sju dagar.
 - Inspelningar som redan ligger i Firestore flyttas inte. De fungerar som förut.
 
 Innan `on: true` ska en jurist ha läst villkoren. Texten om att skaparen ansvarar tar inte bort vårt eget ansvar: enligt EU:s förordning om digitala tjänster (DSA) måste vi ta bort olagligt innehåll när vi får veta det, och kunna ta emot anmälningar.

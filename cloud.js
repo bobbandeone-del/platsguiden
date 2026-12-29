@@ -1,10 +1,11 @@
 // Konto och delning via Google Firebase.
 // Laddas bara när den behövs. Allt annat i appen fungerar utan konto.
 //   users/{uid}            dina nycklar, inställningar och egna platser (bara du kan läsa)
-//                          leftGroups och reviewed: grupper du lämnat och turer du betygsatt, så att allt hittas när kontot tas bort
+//                          leftGroups, reviewed och invited: grupper du lämnat, turer du betygsatt och turer du är inbjuden till, så att allt hittas när kontot tas bort
 //   groups/{kod}           grupper; koden är inbjudan. groups/{kod}/places = gruppens platser
 //   submissions/{id}       platser som har skickats in, med resultatet av granskningen (se firebase/places)
 //   public/{id}            platser som alla ser. check säger om uppgifterna är bekräftade
+//   rooms/{kod}            gruppspel, se room-cloud.js
 //   admins/{uid}           granskare (läggs till i Firebase-konsolen)
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
@@ -21,7 +22,7 @@ const CONFIG = {
 
 // Det som följer med kontot mellan telefoner.
 export const SYNC_KEYS = ['google-key', 'google-voice', 'ai-key', 'tts-provider', 'azure-key', 'azure-region', 'azure-voice',
-  'interests', 'own-name', 'autoread', 'lang', 'favs', 'own-pois', 'guide-mode', 'guide-only', 'guide-km', 'story-style', 'story-len', 'diary', 'visits', 'quiz-level', 'quiz-theme', 'voice-reply'];
+  'interests', 'own-name', 'autoread', 'lang', 'favs', 'own-pois', 'guide-mode', 'guide-only', 'guide-km', 'detour', 'story-style', 'story-len', 'diary', 'visits', 'quiz-level', 'quiz-theme', 'voice-reply'];
 
 // API-nycklarna sparas aldrig i klartext i kontot. De krypteras i telefonen med en nyckelkod som bara
 // användaren känner till (PBKDF2 + AES-GCM), så inte ens den som driver databasen kan läsa dem.
@@ -35,6 +36,10 @@ export const account = { user: null, admin: false, ready: false, groups: [], sub
 let onChange = () => {};
 let accountOnly = false; // sant på sidan där man tar bort sitt konto: då hämtas inget från kontot till telefonen
 let docSeen = false;     // sant när kontots dokument finns (se push)
+
+// Var egna platser och turer sparas: bara i telefonen, även i kontot, eller i telefonen tills kontot går att nå.
+// Under starten är man troligen fortfarande inloggad, fast det inte är bekräftat än.
+export const savedIn = () => (account.user ? 'account' : !localStorage.getItem('cloud-uid') ? 'phone' : account.ready ? 'waiting' : 'account');
 
 export { load as connect };
 let server = 'https://europe-north1-platsguiden.cloudfunctions.net', audioServer = 'https://storiway.com/ljud';
@@ -63,7 +68,7 @@ async function load() {
     ]);
     const app = appM.initializeApp(CONFIG);
     const auth = a.getAuth(app);
-    auth.languageCode = 'sv';
+    auth.languageCode = document.documentElement.lang || 'sv'; // språket i inloggningsfönstret och i mejlen
     const db = f.getFirestore(app);
     // Bara för test på utvecklarens dator: kör mot lokala testservrar i stället för den riktiga databasen.
     if (localStorage.getItem('fb-emu') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
@@ -224,7 +229,7 @@ async function pull(first) {
   const cloud = snap.exists() ? snap.data() : null;
   docSeen = !!cloud;
   const at = Number(localStorage.getItem('sync-at') || 0);
-  const known = localStorage.getItem('sync-uid') === uid;
+  const known = localStorage.getItem('sync-uid') === uid, unsent = !!localStorage.getItem(UNSENT);
   if (cloud?.data && (!known || (cloud.at || 0) > at)) {
     const local = snapshot();
     applying = true;
@@ -232,7 +237,7 @@ async function pull(first) {
       if (!SYNC_KEYS.includes(k) || typeof v !== 'string') continue;
       // Äldre konton hade nycklarna i klartext: de tas in i telefonen och sparas sedan bara krypterat.
       if (k === 'own-pois' || k === 'favs') {
-        const merged = known ? v : mergeLists(local[k], v);
+        const merged = known && !(unsent && k === 'own-pois') ? v : mergeLists(local[k], v);
         localStorage.setItem(k, merged);
       } else if (LOGS.includes(k)) {
         // Besökta platser tas aldrig bort i appen, så de slås alltid ihop. Dagboken bara första gången, annars kommer borttagna anteckningar tillbaka.
@@ -257,7 +262,8 @@ async function pull(first) {
   localStorage.setItem('sync-uid', uid);
   const adm = await f.getDoc(f.doc(db, 'admins', uid)).catch(() => null);
   account.admin = !!adm?.exists();
-  if (!cloud || !known || legacy || at > (cloud.at || 0)) await push();
+  if (unsent) localStorage.setItem('sync-at', String(Date.now()));
+  if (!cloud || !known || legacy || unsent || at > (cloud.at || 0)) { await push(); localStorage.removeItem(UNSENT); }
   else localStorage.setItem('sync-at', String(cloud.at || Date.now()));
 }
 const LOGS = ['visits', 'diary'];
@@ -279,9 +285,12 @@ function mergeLists(a, b) {
   } catch { return b; }
 }
 
+const UNSENT = 'own-unsent';
 let pushTimer = 0;
-export function scheduleSync() {
-  if (!account.user || applying) return;
+// key = det som ändrades. Egna platser som ändras innan kontot har svarat läggs i kontot vid nästa kontakt (se pull).
+export function scheduleSync(key) {
+  if (applying) return;
+  if (!account.user) { if (key === 'own-pois' && !accountOnly) localStorage.setItem(UNSENT, '1'); return; }
   localStorage.setItem('sync-at', String(Date.now()));
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => push().catch(() => {}), 1500);
@@ -523,17 +532,33 @@ async function eraseData() {
     await f.deleteDoc(t.ref);
   }
   await f.deleteDoc(f.doc(db, 'creators', uid)).catch((e) => { if (e.code !== 'permission-denied') throw e; }); // den öppna kreatörssidan
-  for (const t of await mine(['tours'], 'owner')) { await drop(await all('tours', t.id, 'media')); await f.deleteDoc(t.ref); }
+  // Ansökan om verifiering, koden och märket
+  for (const p of [['verify', uid, 'secret', 'code'], ['verify', uid], ['verified', uid]]) await f.deleteDoc(f.doc(db, ...p)).catch((e) => { if (e.code !== 'permission-denied') throw e; });
+  // Spelrum man är värd för
+  for (const r of await mine(['rooms'], 'host')) { for (const sub of ['media', 'content']) await drop(await all('rooms', r.id, sub)); await f.deleteDoc(r.ref); }
+  for (const t of await mine(['tours'], 'owner')) { for (const sub of ['guests', 'invites', 'media']) await drop(await all('tours', t.id, sub)); await f.deleteDoc(t.ref); }
+
+  // Andras turer som man är inbjuden till: inbjudan, där namnet står, och platsen som gäst.
+  for (const id of meta.invited || []) {
+    const guest = f.doc(db, 'tours', id, 'guests', uid);
+    const g = await f.getDoc(guest);
+    if (!g.exists()) continue;
+    const b = f.writeBatch(db);
+    b.delete(guest); b.delete(f.doc(db, 'tours', id, 'invites', g.data().code));
+    await b.commit();
+  }
 
   // Inspelad röst i R2 och AI:ns utskrifter av den. Saknas inställningarna har inget sparats där.
-  if ((await f.getDoc(f.doc(db, 'config', 'audio'))).exists()) await callAudio('DELETE');
+  const voice = (await f.getDoc(f.doc(db, 'config', 'audio'))).exists();
+  if (voice) await callAudio('DELETE');
   // Nekas frågorna är de nya reglerna inte publicerade, och då finns inget.
   const owned = async (col) => { try { return (await mine([col], 'owner')).length > 0; } catch (e) { if (e.code === 'permission-denied') return false; throw e; } };
   if (await owned('tourchecks')) await callServer('forgetCheck');
 
   // Köp, presenter och bekräftelser kan bara servern ta bort. Den som inte har några behöver inte servern.
   const some = async (col) => !(await f.getDocs(f.query(f.collection(db, col), f.where('buyer', '==', uid), f.limit(1)))).empty;
-  if (await owned('audiofees') || await some('purchases') || await some('gifts') || await some('receipts') || (await f.getDoc(f.doc(db, 'sellers', uid))).exists()) await callServer('forgetMe');
+  // Ångrade avgifter för egen röst syns bara på servern, så den frågas alltid när avgiften finns.
+  if (voice || await some('purchases') || await some('gifts') || await some('receipts') || (await f.getDoc(f.doc(db, 'sellers', uid))).exists()) await callServer('forgetMe');
   // Quizrum man har startat (games-quiz.js), med allas svar. Nekas frågan är reglerna för quizrum inte publicerade, och då finns inga.
   const rooms = await mine(['quizrooms'], 'host').catch((e) => { if (e.code === 'permission-denied') return []; throw e; });
   for (const r of rooms) { await drop(await all('quizrooms', r.id, 'secret')); await f.deleteDoc(r.ref); }

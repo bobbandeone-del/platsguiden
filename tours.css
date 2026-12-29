@@ -85,10 +85,155 @@
 .tur-gift-bow { font-size: 44px; margin: 0; }
 .tur-gift-brand { font-weight: 700; letter-spacing: .04em; margin: 0 0 6px; }
 .tur-gift-link { font-size: 12px; overflow-wrap: anywhere; }
-.tur-qr { width: 190px; height: 190px; image-rendering: pixelated; background: #fff; padding: 12px; border-radius: 10px; }
+.tur-gift-qr { width: 190px; height: 190px; image-rendering: pixelated; background: #fff; padding: 12px; border-radius: 10px; }
 .tur-regret { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
 @media print {
   body:has(.tur-gift-card) * { visibility: hidden; }
   body:has(.tur-gift-card) .tur-gift-card, body:has(.tur-gift-card) .tur-gift-card * { visibility: visible; color: #000; }
   body:has(.tur-gift-card) .tur-gift-card { position: fixed; inset: 0 0 auto 0; margin: 10mm; background: #fff; }
 }
+/* Vem får se det, och personliga inbjudningar (tour-invite.js) */
+.badge.tur-invited { background: var(--accent-soft); }
+.tur-aud { border: 0; padding: 0; margin: 14px 0; min-width: 0; }
+.tur-aud legend { font-weight: 700; padding: 0; margin: 0 0 8px; }
+.card > .tur-aud { margin: 0; }
+.card > .tur-aud legend { font-size: 20px; }
+.tur-form .tur-aud label.tur-aud-opt, .tur-aud-opt { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 10px; padding: 14px; border: 2px solid var(--line); border-radius: 18px; font-weight: 400; cursor: pointer; }
+.tur-form .tur-aud label.tur-aud-opt.on, .tur-aud-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.tur-aud-opt input { width: 24px; height: 24px; flex: 0 0 auto; margin: 0; accent-color: var(--accent); }
+.tur-aud-opt .meta { display: block; margin-top: 3px; }
+.tur-inv { list-style: none; margin: 14px 0; padding: 0; }
+.tur-inv li { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
+.tur-inv-who { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; }
+.tur-inv-who .meta { display: block; }
+.tur-inv .link.inline { min-height: 44px; }
+/* Upplev eller skapa */
+.segmented.tur-roles button { padding: 12px 10px; line-height: 1.25; white-space: normal; }
+.segmented.tur-roles b { display: block; font-size: 17px; }
+.segmented.tur-roles small, .tur-ways small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.tur-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.tur-ways button { display: flex; flex-direction: column; justify-content: flex-start; padding: 16px 14px; border-radius: 18px; text-align: start; background: var(--accent-soft); overflow-wrap: anywhere; }
+.tur-ways button > svg.i { display: block; width: 28px; height: 28px; margin-bottom: 8px; }
+.tur-roles b svg.i { width: 19px; height: 19px; margin-inline-end: 7px; vertical-align: -3px; }
+.tur-ways b { display: block; font-size: 18px; }
+.tur-ways .make { background: var(--accent); color: var(--accent-ink); }
+.tur-ways .make small { color: inherit; }
+/* Byggstenarna i skaparen */
+.tur-part { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; text-align: start; border-top: 1px solid var(--line); }
+.tur-part:first-child { border-top: 0; }
+.tur-part > span:last-child { min-width: 0; }
+.tur-part b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tur-part .meta { display: block; }
+.tur-parts { margin-bottom: 14px; }
+.tur-form fieldset.tur-where { margin: 0; }
+.tur-form summary { font-weight: 700; padding: 6px 0; cursor: pointer; }
+.tur-opt > b { min-width: 20px; text-align: center; }
+.quiz-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.tur-clock { margin: 8px 0 12px !important; font-size: 52px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.tur-ch .listen + .primary, .tur-ch .listen + form, .tur-ch .tur-clock + .primary { margin-top: 14px; }
+.tur-shots { display: flex; flex-wrap: wrap; gap: 8px; }
+.tur-shots:not(:empty) { margin: 10px 0; }
+.tur-shots img { width: 92px; height: 92px; object-fit: cover; border-radius: 14px; background: var(--surface-2); }
+.tur-shots.all img { width: calc(50% - 4px); height: auto; aspect-ratio: 1; }
+.tur-play > .link { display: block; }
+.tur-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 10px; }
+.tur-filters label { font-size: 14px; font-weight: 650; min-width: 0; }
+.tur-filters select { display: block; width: 100%; margin-top: 4px; padding: 11px 10px; font: inherit; font-size: 16px; font-weight: 500; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.tur-detail .badge, .tur-card .badge { margin-block: 2px; }
+/* Gruppspel med roller */
+.tur-role { border-top: 1px solid var(--line); padding: 12px 0; }
+.tur-role select { font: inherit; font-size: 22px; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.tur-rolelist { margin: 16px 0; }
+.tur-rolelist h2 { font-size: 18px; margin: 0; }
+.tur-rolerow { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tur-rolerow .meta { display: block; }
+.create-opt.on { outline: 3px solid var(--accent); outline-offset: -3px; }
+.create-opt:disabled { opacity: .55; }
+.tur-qr { width: min(260px, 100%); aspect-ratio: 1; margin: 4px auto 12px; border-radius: 16px; overflow: hidden; background: #fff; }
+.tur-qr svg { display: block; width: 100%; height: 100%; }
+.tur-invite { text-align: center; }
+.tur-players { list-style: none; margin: 10px 0; padding: 0; }
+.tur-players li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--line); font-weight: 650; }
+.tur-players li .meta { font-weight: 500; }
+.tur-players li .link { margin-inline-start: auto; }
+.tur-clue { border: 2px solid var(--warm); }
+.tur-clue h2 { margin: 6px 0 0; font-size: 20px; }
+.tur-clue .tur-story { margin-top: 6px !important; }
+.tur-play details.card summary, details.tur-clue summary { font-weight: 700; padding: 6px 0; cursor: pointer; }
+.tur-mole { font-size: 20px; }
+.tur-form form > .primary { margin-top: 14px; }
+.tur-langs { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; font-weight: 650; }
+.tur-langs select { min-height: 44px; max-width: 62%; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 500; }
+.badge.tur-lang { background: var(--surface-2); color: var(--muted); }
+.tur-txt .skeleton { display: block; margin: 5px 0; }
+/* Kameraläget (ar.js) */
+.ar { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; overflow: hidden; }
+.ar video, .ar canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ar canvas { touch-action: none; }
+.ar.nocam { background: linear-gradient(#0d1726 0 34%, #33465a 50%, #55585a 50.2%, #2f3233 100%); }
+.ar.nocam video { display: none; }
+.ar-top { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.ar-count { background: rgba(8, 18, 24, .72); border-radius: 999px; padding: 9px 16px; font-weight: 750; }
+.ar-count:empty { visibility: hidden; }
+.ar-x { pointer-events: auto; width: 48px; height: 48px; border-radius: 50%; background: rgba(8, 18, 24, .72); color: #fff; font-size: 20px; }
+.ar-msg { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 76px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); margin: 0; padding: 10px 16px; border-radius: 14px; background: rgba(8, 18, 24, .72); font-weight: 650; text-align: center; pointer-events: none; }
+.ar-msg[hidden], .ar-card[hidden], .ar-turn[hidden] { display: none; }
+.ar-turn { position: absolute; top: 50%; width: 64px; height: 64px; margin-top: -32px; display: grid; place-items: center; border-radius: 50%; background: #f0a53a; box-shadow: 0 6px 20px rgba(0, 0, 0, .4); pointer-events: none; animation: ar-nudge 1s ease-in-out infinite alternate; }
+.ar-turn span { width: 18px; height: 18px; border: solid #2b1a00; border-width: 5px 5px 0 0; transform: rotate(var(--a)); }
+.ar-turn[data-d="right"] { right: 16px; --a: 45deg; --x: 8px; }
+.ar-turn[data-d="left"] { left: 16px; --a: 225deg; --x: -8px; }
+.ar-turn[data-d="up"], .ar-turn[data-d="down"] { left: calc(50% - 32px); }
+.ar-turn[data-d="up"] { top: 26%; --a: -45deg; --y: -8px; }
+.ar-turn[data-d="down"] { top: 74%; --a: 135deg; --y: 8px; }
+@keyframes ar-nudge { to { transform: translate(var(--x, 0), var(--y, 0)); } }
+@media (prefers-reduced-motion: reduce) { .ar-turn { animation: none; } }
+.ar-card { position: absolute; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 16px); max-width: 520px; max-height: 46%; overflow: auto; margin: 0 auto; padding: 18px; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: 0 14px 40px rgba(0, 0, 0, .45); }
+.ar-card b { font-size: 19px; }
+.ar-card p { margin: 6px 0 14px; font-size: 18px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.ar-card p[hidden] { display: none; }
+.ar-card.slim { background: none; box-shadow: none; padding: 0; }
+.ar-card.slim b, .ar-card.slim p { display: none; }
+/* Föremålen i spelet och i redigeraren */
+.ar-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 10px 0; }
+.ar-pick button { display: grid; gap: 4px; justify-items: center; align-content: start; padding: 12px 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); font-size: 13px; font-weight: 650; line-height: 1.2; }
+.ar-pick span:first-child { font-size: 30px; line-height: 1; }
+.ar-it { border-top: 1px solid var(--line); padding: 12px 0; }
+.ar-it h3 { margin: 0; font-size: 17px; }
+.ar-clue { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.ar-clue > span:first-child { font-size: 28px; line-height: 1.1; }
+.ar-clue p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.ar-book summary { font-weight: 750; cursor: pointer; min-height: 32px; }
+.tur-draft-note { margin: 0 4px 10px; }
+#tur-leave-miss { max-height: 30dvh; overflow-y: auto; }
+/* Skapa och tjäna pengar (earnCard i blocks.js). Samma färger i ljust och mörkt läge. */
+.earn { margin: 0 0 14px; padding: 20px; border-radius: var(--radius); background: #f0a53a; color: #241400; }
+.earn h2 { margin: 0; font-size: 23px; line-height: 1.2; color: inherit; text-wrap: balance; }
+.earn p { margin: 8px 0 0; color: inherit; }
+.earn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 12px; }
+.earn .primary { width: auto; margin: 0; background: #08323d; color: #fff; }
+.earn a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
+.create .earn, .card .earn { margin: 14px 0 0; }
+.create .earn h2, .card .earn h2 { font-size: 19px; }
+.badge.tur-sure { background: var(--accent); color: var(--accent-ink); }
+/* Egen frågesport (own-quiz.js) */
+#own-quiz { position: fixed; }
+#own-quiz .sheet-x { position: sticky; top: 0; } /* krysset följer med när man rullar */
+#own-quiz input.tur-in { max-width: none; }
+.sheet .oq-q { margin-top: 18px; padding: 4px 14px 14px; border: 1px solid var(--line); border-radius: 18px; }
+.oq-q.bad { border-color: #c0392b; border-width: 2px; }
+.sheet .oq-q legend { margin: 0; padding: 0 6px; }
+.oq-wrongs { display: grid; gap: 8px; margin-top: 14px; }
+.oq-q .tur-del { margin-top: 10px; }
+.oq-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.oq-row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.oq-row .meta { display: block; }
+.oq-row .primary { width: auto; margin: 0; }
+.own-quiz > button { margin-top: 12px; }
+/* Idolers fotspår (idolCard i blocks.js). Samma färger i ljust och mörkt läge. */
+.idol { position: relative; margin: 0 0 14px; padding: 20px; border-radius: var(--radius); background: #0f5c6e; color: #fff; overflow: hidden; }
+.idol h2 { margin: 0; padding-inline-end: 62px; font-size: 23px; line-height: 1.2; color: inherit; text-wrap: balance; }
+.idol p { margin: 8px 0 0; color: inherit; }
+.idol-ic { position: absolute; top: 14px; inset-inline-end: 16px; color: #f0a53a; }
+.idol-ic svg.i { width: 50px; height: 50px; transform: rotate(14deg); }
+.idol .primary { width: auto; margin: 0; background: #f0a53a; color: #241400; }
+.idol a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }

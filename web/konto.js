@@ -1,27 +1,22 @@
 // Kreatörens konto: turer, status, betyg och (när försäljningen är på) intäkter. Turerna ändras i appen.
-import { T, num, money as kr, lang } from './lang.js';
+import { T, num, money as sek, example as local, prices, lang, withLang } from './lang.js';
+import { START, split, even } from './priser.js';
 import { profile } from './profil.js';
-import { CONFIG, APP } from './config.js';
+import { known } from './kand.js';
+import { connect as open } from './fb.js';
+import { APP } from './config.js';
 
-const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
 const main = document.getElementById('main');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const money = (ore) => kr(ore / 100);
 
 const demo = location.hash === '#exempel';
+// Köpen är i kronor. Exemplet visas i språkets valuta.
+const kr = demo ? local : sek, money = (ore) => kr(ore / 100);
 let fb = null, create = false, server = 'https://europe-north1-platsguiden.cloudfunctions.net';
 
 async function connect() {
-  const [appM, a, f] = await Promise.all(['app', 'auth', 'firestore'].map((m) => import(`${SDK}/firebase-${m}.js`)));
-  const app = appM.initializeApp(CONFIG), auth = a.getAuth(app), db = f.getFirestore(app);
-  auth.languageCode = lang;
-  // Bara för test på utvecklarens dator, precis som i cloud.js.
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('fb-emu')) {
-    a.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-    f.connectFirestoreEmulator(db, '127.0.0.1', 8085);
-    server = 'http://127.0.0.1:5001/platsguiden/europe-north1';
-  }
-  fb = { auth, db, a, f };
+  fb = await open(lang);
+  if (fb.local) server = 'http://127.0.0.1:5001/platsguiden/europe-north1';
 }
 
 function errText(e) {
@@ -116,13 +111,13 @@ function viewAccount(d) {
   const earn = !d.open ? `<strong class="txt">${T('mClosedH')}</strong>${T('mClosedP')}`
     : !d.sales ? `<strong class="txt">${T('mFailH')}</strong>${T('mFailP')}`
     : `<strong>${money(d.sales.waiting + d.sales.paid)}</strong>${T('mSum', { n: num(d.sales.sold), a: money(d.sales.waiting), b: money(d.sales.paid) })}
-       ${d.sales.ready || demo ? '' : `<br><a class="btn dark" style="margin-top:16px" href="${APP}?saljare=1">${T('mBank')}</a>`}`;
+       ${d.sales.ready || demo ? '' : `<br><a class="btn dark" style="margin-top:16px" href="${esc(withLang(`${APP}?saljare=1`))}">${T('mBank')}</a>`}`;
   const item = (t) => {
     const [cls, label] = state(t), n = t.steps?.length || 0, sold = d.sales?.tours?.[t.id];
     const facts = [t.city, T('stops', { n }), t.price ? kr(t.price) : T('kFree'),
       t.pub?.ratingCount ? `${stars(t.pub.ratingSum, t.pub.ratingCount)} (${t.pub.ratingCount})` : '', sold ? T('kSold', { n: sold.sold, a: money(sold.creator) }) : ''].filter(Boolean);
     return `<div class="item"><div><h3>${esc(t.title) || T('kNoName')}</h3><p><span class="state ${cls}">${label}</span>${facts.map((x) => `<bdi>${esc(x)}</bdi>`).join(lang === 'ar' ? '، ' : ', ')}</p></div>
-      ${demo ? '' : `<a class="txtbtn" href="${APP}?tur=${encodeURIComponent(t.id)}">${T('kOpen')}</a>`}
+      ${demo ? '' : `<a class="txtbtn" href="${esc(withLang(`${APP}?tur=${encodeURIComponent(t.id)}`))}">${T('kOpen')}</a>`}
       ${t.note && ['rejected', 'blocked'].includes(t.review) ? `<p class="note">${T('kFrom')} ${esc(t.note)}</p>` : ''}</div>`;
   };
   const how = T('kEmptyP');
@@ -132,12 +127,13 @@ function viewAccount(d) {
     <div class="stats"><div>${earn}</div>
       <div><strong>${live.length}</strong>${T('kPub')}</div>
       <div><strong>${stars(sum, count)}</strong>${T('kRat', { n: count })}</div></div>
-    <div class="row"><h2>${T('kTours')}</h2>${d.tours.length ? `<a class="btn dark" href="${APP}">${T('kMore')}</a>` : ''}</div>
-    <div class="list">${d.tours.length ? d.tours.map(item).join('') : `<div class="empty"><h3>${T('kEmptyH')}</h3><p>${how}</p><a class="btn" href="${APP}">${T('nApp')}</a></div>`}</div>
+    <div class="row"><h2>${T('kTours')}</h2>${d.tours.length ? `<a class="btn dark" href="${esc(withLang(APP))}">${T('kMore')}</a>` : ''}</div>
+    <div class="list">${d.tours.length ? d.tours.map(item).join('') : `<div class="empty"><h3>${T('kEmptyH')}</h3><p>${how}</p><a class="btn" href="${esc(withLang(APP))}">${T('nApp')}</a></div>`}</div>
     ${reviews.length ? `<h2 class="sub">${T('kRev')}</h2><div class="list">${reviews.map((r) => `<div class="item"><div><h3>${'★'.repeat(Math.max(0, Math.min(5, r.stars | 0)))} ${esc(r.byName)}</h3><p>${esc(r.text)}</p><p class="small">${esc(r.tour)}</p></div></div>`).join('')}</div>` : ''}`;
   const out = document.getElementById('out');
   if (out) out.onclick = () => fb.a.signOut(fb.auth);
-  if (!demo) { const el = document.createElement('div'); main.append(el); profile(el, { fb, uid: fb.auth.currentUser.uid, live: live.length > 0, lang }); }
+  if (!demo) { const el = document.createElement('div'); main.append(el); profile(el, { fb, uid: fb.auth.currentUser.uid, live: live.length > 0, lang });
+    const el2 = document.createElement('div'); main.append(el2); known(el2, { fb, uid: fb.auth.currentUser.uid, lang }); }
 }
 
 const wait = () => { main.innerHTML = `<p class="lead" role="status">${T('kLoad')}</p>`; };
@@ -159,10 +155,11 @@ function listen() {
 function example() {
   document.body.insertAdjacentHTML('afterbegin', `<div class="demo">${T('kDemo')}</div>`);
   const step = (n) => Array(n).fill({}), at = Date.now();
-  viewAccount({ name: 'Alex', email: 'alex@example.com', open: true, sales: { ready: true, sold: 74, waiting: 121968, paid: 288288, tours: { a: { sold: 52, creator: 288288 }, b: { sold: 22, creator: 121968 } } }, tours: [
-    { id: 'a', title: T('dA'), city: 'Göteborg', steps: step(8), price: 99, review: 'approved', pub: { status: 'live', ratingSum: 91, ratingCount: 19 },
+  const price = prices[START], sum = (n) => even(split(price).you * n) * 100, a = sum(52), b = sum(22);
+  viewAccount({ name: 'Alex', email: 'alex@example.com', open: true, sales: { ready: true, sold: 74, waiting: b, paid: a, tours: { a: { sold: 52, creator: a }, b: { sold: 22, creator: b } } }, tours: [
+    { id: 'a', title: T('dA'), city: 'Göteborg', steps: step(8), price, review: 'approved', pub: { status: 'live', ratingSum: 91, ratingCount: 19 },
       reviews: [{ stars: 5, byName: 'Kim', text: T('dR1'), at }] },
-    { id: 'b', title: T('dB'), city: 'Göteborg', steps: step(10), price: 99, review: 'approved', pub: { status: 'live', ratingSum: 37, ratingCount: 8 },
+    { id: 'b', title: T('dB'), city: 'Göteborg', steps: step(10), price, review: 'approved', pub: { status: 'live', ratingSum: 37, ratingCount: 8 },
       reviews: [{ stars: 4, byName: 'Robin', text: T('dR2'), at: at - 1 }] },
     { id: 'c', title: T('dC'), city: 'Göteborg', steps: step(6), price: 0, review: 'pending', pub: null, reviews: [] }] });
 }

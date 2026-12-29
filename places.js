@@ -1,6 +1,7 @@
 // Användarnas platser: märkningen som säger om uppgifterna är bekräftade, och granskarens kö.
 // Själva granskningen görs på servern (firebase/places). Fälten check, sources, todo och auto beskrivs där.
 
+import { shortList } from './lists.js?v=2';
 let x = null; // { esc, mapsUrl } från app.js
 export function initPlaces(ctx) { x = ctx; }
 
@@ -55,15 +56,15 @@ function queueItem(s) {
     ${s.desc ? `<p class="no-i18n">${x.esc(s.desc)}</p>` : ''}${s.how ? `<p class="meta"><b>Så vet användaren det:</b> <span class="no-i18n">${x.esc(s.how)}</span></p>` : ''}
     ${a?.reasons?.length ? `<p class="meta"><b>Därför avgör du:</b> ${a.reasons.map((r) => `<span>${WHY[r] || WHY.other}</span>`).join(', ')}</p>` : ''}
     ${a ? sourcesHtml(s) : ''}${a?.missed?.length ? `<p class="meta"><span>Svarade inte:</span> <span class="no-i18n">${a.missed.map(x.esc).join(', ')}</span></p>` : ''}
-    <input type="text" class="rev-note" maxlength="300" aria-label="${wait ? 'Skäl' : 'Källa'}" placeholder="${wait ? 'Skäl om du avslår. Användaren ser det.' : 'Källa: en länk, en bok eller ett arkiv'}"></div>
+    <input type="text" class="rev-note" maxlength="300" aria-label="${wait ? 'Skäl' : 'Källa: en länk, en bok eller ett arkiv'}" placeholder="${wait ? 'Skäl om du avslår. Användaren ser det.' : 'Källa: en länk, en bok eller ett arkiv'}"></div>
     <div class="item-actions">${wait ? btn('release', 'Visa för alla', true) + btn('reject', 'Avslå') : btn('confirm', 'Bekräfta med källan', true) + btn('leave', 'Går inte att bekräfta') + btn('reject', 'Ta bort för alla')}</div></div>`;
 }
 export function queueCard({ list, loading, error }) {
   const wait = (list || []).filter((s) => s.status === 'pending'), facts = (list || []).filter((s) => s.status === 'approved');
-  const part = (title, about, items) => (items.length ? `<h3 class="rev-head"><span>${title}</span> <span class="badge">${items.length}</span></h3><p class="meta">${about}</p>${items.map(queueItem).join('')}` : '');
+  const part = (key, title, about, items) => (items.length ? `<h3 class="rev-head"><span>${title}</span> <span class="badge">${items.length}</span></h3><p class="meta">${about}</p>${shortList(key, items.map(queueItem), 5)}` : '');
   return `<div class="card" id="places-queue"><div class="card-head"><h2>Platser att granska</h2><button type="button" class="link inline" data-rev="load">${list ? 'Uppdatera' : 'Visa'}</button></div>
     ${loading ? '<p class="meta">Hämtar…</p>' : ''}${error ? `<p class="meta err">${x.esc(error)}</p>` : ''}
-    ${part('Får den visas?', 'De här syns inte förrän du har bestämt dig. Att något inte går att bekräfta är inget skäl att avslå.', wait)}
-    ${part('Stämmer det?', 'De här syns redan för alla, märkta Inte verifierad. Ta dem när du har tid.', facts)}
+    ${part('ko-visa', 'Får den visas?', 'De här syns inte förrän du har bestämt dig. Att något inte går att bekräfta är inget skäl att avslå.', wait)}
+    ${part('ko-kolla', 'Stämmer det?', 'De här syns redan för alla, märkta Inte verifierad. Ta dem när du har tid.', facts)}
     ${list && !list.length ? '<p class="meta">Inget väntar.</p>' : ''}${list ? '' : '<p class="meta">Här hamnar det som inte går att avgöra automatiskt.</p>'}</div>`;
 }
