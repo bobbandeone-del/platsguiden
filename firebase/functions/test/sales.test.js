@@ -5,6 +5,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { makeSales, split, HOLD_DAYS } from '../sales.js';
 import { fakeStripe } from './fake-stripe.js';
+import { PRICES, priceIn } from '../priser.js';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Kör bara mot emulatorn: sätt FIRESTORE_EMULATOR_HOST');
 const projectId = 'demo-sales';
@@ -15,7 +16,7 @@ let stripe, sales, t;
 const get = async (c, id) => (await db.collection(c).doc(id).get()).data();
 const reason = (r) => (e) => e.reason === r;
 const event = (type, object) => sales.event({ type, data: { object } });
-const buy = async (uid, tour = TOUR) => { await sales.checkout(uid, { tour }); const s = stripe.st.sessions.at(-1); await event('checkout.session.completed', s); return s; };
+const buy = async (uid, tour = TOUR, currency) => { await sales.checkout(uid, { tour, ...(currency ? { currency } : {}) }); const s = stripe.st.sessions.at(-1); await event('checkout.session.completed', s); return s; };
 
 beforeEach(async () => {
   await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${projectId}/databases/(default)/documents`, { method: 'DELETE' });
@@ -308,4 +309,47 @@ test('egen produkt: ingen skapare och ingen andel, men samma köp, ånger och pr
   assert.equal((await get('purchases', 'cia_flaskan')).product, true);
   t += 60 * DAY; await sales.payout({ create: true });
   assert.equal(stripe.st.transfers.length, 0);
+});
+
+test('prisnivåerna är lika i appen, på hemsidan och på servern', async () => {
+  for (const f of ['../../../priser.js', '../../../web/priser.js']) assert.deepEqual((await import(f)).PRICES, PRICES);
+  for (const [, l] of Object.values(PRICES)) assert.equal(l.length, PRICES.sv[1].length);
+  assert.equal(priceIn(99, 'usd'), 9);
+  for (const [p, c] of [[50, 'sek'], [0, 'usd'], [99, 'gbp'], [99, 'constructor']]) assert.equal(priceIn(p, c), undefined);
+});
+
+test('köp i dollar: nivåns belopp dras, och skaparen får sin del av kronorna som kom in', async () => {
+  await sales.checkout('bo', { tour: TOUR, currency: 'usd' });
+  const s = stripe.st.sessions[0];
+  assert.deepEqual([s.params.line_items[0].price_data.currency, s.params.line_items[0].price_data.unit_amount, s.params.adaptive_pricing.enabled], ['usd', 500, false]);
+  stripe.st.settled.set(s.payment_intent, { amount: 4600, currency: 'sek' });
+  await event('checkout.session.completed', s);
+  const row = await get('sales', s.id);
+  assert.deepEqual([row.total, row.vat, row.creator, row.charged, row.settling], [4600, 920, 2576, { amount: 500, currency: 'usd' }, undefined]);
+  assert.equal((await sales.earnings('anna')).waiting, 2576);
+  assert.deepEqual((await sales.open('bo', { tour: TOUR, consent: true })).receipt.charged, { amount: 500, currency: 'usd' });
+  for (const currency of ['gbp', 'USD', 'constructor']) await assert.rejects(sales.checkout('cy', { tour: TOUR, currency }), reason('free'));
+});
+
+test('köp i euro: köparen får turen direkt även om växlingen dröjer, men inget betalas ut innan den är klar', async () => {
+  const all = [];
+  for (let i = 0; i < 12; i++) all.push(await buy(`k${i}`, TOUR, 'eur'));
+  assert.equal((await get('purchases', `k0_${TOUR}`)).started, false);
+  assert.deepEqual([(await get('sales', all[0].id)).settling, (await get('sales', all[0].id)).creator], [true, 2744]);
+  t += (HOLD_DAYS + 1) * DAY;
+  await sales.payout({ create: true });
+  assert.equal(stripe.st.transfers.length, 0);
+  for (const s of all) stripe.st.settled.set(s.payment_intent, { amount: 5500, currency: 'sek' });
+  await sales.payout({ create: true });
+  assert.equal(stripe.st.transfers[0].amount, 12 * 3080);
+  assert.deepEqual([(await get('sales', all[0].id)).total, (await get('sales', all[0].id)).settling], [5500, false]);
+});
+
+test('present i en annan valuta, och ånger i samma valuta', async () => {
+  await sales.checkout('bo', { tour: TOUR, currency: 'inr', gift: { consent: true } });
+  const s = stripe.st.sessions[0];
+  stripe.st.settled.set(s.payment_intent, { amount: 2500, currency: 'sek' });
+  await event('checkout.session.completed', s);
+  assert.equal((await get('sales', s.id)).creator, 1400);
+  assert.deepEqual((await sales.regret('bo', { gift: s.metadata.gift })).receipt.charged, { amount: 29900, currency: 'inr' });
 });

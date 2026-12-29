@@ -2,7 +2,7 @@
 //   npm i --no-save acorn acorn-walk
 //   node tools/sprakkoll.mjs [mapp] [språk ...]      t.ex. node tools/sprakkoll.mjs . es fr
 // Utan språk kontrolleras alla. Avslutas med felkod om något saknas. Texter som medvetet bara finns på svenska
-// (frågor till AI:n, sökord, granskarens sidor) står i tools/sprakkoll-undantag.txt, en per rad.
+// (frågor till AI:n, sökord) står i tools/sprakkoll-undantag.txt, en per rad. Rader som börjar med [sv en de] ska finnas på de språken.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,7 +16,9 @@ const SKIP = /^(i18n|lands|sw|voices|quizbank|tv|ar|mystery|rollspel)\.js$/; // 
 const SWEDISH = /[åäöÅÄÖ]|(?<![\p{L}\p{N}_-])(och|det|att|som|med|till|inte|finns|kan|har|du|en|ett|av|om|din|ditt|alla|visa|ta|bort|platsen?|ingen|inga|mer|lyssna|spara|starta|bara|den|nu|kommer|kl|ny|nya|tur|turen|spel|dela|dag|dagar|sida|logga|bild|bilder|plats|platser|ljud|namn|val|priset?|skicka|klart?|kopiera|avbryt|namnet|sparat|skriv|leta|senare|igen)(?![\p{L}\p{N}_-])/iu;
 // Ord och tecken som bara kan vara svenska, för att hitta meningar som är översatta till hälften.
 const SURE = /[åäöÅÄÖ]|(?<!\p{L})(och|att|inte|finns|ett|ingen|inga|platsen|turen)(?!\p{L})/iu;
-const allowed = new Set(fs.readFileSync(new URL('./sprakkoll-undantag.txt', import.meta.url), 'utf8').split('\n').map((x) => x.trim()).filter(Boolean));
+const lines = fs.readFileSync(new URL('./sprakkoll-undantag.txt', import.meta.url), 'utf8').split('\n').map((x) => x.trim()).filter(Boolean);
+const PART = '[sv en de] '; // granskarens sidor: ska finnas på engelska och tyska, övriga språk visar engelska
+const allowed = new Set(lines.filter((x) => !x.startsWith(PART))), allowedPart = new Set(lines.filter((x) => x.startsWith(PART)).map((x) => x.slice(PART.length)));
 
 // i18n.js är en modul för webbläsaren: kopiera den så att Node läser den som modul.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sprak-'));
@@ -45,17 +47,18 @@ function cross(parts) {
 }
 
 const texts = new Map();
-function add(s, at) {
+function add(s, at, shown = false) {
   s = s.replace(/\s+/g, ' ').trim();
   const bare = s.replaceAll(HOLE, ' ').trim();
-  if (!/\p{L}{2}/u.test(bare) || !SWEDISH.test(bare) || /^[#.[]\S|^data-|^https?:/.test(s) || /^[a-z]+(-[a-z]+)+$/.test(s)) return;
+  if (!/\p{L}{2}/u.test(bare) || !(shown ? /^\p{Lu}\p{Ll}/u.test(bare) : SWEDISH.test(bare)) || /^[#.[]\S|^data-|^https?:/.test(s) || /^[a-z]+(-[a-z]+)+$/.test(s)) return;
   if (!texts.has(s)) texts.set(s, at);
 }
 function split(s, at) {
   if (!/<\/?[a-z!]/i.test(s)) return add(s, at);
   s = s.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/g, '').replace(/<(\w+)[^>]*\bno-i18n\b[^>]*>[^<]*<\/\1>/g, '');
   for (const m of s.matchAll(/(?:placeholder|aria-label|title)="([^"]*)"/g)) add(m[1], at);
-  for (const p of s.split(/<[^>]*>/)) add(p, at);
+  // Text mellan taggar syns på skärmen. Den kontrolleras även när den inte ser svensk ut, t.ex. "Granskare".
+  for (const p of s.split(/<[^>]*>/)) add(p, at, at.includes(':'));
 }
 for (const f of fs.readdirSync(dir).sort()) {
   const file = path.join(dir, f);
@@ -87,7 +90,7 @@ for (const l of only.length ? only : Object.keys(i18n.LANGS).filter((x) => x !==
   const missing = [];
   for (const [s, at] of texts) {
     const show = s.replaceAll(HOLE, '{}');
-    if (allowed.has(show)) continue;
+    if (allowed.has(show) || (allowedPart.has(show) && !['en', 'de'].includes(l))) continue;
     const tries = s.includes(HOLE) ? FILL.map((v) => s.replaceAll(HOLE, v)) : [s];
     // Klart om någon utfyllnad blir helt översatt. final = false: engelska räknas inte som översatt.
     const done = tries.some((x) => { const r = i18n.t(x, false); return r !== x && !SURE.test(l === 'de' ? r.replace(/[äö]/gi, '') : r); });

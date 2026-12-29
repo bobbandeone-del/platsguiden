@@ -9,6 +9,9 @@ import math
 import pathlib
 
 
+# Teman, se THEMES i tours.js
+THEMES = {'startgarbo': ['fotspar', 'musik'], 'startgamlastan': ['historia'], 'startdrottning': ['historia', 'konst'], 'startgdansk': ['historia'], 'startgoteborg': ['historia'], 'startpubsthlm': ['mat', 'historia'], 'startmatgbg': ['mat'], 'startmatgdansk': ['mat']}
+
 def quiz(q, options, correct, hint='', pts=10):
     return {'type': 'quiz', 'q': q, 'hint': hint, 'answer': '', 'pts': pts, 'correct': correct, 'options': options}
 
@@ -22,6 +25,19 @@ def mission(q, pts=10):
 
 
 TOURS = [
+    ('startgarbo', 'I Greta Garbos fotspår', 'Stockholm', 'Sverige', ['guide'],
+     'Från lägenheten på Söder till scenen på Dramaten. Fem stopp där Greta Gustafsson blev Greta Garbo, med berättelser och frågor. Ungefär fem kilometer till fots, och tunnelbanan går en bra bit av vägen.', [
+        ('Blekingegatan 32', 59.31022, 18.07378, 'Här på Söder växte Greta Gustafsson upp. Hon föddes den 18 september 1905, och familjen på fem personer bodde i ett rum och kök på Blekingegatan 32. Pappa arbetade på renhållningen, och mamma sydde ibland för att dryga ut kassan.\n\nHuset du ser är inte det ursprungliga. Det revs på 1970-talet, och det nya stod klart 1981. Ägaren skrev till Greta Garbo och frågade om det fick heta Garbohuset. Något svar kom aldrig.\n\nLeta efter bysten av henne på husets hörn, mot Tjurbergsgatan.',
+         quiz('Vad svarade Greta Garbo när ägaren ville döpa huset efter henne?', ['Ja, gärna', 'Hon svarade aldrig', 'Nej tack'], 1, 'Hon var känd för att vara skygg.')),
+        ('Greta Garbos torg', 59.31127, 18.08198, 'Skolan intill är Katarina södra skola. Här gick Greta tills hon var 14 år, och hon slutade 1919 med goda betyg.\n\n1992 bestämde staden att torget skulle bära hennes namn. Skulpturen av Thomas Qvarsebo skänktes till staden den 18 september 2005, på dagen hundra år efter att hon föddes.',
+         mission('Ställ dig bredvid Garbo och gör din mest mystiska min. Ta en bild.')),
+        ('Katarina kyrka', 59.31705, 18.0779, 'Greta konfirmerades här 1920. Det var en svår tid för familjen. Pappa hade dött i spanska sjukan när hon var 14, och hon hade börjat arbeta på Ekengrens frisersalong på Götgatan.\n\nDär fick hon sin chans. En av kunderna var Kristian Bergström, vars pappa ägde varuhuset PUB. Han erbjöd henne ett arbete där.\n\nKyrkan är återuppbyggd. Den brann natten till den 17 maj 1990, drygt en månad efter att Greta Garbo hade dött i New York.',
+         quiz('Var träffade Greta mannen som erbjöd henne arbete på PUB?', ['I kyrkan', 'På frisersalongen', 'På bion'], 1, 'Han var kund där.')),
+        ('PUB vid Hötorget', 59.33444, 18.06111, 'Här låg varuhuset PUB. I juli 1920 började Greta som biträde på hattavdelningen. Snart var hon fotomodell i varuhusets annonser, och samma år var hon med i en reklamfilm för PUB. Det var hennes första filmroll.\n\nTvå år senare sa hon upp sig för att spela i farsen Luffar-Petter och gå på Dramatens elevskola.\n\nGreta var inte det enda kända namnet som gick genom dörrarna. Våren 1917 köpte Vladimir Lenin en kostym här, på väg hem till Ryssland.',
+         text('Vad sålde Greta på PUB?', 'hattar, hatt, en hatt, hattarna', 'Man har dem på huvudet.', 10)),
+        ('Dramaten', 59.33295, 18.0766, 'Här slutar promenaden, och här började karriären. Greta gick på Dramatens elevskola från 1922 till 1924 och stod på scenen här för första gången i april 1923.\n\nRegissören Mauritz Stiller gav henne en roll i filmen Gösta Berlings saga. Den 4 december 1923 godkändes hennes nya efternamn, Garbo. Några år senare var hon en av världens största filmstjärnor.\n\n1941 kom hennes sista film. Sedan slutade hon.\n\nHennes grav finns på Skogskyrkogården, en tur med tunnelbanan härifrån. Det enda som står på stenen är hennes namnteckning.',
+         quiz('Vad står det på hennes gravsten?', ['Hela hennes livshistoria', 'Bara hennes namnteckning', 'Namnen på hennes filmer'], 1, 'Hon talade inte gärna om sig själv.'))]),
+
     ('startgamlastan', 'Gamla stan på en timme', 'Stockholm', 'Sverige', ['guide', 'kul'],
      'Från torget där blodbadet ägde rum till stadens smalaste gränd. Sex stopp med berättelser och frågor. Lätt promenad med trappor i en av gränderna.', [
         ('Stortorget', 59.325, 18.07056, 'Du står på Stockholms äldsta torg. I november 1520 ägde Stockholms blodbad rum här. Den danske kungen Kristian den andre lät avrätta uppemot hundra personer, bland dem biskopar och adelsmän.\n\nTitta mot hörnet vid Skomakargatan. Där sitter en kanonkula inmurad i väggen. Sägnen säger att den sköts mot Kristian när Gustav Vasa belägrade staden. Sanningen är att en möbelhandlare lät mura in den när han byggde sitt hus 1795.\n\nMitt på torget står Stortorgsbrunnen, ritad av Erik Palmstedt 1778.',
@@ -124,7 +140,7 @@ def build():
     for tid, title, city, country, types, desc, stops in TOURS:
         steps = [{'id': f's{i}', 'name': n, 'lat': lat, 'lon': lon, 'story': story, 'img': False, 'aud': False, 'ch': ch}
                  for i, (n, lat, lon, story, ch) in enumerate(stops, 1)]
-        out.append({'id': tid, 'title': title, 'desc': desc, 'types': types, 'city': city, 'country': country, 'steps': steps})
+        out.append({'id': tid, 'title': title, 'desc': desc, 'types': types, 'themes': THEMES[tid], 'city': city, 'country': country, 'steps': steps})
     return out
 
 
