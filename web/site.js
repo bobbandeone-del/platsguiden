@@ -1,22 +1,25 @@
-import { T, num, money } from './lang.js';
+import { T, num, example, prices } from './lang.js';
+import { START, split, even } from './priser.js';
 import { CONFIG } from './config.js';
 
 const $ = (s) => document.querySelector(s);
 
-// Räkneexemplet. Samma uppdelning som split() i firebase/functions/sales.js.
-const VAT = 0.25, SHARE = 0.7;
+// Räkneexemplet. Reglaget går mellan prisnivåerna i priser.js.
+const priceEl = $('#price');
 function calc() {
-  const price = Number($('#price').value), sold = Number($('#sold').value);
-  const net = price / (1 + VAT), you = Math.round(net * SHARE * 100) / 100;
-  $('#priceOut').textContent = money(price);
+  const price = prices[priceEl.value], sold = Number($('#sold').value), s = split(price);
+  const d = prices[0] < 20 ? 2 : 0; // små belopp behöver decimaler
+  const you = Number(s.you.toFixed(d)), vat = Number(s.vat.toFixed(d)), us = price - you - vat; // delarna går alltid ihop
+  priceEl.setAttribute('aria-valuetext', $('#priceOut').textContent = example(price));
   $('#soldOut').textContent = num(sold);
-  $('#total').textContent = money(you * sold);
-  $('#p1').textContent = money(you, 2);
-  $('#p2').textContent = money(net - you, 2);
-  $('#p3').textContent = money(price - net, 2);
+  $('#total').textContent = example(even(s.you * sold));
+  $('#p1').textContent = example(you, d);
+  $('#p2').textContent = example(us, d);
+  $('#p3').textContent = example(vat, d);
 }
-if ($('#price')) {
-  $('#price').addEventListener('input', calc);
+if (priceEl) {
+  Object.assign(priceEl, { min: 0, max: prices.length - 1, step: 1, value: START });
+  priceEl.addEventListener('input', calc);
   $('#sold').addEventListener('input', calc);
   calc();
 }

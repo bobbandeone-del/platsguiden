@@ -1,4 +1,5 @@
 import { APP } from './config.js';
+import { PRICES } from './priser.js';
 
 // Texterna: grundspråket engelska står i html-filerna (data-t), alla språk i lang/<kod>.js. start.js har redan valt språk.
 const NAMES = { sv: 'Svenska', en: 'English', de: 'Deutsch', es: 'Español', pl: 'Polski', zh: '中文', fr: 'Français', pt: 'Português', hi: 'हिन्दी', ar: 'العربية' };
@@ -14,7 +15,10 @@ try { texts = await load(lang); } catch { lang = 'en'; html.dir = 'ltr'; texts =
 export const T = (key, v = {}) => texts[key].replace(/\{(\w+)\}/g, (_, k) => v[k]);
 const loc = LOCALE[lang] || lang;
 export const num = (n, d = 0) => new Intl.NumberFormat(loc, { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
-export const money = (n, d = 0) => new Intl.NumberFormat(loc, { style: 'currency', currency: 'SEK', minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+const cash = (currency) => (n, d = 0) => new Intl.NumberFormat(loc, { style: 'currency', currency, currencyDisplay: currency === 'SEK' ? 'symbol' : 'narrowSymbol', minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+export const money = cash('SEK'); // riktiga belopp
+export const [currency, prices] = PRICES[lang];
+export const example = cash(currency); // exempel, i språkets valuta
 
 html.lang = lang;
 // Länkar till appen får alltid med språket (start.js i appen läser det). Länkar mellan hemsidans sidor får det när det inte är

@@ -106,7 +106,7 @@ export default {
   cy: "Till dig per månad",
   c1: "Du, per köp",
   c3: "Moms",
-  cn: "Räkneexempel med 25 % moms, före din egen skatt. Det är inget löfte om hur mycket du säljer.",
+  cn: "Räkneexempel med 25 % moms, före din egen skatt. Det är inget löfte om hur mycket du säljer. Summan är avrundad.",
   qh: "Vanliga frågor",
   q1: "När kan jag börja ta betalt?",
   a1: "Försäljningen är byggd men inte öppen än. Du kan skapa, dela och publicera gratis redan nu. När den öppnar väljer du själv om något ska kosta.",

@@ -1,5 +1,6 @@
 // Kreatörens konto: turer, status, betyg och (när försäljningen är på) intäkter. Turerna ändras i appen.
-import { T, num, money as kr, lang, withLang } from './lang.js';
+import { T, num, money as sek, example as local, prices, lang, withLang } from './lang.js';
+import { START, split, even } from './priser.js';
 import { profile } from './profil.js';
 import { known } from './kand.js';
 import { connect as open } from './fb.js';
@@ -7,9 +8,10 @@ import { APP } from './config.js';
 
 const main = document.getElementById('main');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const money = (ore) => kr(ore / 100);
 
 const demo = location.hash === '#exempel';
+// Köpen är i kronor. Exemplet visas i språkets valuta.
+const kr = demo ? local : sek, money = (ore) => kr(ore / 100);
 let fb = null, create = false, server = 'https://europe-north1-platsguiden.cloudfunctions.net';
 
 async function connect() {
@@ -153,10 +155,11 @@ function listen() {
 function example() {
   document.body.insertAdjacentHTML('afterbegin', `<div class="demo">${T('kDemo')}</div>`);
   const step = (n) => Array(n).fill({}), at = Date.now();
-  viewAccount({ name: 'Alex', email: 'alex@example.com', open: true, sales: { ready: true, sold: 74, waiting: 121968, paid: 288288, tours: { a: { sold: 52, creator: 288288 }, b: { sold: 22, creator: 121968 } } }, tours: [
-    { id: 'a', title: T('dA'), city: 'Göteborg', steps: step(8), price: 99, review: 'approved', pub: { status: 'live', ratingSum: 91, ratingCount: 19 },
+  const price = prices[START], sum = (n) => even(split(price).you * n) * 100, a = sum(52), b = sum(22);
+  viewAccount({ name: 'Alex', email: 'alex@example.com', open: true, sales: { ready: true, sold: 74, waiting: b, paid: a, tours: { a: { sold: 52, creator: a }, b: { sold: 22, creator: b } } }, tours: [
+    { id: 'a', title: T('dA'), city: 'Göteborg', steps: step(8), price, review: 'approved', pub: { status: 'live', ratingSum: 91, ratingCount: 19 },
       reviews: [{ stars: 5, byName: 'Kim', text: T('dR1'), at }] },
-    { id: 'b', title: T('dB'), city: 'Göteborg', steps: step(10), price: 99, review: 'approved', pub: { status: 'live', ratingSum: 37, ratingCount: 8 },
+    { id: 'b', title: T('dB'), city: 'Göteborg', steps: step(10), price, review: 'approved', pub: { status: 'live', ratingSum: 37, ratingCount: 8 },
       reviews: [{ stars: 4, byName: 'Robin', text: T('dR2'), at: at - 1 }] },
     { id: 'c', title: T('dC'), city: 'Göteborg', steps: step(6), price: 0, review: 'pending', pub: null, reviews: [] }] });
 }
