@@ -66,6 +66,7 @@ export default {
   wp: "Qualquer pessoa pode criar. Basta saber algo sobre um lugar e querer compartilhar. Quando as vendas abrirem, você também pode cobrar.",
   ch: "Crie algo que só você pode contar.",
   cl: "Um passeio guiado, um quiz, uma caça ao tesouro ou a história da sua vida. Você monta no celular, outras pessoas vivem no local, e você pode cobrar quando as vendas abrirem.",
+  cHome: "Crie no sofá de casa. Marque os lugares no mapa e escreva ou grave sua história. Você não precisa fazer o percurso.",
   mh: "Da ideia à experiência pronta",
   s1h: "Marque as paradas",
   s1p: "Procure um lugar ou toque no mapa. Dá para ir a pé ou de carro.",

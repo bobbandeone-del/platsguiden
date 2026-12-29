@@ -66,6 +66,7 @@ export default {
   wp: "Alle können gestalten. Es reicht, wenn du etwas über einen Ort weißt und es teilen möchtest. Sobald der Verkauf startet, kannst du auch Geld dafür verlangen.",
   ch: "Gestalte etwas, das nur du erzählen kannst.",
   cl: "Eine Führung, ein Quiz, eine Schatzsuche oder die Geschichte deines Lebens. Du baust sie auf dem Handy, andere erleben sie vor Ort, und du kannst Geld verlangen, sobald der Verkauf startet.",
+  cHome: "Erstelle alles bequem vom Sofa aus. Markiere die Orte auf der Karte und schreib deine Geschichte oder nimm sie auf. Du musst die Runde nicht selbst gehen.",
   mh: "Von der Idee zum fertigen Erlebnis",
   s1h: "Stopps setzen",
   s1p: "Suche einen Ort oder tippe auf die Karte. Zu Fuß oder mit dem Auto.",

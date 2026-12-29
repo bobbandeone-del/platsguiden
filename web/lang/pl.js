@@ -66,6 +66,7 @@ export default {
   wp: "Tworzyć może każdy. Wystarczy, że wiesz coś o jakimś miejscu i chcesz się tym podzielić. Gdy ruszy sprzedaż, możesz też pobierać opłatę.",
   ch: "Stwórz coś, co tylko ty możesz opowiedzieć.",
   cl: "Trasa z przewodnikiem, quiz, poszukiwanie skarbu albo historia twojego życia. Budujesz ją w telefonie, inni przeżywają na miejscu, a gdy ruszy sprzedaż, możesz pobierać opłatę.",
+  cHome: "Twórz w domu na kanapie. Zaznacz miejsca na mapie i napisz lub nagraj swoją historię. Nie musisz przechodzić tej trasy.",
   mh: "Od pomysłu do gotowego przeżycia",
   s1h: "Zaznacz przystanki",
   s1p: "Wyszukaj miejsce albo dotknij mapy. Można poruszać się pieszo lub samochodem.",

@@ -8,7 +8,7 @@ import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=26';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=4';
-import * as i18n from './i18n.js?v=43';
+import * as i18n from './i18n.js?v=44';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -5517,6 +5517,20 @@ function waitFor(fn, maxMs = 60000) {
 }
 
 let lastLoaded = null;
+const begin = () => { locate(); watchMovement(); };
+// "Börja skapa" på storiway.com (?skapa): rutan "Vad vill du skapa?" direkt. Man kan skapa hemifrån, så frågan om
+// position väntar tills man stänger rutan utan att välja, byter flik eller trycker på Var är jag?.
+async function startFromCreate() {
+  history.replaceState(null, '', location.pathname);
+  $('#welcome').hidden = true;
+  let waiting = true;
+  const go = () => { if (waiting) { waiting = false; begin(); } };
+  $('#create').addEventListener('close', () => setTimeout(() => { if (state.view === 'har' && !ownForm && !$('#own-quiz').open) go(); }), { once: true });
+  document.addEventListener('click', (e) => { if (e.target.closest('.tabs button, #btn-where')) go(); });
+  openCreate();
+  const ok = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
+  if (ok?.state === 'granted') go();
+}
 function watchMovement() {
   if (!('geolocation' in navigator)) return;
   navigator.geolocation.watchPosition((p) => {
@@ -5865,10 +5879,8 @@ function init() {
   if (params.has('lat') && params.has('lon')) {
     state.manual = true;
     loadPlace(Number(params.get('lat')), Number(params.get('lon')));
-  } else {
-    locate();
-    watchMovement();
-  }
+  } else if (params.has('skapa')) startFromCreate();
+  else begin();
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(watchUpdates).catch(() => {});
   // Efter en automatisk uppdatering eller ett språkbyte: tillbaka till samma flik. En uppdatering säger också till.

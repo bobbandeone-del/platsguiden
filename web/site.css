@@ -49,6 +49,7 @@ a { color: inherit; }
 .hero .wrap { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 40px; padding-top: clamp(44px, 6vw, 88px); min-height: min(860px, 100svh - 68px); }
 .hero .txt { padding-bottom: clamp(250px, 25vw, 350px); }
 .hero .lead { margin: 24px 0 32px; color: #dcedee; }
+.hero .sofa { margin-top: -14px; color: #fff; font-weight: 600; }
 .sky { position: absolute; inset: auto 0 0; width: 100%; height: clamp(270px, 27vw, 430px); }
 .phone { width: min(312px, 100%); border-radius: 46px; padding: 10px; background: #04161b; box-shadow: 0 0 0 1.5px #3b6a76, 0 30px 60px rgb(4 22 27 / .45); justify-self: center; }
 .phone img { width: 100%; border-radius: 37px; }

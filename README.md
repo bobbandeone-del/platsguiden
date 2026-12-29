@@ -45,6 +45,8 @@ rutten är som närmast. Valet sparas i `detour` och följer med kontot. Mat och
 ## Upplevelser: byggstenar och mallar
 Egen frågesport (`own-quiz.js`) är en enkel ruta för quiz med bara vanliga frågor. Den sparar en vanlig egen upplevelse (`my-tours`) och spelas i Bilfrågesporten under Fråga. Har quizet bilder, platser eller andra sorters frågor öppnas den stora skaparen i stället (`plainQuiz` i `tours.js`).
 
+Länken `?skapa` (från Börja skapa på storiway.com) öppnar rutan Vad vill du skapa? direkt, utan konto. Frågan om position väntar tills den behövs (`startFromCreate` i `app.js`).
+
 `blocks.js` innehåller byggstenarna (berättelse, quizfråga, gåta, gissa siffran, rätt ordning, uppdrag, fotouppdrag) och startmallarna.
 Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förra. Ny byggsten eller mall: en ny rad i listan.
 Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).

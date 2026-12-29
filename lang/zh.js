@@ -852,6 +852,7 @@ export default {
     "Du är granskare. Finns ingen annan granskare kan nya platser och turer inte godkännas när kontot är borta.": "You are a reviewer. Without another reviewer, new places and tours cannot be approved once the account is gone.",
     "Skapa eget": "自己创建",
     "Vad vill du skapa?": "你想创建什么？",
+    "Skapa hemma i soffan. Markera platserna på kartan och skriv eller spela in din berättelse. Du behöver inte gå rundan själv.": "在家里的沙发上就能创作。在地图上标出地点，写下或录下你的故事。你不需要亲自走一遍路线。",
     "Det är gratis. Bara du ser det tills du väljer att dela.": "完全免费。在你选择分享之前，只有你能看到。",
     "En tur": "一条路线",
     "En plats": "一个地点",
