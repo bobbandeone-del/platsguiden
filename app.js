@@ -1028,6 +1028,33 @@ function sureDate(iso, text) {
 // Texten delas upp i meningar, eftersom vissa webbläsare tystnar mitt i långa uppläsningar.
 
 const synth = window.speechSynthesis;
+
+// Med Bluetooth växlar telefonen till samtalsläge medan mikrofonen är på, och då spelar bilen upp allt svagare.
+// Därför stängs mikrofonen helt innan appen pratar, och ljudet får en stund på sig att växla tillbaka.
+const MIC_SETTLE_MS = 1500;
+const mic = { rec: null, freeAt: 0, closed: null };
+function micOpen(rec) { mic.rec = rec; }
+function micClosed(rec) { if (mic.rec !== rec) return; mic.rec = null; mic.freeAt = Date.now() + MIC_SETTLE_MS; mic.closed?.(); mic.closed = null; }
+const micBusy = () => !!mic.rec || Date.now() < mic.freeAt;
+const waitMs = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function micQuiet() {
+  const rec = mic.rec;
+  if (rec) {
+    const closed = new Promise((ok) => { const before = mic.closed; mic.closed = () => { before?.(); ok(); }; });
+    try { rec.abort(); } catch { /* redan stängd */ }
+    await Promise.race([closed, waitMs(2000)]);
+    micClosed(rec); // telefonen sa aldrig att den slutat lyssna
+  }
+  while (Date.now() < mic.freeAt) await waitMs(mic.freeAt - Date.now());
+}
+// Telefonens röst väntar på mikrofonen här. Tillägg läggs i samma kö, så att ordningen behålls.
+let deviceHeld = null;
+function deviceQueue(list) {
+  if (deviceHeld) { deviceHeld.push(...list); return; }
+  if (!micBusy()) { list.forEach((u) => synth.speak(u)); return; }
+  const held = deviceHeld = [...list];
+  micQuiet().then(() => { if (deviceHeld !== held) return; deviceHeld = null; held.forEach((u) => synth.speak(u)); });
+}
 let speechUnlocked = false;
 
 function autoRead() { return localStorage.getItem('autoread') !== 'off'; }
@@ -1116,17 +1143,28 @@ function speakMoreNow(text) {
   deviceSpeakMore(text);
 }
 
+// Decimaltal: rösten slarvar ofta över kommat, så att "1,7 kilometer" lät som "1 7 kilometer". Därför sägs kommat som ett ord.
+// Språk med decimalpunkt (engelska m.fl.) saknas här, för där läses "1.7" rätt. Skärmen visar fortfarande 1,7.
+const DECIMAL_WORD = { sv: 'komma', de: 'Komma', es: 'coma', fr: 'virgule', pt: 'vírgula', pl: 'przecinek' };
+function sayDecimals(text) {
+  const word = DECIMAL_WORD[speechLang().slice(0, 2)];
+  if (!word) return text;
+  return text.replace(/(?<![\d.,])(\d+),(\d{1,2})(?![\d,]*\d)/g, (_, whole, dec) => (/^0+$/.test(dec) ? whole : `${whole} ${word} ${dec[0] === '0' ? [...dec].join(' ') : dec}`));
+}
+// Delar upp i meningar. En punkt mitt i ett tal ("1.7", "12.30") avslutar inte meningen.
+const SPOKEN_SENTENCES = /(?:[^.!?。！？।؟]|\.(?=\d))+[.!?。！？।؟]*\s*/g;
 function cleanForSpeech(text) {
-  return String(text || '').replace(/\s*\(\s*[,;:]?\s*\)/g, '').replace(/\s*\((\d{4})\)/g, state.lang === 'sv' ? ', år $1' : ', $1').replace(/\s+/g, ' ').trim();
+  return sayDecimals(String(text || '')).replace(/\s*\(\s*[,;:]?\s*\)/g, '').replace(/\s*\((\d{4})\)/g, state.lang === 'sv' ? ', år $1' : ', $1').replace(/\s+/g, ' ').trim();
 }
 
 function deviceSpeak(text, label = 'Läser upp') {
   if (!synth) { setStatus('Uppläsning stöds inte i den här webbläsaren.'); return; }
+  deviceHeld = null;
   const wasBusy = synth.speaking || synth.pending;
   if (wasBusy) synth.cancel();
   const clean = cleanForSpeech(text);
   if (!clean) return;
-  const parts = clean.match(/[^.!?。！？।؟]+[.!?。！？।؟]*\s*/g) || [clean];
+  const parts = clean.match(SPOKEN_SENTENCES) || [clean];
   const chunks = [];
   for (const p of parts) {
     if (chunks.length && (chunks[chunks.length - 1] + p).length < 220) chunks[chunks.length - 1] += p;
@@ -1135,7 +1173,7 @@ function deviceSpeak(text, label = 'Läser upp') {
   const lang = speechLang();
   const voice = pickVoice(lang);
   showPlayer(label);
-  const queue = () => chunks.forEach((c, i) => {
+  const queue = () => deviceQueue(chunks.map((c, i) => {
     const u = new SpeechSynthesisUtterance(c);
     u.lang = lang;
     if (voice) u.voice = voice;
@@ -1148,8 +1186,8 @@ function deviceSpeak(text, label = 'Läser upp') {
       setStatus(e.error === 'not-allowed' ? 'Telefonen stoppade uppläsningen. Tryck på knappen igen.' : 'Uppläsningen fungerade inte på den här telefonen.');
     };
     keepUtterance(u);
-    synth.speak(u);
-  });
+    return u;
+  }));
   // iPhone tappar ibland det som läggs i kö direkt efter cancel().
   if (wasBusy && IOS) setTimeout(queue, 150); else queue();
 }
@@ -1158,14 +1196,14 @@ const liveUtterances = [];
 function keepUtterance(u) { liveUtterances.push(u); if (liveUtterances.length > 30) liveUtterances.shift(); }
 
 let narrationId = 0; // ökar när användaren trycker Stopp, så att sena tillägg inte läses upp
-function stopSpeaking() { narrationId++; tours.stopClip(); voice.pending = null; synth?.cancel(); cloudStop(); hidePlayer(); }
+function stopSpeaking() { narrationId++; tours.stopClip(); voice.pending = null; deviceHeld = null; synth?.cancel(); cloudStop(); hidePlayer(); }
 
 // Lägg till text efter det som redan läses upp (utan att avbryta).
 function deviceSpeakMore(text) {
   if (!synth || !text) return;
   const lang = speechLang();
   const voice = pickVoice(lang);
-  const u = new SpeechSynthesisUtterance(text.replace(/\s+/g, ' ').trim());
+  const u = new SpeechSynthesisUtterance(cleanForSpeech(text));
   u.lang = lang;
   if (voice) u.voice = voice;
   u.onstart = u.onboundary = voiceAlive;
@@ -1173,7 +1211,7 @@ function deviceSpeakMore(text) {
   voiceAlive();
   $('#player').hidden = false;
   keepUtterance(u);
-  synth.speak(u);
+  deviceQueue([u]);
 }
 
 function eventsSentence(max = 2) {
@@ -1296,7 +1334,7 @@ async function cloudFetch(text) {
 }
 
 function cloudChunks(text) {
-  const parts = cleanForSpeech(text).match(/[^.!?。！？।؟]+[.!?。！？।؟]*\s*/g) || [];
+  const parts = cleanForSpeech(text).match(SPOKEN_SENTENCES) || [];
   const chunks = [];
   for (const p of parts) {
     // Första biten hålls kort så att rösten kommer igång snabbt.
@@ -1320,6 +1358,7 @@ async function cloudPlayNext() {
   try {
     const url = await item.promise;
     if (item.gen !== cloudGen) return;
+    if (micBusy()) { await micQuiet(); if (item.gen !== cloudGen) return; }
     audio.src = url;
     audio.onended = () => { URL.revokeObjectURL(url); cloudPlayNext(); };
     await audio.play();
@@ -1337,6 +1376,7 @@ async function cloudPlayNext() {
 
 function cloudSpeak(text, label) {
   cloudStop();
+  deviceHeld = null;
   if (synth?.speaking) synth.cancel();
   showPlayer(label);
   cloudEnqueue(text);
@@ -1373,9 +1413,11 @@ function setupMic() {
       ask($('#ask-input').value);
     };
     const done = () => { btn.classList.remove('listening'); $('#ask-input').placeholder = 'Fråga något om platsen…'; rec = null; };
-    rec.onend = done;
+    const r = rec;
+    rec.onend = () => { micClosed(r); done(); };
     rec.onerror = done;
-    rec.start();
+    micOpen(r);
+    try { rec.start(); } catch { micClosed(r); done(); }
   });
 }
 
@@ -1395,6 +1437,7 @@ async function prepareMic() {
     if (st?.state === 'granted') return;
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     stream.getTracks().forEach((t) => t.stop());
+    mic.freeAt = Date.now() + MIC_SETTLE_MS;
   } catch { micAsked = false; }
 }
 const CMD = {
@@ -1430,12 +1473,13 @@ function listenCommand(kind = 'free') {
     setListening(false);
     if (heard) return;
     if (/not-allowed|service-not-allowed/.test(err)) voiceNote('Appen får inte använda mikrofonen. Tryck på 🎤 och välj Tillåt.');
-    else if (kind !== 'free' && guide.offer) voiceNote('Jag hörde inget svar. Tryck på Åk dit, eller på 🎤 och säg ja.');
+    else if (err !== 'aborted' && kind !== 'free' && guide.offer) voiceNote('Jag hörde inget svar. Tryck på Åk dit, eller på 🎤 och säg ja.');
     else updateDrive();
   };
-  rec.onend = done;
+  rec.onend = () => { micClosed(rec); done(); };
   rec.onerror = (e) => { err = e.error || ''; done(); };
-  try { rec.start(); } catch (e) { err = e.name || ''; done(); }
+  micOpen(rec);
+  try { rec.start(); } catch (e) { err = e.name || ''; micClosed(rec); done(); }
 }
 // Kort text om vad rösten uppfattade, i körläget och i förslagsrutan.
 function voiceNote(t) {
@@ -2145,7 +2189,7 @@ async function findFood(wider = false) {
     if (!here) throw new Error('Jag vet inte var du är än.');
     const target = food.minutes * 60;
     let points, route = null;
-    if (food.dest && food.minutes > 0) {
+    if (onTrip() && food.minutes > 0) {
       route = await tripRoute(here);
       food.route = route;
       const at = stopPoints(route, target, Math.max(8 * 60, target * 0.25)); // sök ±25 % av tiden, minst ±8 min
@@ -2247,8 +2291,8 @@ const foodShort = () => `Resan tar ungefär ${food.short} minuter, kortare än t
 function foodNarration() {
   const top = (food.results || []).slice(0, 3);
   if (!top.length) return 'Jag hittade inga matställen där.';
-  const when = food.dest && food.minutes > 0 ? `om ungefär ${food.minutes} minuter` : 'nära dig';
-  const parts = top.map((r, i) => `${i === 0 ? 'Mitt bästa förslag är' : i === 1 ? 'Annars' : 'Eller'} ${r.name}, ${r.cuisines[0] || r.kind.toLowerCase()}${r.rating ? `, betyg ${fmtRating(r.rating)}` : ''}${food.dest && food.minutes > 0 ? `, om cirka ${r.eta} minuter` : `, ${fmtDist(r.off).replace(' km', ' kilometer').replace(' m', ' meter')} bort`}.`);
+  const when = onTrip() && food.minutes > 0 ? `om ungefär ${food.minutes} minuter` : 'nära dig';
+  const parts = top.map((r, i) => `${i === 0 ? 'Mitt bästa förslag är' : i === 1 ? 'Annars' : 'Eller'} ${r.name}, ${r.cuisines[0] || r.kind.toLowerCase()}${r.rating ? `, betyg ${fmtRating(r.rating)}` : ''}${onTrip() && food.minutes > 0 ? `, om cirka ${r.eta} minuter` : `, ${fmtDist(r.off).replace(' km', ' kilometer').replace(' m', ' meter')} bort`}.`);
   return `${food.short ? foodShort() : `Här är matställen ${when}.`} ${parts.join(' ')}`;
 }
 
@@ -2256,7 +2300,7 @@ const fmtRating = (x) => x.toFixed(1).replace('.', ',');
 
 function foodMapsUrl(r) {
   const mode = 'driving';
-  if (food.dest && food.minutes > 0) {
+  if (onTrip() && food.minutes > 0) {
     // Stanna och ät, kör sedan vidare till målet.
     return tripMapsUrl([{ lat: r.lat, lon: r.lon, eta: r.eta }]) || `https://www.google.com/maps/dir/?api=1&destination=${food.dest.lat},${food.dest.lon}&waypoints=${r.lat},${r.lon}&travelmode=${mode}`;
   }
@@ -2265,7 +2309,7 @@ function foodMapsUrl(r) {
 
 function foodItem(r, i) {
   const what = [r.kind, ...r.cuisines.slice(0, 2)].join(' · ');
-  const when = food.dest && food.minutes > 0 ? `om ca ${r.eta} min · ${fmtDist(r.off)} från vägen` : `${fmtDist(r.off)} bort`;
+  const when = onTrip() && food.minutes > 0 ? `om ca ${r.eta} min · ${fmtDist(r.off)} från vägen` : `${fmtDist(r.off)} bort`;
   return `<div class="item food ${i === 0 ? 'top' : ''}">
     ${tile(kindIcon(r.kind) === 'pin' ? 'food' : kindIcon(r.kind))}
     <div class="item-main">
@@ -2276,7 +2320,7 @@ function foodItem(r, i) {
       ${r.hours ? `<div class="meta hours">Öppet: ${esc(r.hours)}</div>` : ''}
       ${r.website ? `<a class="meta" href="${esc(r.website)}" target="_blank" rel="noopener">Webbplats</a>` : ''}
     </div>
-    <div class="item-actions">${trip.to ? pickBtn({ name: r.name, lat: r.lat, lon: r.lon, eta: r.eta, kind: 'Mat' }) : ''}<a class="go" href="${esc(foodMapsUrl(r))}" target="_blank" rel="noopener">${food.dest && food.minutes > 0 ? 'Kör hit' : 'Hitta hit'}</a></div>
+    <div class="item-actions">${onTrip() ? pickBtn({ name: r.name, lat: r.lat, lon: r.lon, eta: r.eta, kind: 'Mat' }) : ''}<a class="go" href="${esc(foodMapsUrl(r))}" target="_blank" rel="noopener">${onTrip() && food.minutes > 0 ? 'Kör hit' : 'Hitta hit'}</a></div>
   </div>`;
 }
 
@@ -2300,7 +2344,7 @@ function renderFood() {
       : !hasRatings && food.gError === 'denied' ? '<p class="meta food-hint"><span>Inga betyg: din nyckel har inte Places API (New) påslaget.</span><button class="link inline" data-food="key" data-help="fixar">Så fixar du</button></p>' : '';
     html += `<div class="card"><div class="card-head">${heading('Matförslag', 'food')}${listenBtn(foodNarration(), 'Läs upp')}</div>` + (food.short ? `<p class="meta">${foodShort()}</p>` : '') + (food.km > food.from ? `<p class="meta">Inget fanns inom ${kmTxt(food.from)} km, så jag letade upp till ${kmTxt(food.km)} km bort.</p>` : '') + hint + shortList('mat', food.results.map(foodItem), 5) + `<p class="meta">Data från OpenStreetMap${hasRatings ? ' och Google (betyg)' : ''}. Kontrollera öppettiderna innan du svänger av.</p></div>`;
   } else if (food.results) {
-    const more = food.km < FOOD_KM[1], route = trip.to && food.minutes > 0;
+    const more = food.km < FOOD_KM[1], route = onTrip() && food.minutes > 0;
     html += card('', `<p>Jag hittade inga matställen inom ${kmTxt(food.km)} km ${route ? 'från vägen' : 'från dig'}.</p><p class="meta">${route ? (more ? 'Sök längre bort, eller välj en annan tid ovanför.' : 'Kartan kan sakna ställen. Välj en annan tid eller ändra resan.') : more ? 'Sök längre bort, eller lägg in ett mål så letar jag längs vägen.' : 'Kartan kan sakna ställen. Lägg in ett mål så letar jag längs vägen.'}</p>${more ? `<button type="button" class="primary small" data-food="wider">Sök inom ${FOOD_KM[1]} km</button>` : ''}`);
   }
   return html;
@@ -2346,7 +2390,7 @@ async function findPauses() {
     if (!here) throw new Error('Jag vet inte var du är än.');
     const target = food.minutes * 60;
     let points, route = null;
-    if (trip.to && food.minutes > 0) {
+    if (onTrip() && food.minutes > 0) {
       route = await tripRoute(here);
       points = stopPoints(route, target, Math.max(10 * 60, target * 0.3)).points;
     } else points = [{ ...here, sec: 0 }];
@@ -2396,7 +2440,7 @@ function renderPauses() {
   const label = (m) => (m === 0 ? 'Nu' : m < 60 ? `${m} min` : m === 60 ? '1 tim' : `${String(m / 60).replace('.', ',')} tim`);
   let html = `<div class="${trip.route ? 'card ' : ''}form">${trip.route ? heading('Pauser längs vägen', 'cup') : ''}
     <div class="chips">${Object.entries(STOP_TYPES).map(([k, d]) => iconChip(d.ic, esc(d.label), pause.type === k, `data-pause="${k}"`)).join('')}</div>
-    ${trip.to ? `<label class="field-label">Jag vill stanna om</label><div class="segmented" role="radiogroup">${times.map((m) => `<button role="radio" aria-checked="${m === food.minutes}" data-minutes="${m}">${label(m)}</button>`).join('')}</div>` : ''}
+    ${onTrip() ? `<label class="field-label">Jag vill stanna om</label><div class="segmented" role="radiogroup">${times.map((m) => `<button role="radio" aria-checked="${m === food.minutes}" data-minutes="${m}">${label(m)}</button>`).join('')}</div>` : ''}
     <button class="primary" data-pause="search">${pause.loading ? 'Letar…' : `Hitta ${STOP_TYPES[pause.type].plural}`}</button></div>`;
   if (pause.loading) html += skeleton(`Letar efter ${STOP_TYPES[pause.type].plural}…`);
   else if (pause.error) html += card('', `<p>${esc(pause.error)}</p>`);
@@ -2505,13 +2549,16 @@ document.addEventListener('click', (e) => {
 const savedTrip = JSON.parse(localStorage.getItem('trip') || 'null') || {};
 const trip = {
   from: savedTrip.from || null,           // null = min position
-  to: savedTrip.to || JSON.parse(localStorage.getItem('food-dest') || 'null'),
+  to: savedTrip.to || null,
   stops: savedTrip.stops || [],           // egna stopp på vägen
   picked: savedTrip.picked || [],         // valda sevärdheter och matställen
   passed: savedTrip.passed || [],         // stopp du redan har varit vid
   route: null, routeFrom: null, sights: null, loading: false, error: '', section: 'sevart',
 };
 food.dest = trip.to;
+localStorage.removeItem('food-dest'); // mål från äldre versioner, kom annars tillbaka efter Rensa resan
+// En sparad resa gäller först när rutten är uträknad och syns under Resa. Annars skulle en glömd resa styra mat, pauser och Google Maps.
+const onTrip = () => !!(trip.to && trip.route);
 function saveTrip() {
   food.dest = trip.to;
   localStorage.setItem('trip', JSON.stringify({ from: trip.from, to: trip.to, stops: trip.stops, picked: trip.picked, passed: trip.passed }));
@@ -3598,6 +3645,8 @@ function walkCard() {
     <button type="button" class="link" data-walk="stop">Avsluta ljudguiden</button></div>`;
 }
 
+// Tiden räknas från starten, så den visas bara när rutten är uträknad.
+const pickedCard = () => (trip.to && trip.picked.length ? card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${trip.route && p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join('')) : '');
 function renderTrip() {
   const r = trip.route;
   const modeTabs = `<div class="segmented three ic-tabs" role="tablist">${[['resa', 'Resa till', 'car'], ['utflykt', 'Utflykt', 'route'], ['turer', 'Upplevelser', 'play']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
@@ -3630,7 +3679,7 @@ function renderTrip() {
     html += '<div class="map-slot" data-map="resa"></div>';
     html += sleepBanner();
     html += offlineCard();
-    if (trip.picked.length) html += card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join(''));
+    html += pickedCard();
     html += `<div class="segmented four ic-tabs" role="tablist">${[['sevart', 'Sevärt', 'eye'], ['mat', 'Mat', 'food'], ['paus', 'Pauser', 'cup'], ['sova', 'Sova', 'bed']].map(([k, l, ic]) => `<button role="tab" aria-selected="${trip.section === k}" aria-checked="${trip.section === k}" data-section="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
     if (trip.section === 'sevart') {
       html += detourPicker();
@@ -3641,6 +3690,7 @@ function renderTrip() {
     else if (trip.section === 'sova') html += renderSleep();
     else html += renderFood();
   } else if (!trip.loading) {
+    html += pickedCard(); // även innan rutten är uträknad, så att gamla stopp inte följer med osynligt
     html += card('', '<p class="meta">Skriv in vart du ska, och gärna stopp på vägen. Då visar jag sevärdheter och matställen längs rutten, och du kan öppna hela resan i Google Maps.</p>');
     html += fold('mat', 'food', 'Mat nära dig', renderFood());
     html += fold('paus', 'cup', 'Pauser nära dig', renderPauses());
@@ -4311,7 +4361,7 @@ async function guideSay(text, title, at, scene) {
   const { mode } = guideCfg();
   const offer = at?.lat != null && at?.lon != null ? { name: at.name || title, lat: Number(at.lat), lon: Number(at.lon), kind: at.kind || '', eta: at.eta ?? null, sec: at.sec ?? null, extra: at.detour ? at.extra : null, wiki: at.wiki || '' } : null;
   const listen = offer && mode !== 'notify' && voiceReplyOn();
-  if (offer) { showOffer(offer); text = `${text.trim()} ${trip.to ? 'Vill du lägga till det som stopp?' : 'Vill du åka dit?'} ${listen ? 'Säg ja, nej eller berätta mer.' : 'Tryck på Åk dit.'}`; }
+  if (offer) { showOffer(offer); text = `${text.trim()} Vill du åka dit? ${listen ? 'Säg ja, nej eller berätta mer.' : 'Tryck på Åk dit.'}`; }
   else if (scene) setScene(scene);
   if (mode !== 'notify') speak(text, 'Reseguide');
   if (listen) voice.pending = 'offer';
@@ -4325,22 +4375,16 @@ async function guideSay(text, title, at, scene) {
     } catch { if (mode === 'notify') speak(text, 'Reseguide'); }
   }
 }
-// "Vill du åka dit?": stor knapp efter att reseguiden berättat. Med en planerad resa blir platsen ett stopp
-// (målet ligger kvar), annars navigerar Google Maps direkt dit.
+// "Vill du åka dit?": stor knapp efter att reseguiden berättat. Ett ja gäller bara den platsen, även om en resa är
+// sparad under Resa. Resans mål och stopp följer aldrig med till Google Maps härifrån, och resan ändras inte.
 let offerTimer = null;
-const offerUrl = (o) => (trip.to ? tripMapsUrl([o]) : `https://www.google.com/maps/dir/?api=1&destination=${o.lat.toFixed(5)},${o.lon.toFixed(5)}&travelmode=driving`);
-function addOfferStop(o) {
-  if (!trip.to || isPicked(o)) return;
-  if (trip.stops.length + trip.picked.length >= 9) return;
-  trip.picked.push({ name: o.name, lat: o.lat, lon: o.lon, eta: o.eta ?? null, sec: o.sec ?? null, extra: o.extra ?? null, kind: o.kind || '' });
-  saveTrip();
-}
+const offerUrl = (o) => `https://www.google.com/maps/dir/?api=1&destination=${o.lat.toFixed(5)},${o.lon.toFixed(5)}&travelmode=driving`;
 function showOffer(o) {
   guide.offer = o;
   const el = $('#offer');
   if (!el) return;
   $('#offer-name').textContent = o.name;
-  $('#offer .offer-q').textContent = trip.to ? 'Lägg till som stopp?' : 'Vill du åka dit?';
+  $('#offer .offer-q').textContent = 'Vill du åka dit?';
   el.hidden = false;
   if (drive.on) setScene({ ...o, offer: true });
   updateDrive();
@@ -4357,14 +4401,13 @@ function goOffer(byVoice = false) {
   if (!o) return;
   tasteFeedback(o, 1);
   const url = offerUrl(o);
-  addOfferStop(o);
   hideOffer();
   stopSpeaking();
   render();
   if (byVoice) {
     // Telefonen låter inte en webbapp öppna Google Maps utan ett tryck. Då visas en stor knapp i stället.
     showGoNow(o, url);
-    speak(trip.to ? `Klart, ${o.name} är tillagt som stopp. Tryck på den stora knappen så startar Google Maps.` : `Okej. Tryck på den stora knappen så startar Google Maps mot ${o.name}.`, 'Åk dit');
+    speak(`Okej. Tryck på den stora knappen så startar Google Maps mot ${o.name}.`, 'Åk dit');
     return;
   }
   const w = window.open(url, '_blank');
@@ -4821,7 +4864,7 @@ function updateScene() {
   if (!sc) return;
   const p = scenePos();
   $('#dsc-dist').textContent = sc.lat != null && p ? fmtDist(distKm(p.lat, p.lon, sc.lat, sc.lon)) : '';
-  $('#dsc-q').textContent = !sc.offer ? '' : trip.to ? 'Lägg till som stopp?' : 'Vill du åka dit?';
+  $('#dsc-q').textContent = !sc.offer ? '' : 'Vill du åka dit?';
   $('#drive-scene').classList.toggle('asking', !!sc.offer);
   $('#dsc-more').disabled = !!guide.offer?.toldMore;
   $('#dsc-quiet').disabled = $('#player').hidden;
@@ -5733,7 +5776,7 @@ function init() {
   $('#voice-reply').addEventListener('change', (e) => { localStorage.setItem('voice-reply', e.target.value); micAsked = false; prepareMic(); });
   navigator.serviceWorker?.addEventListener('message', (e) => {
     const o = e.data?.offer;
-    if (e.data?.type === 'went' && o) { addOfferStop(o); hideOffer(); render(); return; }
+    if (e.data?.type === 'went' && o) { hideOffer(); render(); return; }
     if (o) showOffer(o);
     if (e.data?.type === 'speak' && e.data.text) { unlockSpeech(); speak(e.data.text, 'Reseguide'); }
   });
