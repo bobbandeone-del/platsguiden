@@ -7,11 +7,12 @@ const $ = (s) => document.querySelector(s);
 // Räkneexemplet. Reglaget går mellan prisnivåerna i priser.js.
 const priceEl = $('#price');
 function calc() {
-  const price = prices[priceEl.value], sold = Number($('#sold').value), { you, us, vat } = split(price);
-  const d = prices[0] < 20 ? 2 : 0; // små belopp behöver decimaler för att delarna ska gå ihop
+  const price = prices[priceEl.value], sold = Number($('#sold').value), s = split(price);
+  const d = prices[0] < 20 ? 2 : 0; // små belopp behöver decimaler
+  const you = Number(s.you.toFixed(d)), vat = Number(s.vat.toFixed(d)), us = price - you - vat; // delarna går alltid ihop
   priceEl.setAttribute('aria-valuetext', $('#priceOut').textContent = example(price));
   $('#soldOut').textContent = num(sold);
-  $('#total').textContent = example(even(you * sold));
+  $('#total').textContent = example(even(s.you * sold));
   $('#p1').textContent = example(you, d);
   $('#p2').textContent = example(us, d);
   $('#p3').textContent = example(vat, d);
