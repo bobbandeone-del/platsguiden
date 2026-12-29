@@ -43,6 +43,7 @@ beforeEach(async () => {
   passes = makePasses({ db, stripe, usage, appUrl: 'https://app.test/', live: false, userExists: async () => !gone, now });
   sales = makeSales({ db, stripe, appUrl: 'https://app.test/', live: false, now });
   await db.doc('config/premium').set({ on: true, sell: true, dayCap: 1000 });
+  await db.doc('access/bo').set({ trial: { ms: 3600000 } }); // provet är slut
 });
 
 test('respass: priset kommer från servern, och samma händelse räknas en gång', async () => {
@@ -97,7 +98,7 @@ test('uppsagt abonnemang: tillgången gäller perioden ut, sedan går det att k�
   await event('customer.subscription.deleted', s);
   assert.equal((await get('billing/bo')).sub, null);
   t += 34 * DAY;
-  await assert.rejects(spend(1), reason('paid'));
+  await assert.rejects(spend(1), reason('trial'));
   await passes.checkout(bo, '', { plan: 'year' });
 });
 
@@ -108,7 +109,7 @@ test('ånger: allt tillbaka om inget är använt, annars resten', async () => {
   await assert.rejects(passes.regret(bo), reason('purchase'));
   await week(); await spend(4);
   assert.equal((await passes.regret(bo)).back, 2340); // 40 % av potten är använd
-  await assert.rejects(spend(1), reason('paid'));
+  await assert.rejects(spend(1), reason('trial'));
   await week(); await spend(10);
   assert.equal((await passes.regret(bo)).back, 0);
   assert.equal(stripe.st.refunds.size, 2);
@@ -128,7 +129,7 @@ test('ånger: går att försöka igen om Stripe inte svarar, med samma belopp', 
   await week(); await spend(4);
   stripe.st.fail = 'refund';
   await assert.rejects(passes.regret(bo));
-  await assert.rejects(spend(1), reason('paid'));
+  await assert.rejects(spend(1), reason('trial'));
   t += DAY;
   assert.equal((await passes.regret(bo)).back, 2340);
 });
@@ -146,7 +147,7 @@ test('återbetalning i Stripe och bestridd betalning tar bort tillgången', asyn
   await event('charge.refunded', { refunded: false, payment_intent: pi });
   await spend(1);
   await event('charge.dispute.created', { payment_intent: pi });
-  await assert.rejects(spend(1), reason('paid'));
+  await assert.rejects(spend(1), reason('trial'));
   await event('charge.dispute.closed', { status: 'won', payment_intent: pi });
   await event('charge.dispute.closed', { status: 'won', payment_intent: pi });
   assert.equal((await paidOf()).pot, 10 * KR);

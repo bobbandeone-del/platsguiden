@@ -115,22 +115,66 @@ test('borttagen modell: nästa provas, till sitt eget pris', async () => {
   assert.equal((await get('access/bo')).paid.spent, (1000 * 0.3 + 120 * 2.5) * 10);
 });
 
-test('provet: fem berättelser som får läsas upp, men inget annat', async () => {
+test('provet: allt ingår i en timmes användning, och pausen räknas inte', async () => {
   await assert.rejects(ai.generate({ uid: 'x', verified: false }, story), reason('verify'));
-  await assert.rejects(ai.speak(bo, { text: 'Hej', lang: 'sv-SE' }), reason('paid'));
-  await assert.rejects(ai.generate(bo, { ...story, len: 'lang' }), reason('paid'));
-  await assert.rejects(ai.generate(bo, { kind: 'ask', lang: 'sv', context: 'x', question: 'y' }), reason('paid'));
-  await assert.rejects(ai.translate(bo, { texts: ['a'], source: 'en', target: 'sv' }), reason('paid'));
   const r = await ai.generate(bo, story);
-  assert.deepEqual(r.trial, { used: 1, chars: Math.ceil(24 * 1.2) + 100 });
-  assert.equal((await ai.speak(bo, { text: r.text, lang: 'sv-SE' })).trial.chars, r.trial.chars - 24);
-  await assert.rejects(ai.speak(bo, { text: 'a'.repeat(200), lang: 'sv-SE' }), reason('paid'));
+  assert.equal(r.trial.used, 1); assert.equal(r.trial.ms, 0);
+  await ai.speak(bo, { text: r.text, lang: 'sv-SE' });
+  await ai.generate(bo, { kind: 'ask', lang: 'sv', context: 'x', question: 'y' });
+  await ai.translate(bo, { texts: ['a'], source: 'en', target: 'sv' });
   reply = () => ({ status: 500 });
   await assert.rejects(ai.generate(bo, story));
   assert.equal((await get('access/bo')).trial.used, 1);
   reply = normal;
-  for (let i = 0; i < 4; i++) await ai.generate(bo, story);
+  t += 25 * 60000; await ai.generate(bo, story);
+  t += 3 * DAY; await ai.generate(bo, story); // bilen stod parkerad
+  assert.equal((await get('access/bo')).trial.ms, 25 * 60000);
+  t += 20 * 60000; await ai.generate(bo, story);
+  t += 20 * 60000; await ai.generate(bo, story); // timmen tar slut här, men den här berättelsen får läsas upp
   await assert.rejects(ai.generate(bo, story), reason('trial'));
+  await ai.speak(bo, { text: 'Hej', lang: 'sv-SE' });
+  t += 3 * 60000;
+  await assert.rejects(ai.speak(bo, { text: 'Hej', lang: 'sv-SE' }), reason('trial'));
+  t += 30 * DAY;
+  await assert.rejects(ai.generate(bo, story), reason('trial'));
+});
+
+test('provet: högst 20 berättelser och 2 kr, även inom timmen', async () => {
+  for (let i = 0; i < 20; i++) await ai.generate(bo, story);
+  await assert.rejects(ai.generate(bo, story), reason('trial'));
+  await ai.speak(bo, { text: 'Hej', lang: 'sv-SE' });
+  const eva = { uid: 'eva', verified: true }, one = () => usage.spend(eva, { kind: 'other', cost: KR }, run(KR));
+  await one(); await one();
+  await assert.rejects(one(), reason('trial'));
+});
+
+test('testare: fri tillgång som tar slut av sig själv, kan förlängas och avslutas', async () => {
+  await db.doc('config/premium').set({ test: true, rate: 10 });
+  for (const d of [0, 61, 1.5, '7', undefined]) await assert.rejects(usage.giveTest('bo', d), reason('days'));
+  await usage.giveTest('bo', 7);
+  for (let i = 0; i < 30; i++) await ai.generate(bo, story);
+  let [x] = await usage.listTests();
+  assert.equal(x.uid, 'bo'); assert.equal(x.until, T0 + 7 * DAY); assert.ok(x.spent > 0 && x.spent < 1);
+  await assert.rejects(usage.spend(bo, { kind: 'other', cost: 10 * KR }, run(KR)), reason('pot'));
+  t += DAY; await usage.giveTest('bo', 7);
+  assert.equal((await usage.listTests())[0].until, T0 + 14 * DAY);
+  t += DAY; await usage.endTest('bo');
+  assert.deepEqual(await usage.listTests(), []);
+  await assert.rejects(ai.generate(bo, story), reason('closed'));
+  await usage.giveTest('bo', 7);
+  t += 7 * DAY + 1;
+  assert.deepEqual(await usage.listTests(), []);
+  await assert.rejects(ai.generate(bo, story), reason('closed'));
+});
+
+test('testare som har köpt: köpet är kvar när testet avslutas', async () => {
+  await usage.giveTest('bo', 7);
+  await usage.spend(bo, { kind: 'other', cost: 4 * KR }, run(4 * KR));
+  t += 2 * DAY; await usage.grant('bo', 'week', 'köp');
+  t += DAY; await usage.endTest('bo');
+  const p = (await get('access/bo')).paid;
+  assert.ok(p.until >= T0 + 9 * DAY); assert.ok(p.pot >= PLANS.week.pot);
+  assert.deepEqual(await usage.listTests(), []);
 });
 
 test('alla prov tillsammans har ett eget tak, som inte stoppar betalande', async () => {
@@ -148,7 +192,8 @@ test('samma betalning räknas en gång, och köp ovanpå lägger ihop', async ()
   const p = (await get('access/bo')).paid;
   assert.equal(p.pot, 21 * KR); assert.equal(p.spent, 0); assert.equal(p.until, T0 + 38 * DAY);
   t = p.until + 1;
-  await assert.rejects(usage.spend(bo, { kind: 'other', cost: 1 }, run(1)), reason('paid'));
+  await usage.spend(bo, { kind: 'other', cost: 1 }, run(1)); // provet är kvar
+  assert.equal((await get('access/bo')).trial.spent, 1);
   await usage.grant('bo', 'week', 'g3');
   assert.equal((await get('access/bo')).paid.pot, PLANS.week.pot);
   await assert.rejects(usage.grant('bo', 'constructor', 'g4'), reason('plan'));
@@ -171,7 +216,7 @@ test('ägaren har allt utan köp och pott, men dagstaket gäller', async () => {
   // En vanlig granskare har bara provet, och ett köp rörs inte av ägarens användning.
   t += DAY;
   await db.doc('admins/bo').set({ owner: 'ja' });
-  await assert.rejects(ai.speak(bo, { text: 'Hej', lang: 'sv-SE' }), reason('paid'));
+  assert.equal((await ai.generate(bo, story)).trial.used, 1);
   await usage.grant('bo', 'week', 'g1');
   await db.doc('admins/bo').set({ owner: true });
   await usage.spend(bo, { kind: 'other', cost }, run(cost));

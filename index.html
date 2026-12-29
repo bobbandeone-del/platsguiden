@@ -16,7 +16,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=48">
+  <link rel="stylesheet" href="styles.css?v=50">
   <link rel="stylesheet" href="tours.css?v=19">
   <link rel="stylesheet" href="games.css?v=1">
 </head>
@@ -37,13 +37,31 @@
     </div>
 
     <section id="drive" class="drive" hidden aria-label="Körläge">
-      <header class="drive-head"><div><p class="drive-eyebrow">Körläge · du är nära</p><h1 id="drive-place">…</h1></div><div class="drive-top"><button id="drive-mic" class="drive-x mic" data-drive="mic" aria-label="Prata med appen" aria-pressed="false">🎤</button><button class="drive-x" data-drive="close" aria-label="Stäng körläget">✕</button></div></header>
-      <p id="drive-said" class="drive-said"></p>
-      <div class="drive-grid">
-        <button class="drive-btn tell" data-drive="tell"><b>Berätta</b><small>Om platsen du är på</small></button>
-        <button id="drive-guide" class="drive-btn" data-drive="guide"><b>Reseguiden av</b><small>Säger till om sevärt</small></button>
-        <button id="drive-go" class="drive-btn dgo" data-drive="go" disabled><b>Åk dit</b><small>När guiden föreslår en plats</small></button>
-        <button id="drive-quiet" class="drive-btn quiet" data-drive="quiet" disabled><b>Tyst</b><small>Sluta läsa upp</small></button>
+      <div id="dsc-map" class="dsc-map" aria-hidden="true"></div>
+      <header class="drive-head">
+        <div class="drive-where"><p class="drive-eyebrow">Du är nära</p><h1 id="drive-place">…</h1></div>
+        <button id="drive-mic" class="drive-x mic" data-drive="mic" aria-label="Prata med appen" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="drive-x" data-drive="close" aria-label="Stäng körläget"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <figure id="dsc-photo" class="dsc-photo" hidden><img id="dsc-img" alt=""><figcaption>Bild: Wikipedia</figcaption></figure>
+      <div class="dsc-gap"><a class="dsc-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+      <div class="drive-panel">
+        <p id="drive-said" class="drive-said"></p>
+        <div id="drive-scene" class="drive-scene" hidden>
+          <div class="dsc-text"><h2 id="dsc-name" class="no-i18n"></h2><p><span id="dsc-dist" class="dsc-dist"></span><span id="dsc-q"></span></p></div>
+          <div class="dsc-btns">
+            <button class="drive-btn dgo dsc-ask" data-drive="go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4L4 11l7 2 2 7z"/></svg><b>Åk dit</b><i id="dsc-bar" aria-hidden="true"></i></button>
+            <button id="dsc-more" class="drive-btn dsc-ask" data-drive="more"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><b>Berätta mer</b></button>
+            <button class="drive-btn dsc-ask" data-drive="no"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><b>Nej</b></button>
+            <button id="dsc-quiet" class="drive-btn quiet" data-drive="quiet"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg><b>Tyst</b></button>
+          </div>
+        </div>
+        <div class="drive-grid">
+          <button id="drive-go" class="drive-btn dgo" data-drive="go" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4L4 11l7 2 2 7z"/></svg><span><b>Åk dit</b><small></small></span></button>
+          <button id="drive-tell" class="drive-btn tell" data-drive="tell"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span><b>Berätta</b><small>Om platsen du är på</small></span></button>
+          <button id="drive-quiet" class="drive-btn quiet" data-drive="quiet" hidden><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span><b>Tyst</b><small>Sluta läsa upp</small></span></button>
+          <button id="drive-guide" class="drive-btn guide" data-drive="guide" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg><span><b>Reseguiden av</b><small>Säger till om sevärt</small></span><i class="drive-switch" aria-hidden="true"></i></button>
+        </div>
       </div>
     </section>
 
@@ -280,9 +298,9 @@
     <details class="fold in-sheet"><summary><i data-ic="car"></i><span class="fold-t"><b>Knappar och lägen</b></span></summary><div class="fold-body">
     <dl>
       <dt>+ Skapa eget</dt><dd>Högst upp i appen. Välj en mall eller börja tomt. Appen leder dig steg för steg.</dd>
-      <dt>Tjäna pengar</dt><dd>Det är gratis att skapa. När försäljningen öppnar kan du sätta ett pris på det du har publicerat, och 70 % av priset efter moms går till dig.</dd>
+      <dt>Tjäna pengar</dt><dd>Det är gratis att skapa. När försäljningen öppnar kan du sätta ett pris på det du har publicerat, och hälften av det som är kvar efter moms och kortavgift går till dig.</dd>
       <dt>Reseguiden</dt><dd>Slå på den när du kör. Appen säger då själv till när du närmar dig något intressant och frågar om du vill åka dit. Skärmen behöver vara tänd.</dd>
-      <dt>Körläge</dt><dd>En enkel skärm med fyra stora knappar: <b>Berätta</b>, <b>Reseguiden</b>, <b>Åk dit</b> och <b>Tyst</b>. Gjord för att vara lätt att använda i bilen.</dd>
+      <dt>Körläge</dt><dd>En enkel skärm med karta och stora knappar: <b>Berätta</b>, <b>Reseguiden</b>, <b>Åk dit</b> och <b>Tyst</b>. Gjord för att vara lätt att använda i bilen. <span>Medan appen berättar visas en karta och en bild på platsen. Frågan om du vill åka dit försvinner av sig själv efter 15 sekunder om du inte svarar.</span></dd>
       <dt>☆ Stjärnan</dt><dd>Sparar platsen bland dina favoriter.</dd>
       <dt>Vad ska vi göra?</dt><dd>Finns under <b>Resa</b> och <b>Upplevelser</b> när det finns något att föreslå. Svara på tre frågor och få förslag på en dejt eller något kul. Förslagen är sådant som Storiway tjänar på, från oss själva och våra partner.</dd>
       <dt>Annons</dt><dd>Knappar märkta <b>Annons</b> går till en partner, till exempel för biljetter. Bokar du där får Storiway provision. Det påverkar aldrig vad guiden berättar eller i vilken ordning platser visas. När du kör sparas bokningen till senare.</dd>
@@ -322,6 +340,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=99" type="module"></script>
+  <script src="app.js?v=106" type="module"></script>
 </body>
 </html>

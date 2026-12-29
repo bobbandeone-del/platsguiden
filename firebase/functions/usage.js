@@ -7,7 +7,8 @@
 //                             dayCap = högsta kostnad per dygn för hela appen, trialCap = per månad för alla prov (kronor)
 //                             rate = kronor per dollar, räkna högt. voices = { 'sv-SE': röstnamn } om en viss röst ska användas
 //   admins/{uid}              owner: true = ägaren, som har allt utan köp och utan pott. Bara dayCap gäller, som skydd mot fel
-//   access/{uid}              { paid: { id, plan, until, pot, spent, monthCap, month, monthSpent }, trial: { used, chars } }
+//   access/{uid}              { paid: { id, plan, until, pot, spent, monthCap, month, monthSpent }, trial: { ms, last, used, story, spent } }
+//                             trial = provtimmen: ms = använd tid, last = senaste anropet, used = antal berättelser, story = senaste berättelsen
 //   grants/{id}               finns = betalningen eller gåvan är redan inlagd. added = tiden den gav, revoked = återkallad
 //   meter/{dag eller prov}_N  vad hela appen har kostat, delat på flera dokument så att många kan använda den samtidigt
 //
@@ -21,7 +22,11 @@ export const PLANS = {
   month: { days: 31, pot: 15 * KR, monthCap: null },
   year: { days: 366, pot: 100 * KR, monthCap: 20 * KR },
 };
-export const TRIAL_STORIES = 5;
+// Provet, en gång per konto: allt ingår i en timme. Tiden räknas mellan anropen, men en paus på mer än GAP räknas inte,
+// så att timmen inte går åt medan bilen står parkerad. stories och pot skyddar saldot. Samma tider finns i app.js.
+export const TRIAL = { ms: 3600000, gap: 30 * 60000, read: 2 * 60000, stories: 20, pot: 2 * KR };
+// Testare som ägaren ger fri tillgång. Potten växer med antalet dagar.
+export const TEST_DAYS = 60, testPot = (days) => Math.min(40, Math.ceil(days * 10 / 7)) * KR;
 const DEFAULTS = { dayCap: 50, trialCap: 100, rate: 12 };
 export const SHARDS = 10;
 
@@ -43,25 +48,25 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
     return c;
   }
 
-  // Reserverar kostnaden, eller nekar med en orsak: closed, login, paid (kräver betalning), trial, pot, month, day.
-  // kind: 'story' | 'speak' | 'other'. chars = antal tecken som ska läsas upp.
-  async function reserve(user, { kind, cost, chars = 0 }) {
+  // Reserverar kostnaden, eller nekar med en orsak: closed, login, trial (provet är slut), pot, month, day.
+  // kind: 'story' | 'speak' | 'other'.
+  async function reserve(user, { kind, cost }) {
     const cfg = await config();
     if (!(Number.isInteger(cost) && cost > 0)) throw new Error('kostnad saknas');
     const start = Math.floor(random() * SHARDS);
     for (let i = 0; ; i++) {
       const shard = (start + i) % SHARDS;
-      try { return await db.runTransaction((tx) => attempt(tx, cfg, user, { kind, cost, chars }, shard)); } catch (e) {
+      try { return await db.runTransaction((tx) => attempt(tx, cfg, user, { kind, cost }, shard)); } catch (e) {
         // Den här delen av taket är full. Taket är nått först när alla delar är det.
         if (!(e instanceof UsageError) || !e.full || i === SHARDS - 1) throw e;
       }
     }
   }
-  async function attempt(tx, cfg, user, { kind, cost, chars }, shard) {
+  async function attempt(tx, cfg, user, { kind, cost }, shard) {
     const ref = doc('access', user.uid);
     const a = (await tx.get(ref)).data() || {};
     const meters = [{ ref: doc('meter', `${day()}_${shard}`), cap: cfg.dayCap, reason: 'day' }];
-    const update = {}, r = { uid: user.uid, kind, cost, chars };
+    const update = {}, r = { uid: user.uid, kind, cost };
     const admin = await tx.get(doc('admins', user.uid));
     if (admin.data()?.owner === true) r.owner = true;
     else if (a.paid && a.paid.until > now()) {
@@ -76,10 +81,13 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
       if (cfg.on !== true && !admin.exists) fail('failed-precondition', 'closed');
       // Utan bekräftad e-post går det att skapa hur många konton som helst för att få nya prov.
       if (!user.verified) fail('failed-precondition', 'verify');
-      const t = { used: 0, chars: 0, ...a.trial };
-      if (kind === 'story') { if (t.used >= TRIAL_STORIES) spentOut('trial'); t.used++; }
-      else if (kind === 'speak') { if (t.chars < chars) fail('permission-denied', 'paid'); t.chars -= chars; }
-      else fail('permission-denied', 'paid');
+      const t = { ms: 0, last: 0, used: 0, spent: 0, ...a.trial };
+      // Berättelsen som hämtades precis före slutet får läsas upp.
+      const last = kind === 'speak' && now() - (t.story || 0) < TRIAL.read;
+      if ((t.ms >= TRIAL.ms && !last) || t.spent + cost > TRIAL.pot || (kind === 'story' && t.used >= TRIAL.stories)) spentOut('trial');
+      if (now() - t.last <= TRIAL.gap) t.ms += Math.max(0, now() - t.last);
+      t.last = now(); t.spent += cost;
+      if (kind === 'story') { t.used++; t.story = now(); }
       update.trial = t;
       meters.push({ ref: doc('meter', `prov-${month()}_${shard}`), cap: cfg.trialCap, reason: 'trials' });
     }
@@ -91,9 +99,9 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
     return r;
   }
 
-  // Rättar till den verkliga kostnaden. speech = tecken som ett prov får läsa upp med naturlig röst.
+  // Rättar till den verkliga kostnaden.
   // failed = Google svarade nej, så inget kostade och provet räknas inte.
-  const settle = (r, { actual = 0, speech = 0, failed = false }) => db.runTransaction(async (tx) => {
+  const settle = (r, { actual = 0, failed = false }) => db.runTransaction(async (tx) => {
     const ref = doc('access', r.uid), a = (await tx.get(ref)).data() || {};
     const meters = [];
     for (const id of r.meters) { const m = doc('meter', id); meters.push([m, (await tx.get(m)).data()?.spent || 0]); }
@@ -107,14 +115,14 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
       tx.set(ref, { paid: p }, { merge: true });
       return null;
     }
-    const t = { used: 0, chars: 0, ...a.trial };
-    if (failed) { if (r.kind === 'story') t.used = Math.max(0, t.used - 1); else t.chars += r.chars; }
-    else t.chars += speech;
+    if (!a.trial) return null; // kontot togs bort under tiden
+    const t = { ...a.trial, spent: Math.max(0, a.trial.spent + diff) };
+    if (failed && r.kind === 'story') t.used = Math.max(0, t.used - 1);
     tx.set(ref, { trial: t }, { merge: true });
     return t;
   });
 
-  // Kör ett anrop inom potten. run() ger { cost, speech, ...svar }. Fel med refused = true betyder att Google inte tog betalt.
+  // Kör ett anrop inom potten. run() ger { cost, ...svar }. Fel med refused = true betyder att Google inte tog betalt.
   // Vid andra fel, till exempel avbrott, är det okänt om det kostade. Då ligger reservationen kvar.
   async function spend(user, need, run) {
     const r = await reserve(user, need);
@@ -123,23 +131,23 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
       if (e.refused) await settle(r, { failed: true });
       throw e;
     }
-    const { cost, speech = 0, ...rest } = out;
-    const trial = await settle(r, { actual: cost, speech });
+    const { cost, ...rest } = out;
+    const trial = await settle(r, { actual: cost });
     return trial ? { ...rest, trial } : rest;
   }
 
   // Lägger in en betald period. id är betalningens id, så att samma betalning aldrig räknas två gånger.
   // Köper man mer medan en period pågår läggs tid och pott ihop. Ett abonnemang anger själv när perioden slutar (until).
-  const grant = async (uid, plan, id, { until } = {}) => {
-    if (!Object.hasOwn(PLANS, plan)) fail('invalid-argument', 'plan');
-    const p = PLANS[plan];
+  const grant = async (uid, plan, id, { until, test } = {}) => {
+    if (!test && !Object.hasOwn(PLANS, plan)) fail('invalid-argument', 'plan');
+    const p = test || PLANS[plan];
     return db.runTransaction(async (tx) => {
       const g = doc('grants', id), ref = doc('access', uid);
       const [seen, cur] = [await tx.get(g), await tx.get(ref)];
       if (seen.exists) return false;
       const old = cur.data()?.paid, active = old && old.until > now();
       const from = active ? old.until : now(), to = Math.max(from, until || from + p.days * DAY);
-      tx.set(g, { uid, plan, at: now(), added: to - from });
+      tx.set(g, { uid, plan, at: now(), added: to - from, ...(test ? { from, pot: test.pot, days: test.days } : {}) });
       tx.set(ref, { paid: {
         id, plan,
         until: to,
@@ -157,17 +165,43 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
     const g = doc('grants', id), row = (await tx.get(g)).data();
     if (!row) return 0;
     if (row.revoked) return row.used;
-    const ref = doc('access', row.uid), p = (await tx.get(ref)).data()?.paid, pot = PLANS[row.plan].pot;
+    const ref = doc('access', row.uid), p = (await tx.get(ref)).data()?.paid, pot = row.pot || PLANS[row.plan].pot;
     let used = 1;
     if (p && p.until > now()) {
       // Det som fanns kvar sedan tidigare räknas som använt först.
       const spent = p.id === id ? Math.max(0, p.spent - (p.pot - pot)) : 0;
-      used = spent ? Math.min(1, Math.max(spent / pot, (now() - row.at) / (PLANS[row.plan].days * DAY))) : 0;
-      tx.update(ref, { 'paid.until': p.until - row.added, 'paid.pot': Math.max(0, p.pot - pot) });
+      used = spent ? Math.min(1, Math.max(spent / pot, (now() - row.at) / ((row.days || PLANS[row.plan].days) * DAY))) : 0;
+      // En testperiod som avslutas tar bara med sig sina egna dagar som är kvar. Har testaren också köpt något rörs inte det.
+      const cut = row.plan === 'test' ? Math.min(row.added, Math.max(0, row.from + row.added - now())) : row.added, until = p.until - cut;
+      tx.update(ref, { 'paid.until': until, 'paid.pot': row.plan === 'test' && until > now() ? p.pot : Math.max(0, p.pot - pot) });
     }
     tx.update(g, { revoked: now(), used });
     return used;
   });
 
-  return { config, spend, reserve, settle, grant, revoke };
+  // ---------- Testare ----------
+
+  // Fri tillgång i ett antal dagar. Ges den igen förlängs den. Den tar slut av sig själv.
+  async function giveTest(uid, days) {
+    if (!Number.isInteger(days) || days < 1 || days > TEST_DAYS) fail('invalid-argument', 'days');
+    await grant(uid, 'test', `test_${uid}_${now()}`, { test: { days, pot: testPot(days), monthCap: null } });
+  }
+  const testGrants = async () => (await db.collection('grants').where('plan', '==', 'test').get()).docs.filter((d) => !d.data().revoked);
+  // Avslutar i förtid. Har testaren också köpt något är den tiden kvar.
+  async function endTest(uid) {
+    for (const d of await testGrants()) if (d.data().uid === uid) await revoke(d.id);
+  }
+  // Pågående testare: { uid, until, spent } där spent är den del av potten som är använd (0–1).
+  async function listTests() {
+    const ends = {}, out = [];
+    for (const d of await testGrants()) { const g = d.data(); ends[g.uid] = Math.max(ends[g.uid] || 0, g.from + g.added); }
+    for (const [uid, until] of Object.entries(ends)) {
+      if (until <= now()) continue;
+      const p = (await doc('access', uid).get()).data()?.paid;
+      if (p) out.push({ uid, until, spent: p.pot ? Math.min(1, p.spent / p.pot) : 1 });
+    }
+    return out.sort((a, b) => a.until - b.until);
+  }
+
+  return { config, spend, reserve, settle, grant, revoke, giveTest, endTest, listTests };
 }

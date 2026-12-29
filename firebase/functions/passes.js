@@ -10,7 +10,7 @@
 // Allt i Stripe märks med metadata.kind = 'pass', så att det inte blandas ihop med köp av turer.
 import { fail } from './usage.js';
 import { priceIn } from './priser.js';
-import { inSek } from './sales.js';
+import { balance } from './sales.js';
 
 export const PRICES = { week: 39, month: 49, year: 299 }; // prisnivåer i kronor, med moms (se priser.js). Visas också i app.js
 const NAMES = { week: 'Storiway respass, 7 dagar', month: 'Storiway Premium, månad', year: 'Storiway Premium, år' };
@@ -94,7 +94,7 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
   // Beloppet i öre. Tillgången ska inte vänta på växlingen, så dröjer den gäller en beräkning tills den dagliga körningen (settle).
   async function money(plan, amount, currency, pi) {
     if (currency === 'sek') return { total: amount };
-    const total = pi && await inSek(stripe, pi).catch(() => null);
+    const total = pi && (await balance(stripe, pi).catch(() => null))?.amount;
     return { charged: { amount, currency }, total: total || PRICES[plan] * 100, ...(total ? {} : { settling: true }) };
   }
   async function settle() {
@@ -103,7 +103,7 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
       const p = d.data();
       if (p.test !== !live) continue;
       try {
-        const total = await inSek(stripe, p.pi);
+        const total = (await balance(stripe, p.pi))?.amount;
         // En återbetalning som redan är gjord räknas om i samma förhållande.
         if (total) await d.ref.update({ total, settling: false, ...(p.refunded ? { refunded: Math.round(p.refunded * total / p.total) } : {}) });
       } catch (e) { errors.push(e); }

@@ -73,7 +73,7 @@ export function makeAI({ usage, key, token, project, fetch: get = fetch }) {
       generationConfig: { temperature: p.temperature, maxOutputTokens: p.max, ...(p.json ? { responseMimeType: 'application/json' } : {}) },
     };
     const tokIn = Buffer.byteLength(p.system + p.text) / 2 + (p.image ? IMAGE_TOKENS : 0);
-    return usage.spend(user, { kind: d.kind === 'story' && d.len !== 'lang' ? 'story' : 'other', cost: Math.ceil(kr(tokIn, p.max, DEAREST)) }, async () => {
+    return usage.spend(user, { kind: d.kind === 'story' ? 'story' : 'other', cost: Math.ceil(kr(tokIn, p.max, DEAREST)) }, async () => {
       for (const [i, m] of MODELS.entries()) {
         let res;
         try { res = await google(`https://generativelanguage.googleapis.com/v1beta/models/${m.name}:generateContent`, { 'x-goog-api-key': key() }, body, 25000); } catch (e) {
@@ -83,8 +83,7 @@ export function makeAI({ usage, key, token, project, fetch: get = fetch }) {
         const u = res.usageMetadata || {};
         const cost = u.totalTokenCount ? kr(u.promptTokenCount || 0, (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), m) : kr(tokIn, p.max, m);
         const text = (res.candidates?.[0]?.content?.parts || []).map((x) => (x.thought ? '' : x.text || '')).join('').trim();
-        // Provet får läsa upp berättelsen, plus lite till för platsens namn och frågan efteråt.
-        return { text, cost, speech: text ? Math.ceil(text.length * 1.2) + 100 : 0 };
+        return { text, cost };
       }
     });
   }
@@ -110,7 +109,7 @@ export function makeAI({ usage, key, token, project, fetch: get = fetch }) {
     const cfg = await usage.config(), name = await voiceFor(d.lang, cfg), price = voicePrice(name);
     if (!price) throw new Error(`okänt pris för rösten ${name}`);
     const chars = [...text].length, cost = Math.ceil(chars * price * cfg.rate);
-    return usage.spend(user, { kind: 'speak', cost, chars: text.length }, async () => {
+    return usage.spend(user, { kind: 'speak', cost }, async () => {
       const r = await google('https://texttospeech.googleapis.com/v1/text:synthesize', await auth(), { input: { text }, voice: { languageCode: d.lang, name }, audioConfig: { audioEncoding: 'MP3' } }, 12000);
       return { audio: r.audioContent, cost };
     });

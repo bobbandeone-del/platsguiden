@@ -22,7 +22,7 @@ const CONFIG = {
 
 // Det som följer med kontot mellan telefoner.
 export const SYNC_KEYS = ['google-key', 'google-voice', 'ai-key', 'tts-provider', 'azure-key', 'azure-region', 'azure-voice',
-  'interests', 'own-name', 'autoread', 'lang', 'favs', 'own-pois', 'guide-mode', 'guide-only', 'guide-km', 'detour', 'story-style', 'story-len', 'diary', 'visits', 'quiz-level', 'quiz-theme', 'voice-reply'];
+  'interests', 'own-name', 'autoread', 'lang', 'favs', 'own-pois', 'guide-mode', 'guide-only', 'guide-km', 'detour', 'story-style', 'story-len', 'diary', 'visits', 'quiz-level', 'quiz-theme', 'voice-reply', 'free-use'];
 
 // API-nycklarna sparas aldrig i klartext i kontot. De krypteras i telefonen med en nyckelkod som bara
 // användaren känner till (PBKDF2 + AES-GCM), så inte ens den som driver databasen kan läsa dem.
@@ -54,14 +54,20 @@ export async function callServer(name, data = {}, ms = 30000) {
 }
 // Betald röst och AI: { on, owner, paid, trial, sell, company, billing } för den inloggade. Finns inte config/premium är det avstängt för alla.
 export async function premiumAccess() {
-  if (!account.user) return { on: false };
+  // Utan konto behövs bara veta om gränsen för gratisversionen gäller. Det går utan att hämta hela Firebase.
+  if (!account.user) {
+    const emu = localStorage.getItem('fb-emu') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const c = await (await fetch(`${emu ? 'http://127.0.0.1:8085' : 'https://firestore.googleapis.com'}/v1/projects/platsguiden/databases/(default)/documents/config/premium?key=${CONFIG.apiKey}`)).json();
+    return { on: false, limit: !!(c.fields?.on?.booleanValue && c.fields?.sell?.booleanValue) };
+  }
   const { db, f } = await load();
   const c = (await f.getDoc(f.doc(db, 'config', 'premium'))).data() || {};
   if (c.on !== true && c.test !== true) return { on: false };
   const mine = async (col) => (await f.getDoc(f.doc(db, col, account.user.uid))).data() || {};
   const [a, billing] = await Promise.all([mine('access'), mine('billing')]);
   // Ägaren behöver inget köp, men kan prova att köpa så länge det bara är öppet för granskare.
-  return { owner: account.owner, sell: c.sell === true && (c.on === true ? !account.owner : account.admin), company: c.company || '', billing, on: c.on === true || account.admin || a.paid?.until > Date.now(), paid: a.paid || null, trial: { used: 0, chars: 0, ...a.trial } };
+  const open = c.sell === true && (c.on === true || account.admin);
+  return { owner: account.owner, limit: open, sell: c.sell === true && (c.on === true ? !account.owner : account.admin), company: c.company || '', billing, on: c.on === true || account.admin || a.paid?.until > Date.now(), paid: a.paid || null, trial: { ms: 0, used: 0, spent: 0, ...a.trial } };
 }
 async function load() {
   if (fb) return fb;
@@ -529,6 +535,11 @@ async function eraseData() {
     await b.commit();
   }));
 
+  // Köp, presenter och bekräftelser kan bara servern ta bort. Den som inte har några behöver inte servern.
+  // Före de egna turerna: servern tar hand om dem som någon har köpt, så att de finns kvar för köparna.
+  const some = async (col) => !(await f.getDocs(f.query(f.collection(db, col), f.where('buyer', '==', uid), f.limit(1)))).empty;
+  if (await some('purchases') || await some('gifts') || await some('receipts') || (await f.getDoc(f.doc(db, 'sellers', uid))).exists()) await callServer('forgetMe');
+
   // Egna turer: den publicerade versionen med andras betyg på den, och skaparens egen version.
   for (const t of await mine(['market'], 'owner')) {
     if (t.data().status !== 'deleted') await f.updateDoc(t.ref, { status: 'deleted' });
@@ -552,9 +563,6 @@ async function eraseData() {
     await b.commit();
   }
 
-  // Köp, presenter och bekräftelser kan bara servern ta bort. Den som inte har några behöver inte servern.
-  const some = async (col) => !(await f.getDocs(f.query(f.collection(db, col), f.where('buyer', '==', uid), f.limit(1)))).empty;
-  if (await some('purchases') || await some('gifts') || await some('receipts') || (await f.getDoc(f.doc(db, 'sellers', uid))).exists()) await callServer('forgetMe');
   // Quizrum man har startat (games-quiz.js), med allas svar. Nekas frågan är reglerna för quizrum inte publicerade, och då finns inga.
   const rooms = await mine(['quizrooms'], 'host').catch((e) => { if (e.code === 'permission-denied') return []; throw e; });
   for (const r of rooms) { await drop(await all('quizrooms', r.id, 'secret')); await f.deleteDoc(r.ref); }

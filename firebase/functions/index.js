@@ -19,7 +19,7 @@ const KEY = defineSecret('STRIPE_KEY'), HOOK = defineSecret('STRIPE_WEBHOOK');
 const region = 'europe-north1';
 const emulated = process.env.FUNCTIONS_EMULATOR === 'true';
 const appUrl = emulated ? 'http://127.0.0.1:8123/' : 'https://bobbandeone-del.github.io/platsguiden/';
-const origins = emulated ? true : ['https://bobbandeone-del.github.io'];
+const origins = emulated ? true : ['https://bobbandeone-del.github.io', 'https://storiway.com'];
 
 let made = null;
 function setup() {
@@ -32,7 +32,7 @@ function setup() {
 }
 
 // Bara inloggade. Fel som användaren kan göra något åt skickas som en kort orsak, övriga loggas.
-const call = (fn) => onCall({ region, secrets: [KEY], cors: origins, maxInstances: 5 }, async (r) => {
+const call = (fn) => onCall({ region, secrets: [KEY], cors: origins, maxInstances: 5, timeoutSeconds: 120 }, async (r) => {
   if (!r.auth) throw new HttpsError('unauthenticated', 'login');
   try { return await fn(setup().sales, r.auth, r.data); } catch (e) {
     if (e instanceof SalesError) throw new HttpsError(e.code, e.reason);
@@ -48,6 +48,7 @@ export const redeemGift = call((s, a, d) => s.redeem(a.uid, d));
 export const forgetMe = call((s, a) => s.forget(a.uid));
 export const connectSeller = call((s, a, d) => s.connect(a.uid, a.token.email, d));
 export const sellerEarnings = call((s, a) => s.earnings(a.uid));
+export const stopTour = call((s, a, d) => s.stop(a.uid, d));
 
 export const stripeEvents = onRequest({ region, secrets: [KEY, HOOK], maxInstances: 5 }, async (req, res) => {
   let e;
@@ -56,7 +57,8 @@ export const stripeEvents = onRequest({ region, secrets: [KEY, HOOK], maxInstanc
   try { await setup().sales.event(e); await setupPasses().event(e); res.send('ok'); } catch (err) { logError(err); res.status(500).send('error'); }
 });
 
-export const payCreators = onSchedule({ schedule: '0 6 * * *', timeZone: 'Europe/Stockholm', region, secrets: [KEY], timeoutSeconds: 540, maxInstances: 1 }, async () => {
+// Cloud Scheduler finns inte i europe-north1, därför en annan region för just den här.
+export const payCreators = onSchedule({ schedule: '0 6 * * *', timeZone: 'Europe/Stockholm', region: 'europe-west1', secrets: [KEY], timeoutSeconds: 540, maxInstances: 1 }, async () => {
   const jobs = await Promise.allSettled([setupPasses().settle(), setup().sales.payout({ create: new Intl.DateTimeFormat('en', { day: 'numeric', timeZone: 'Europe/Stockholm' }).format(new Date()) === '1' })]);
   const failed = jobs.filter((j) => j.status === 'rejected').map((j) => j.reason);
   if (failed.length) throw new AggregateError(failed, 'Den dagliga körningen');
@@ -102,10 +104,15 @@ export const managePass = paidCall([KEY], (s, u) => setupPasses().manage(u));
 export const regretPass = paidCall([KEY], (s, u) => setupPasses().regret(u));
 export const forgetPass = paidCall([KEY], (s, u) => setupPasses().forget(u));
 
-// Granskare kan ge en testare en period gratis: { email, plan: 'week' | 'month' | 'year' }.
-export const giveAccess = paidCall([], async (s, u, d) => {
-  if (!(await getFirestore().collection('admins').doc(u.uid).get()).exists) throw new UsageError('permission-denied', 'admin');
-  const to = await getAuth().getUserByEmail(String(d?.email || '')).catch(() => { throw new UsageError('not-found', 'user'); });
-  await s.usage.grant(to.uid, d.plan, `gift_${to.uid}_${Date.now()}`);
-  return { ok: true };
+// Testare med fri tillgång. Bara ägaren, från adminsidan (web/admin-testare.js):
+// { do: 'list' }, { do: 'give', email, days } eller { do: 'end', uid }. Svarar alltid med listan.
+export const testers = paidCall([], async (s, u, d) => {
+  if ((await getFirestore().collection('admins').doc(u.uid).get()).data()?.owner !== true) throw new UsageError('permission-denied', 'owner');
+  if (d?.do === 'give') {
+    const to = await getAuth().getUserByEmail(String(d.email || '').trim()).catch((e) => { if (['auth/user-not-found', 'auth/invalid-email'].includes(e.code)) throw new UsageError('not-found', 'user'); throw e; });
+    await s.usage.giveTest(to.uid, d.days);
+  } else if (d?.do === 'end') await s.usage.endTest(String(d.uid));
+  const list = await s.usage.listTests();
+  const { users } = list.length ? await getAuth().getUsers(list.slice(0, 100).map(({ uid }) => ({ uid }))) : { users: [] };
+  return { list: list.map((x) => ({ ...x, email: users.find((v) => v.uid === x.uid)?.email || '' })) };
 });

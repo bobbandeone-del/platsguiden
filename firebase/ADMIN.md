@@ -10,6 +10,10 @@ Siffrorna kommer från servern i `admin/`. Den är en egen del (codebase `admin`
 2. Kör `npm install` i `admin/` och sedan `firebase deploy --only functions:admin --project platsguiden` i den här mappen.
 3. Logga in på `storiway.com/admin`.
 
+## Testare
+
+Rutan Testare i fliken Användare (`web/admin-testare.js`) använder funktionen `testers` i `functions/`, alltså servern för röst och AI och inte `admin/`. Rutan säger till så länge den inte är upplagd.
+
 ## Testa
 
 Starta Firestore-emulatorn och kör `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 npm test` i `admin/`.

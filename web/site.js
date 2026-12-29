@@ -1,4 +1,4 @@
-import { T, num, example, prices } from './lang.js';
+import { T, lang, num, example, prices } from './lang.js';
 import { START, split, even } from './priser.js';
 import { CONFIG } from './config.js';
 
@@ -7,15 +7,16 @@ const $ = (s) => document.querySelector(s);
 // Räkneexemplet. Reglaget går mellan prisnivåerna i priser.js.
 const priceEl = $('#price');
 function calc() {
-  const price = prices[priceEl.value], sold = Number($('#sold').value), s = split(price);
+  const price = prices[priceEl.value], sold = Number($('#sold').value), s = split(price, lang);
   const d = prices[0] < 20 ? 2 : 0; // små belopp behöver decimaler
-  const you = Number(s.you.toFixed(d)), vat = Number(s.vat.toFixed(d)), us = price - you - vat; // delarna går alltid ihop
+  const you = Number(s.you.toFixed(d)), vat = Number(s.vat.toFixed(d)), fee = Number(s.fee.toFixed(d)), us = price - you - vat - fee; // delarna går alltid ihop
   priceEl.setAttribute('aria-valuetext', $('#priceOut').textContent = example(price));
   $('#soldOut').textContent = num(sold);
   $('#total').textContent = example(even(s.you * sold));
   $('#p1').textContent = example(you, d);
   $('#p2').textContent = example(us, d);
   $('#p3').textContent = example(vat, d);
+  $('#p4').textContent = example(fee, d);
 }
 if (priceEl) {
   Object.assign(priceEl, { min: 0, max: prices.length - 1, step: 1, value: START });
