@@ -41,6 +41,12 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Potten är slut, så telefonens röst används.": "आपकी सीमा ख़त्म हो गई है, इसलिए फ़ोन की आवाज़ इस्तेमाल होती है।",
+    "Månadens del är slut, så telefonens röst används till månadsskiftet.": "इस महीने की सीमा ख़त्म हो गई है, इसलिए अगले महीने तक फ़ोन की आवाज़ इस्तेमाल होती है।",
+    "Naturlig röst och AI vilar just nu. Telefonens röst används.": "प्राकृतिक आवाज़ और AI अभी रुके हुए हैं। फ़ोन की आवाज़ इस्तेमाल होती है।",
+    "Logga in med Google för att prova AI-berättelser med naturlig röst.": "प्राकृतिक आवाज़ में AI कहानियाँ आज़माने के लिए Google से साइन इन करें।",
+    "Provtimmen är slut, så telefonens röst används.": "आज़माइशी घंटा ख़त्म हो गया है, इसलिए फ़ोन की आवाज़ इस्तेमाल होती है।",
+    "Naturlig röst är slut för tillfället, så telefonens röst används.": "प्राकृतिक आवाज़ फ़िलहाल ख़त्म हो गई है, इसलिए फ़ोन की आवाज़ इस्तेमाल होती है।",
     "Egen frågesport": "अपनी क्विज़",
     "Skriv egna frågor om familjen, kompisarna eller vad du vill. Appen läser upp dem och räknar poängen.": "परिवार, दोस्तों या किसी भी विषय पर अपने सवाल लिखें। ऐप उन्हें पढ़कर सुनाता है और अंक गिनता है।",
     "Gör en egen frågesport": "अपनी क्विज़ बनाएँ",

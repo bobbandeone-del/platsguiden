@@ -570,6 +570,10 @@ async function eraseData() {
   const has = async (col) => (await f.getDoc(f.doc(db, col, uid))).exists();
   if (await has('billing') || await has('access')) await callServer('forgetPass');
 
+  // Har kontot haft fri tillgång som testare ligger det på servern. Nekas frågan är reglerna för det inte publicerade, och då finns inget.
+  const access = await f.getDoc(f.doc(db, 'access', uid)).catch((e) => { if (e.code === 'permission-denied') return null; throw e; });
+  if (access?.exists()) await callServer('forgetAccess');
+
   await f.deleteDoc(me);
 }
 // Sant om kontot är borta. Annars står orsaken i account.error, och inloggningen finns kvar så att man kan försöka igen.
