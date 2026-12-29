@@ -354,10 +354,10 @@ export async function isSeller() {
   const { db: d, f } = await db();
   return (await f.getDoc(f.doc(d, 'sellers', uid()))).exists();
 }
-export const buyTour = (tour, currency) => cloud.callServer('buyTour', { tour, currency: currency.toLowerCase() });
+export const buyTour = (tour, currency, info) => cloud.callServer('buyTour', { ...info, tour, currency: currency.toLowerCase() });
 export const unlockTour = (tour, consent) => cloud.callServer('openTour', { tour, consent: !!consent });
 export const regretTour = (what) => cloud.callServer('regretTour', what); // { tour } eller { gift }
-export const giveTour = (tour, gift, currency) => cloud.callServer('buyTour', { tour, gift, currency: currency.toLowerCase() });
+export const giveTour = (tour, gift, currency, info) => cloud.callServer('buyTour', { ...info, tour, gift, currency: currency.toLowerCase() });
 export const redeemGift = (gift) => cloud.callServer('redeemGift', { gift });
 export async function getGift(code) {
   const { db: d, f } = await db();
@@ -371,5 +371,5 @@ const mineOf = async (name) => {
 // Tom lista om reglerna för presenter inte är publicerade än, så att resten av Mina turer ändå visas.
 export const myGifts = () => mineOf('gifts').catch(() => []);
 export const myReceipts = () => mineOf('receipts').catch(() => []);
-export const connectSeller = (country) => cloud.callServer('connectSeller', { country });
+export const connectSeller = (data) => cloud.callServer('connectSeller', data); // { country, terms, lang }
 export const sellerEarnings = () => cloud.callServer('sellerEarnings');

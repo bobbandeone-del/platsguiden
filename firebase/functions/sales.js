@@ -3,6 +3,10 @@
 //
 //   config/sales            { on, test, vat, cap, capFree }  on = alla kan köpa, test = bara granskare
 //                           cap = tillfälligt tak i kronor per skapare och kalenderår (0 = inget), capFree = länder utan tak
+//                           countries = { se: 0.25, de: 0.25 }: länder där köparen får bo, med momssatsen. Saknas den gäller vat för alla
+//                           (bara i testläge). mailFrom = avsändaren för bekräftelserna,
+//                           oss = true när företaget är anslutet till OSS (då gäller varje lands sats och ingen gräns)
+//   mails/{id}              bekräftelser som ska skickas. sent = skickad. Går det inte provas de igen varje dag
 //   sellers/{uid}           { account, ready, test, country }  skaparens konto hos Stripe
 //   purchases/{uid}_{tur}   finns = köpt eller fått, started = öppnad (då går stegen att läsa, se firestore.rules)
 //                           product = true är något Storiway säljer självt (products/{id}): ingen skapare, ingen andel
@@ -22,7 +26,10 @@
 // som redan är utbetalda ska dras av på nästa utbetalning.
 
 import { randomBytes } from 'node:crypto';
+import { AggregateField } from 'firebase-admin/firestore';
 import { priceIn } from './priser.js';
+import { TERMS, firmReady } from './villkor.js';
+import { letter } from './mejl.js';
 
 export const PLATFORM_SHARE = 0.5;
 // Ångerrätten är 14 dagar, räknat från dagen efter köpet, så länge turen inte är öppnad. Slutar tiden på en helg eller
@@ -60,19 +67,25 @@ export function split(price, vat, fee = cardFee(Math.round(price * 100))) {
   return { total, vat: total - net, fee, creator, platform: net - fee - creator };
 }
 
+// Digitala tjänster till privatpersoner i andra EU-länder får ha svensk moms så länge försäljningen dit är högst 99 680 kr
+// utan moms, i år och förra året. Försäljningen till dem stannar lite innan. Sedan krävs OSS och varje lands momssats.
+export const EU_LIMIT = 9500000; // öre
+const EU = ['at', 'be', 'bg', 'hr', 'cy', 'cz', 'dk', 'ee', 'fi', 'fr', 'de', 'gr', 'hu', 'ie', 'it', 'lv', 'lt', 'lu', 'mt', 'nl', 'pl', 'pt', 'ro', 'sk', 'si', 'es'];
+
 const newCode = () => randomBytes(12).toString('hex');
 const text = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').trim().slice(0, max);
 
-// Vad köpet gav i öre (amount) och avgiften som Stripe tog (fee). null = Stripe är inte klart än. Används också av audio.js.
+// Vad köpet gav i öre (amount) och avgiften som Stripe tog (fee), och kortets land. null = Stripe är inte klart än. Används också av audio.js.
 export async function inKronor(stripe, pi) {
   const p = await stripe.paymentIntents.retrieve(pi, { expand: ['latest_charge.balance_transaction'] });
   const b = p.latest_charge?.balance_transaction;
   if (!b?.amount) return null;
   if (b.currency !== 'sek') throw new Error(`Köpet ${pi} sattes in i ${b.currency}, inte i kronor`);
-  return b;
+  return { amount: b.amount, fee: b.fee || 0, card: p.latest_charge.payment_method_details?.card?.country };
 }
 
-export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) {
+// send({ to, from, subject, text }) skickar ett mejl och emailOf(uid) ger adressen. Utan dem skickas inget (testläge).
+export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), send: post = null, emailOf = async () => null, firm }) {
   const col = (c) => db.collection(c);
   // Konton och köp från Stripes testläge räknas inte när riktiga pengar används, och tvärtom.
   const accountOf = (c) => (c && c.test === !live ? c.account : undefined);
@@ -85,6 +98,8 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     const c = (await col('config').doc('sales').get()).data() || {};
     const admin = c.on !== true && c.test === true && (await col('admins').doc(uid).get()).exists;
     if (c.on !== true && !admin) fail('failed-precondition', 'closed');
+    // Riktiga pengar kräver att länderna, avsändaren och säljarens uppgifter i villkoren är ifyllda.
+    if (live && !(c.countries && c.mailFrom && post && firmReady(firm))) fail('failed-precondition', 'closed');
     if (typeof c.vat !== 'number' || c.vat < 0 || c.vat > 0.3) fail('failed-precondition', 'closed');
     return c;
   }
@@ -103,6 +118,53 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     return usedOf(s.docs.map((d) => d.data()), p.docs.map((d) => d.data()));
   };
 
+  // Landet där köparen bor avgör momsen. Köparen anger det själv, och kortets land sparas som bevis.
+  async function vatFor(c, land) {
+    if (!c.countries) return c.vat;
+    const rate = typeof land === 'string' && Object.hasOwn(c.countries, land) ? c.countries[land] : undefined;
+    if (typeof rate !== 'number' || rate < 0 || rate > 0.3) fail('failed-precondition', 'land');
+    if (EU.includes(land) && c.oss !== true) {
+      const year = new Date(now()).getUTCFullYear();
+      for (const y of [year, year - 1]) {
+        const sum = (await col('sales').where('euYear', '==', y).aggregate({ total: AggregateField.sum('total') }).get()).data().total || 0;
+        if (sum / (1 + rate) >= EU_LIMIT) fail('failed-precondition', 'land');
+      }
+    }
+    return rate;
+  }
+
+  // ---------- Mejl ----------
+
+  // Mejlet sparas först, så att det skickas en enda gång och inte försvinner om tjänsten är nere.
+  async function mail(id, kind, uid, lang, data) {
+    if (!post) return;
+    const ref = col('mails').doc(id);
+    try {
+      await ref.create({ kind, uid, lang: lang === 'sv' ? 'sv' : 'en', data: JSON.stringify(data), at: now(), sent: false });
+      await deliver(ref);
+    } catch { /* fanns redan, eller provas igen i den dagliga körningen */ }
+  }
+  async function deliver(ref) {
+    const m = (await ref.get()).data(), { mailFrom: from } = await salesConfig(), to = await emailOf(m.uid);
+    if (!to) return ref.delete(); // kontot är borttaget
+    if (!from) throw new Error('mailFrom saknas i config/sales');
+    await post({ id: ref.id, from, to, ...letter(m.kind, m.lang, JSON.parse(m.data)) });
+    await ref.update({ sent: true, sentAt: now() });
+  }
+  const about = (id, s) => ({ sale: id, title: s.title, total: s.total, vat: s.vat, boughtAt: s.at, ...(s.charged ? { charged: s.charged } : {}) });
+  const orderMail = (id, s) => mail(`order_${id}`, 'order', s.buyer, s.lang, { ...about(id, s), gift: !!s.gift, url: s.gift ? `${appUrl}?present=${s.gift}` : `${appUrl}?${s.product ? 'sallskap' : 'tur'}=${s.tour}` });
+  // Skaparen får veta när taket är nått. Ett mejl per år.
+  async function capMail(uid) {
+    const e = await capState(uid, (await col('sellers').doc(uid).get()).data(), await salesConfig());
+    if (e?.paused.length) await mail(`cap_${uid}_${new Date(now()).getUTCFullYear()}`, 'cap', uid, (await col('sellers').doc(uid).get()).data()?.lang, { limit: e.limit, titles: e.paused });
+  }
+  async function capState(uid, c, cfg) {
+    const cap = capOf(c, cfg);
+    if (cap === Infinity) return null;
+    const used = await readUsed(uid), mine = await col('market').where('owner', '==', uid).get();
+    return { limit: cap, used, paused: mine.docs.map((d) => d.data()).filter((m) => m.status === 'live' && m.price > 0 && used + split(m.price, cfg.vat ?? 0.25).creator > cap).map((m) => m.title) };
+  }
+
   const stopRef = (tour) => col('stops').doc(tour);
 
   // ---------- Köparen ----------
@@ -119,7 +181,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     const gift = data?.gift ? newCode() : '';
     // Den som ger bort turen kan ha den själv sedan tidigare.
     if (gift) { if (data.gift.consent !== true) fail('invalid-argument', 'consent'); } else if ((await purchaseRef(uid, id).get()).exists) fail('already-exists', 'bought');
-    const s = split(tour.price, cfg.vat);
+    const land = String(data?.land || ''), rate = await vatFor(cfg, land), s = split(tour.price, rate);
     if (!product) {
       const seller = (await col('sellers').doc(tour.owner).get()).data();
       if (!accountOf(seller) || !seller.ready) fail('failed-precondition', 'seller');
@@ -135,7 +197,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
       adaptive_pricing: { enabled: false }, // annars räknar Stripe om våra jämna priser
       line_items: [{ quantity: 1, price_data: { currency, unit_amount: price * 100, product_data: { name: String(tour.title).slice(0, 120) } } }],
       // Uppdelningen låses vid köpet, så att den inte ändras om priset eller momsen ändras innan betalningen är klar.
-      metadata: { uid, tour: id, ...(product ? { product: '1' } : { seller: tour.owner }), title: String(tour.title).slice(0, 120), creator: String(product ? 0 : s.creator), vat: String(s.vat), sek: String(s.total), rate: String(cfg.vat), ...(gift ? { gift } : {}) },
+      metadata: { uid, tour: id, ...(product ? { product: '1' } : { seller: tour.owner }), title: String(tour.title).slice(0, 120), creator: String(product ? 0 : s.creator), vat: String(s.vat), sek: String(s.total), rate: String(rate), land, terms: TERMS, lang: data?.lang === 'sv' ? 'sv' : 'en', ...(gift ? { gift } : {}) },
       payment_intent_data: { capture_method: 'automatic', transfer_group: `tour_${id}`, metadata: { tour: id } },
       success_url: gift ? `${appUrl}?present=${gift}&kop=klar` : `${page}&kop=klar`,
       cancel_url: page,
@@ -162,8 +224,9 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
       if (gift) { if (g.exists) tx.update(g.ref, { startedAt: at }); return null; }
       const r = { buyer: uid, kind: 'start', title, total: s.total, ...(s.charged ? { charged: s.charged } : {}), sale, boughtAt: s.at, at };
       tx.set(col('receipts').doc(`start_${sale}`), r);
-      return r;
+      return { ...r, vat: s.vat, lang: s.lang };
     });
+    if (receipt) await mail(`start_${receipt.sale}`, 'start', uid, receipt.lang, receipt);
     return { ok: true, receipt };
   }
 
@@ -209,6 +272,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     batch.update(saleRef, { status: 'refunded', refundedAt: now(), regretAt: at });
     batch.set(col('receipts').doc(`regret_${saleRef.id}`), receipt);
     await batch.commit();
+    await mail(`regret_${saleRef.id}`, 'regret', uid, sale.lang, { ...receipt, vat: sale.vat });
     return { ok: true, receipt };
   }
 
@@ -241,6 +305,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     }
     const drop = async (c) => { for (const d of (await col(c).where('buyer', '==', uid).get()).docs) await d.ref.delete(); };
     await drop('purchases'); await drop('receipts');
+    for (const d of (await col('mails').where('uid', '==', uid).get()).docs) await d.ref.delete();
     // En betald present ska gå att lösa in även när givaren har tagit bort sitt konto.
     for (const d of (await col('gifts').where('buyer', '==', uid).get()).docs) await (d.data().status === 'ready' ? d.ref.update({ buyer: '', from: '', note: '' }) : d.ref.delete());
     const s = col('sellers').doc(uid);
@@ -274,6 +339,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
       const country = String(data?.country || '').toLowerCase();
       if (!/^[a-z]{2}$/.test(country)) fail('invalid-argument', 'country');
       if (!email) fail('failed-precondition', 'email');
+      if (data?.terms !== TERMS) fail('failed-precondition', 'terms'); // skaparen har godkänt den här versionen av villkoren
       const a = await stripe.v2.core.accounts.create({
         contact_email: email,
         dashboard: 'express',
@@ -286,7 +352,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
       account = await db.runTransaction(async (tx) => {
         const cur = accountOf((await tx.get(ref)).data());
         if (cur) return cur;
-        tx.set(ref, { account: a.id, ready: false, test: !live, country, at: now() });
+        tx.set(ref, { account: a.id, ready: false, test: !live, country, terms: TERMS, termsAt: now(), lang: data.lang === 'sv' ? 'sv' : 'en', at: now() });
         return a.id;
       });
     } else if (active(await readAccount(account))) {
@@ -321,11 +387,8 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
       const t = out.tours[s.tour] ||= { title: s.title, sold: 0, creator: 0 };
       t.sold++; t.creator += s.creator;
     }
-    const cfg = await salesConfig(), cap = capOf(c, cfg);
-    if (cap < Infinity) {
-      const used = await readUsed(uid), mine = await col('market').where('owner', '==', uid).get();
-      out.cap = { limit: cap, used, paused: mine.docs.map((d) => d.data()).filter((m) => m.status === 'live' && m.price > 0 && used + split(m.price, cfg.vat ?? 0.25).creator > cap).map((m) => m.title) };
-    }
+    const cap = await capState(uid, c, await salesConfig());
+    if (cap) out.cap = cap;
     return out;
   }
 
@@ -345,6 +408,8 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
       return { ok: true };
     }
     await ref.set({ seller, title: m?.title || old?.title || '', refund: data.refund === true || old?.refund === true, by: uid, at: old?.at || now() });
+    const reason = text(data.reason, 500);
+    if (seller && !old && reason) await mail(`stop_${tour}_${now()}`, 'stop', seller, (await col('sellers').doc(seller).get()).data()?.lang, { title: m?.title || '', reason, refund: data.refund === true, at: now() });
     // Hinns inte alla återbetalningar med nu tar den dagliga körningen resten.
     return { ok: true, ...(data.refund === true ? await refundTour(tour) : { refunded: 0, left: 0 }) };
   }
@@ -374,12 +439,13 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
   async function settled(pi, rate, product) {
     const b = await inKronor(stripe, pi);
     if (!b) return null;
-    const { total, vat, fee, creator } = split(b.amount / 100, rate, b.fee || 0);
-    return { total, vat, fee, creator: product ? 0 : creator };
+    const { total, vat, fee, creator } = split(b.amount / 100, rate, b.fee), card = b.card;
+    return { total, vat, fee, creator: product ? 0 : creator, ...(card ? { cardLand: card.toLowerCase() } : {}) };
   }
   // Köparen ska få sin tur direkt, även om Stripe inte har svarat om växling och avgift än.
   async function saleRow(session, m) {
-    const row = { ...(m.product ? { product: true } : {}), buyer: m.uid, seller: m.seller || '', tour: m.tour, title: m.title || '', total: Number(m.sek), vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live };
+    const row = { ...(m.product ? { product: true } : {}), buyer: m.uid, seller: m.seller || '', tour: m.tour, title: m.title || '', total: Number(m.sek), vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live,
+      land: m.land || '', billLand: (session.customer_details?.address?.country || '').toLowerCase(), terms: m.terms || '', lang: m.lang || 'sv', ...(EU.includes(m.land) ? { euYear: new Date(now()).getUTCFullYear() } : {}) };
     const got = await settled(session.payment_intent, Number(m.rate), row.product).catch(() => null);
     return { ...row, ...(session.currency === 'sek' ? {} : { charged: { amount: session.amount_total, currency: session.currency } }), ...(got || { settling: true, rate: Number(m.rate) }) };
   }
@@ -402,7 +468,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     if (!m.uid || !m.tour || !(m.seller || m.product)) return; // inte ett köp av en tur
     const sale = col('sales').doc(session.id), ref = purchaseRef(m.uid, m.tour);
     const row = await saleRow(session, m);
-    if (m.gift) return paidGift(session, m, sale, row);
+    if (m.gift) { await paidGift(session, m, sale, row); await orderMail(session.id, { ...row, gift: m.gift }); if (row.seller) await capMail(row.seller); return; }
     const double = await db.runTransaction(async (tx) => {
       const [s, p] = [await tx.get(sale), await tx.get(ref)];
       if (s.exists) return s.data().status === 'refunding' && s.data().double === true;
@@ -411,7 +477,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
       tx.set(ref, { ...(m.product ? { product: true } : {}), buyer: m.uid, tour: m.tour, title: row.title, total: row.total, ...(row.charged ? { charged: row.charged } : {}), at: row.at, started: false, sale: session.id });
       return false;
     });
-    if (!double) return;
+    if (!double) { await orderMail(session.id, row); if (row.seller) await capMail(row.seller); return; }
     // Samma tur betald två gånger, till exempel i två flikar. Den andra betalningen går tillbaka.
     await stripe.refunds.create({ payment_intent: session.payment_intent, reason: 'duplicate' }, { idempotencyKey: `double_${session.id}` })
       .catch((e) => { if (e?.code !== 'charge_already_refunded') throw e; });
@@ -473,6 +539,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     }
     const open = await col('payouts').where('status', '==', 'sending').get();
     for (const p of open.docs) if (p.data().test === !live) await send(p).catch((e) => errors.push(e));
+    if (post) for (const m of (await col('mails').where('sent', '==', false).get()).docs) await deliver(m.ref).catch((e) => errors.push(e));
     const old = await col('gifts').where('status', '==', 'pending').get();
     for (const g of old.docs) if (now() - g.data().at > PENDING_DAYS * DAY) await g.ref.delete().catch((e) => errors.push(e));
     for (const s of (await col('sellers').where('closing', '==', true).get()).docs) await close(s.ref).catch((e) => errors.push(e));
