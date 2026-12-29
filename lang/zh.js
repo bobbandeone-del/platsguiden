@@ -402,6 +402,11 @@ export default {
     "Här finns inget publicerat än. Bli först: skapa något om det du kan mycket om.": "这里还没有发布内容。来做第一个吧：创作你熟悉的主题。",
     "En plats i appen": "应用中的一个地点",
     "Var som helst": "任何地方",
+    "Gratis": "免费",
+    "Snart går det att köpa den här upplevelsen i appen.": "很快就可以在应用中购买这个体验。",
+    "En köper, alla är med.": "一人购买，全员参与。",
+    "Hör ljudet": "听这个声音",
+    "Ljudet gick inte att hämta. Kontrollera nätet.": "无法加载声音。请检查网络。",
     "var som helst": "任何地方",
     "På en plats": "在某个地点",
     "📍 På en plats": "📍 在某个地点",
@@ -1770,6 +1775,7 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
+    "Split $1 ways that is about $2 each.": "$1 人平分，每人约 $2。",
     "Natural voice and AI are included until $1.": "自然语音和 AI 可使用至 $1。",
     "$1% of your allowance is left.": "剩余额度 $1%。",
     "Minutes left of your unlimited trial hour: $1.": "无限制试用剩余分钟数：$1。",

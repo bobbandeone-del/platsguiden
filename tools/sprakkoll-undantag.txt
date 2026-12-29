@@ -201,3 +201,14 @@ Wikimedia Commons
 Hitta {}
 [sv en de] Granskare
 [sv en de] Utmaning:
+[sv en de] Storiways bibliotek att granska
+[sv en de] Bara du ser de här. Öppna, prova och godkänn dem en i taget.
+[sv en de] Godkänn för biblioteket
+[sv en de] Bara du ser den här än. När du godkänner syns den för alla.
+[sv en de] Den går att köpa först när försäljningen är öppen.
+[sv en de] Godkänn och visa för alla
+[sv en de] Den syns nu för alla.
+[sv en de] Lägg in upplevelser från en fil
+[sv en de] Lägger in upplevelserna…
+[sv en de] Upplevelserna ligger nu här och väntar på dig.
+[sv en de] Filen gick inte att läsa.
