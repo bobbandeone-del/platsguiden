@@ -51,6 +51,7 @@ export const stripeEvents = onRequest({ region, secrets: [KEY, HOOK], maxInstanc
   try { await setup().sales.event(e); res.send('ok'); } catch (err) { logError(err); res.status(500).send('error'); }
 });
 
-export const payCreators = onSchedule({ schedule: '0 6 * * *', timeZone: 'Europe/Stockholm', region, secrets: [KEY], timeoutSeconds: 540, maxInstances: 1 }, async () => {
+// Cloud Scheduler finns inte i europe-north1, därför en annan region för just den här.
+export const payCreators = onSchedule({ schedule: '0 6 * * *', timeZone: 'Europe/Stockholm', region: 'europe-west1', secrets: [KEY], timeoutSeconds: 540, maxInstances: 1 }, async () => {
   await setup().sales.payout({ create: new Intl.DateTimeFormat('en', { day: 'numeric', timeZone: 'Europe/Stockholm' }).format(new Date()) === '1' });
 });
