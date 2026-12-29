@@ -1203,7 +1203,7 @@ export default {
     "Du är nära": "Tu es près de",
     "E-post": "E-mail",
     "Egna platser": "Tes propres lieux",
-    "En enkel skärm med fyra stora knappar:": "Un écran simple avec quatre gros boutons :",
+    "En enkel skärm med karta och stora knappar:": "Un écran simple avec une carte et de gros boutons :",
     "Engelska": "Anglais",
     "Svenska": "Suédois",
     "Tyska": "Allemand",

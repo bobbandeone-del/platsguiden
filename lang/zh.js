@@ -1203,7 +1203,7 @@ export default {
     "Du är nära": "你在附近",
     "E-post": "电子邮箱",
     "Egna platser": "自己的地点",
-    "En enkel skärm med fyra stora knappar:": "简洁的界面，四个大按钮：",
+    "En enkel skärm med karta och stora knappar:": "简洁的界面，配有地图和大按钮：",
     "Engelska": "英语",
     "Svenska": "瑞典语",
     "Tyska": "德语",

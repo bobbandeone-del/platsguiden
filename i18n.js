@@ -1227,7 +1227,7 @@ const ROWS = [
   ['Du är nära', 'You are near', 'Du bist in der Nähe von'],
   ['E-post', 'Email', 'E-Mail'],
   ['Egna platser', 'Your own places', 'Eigene Orte'],
-  ['En enkel skärm med fyra stora knappar:', 'A simple screen with four big buttons:', 'Ein einfacher Bildschirm mit vier großen Tasten:'],
+  ['En enkel skärm med karta och stora knappar:', 'A simple screen with a map and big buttons:', 'Ein einfacher Bildschirm mit Karte und großen Tasten:'],
   ['Engelska', 'English', 'Englisch'],
   ['Svenska', 'Swedish', 'Schwedisch'],
   ['Tyska', 'German', 'Deutsch'],
@@ -2074,7 +2074,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 38; // höj när en fil i lang/ ändras
+const PACK_VERSION = 39; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

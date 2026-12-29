@@ -1203,7 +1203,7 @@ export default {
     "Du är nära": "आप इसके पास हैं:",
     "E-post": "ईमेल",
     "Egna platser": "आपकी अपनी जगहें",
-    "En enkel skärm med fyra stora knappar:": "चार बड़े बटनों वाली सरल स्क्रीन:",
+    "En enkel skärm med karta och stora knappar:": "नक्शे और बड़े बटनों वाली सरल स्क्रीन:",
     "Engelska": "अंग्रेज़ी",
     "Svenska": "स्वीडिश",
     "Tyska": "जर्मन",
