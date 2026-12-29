@@ -27,7 +27,7 @@ function setup() {
 }
 
 // Bara inloggade. Fel som användaren kan göra något åt skickas som en kort orsak, övriga loggas.
-const call = (fn) => onCall({ region, secrets: [KEY], cors: origins, maxInstances: 5 }, async (r) => {
+const call = (fn) => onCall({ region, secrets: [KEY], cors: origins, maxInstances: 5, timeoutSeconds: 120 }, async (r) => {
   if (!r.auth) throw new HttpsError('unauthenticated', 'login');
   try { return await fn(setup().sales, r.auth, r.data); } catch (e) {
     if (e instanceof SalesError) throw new HttpsError(e.code, e.reason);
@@ -43,6 +43,7 @@ export const redeemGift = call((s, a, d) => s.redeem(a.uid, d));
 export const forgetMe = call((s, a) => s.forget(a.uid));
 export const connectSeller = call((s, a, d) => s.connect(a.uid, a.token.email, d));
 export const sellerEarnings = call((s, a) => s.earnings(a.uid));
+export const stopTour = call((s, a, d) => s.stop(a.uid, d));
 
 export const stripeEvents = onRequest({ region, secrets: [KEY, HOOK], maxInstances: 5 }, async (req, res) => {
   let e;

@@ -382,3 +382,56 @@ test('skaparen tar bort sitt konto: köparna har kvar turen, resten städas bort
   t += 2 * DAY; await sales.payout({ create: false });
   assert.deepEqual([await get('market', TOUR), await get(`market/${TOUR}/content`, 'main')], [undefined, undefined]);
 });
+
+test('stoppad tur: pengarna hålls inne, inget nytt köp eller öppning, och ingen annan än granskaren får stoppa', async () => {
+  await db.doc('admins/chef').set({});
+  for (let i = 0; i < 11; i++) await buy(`k${i}`);
+  await assert.rejects(sales.stop('anna', { tour: TOUR }), reason('admin'));
+  assert.deepEqual(await sales.stop('chef', { tour: TOUR }), { ok: true, refunded: 0, left: 0 });
+  await assert.rejects(sales.open('k0', { tour: TOUR, consent: true }), reason('stopped'));
+  t += HOLD_DAYS * DAY; await sales.payout({ create: true });
+  assert.equal(stripe.st.transfers.length, 0);
+  const e = await sales.earnings('anna');
+  assert.equal(e.held, 11 * 2744); assert.equal(e.waiting, 0);
+  await sales.regret('k1', { tour: TOUR }); // ångertiden har gått ut, men turen gick aldrig att öppna
+  assert.equal(await get('purchases', `k1_${TOUR}`), undefined);
+  await sales.stop('chef', { tour: TOUR, release: true });
+  await buy('k11'); t += 31 * DAY; await sales.payout({ create: true });
+  assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [11 * 2744]);
+});
+
+test('stoppad tur med återbetalning: alla köp och presenter går tillbaka, även öppnade och utbetalda', async () => {
+  await db.doc('admins/chef').set({});
+  await db.doc('market/annan1').set({ title: 'Annan', owner: 'anna', price: 49, status: 'live' });
+  for (let i = 0; i < 11; i++) await buy(`k${i}`);
+  await sales.open('k0', { tour: TOUR, consent: true });
+  t += HOLD_DAYS * DAY; await sales.payout({ create: true }); // redan utbetalt till skaparen
+  assert.equal(stripe.st.transfers.length, 1);
+  const { code } = await give(); await buy('ny'); await buy('ny', 'annan1');
+  stripe.st.fail = 'refund';
+  assert.deepEqual(await sales.stop('chef', { tour: TOUR, refund: true }), { ok: true, refunded: 12, left: 1 });
+  await sales.payout({ create: false }); // resten tas nästa dag
+  assert.equal(stripe.st.refunds.size, 13);
+  assert.equal((await db.collection('purchases').get()).size, 1); // köpet av den andra turen finns kvar
+  assert.equal((await get('gifts', code)).status, 'refunded');
+  const st = (await db.collection('sales').where('tour', '==', TOUR).get()).docs.map((d) => d.data().status);
+  assert.equal(st.filter((x) => x === 'clawback').length, 11); assert.equal(st.filter((x) => x === 'refunded').length, 2);
+  await sales.payout({ create: false });
+  assert.equal(stripe.st.refunds.size, 13);
+  assert.equal((await sales.earnings('anna')).waiting, 2744 - 11 * 2744); // dras av på kommande försäljning
+});
+
+test('fryst skapare: inget betalas ut och inget säljs, även om kontot tas bort', async () => {
+  await db.doc('admins/chef').set({});
+  await db.doc('market/annan1').set({ title: 'Annan', owner: 'anna', price: 49, status: 'live' });
+  for (let i = 0; i < 11; i++) await buy(`k${i}`, 'annan1');
+  await sales.stop('chef', { tour: TOUR, freeze: true });
+  await assert.rejects(sales.checkout('ny', { tour: 'annan1' }), reason('seller'));
+  t += HOLD_DAYS * DAY; await sales.payout({ create: true });
+  await db.doc(`market/${TOUR}`).update({ status: 'blocked' });
+  await sales.forget('anna'); t += 31 * DAY; await sales.payout({ create: true });
+  assert.equal(stripe.st.transfers.length, 0);
+  assert.equal((await get('sellers', 'anna')).closing, true);
+  await sales.stop('chef', { tour: TOUR, release: true }); t += 31 * DAY; await sales.payout({ create: true });
+  assert.equal(stripe.st.transfers.length, 1);
+});
