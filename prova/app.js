@@ -5,14 +5,14 @@
 
 import * as cloud from './cloud.js?v=91';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=95';
-import { initGames, openGames, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=95';
-import * as i18n from './i18n.js?v=95';
-import { renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=95';
-import { icon, row, iconChip } from './icons.js?v=95';
+import * as tours from './tours.js?v=96';
+import { initGames, openGames, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=96';
+import * as i18n from './i18n.js?v=96';
+import { renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=96';
+import { icon, row, iconChip } from './icons.js?v=96';
 import * as places from './places.js?v=2';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
-import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=95';
+import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=96';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
 const aiLang = () => L().ai;
@@ -4841,7 +4841,7 @@ function renderHome() {
     </section>
     <div class="start-two">
       <button type="button" data-view="upplev">${icon('play')}<b>Hitta en upplevelse</b></button>
-      <button type="button" data-make="1">${icon('pen')}<b>Skapa en egen</b></button>
+      <button type="button" data-make="1">${icon('pen')}<span><b>Skapa en egen</b><span class="earn-tag">Tjäna pengar</span></span></button>
     </div></div>`;
 }
 function renderHeroInfo() {

@@ -2,6 +2,15 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  // Skapa och tjäna pengar (earnCard i blocks.js)
+  ['Tjäna pengar på det du kan berätta', 'Earn money from the stories you know', 'Verdiene Geld mit deinen Geschichten'],
+  ['Skapa en tur, ett spel eller en berättelse. När försäljningen öppnar sätter du priset, och 70 % efter moms går till dig.', 'Create a tour, a game or a story. When sales open you set the price, and 70% after VAT goes to you.', 'Erstelle eine Tour, ein Spiel oder eine Geschichte. Sobald der Verkauf startet, legst du den Preis fest, und 70 % nach Mehrwertsteuer gehen an dich.'],
+  ['Börja skapa', 'Start creating', 'Jetzt erstellen'],
+  ['Räkna på vad du kan tjäna', 'See what you could earn', 'Rechne aus, was du verdienen kannst'],
+  ['Skapa ditt eget och få betalt', 'Create your own and get paid', 'Erstelle dein Eigenes und verdiene damit'],
+  ['En tur, ett spel eller ditt eget liv. Du kan ta betalt när försäljningen öppnar.', 'A tour, a game or your own life. You can charge for it when sales open.', 'Eine Tour, ein Spiel oder dein eigenes Leben. Du kannst Geld verlangen, sobald der Verkauf startet.'],
+  ['Tjäna pengar', 'Earn money', 'Geld verdienen'],
+  ['Det är gratis att skapa. När försäljningen öppnar kan du sätta ett pris på det du har publicerat, och 70 % av priset efter moms går till dig.', 'It is free to create. When sales open you can set a price on what you have published, and 70% of the price after VAT goes to you.', 'Das Erstellen ist kostenlos. Sobald der Verkauf startet, kannst du für deine veröffentlichten Erlebnisse einen Preis festlegen, und 70 % des Preises nach Mehrwertsteuer gehen an dich.'],
   // Startsidan, platsens sida, Mitt och Skapa (enklare app)
   ['Snurra flaskan, Vem sa det? och fler sällskapsspel', 'Spin the bottle, Who said it? and more party games', 'Flaschendrehen, Wer hat das gesagt? und mehr Gesellschaftsspiele'],
   ['Turer, spel, quiz och berättelser som andra har gjort. Här finns också sällskapsspelen, bilfrågesporten och temaresorna.', 'Tours, games, quizzes and stories that others have made. The party games, the car quiz and themed trips are here too.', 'Touren, Spiele, Quiz und Geschichten von anderen. Hier findest du auch die Gesellschaftsspiele, das Autoquiz und die Themenreisen.'],
@@ -2026,7 +2035,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 95; // höj när en fil i lang/ ändras
+const PACK_VERSION = 96; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

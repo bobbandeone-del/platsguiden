@@ -193,3 +193,10 @@
 .tur-txt .skeleton { display: block; margin: 5px 0; }
 .tur-draft-note { margin: 0 4px 10px; }
 #tur-leave-miss { max-height: 30dvh; overflow-y: auto; }
+/* Skapa och tjäna pengar (earnCard i blocks.js). Samma färger i ljust och mörkt läge. */
+.earn { margin: 0 0 14px; padding: 18px 20px 8px; border-radius: var(--radius); background: #f0a53a; color: #241400; }
+.earn h2 { margin: 0; font-size: 19px; line-height: 1.2; color: inherit; text-wrap: balance; }
+.earn p { margin: 8px 0 0; color: inherit; }
+.earn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 4px; }
+.earn a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
+.earn-tag { display: block; width: fit-content; margin-top: 6px; padding: 2px 9px; border-radius: 99px; background: #f0a53a; color: #241400; font-size: 13px; font-weight: 700; }
