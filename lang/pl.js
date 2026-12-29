@@ -402,6 +402,11 @@ export default {
     "Här finns inget publicerat än. Bli först: skapa något om det du kan mycket om.": "Nic tu jeszcze nie opublikowano. Bądź pierwszy: stwórz coś o tym, na czym się znasz.",
     "En plats i appen": "Miejsce w aplikacji",
     "Var som helst": "Gdziekolwiek",
+    "Gratis": "Za darmo",
+    "Snart går det att köpa den här upplevelsen i appen.": "Wkrótce kupisz to przeżycie w aplikacji.",
+    "En köper, alla är med.": "Kupuje jedna osoba, grają wszyscy.",
+    "Hör ljudet": "Posłuchaj dźwięku",
+    "Ljudet gick inte att hämta. Kontrollera nätet.": "Nie udało się pobrać dźwięku. Sprawdź połączenie.",
     "var som helst": "gdziekolwiek",
     "På en plats": "W danym miejscu",
     "📍 På en plats": "📍 W danym miejscu",
@@ -1771,6 +1776,7 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
+    "Split $1 ways that is about $2 each.": "Przy podziale na $1 wychodzi około $2 na osobę.",
     "Natural voice and AI are included until $1.": "Naturalny głos i AI są dostępne do $1.",
     "$1% of your allowance is left.": "Pozostało $1% limitu.",
     "Minutes left of your unlimited trial hour: $1.": "Pozostałe minuty godziny próbnej bez limitu: $1.",

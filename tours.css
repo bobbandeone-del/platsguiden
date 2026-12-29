@@ -217,3 +217,10 @@
 .idol-ic svg.i { width: 50px; height: 50px; transform: rotate(14deg); }
 .idol .primary { width: auto; margin: 0; background: #f0a53a; color: #241400; }
 .idol a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
+
+/* Vem som har gjort upplevelsen */
+.badge.tur-us { background: var(--accent); color: var(--accent-ink); }
+.badge.tur-creator { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--muted); }
+.tur-snd .primary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.tur-snd .meta { margin: 8px 0 0; }
+.tur-price { color: var(--ink); white-space: nowrap; }

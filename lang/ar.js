@@ -410,6 +410,11 @@ export default {
     "Här finns inget publicerat än. Bli först: skapa något om det du kan mycket om.": "لم يُنشر شيء هنا بعد. كن الأول: أنشئ شيئًا عما تعرفه جيدًا.",
     "En plats i appen": "مكان في التطبيق",
     "Var som helst": "في أي مكان",
+    "Gratis": "مجاني",
+    "Snart går det att köpa den här upplevelsen i appen.": "قريبًا سيمكنك شراء هذه التجربة في التطبيق.",
+    "En köper, alla är med.": "يشتري شخص واحد ويشارك الجميع.",
+    "Hör ljudet": "استمع إلى الصوت",
+    "Ljudet gick inte att hämta. Kontrollera nätet.": "تعذر تحميل الصوت. تحقق من الاتصال.",
     "var som helst": "في أي مكان",
     "På en plats": "في مكان محدد",
     "📍 På en plats": "📍 في مكان محدد",
@@ -1779,6 +1784,7 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
+    "Split $1 ways that is about $2 each.": "عند القسمة على $1 يكون نصيب كل شخص نحو $2.",
     "Natural voice and AI are included until $1.": "الصوت الطبيعي والذكاء الاصطناعي متاحان حتى $1.",
     "$1% of your allowance is left.": "بقي $1% من رصيدك.",
     "Minutes left of your unlimited trial hour: $1.": "الدقائق المتبقية من ساعتك التجريبية بلا حدود: $1.",

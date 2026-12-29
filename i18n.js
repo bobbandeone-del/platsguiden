@@ -755,6 +755,21 @@ const ROWS = [
   ['Här finns inget publicerat än. Bli först: skapa något om det du kan mycket om.', 'Nothing has been published here yet. Be the first: create something about what you know well.', 'Hier ist noch nichts veröffentlicht. Mach den Anfang: Erstelle etwas über das, womit du dich auskennst.'],
   ['En plats i appen', 'A place in the app', 'Ein Ort in der App'],
   ['Var som helst', 'Anywhere', 'Überall'],
+  ['Lägg in upplevelser från en fil', 'Add experiences from a file', 'Erlebnisse aus einer Datei hinzufügen'],
+  ['Lägger in upplevelserna…', 'Adding the experiences…', 'Erlebnisse werden hinzugefügt…'],
+  ['Upplevelserna ligger nu här och väntar på dig.', 'The experiences are now here waiting for you.', 'Die Erlebnisse warten jetzt hier auf dich.'],
+  ['Filen gick inte att läsa.', 'The file could not be read.', 'Die Datei konnte nicht gelesen werden.'],
+  ['Snart går det att köpa den här upplevelsen i appen.', 'Soon you will be able to buy this experience in the app.', 'Bald kannst du dieses Erlebnis in der App kaufen.'],
+  ['En köper, alla är med.', 'One buys, everyone plays.', 'Eine Person kauft, alle machen mit.'],
+  ['Hör ljudet', 'Hear the sound', 'Geräusch anhören'],
+  ['Ljudet gick inte att hämta. Kontrollera nätet.', 'The sound could not be loaded. Check your connection.', 'Das Geräusch konnte nicht geladen werden. Prüfe die Verbindung.'],
+  ['Storiways bibliotek att granska', 'Storiway\'s library to review', 'Storiways Bibliothek zur Prüfung'],
+  ['Bara du ser de här. Öppna, prova och godkänn dem en i taget.', 'Only you can see these. Open, try and approve them one at a time.', 'Nur du siehst diese. Öffne, teste und genehmige sie einzeln.'],
+  ['Godkänn för biblioteket', 'Approve for the library', 'Für die Bibliothek genehmigen'],
+  ['Bara du ser den här än. När du godkänner syns den för alla.', 'Only you can see this so far. Once you approve it, everyone can see it.', 'Bisher siehst nur du das. Nach der Genehmigung sehen es alle.'],
+  ['Den går att köpa först när försäljningen är öppen.', 'It can only be bought once sales are open.', 'Kaufen kann man es erst, wenn der Verkauf offen ist.'],
+  ['Godkänn och visa för alla', 'Approve and show to everyone', 'Genehmigen und allen zeigen'],
+  ['Den syns nu för alla.', 'Everyone can see it now.', 'Jetzt sehen es alle.'],
   ['var som helst', 'anywhere', 'überall'],
   ['På en plats', 'At a place', 'An einem Ort'],
   ['📍 På en plats', '📍 At a place', '📍 An einem Ort'],
@@ -1787,6 +1802,7 @@ const PATTERNS = [
   [/^Inget fanns inom ([\d,]+) km, så jag letade upp till ([\d,]+) km bort\.$/, 'Nothing was found within $1 km, so I looked up to $2 km away.', 'Im Umkreis von $1 km gab es nichts, deshalb habe ich bis zu $2 km weit gesucht.'],
   [/^Sök inom (\d+) km$/, 'Search within $1 km', 'Im Umkreis von $1 km suchen'],
   [/^(.+) \((svenska|engelska)\)$/, '$1 ({2})', '$1 ({2})'],
+  [/^Delat på (\d+) blir det ungefär (.+) var\.$/, 'Split $1 ways that is about $2 each.', 'Geteilt durch $1 sind das etwa $2 pro Person.'],
   [/^Välj högst (\d+) teman\.$/, 'Choose at most $1 themes.', 'Wähle höchstens $1 Themen.'],
   [/^(\d+) delar$/, '$1 parts', '$1 Teile'],
   [/^Del (\d+) av (\d+)$/, 'Part $1 of $2', 'Teil $1 von $2'],
@@ -2084,7 +2100,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 50; // höj när en fil i lang/ ändras
+const PACK_VERSION = 51; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
