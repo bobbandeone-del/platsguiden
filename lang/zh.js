@@ -833,6 +833,7 @@ export default {
     "Inställningar, intressen, favoriter, besökta platser, dagboksanteckningar och sparade nycklar": "设置、兴趣、收藏、去过的地方、日记和已保存的密钥",
     "Egna platser i kontot, även de du har delat i grupper eller som har godkänts för alla": "账户中你自己添加的地点，包括在群组中分享的和已批准公开的",
     "Turer och spel du har skapat, med bilder, inspelningar och andras betyg på dem": "你创建的导览和游戏，包括图片、录音以及他人的评分",
+    "Har någon köpt en tur av dig finns den kvar för köparna i minst 12 månader efter att de har öppnat den, utan ditt namn. Ingen annan kan hitta eller köpa den.": "如果有人购买了你的路线，买家在打开后至少 12 个月内仍可使用，但不显示你的名字。其他人无法找到或购买它。",
     "En grupp du har skapat lämnas över till en annan medlem. Är du ensam i gruppen tas den bort.": "你创建的群组会移交给另一位成员。如果群组中只有你一人，则会被删除。",
     "Google kan ha kvar säkerhetskopior av inloggningen i upp till 180 dagar.": "Google 可能会将登录信息的备份保留最多 180 天。",
     "Logga in med kontot du vill ta bort.": "请登录你要删除的账户。",

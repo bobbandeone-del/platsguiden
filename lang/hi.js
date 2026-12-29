@@ -833,6 +833,7 @@ export default {
     "Inställningar, intressen, favoriter, besökta platser, dagboksanteckningar och sparade nycklar": "सेटिंग, रुचियाँ, पसंदीदा, देखी गई जगहें, डायरी के नोट और सहेजी गई कुंजियाँ",
     "Egna platser i kontot, även de du har delat i grupper eller som har godkänts för alla": "खाते में आपकी अपनी जगहें, समूहों में साझा की गई या सबके लिए स्वीकृत जगहें भी",
     "Turer och spel du har skapat, med bilder, inspelningar och andras betyg på dem": "आपके बनाए टूर और गेम, उनकी तस्वीरें, रिकॉर्डिंग और दूसरों की रेटिंग सहित",
+    "Har någon köpt en tur av dig finns den kvar för köparna i minst 12 månader efter att de har öppnat den, utan ditt namn. Ingen annan kan hitta eller köpa den.": "अगर किसी ने आपका टूर ख़रीदा है, तो खोलने के बाद कम से कम 12 महीने तक वह ख़रीदारों के लिए उपलब्ध रहेगा, आपके नाम के बिना। कोई और उसे ढूँढ या ख़रीद नहीं सकेगा।",
     "En grupp du har skapat lämnas över till en annan medlem. Är du ensam i gruppen tas den bort.": "आपका बनाया समूह किसी दूसरे सदस्य को सौंप दिया जाता है। अगर समूह में केवल आप हैं, तो वह हटा दिया जाता है।",
     "Google kan ha kvar säkerhetskopior av inloggningen i upp till 180 dagar.": "Google साइन-इन जानकारी का बैकअप 180 दिनों तक रख सकता है।",
     "Logga in med kontot du vill ta bort.": "जिस खाते को हटाना है, उससे साइन इन करें।",

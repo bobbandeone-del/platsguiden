@@ -517,6 +517,11 @@ async function eraseData() {
     await b.commit();
   }));
 
+  // Köp, presenter och bekräftelser kan bara servern ta bort. Den som inte har några behöver inte servern.
+  // Före de egna turerna: servern tar hand om dem som någon har köpt, så att de finns kvar för köparna.
+  const some = async (col) => !(await f.getDocs(f.query(f.collection(db, col), f.where('buyer', '==', uid), f.limit(1)))).empty;
+  if (await some('purchases') || await some('gifts') || await some('receipts') || (await f.getDoc(f.doc(db, 'sellers', uid))).exists()) await callServer('forgetMe');
+
   // Egna turer: den publicerade versionen med andras betyg på den, och skaparens egen version.
   for (const t of await mine(['market'], 'owner')) {
     if (t.data().status !== 'deleted') await f.updateDoc(t.ref, { status: 'deleted' });
@@ -540,9 +545,6 @@ async function eraseData() {
     await b.commit();
   }
 
-  // Köp, presenter och bekräftelser kan bara servern ta bort. Den som inte har några behöver inte servern.
-  const some = async (col) => !(await f.getDocs(f.query(f.collection(db, col), f.where('buyer', '==', uid), f.limit(1)))).empty;
-  if (await some('purchases') || await some('gifts') || await some('receipts') || (await f.getDoc(f.doc(db, 'sellers', uid))).exists()) await callServer('forgetMe');
   // Quizrum man har startat (games-quiz.js), med allas svar. Nekas frågan är reglerna för quizrum inte publicerade, och då finns inga.
   const rooms = await mine(['quizrooms'], 'host').catch((e) => { if (e.code === 'permission-denied') return []; throw e; });
   for (const r of rooms) { await drop(await all('quizrooms', r.id, 'secret')); await f.deleteDoc(r.ref); }

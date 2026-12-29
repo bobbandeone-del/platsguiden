@@ -27,6 +27,7 @@ export const PLATFORM_SHARE = 0.3;
 export const REGRET_DAYS = 14 + 5;
 export const HOLD_DAYS = 20;       // pengar betalas ut först när ångertiden har gått
 export const GIFT_TEXT = 300, GIFT_NAME = 60;
+export const KEEP_DAYS = 365;     // så länge finns en köpt tur kvar efter öppningen när skaparen har tagit bort sitt konto
 const PENDING_DAYS = 7;            // en present som aldrig betalades städas bort
 export const MIN_PAYOUT = 30000;   // öre
 const DAY = 86400000, MAX_SALES = 400; // en databasskrivning tar högst 500 dokument
@@ -188,14 +189,31 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
 
   // Kontot tas bort. Raderna i sales är bokföring och måste sparas, men allt annat om personen försvinner.
   async function forget(uid) {
+    // Turer som någon har köpt finns kvar för köparna, dolda och utan skaparens namn. Appen tar bort resten.
+    for (const d of (await col('market').where('owner', '==', uid).get()).docs) {
+      if (!(await needed(d.id))) continue;
+      await d.ref.update({ owner: '', ownerName: '', status: 'hidden', orphan: true, ratingSum: 0, ratingCount: 0 });
+      for (const r of (await d.ref.collection('reviews').get()).docs) await r.ref.delete();
+    }
     const drop = async (c) => { for (const d of (await col(c).where('buyer', '==', uid).get()).docs) await d.ref.delete(); };
     await drop('purchases'); await drop('receipts');
     // En betald present ska gå att lösa in även när givaren har tagit bort sitt konto.
     for (const d of (await col('gifts').where('buyer', '==', uid).get()).docs) await (d.data().status === 'ready' ? d.ref.update({ buyer: '', from: '', note: '' }) : d.ref.delete());
-    // Kopplingen till Stripe behövs tills skaparen har fått sina pengar.
-    const left = await col('sales').where('seller', '==', uid).where('status', 'in', ['paid', 'paying', 'disputed', 'clawback']).limit(1).get();
-    if (left.empty) await col('sellers').doc(uid).delete();
+    const s = col('sellers').doc(uid);
+    if ((await s.get()).exists) { await s.update({ closing: true }); await close(s); }
     return { ok: true };
+  }
+  // Kopplingen till Stripe behövs tills skaparen har fått sina pengar. Den sista utbetalningen har ingen minsta gräns.
+  async function close(ref) {
+    const left = await col('sales').where('seller', '==', ref.id).where('status', 'in', ['paid', 'paying', 'disputed', 'clawback']).limit(1).get();
+    if (left.empty) await ref.delete();
+  }
+  // Behövs turen fortfarande av någon som har köpt eller fått den? Det som inte är öppnat eller inlöst väntar hur länge som helst.
+  async function needed(tour) {
+    const bought = await col('purchases').where('tour', '==', tour).get();
+    if (bought.docs.some((d) => !d.data().product && (!d.data().started || now() - d.data().startedAt < KEEP_DAYS * DAY))) return true;
+    const gifts = await col('gifts').where('tour', '==', tour).get();
+    return gifts.docs.some((d) => !d.data().product && d.data().status === 'ready');
   }
 
   // ---------- Skaparen ----------
@@ -363,16 +381,18 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     for (const d of fx.docs) if (d.data().test === !live) await settle(d.ref).catch((e) => errors.push(e));
     if (create) {
       const creators = await col('sellers').where('ready', '==', true).get();
-      for (const c of creators.docs) if (accountOf(c.data())) await claim(c.id, c.data().account, month).catch((e) => errors.push(e));
+      for (const c of creators.docs) if (accountOf(c.data())) await claim(c.id, c.data(), month).catch((e) => errors.push(e));
     }
     const open = await col('payouts').where('status', '==', 'sending').get();
     for (const p of open.docs) if (p.data().test === !live) await send(p).catch((e) => errors.push(e));
     const old = await col('gifts').where('status', '==', 'pending').get();
     for (const g of old.docs) if (now() - g.data().at > PENDING_DAYS * DAY) await g.ref.delete().catch((e) => errors.push(e));
+    for (const s of (await col('sellers').where('closing', '==', true).get()).docs) await close(s.ref).catch((e) => errors.push(e));
+    for (const m of (await col('market').where('orphan', '==', true).get()).docs) await (async () => { if (!(await needed(m.id))) await db.recursiveDelete(m.ref); })().catch((e) => errors.push(e));
     if (errors.length) throw new AggregateError(errors, `${errors.length} fel i dagens körning`);
   }
   // Bokar försäljningarna på en utbetalning, så att samma köp aldrig kan betalas ut två gånger.
-  const claim = (uid, account, month) => db.runTransaction(async (tx) => {
+  const claim = (uid, { account, closing }, month) => db.runTransaction(async (tx) => {
     const ref = col('payouts').doc(`${uid}_${month}`);
     if ((await tx.get(ref)).exists) return;
     const mine = await tx.get(col('sales').where('seller', '==', uid).where('status', 'in', ['paid', 'clawback']));
@@ -381,7 +401,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     const due = docs.filter((d) => d.data().status === 'paid' && !d.data().settling && now() - d.data().at >= HOLD_DAYS * DAY).sort((a, b) => a.data().at - b.data().at);
     const rows = [...back, ...due].slice(0, MAX_SALES);
     const amount = rows.reduce((a, d) => a + (d.data().status === 'clawback' ? -1 : 1) * d.data().creator, 0);
-    if (amount < MIN_PAYOUT) return;
+    if (amount < (closing ? 1 : MIN_PAYOUT)) return;
     tx.set(ref, { seller: uid, account, test: !live, amount, count: rows.length, status: 'sending', at: now() });
     for (const d of rows) tx.update(d.ref, { status: d.data().status === 'clawback' ? 'settled' : 'paying', payout: ref.id });
   });

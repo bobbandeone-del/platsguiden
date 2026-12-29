@@ -14,7 +14,10 @@ Försäljningen är avstängd så länge dokumentet `config/sales` inte finns i 
 - Samtycket till att ångerrätten upphör ges när turen öppnas och sparas i `receipts`, liksom bekräftelsen på ånger. Köparen kan ladda ner dem. De skickas inte med e-post, eftersom servern inte har någon e-posttjänst.
 - En present godkänns av givaren vid köpet, och bara givaren kan ångra den. Skaparen får sin del när ångertiden har gått även om presenten inte är inlöst (Stripe håller pengar i högst 90 dagar). Presenten har inget slutdatum.
 
-Att avgöra innan `on: true`: räcker nedladdade bekräftelser, eller måste de skickas med e-post? Vem har ångerrätten till en inlöst present? Vad händer med köpta turer och presenter när skaparen tar bort sitt konto? I dag försvinner innehållet. `integritet.html` ska också beskriva köp, presenter och Stripe.
+- Tar skaparen bort sitt konto finns köpta turer kvar för köparna, dolda och utan namn. De raderas när alla köpare har haft dem öppna i minst 365 dagar. Det som inte är öppnat eller inlöst finns kvar tills det händer. Skaparens sista pengar betalas ut utan minsta gräns.
+- Stoppar en granskare en tur kan de som redan har öppnat den fortfarande läsa den. Är innehållet olagligt: ta bort den i Firestore och betala tillbaka köpen i Stripe.
+
+Att avgöra innan `on: true`: räcker nedladdade bekräftelser, eller måste de skickas med e-post? Vem har ångerrätten till en inlöst present? `integritet.html` ska också beskriva köp, presenter och Stripe.
 
 ## Priser och valutor
 

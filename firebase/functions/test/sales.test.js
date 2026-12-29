@@ -3,7 +3,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { makeSales, split, HOLD_DAYS } from '../sales.js';
+import { makeSales, split, HOLD_DAYS, KEEP_DAYS } from '../sales.js';
 import { fakeStripe } from './fake-stripe.js';
 import { PRICES, priceIn } from '../priser.js';
 
@@ -358,4 +358,27 @@ test('present i en annan valuta, och ånger i samma valuta', async () => {
   await event('checkout.session.completed', s);
   assert.equal((await get('sales', s.id)).creator, 1400);
   assert.deepEqual((await sales.regret('bo', { gift: s.metadata.gift })).receipt.charged, { amount: 44900, currency: 'inr' });
+});
+
+test('skaparen tar bort sitt konto: köparna har kvar turen, resten städas bort och de sista pengarna betalas ut', async () => {
+  await db.doc(`market/${TOUR}`).update({ ownerName: 'Anna' }); await db.doc(`market/${TOUR}/content/main`).set({ steps: [1] }); await db.doc(`market/${TOUR}/reviews/x`).set({ stars: 5 });
+  await db.doc('market/osald').set({ title: 'Osåld', owner: 'anna', price: 49, status: 'live' });
+  await buy('bo'); await buy('cia'); await sales.open('bo', { tour: TOUR, consent: true });
+  await sales.forget('anna');
+  const m = await get('market', TOUR);
+  assert.deepEqual([m.owner, m.ownerName, m.status], ['', '', 'hidden']);
+  assert.equal((await get('market', 'osald')).owner, 'anna'); // den tar appen bort
+  assert.equal(await get(`market/${TOUR}/reviews`, 'x'), undefined);
+  await assert.rejects(sales.checkout('dan', { tour: TOUR }), reason('tour'));
+  t += (HOLD_DAYS + 1) * DAY;
+  await sales.payout({ create: true });
+  assert.equal(stripe.st.transfers[0].amount, 2 * 2744); // under 300 kr
+  assert.equal(await get('sellers', 'anna'), undefined);
+  t += KEEP_DAYS * DAY;
+  await sales.payout({ create: false });
+  assert.ok(await get('market', TOUR)); // cia har inte öppnat än
+  await sales.open('cia', { tour: TOUR, consent: true });
+  t += (KEEP_DAYS - 1) * DAY; await sales.payout({ create: false }); assert.ok(await get(`market/${TOUR}/content`, 'main'));
+  t += 2 * DAY; await sales.payout({ create: false });
+  assert.deepEqual([await get('market', TOUR), await get(`market/${TOUR}/content`, 'main')], [undefined, undefined]);
 });

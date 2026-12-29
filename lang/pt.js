@@ -833,6 +833,7 @@ export default {
     "Inställningar, intressen, favoriter, besökta platser, dagboksanteckningar och sparade nycklar": "Configurações, interesses, favoritos, lugares visitados, anotações do diário e chaves salvas",
     "Egna platser i kontot, även de du har delat i grupper eller som har godkänts för alla": "Seus próprios lugares na conta, inclusive os compartilhados em grupos ou aprovados para todos",
     "Turer och spel du har skapat, med bilder, inspelningar och andras betyg på dem": "Os passeios e jogos que você criou, com imagens, gravações e avaliações de outras pessoas",
+    "Har någon köpt en tur av dig finns den kvar för köparna i minst 12 månader efter att de har öppnat den, utan ditt namn. Ingen annan kan hitta eller köpa den.": "Se alguém comprou um roteiro seu, ele continua disponível para os compradores por pelo menos 12 meses depois de aberto, sem o seu nome. Ninguém mais pode encontrá-lo ou comprá-lo.",
     "En grupp du har skapat lämnas över till en annan medlem. Är du ensam i gruppen tas den bort.": "Um grupo criado por você passa para outro membro. Se só houver você, ele é excluído.",
     "Google kan ha kvar säkerhetskopior av inloggningen i upp till 180 dagar.": "O Google pode manter cópias de segurança dos dados de acesso por até 180 dias.",
     "Logga in med kontot du vill ta bort.": "Entre com a conta que você quer excluir.",

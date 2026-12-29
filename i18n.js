@@ -663,6 +663,7 @@ const ROWS = [
   ['Inställningar, intressen, favoriter, besökta platser, dagboksanteckningar och sparade nycklar', 'Settings, interests, favourites, visited places, diary notes and saved keys', 'Einstellungen, Interessen, Favoriten, besuchte Orte, Tagebuchnotizen und gespeicherte Schlüssel'],
   ['Egna platser i kontot, även de du har delat i grupper eller som har godkänts för alla', 'Your own places in the account, including those shared in groups or approved for everyone', 'Eigene Orte im Konto, auch solche, die du in Gruppen geteilt hast oder die für alle freigegeben wurden'],
   ['Turer och spel du har skapat, med bilder, inspelningar och andras betyg på dem', 'Tours and games you have created, with pictures, recordings and other people\'s ratings of them', 'Touren und Spiele, die du erstellt hast, mit Bildern, Aufnahmen und Bewertungen anderer'],
+  ['Har någon köpt en tur av dig finns den kvar för köparna i minst 12 månader efter att de har öppnat den, utan ditt namn. Ingen annan kan hitta eller köpa den.', 'If someone has bought a tour from you, it stays available to the buyers for at least 12 months after they opened it, without your name. No one else can find or buy it.', 'Hat jemand eine Tour von dir gekauft, bleibt sie für die Käufer mindestens 12 Monate nach dem Öffnen verfügbar, ohne deinen Namen. Niemand sonst kann sie finden oder kaufen.'],
   ['En grupp du har skapat lämnas över till en annan medlem. Är du ensam i gruppen tas den bort.', 'A group you created is handed over to another member. If you are the only member, it is deleted.', 'Eine von dir erstellte Gruppe geht an ein anderes Mitglied über. Bist du allein in der Gruppe, wird sie gelöscht.'],
   ['Google kan ha kvar säkerhetskopior av inloggningen i upp till 180 dagar.', 'Google may keep backups of the sign-in details for up to 180 days.', 'Google kann Sicherungskopien der Anmeldedaten bis zu 180 Tage aufbewahren.'],
   ['Logga in med kontot du vill ta bort.', 'Sign in with the account you want to delete.', 'Melde dich mit dem Konto an, das du löschen möchtest.'],
@@ -2173,7 +2174,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 38; // höj när en fil i lang/ ändras
+const PACK_VERSION = 39; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

@@ -841,6 +841,7 @@ export default {
     "Inställningar, intressen, favoriter, besökta platser, dagboksanteckningar och sparade nycklar": "الإعدادات والاهتمامات والمفضلة والأماكن التي زرتها وملاحظات اليوميات والمفاتيح المحفوظة",
     "Egna platser i kontot, även de du har delat i grupper eller som har godkänts för alla": "أماكنك الخاصة في الحساب، بما فيها ما شاركته في المجموعات أو ما تمت الموافقة عليه للجميع",
     "Turer och spel du har skapat, med bilder, inspelningar och andras betyg på dem": "الجولات والألعاب التي أنشأتها مع الصور والتسجيلات وتقييمات الآخرين لها",
+    "Har någon köpt en tur av dig finns den kvar för köparna i minst 12 månader efter att de har öppnat den, utan ditt namn. Ingen annan kan hitta eller köpa den.": "إذا اشترى أحد جولة منك، تبقى متاحة للمشترين 12 شهرًا على الأقل بعد فتحها، من دون اسمك. ولا يمكن لأي شخص آخر العثور عليها أو شراؤها.",
     "En grupp du har skapat lämnas över till en annan medlem. Är du ensam i gruppen tas den bort.": "المجموعة التي أنشأتها تنتقل إلى عضو آخر. وإذا كنت وحدك فيها فسيتم حذفها.",
     "Google kan ha kvar säkerhetskopior av inloggningen i upp till 180 dagar.": "قد تحتفظ Google بنسخ احتياطية من بيانات تسجيل الدخول لمدة تصل إلى 180 يومًا.",
     "Logga in med kontot du vill ta bort.": "سجّل الدخول بالحساب الذي تريد حذفه.",
