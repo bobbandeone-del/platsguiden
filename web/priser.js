@@ -1,4 +1,5 @@
-// Valutan och prisnivåerna för varje språk. Varje rad är satt för sig med jämna belopp, inte omräknad från kronor.
+// Valutan och prisnivåerna för varje språk. Varje rad är satt för sig med jämna belopp, inte omräknad från kronor,
+// men samma nivå är ungefär lika mycket värd överallt, så att det inte lönar sig att byta språk för att köpa.
 // Nivåerna motsvarar varandra: den sjunde är 99 kr, 9 $, 9 € och så vidare. En tur sparar nivån i kronor.
 // Samma tabell finns i appen och på servern (PR 17) och måste vara lika. Riktiga intäkter på kontosidan är i kronor (money i lang.js).
 const EUR = ['EUR', [3, 4, 5, 6, 7, 8, 9, 12, 15, 19, 25, 29, 39, 49]], USD = ['USD', EUR[1]];
