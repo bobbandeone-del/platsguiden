@@ -16,7 +16,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=48">
+  <link rel="stylesheet" href="styles.css?v=49">
   <link rel="stylesheet" href="tours.css?v=18">
   <link rel="stylesheet" href="games.css?v=1">
 </head>
@@ -39,6 +39,19 @@
     <section id="drive" class="drive" hidden aria-label="Körläge">
       <header class="drive-head"><div><p class="drive-eyebrow">Körläge · du är nära</p><h1 id="drive-place">…</h1></div><div class="drive-top"><button id="drive-mic" class="drive-x mic" data-drive="mic" aria-label="Prata med appen" aria-pressed="false">🎤</button><button class="drive-x" data-drive="close" aria-label="Stäng körläget">✕</button></div></header>
       <p id="drive-said" class="drive-said"></p>
+      <div id="drive-scene" class="drive-scene" hidden>
+        <div class="dsc-stage">
+          <figure class="dsc-photo" hidden><img id="dsc-img" alt=""><figcaption>Bild: Wikipedia</figcaption></figure>
+          <div id="dsc-map" class="dsc-map" aria-label="Karta"></div>
+        </div>
+        <div class="dsc-text"><h2 id="dsc-name" class="no-i18n"></h2><p><span id="dsc-dist"></span><span id="dsc-q"></span></p></div>
+        <div class="dsc-btns">
+          <button class="drive-btn dgo dsc-ask" data-drive="go"><b>Åk dit</b><i id="dsc-bar" aria-hidden="true"></i></button>
+          <button id="dsc-more" class="drive-btn dsc-ask" data-drive="more"><b>Berätta mer</b></button>
+          <button class="drive-btn dsc-ask" data-drive="no"><b>Nej</b></button>
+          <button id="dsc-quiet" class="drive-btn quiet" data-drive="quiet"><b>Tyst</b></button>
+        </div>
+      </div>
       <div class="drive-grid">
         <button class="drive-btn tell" data-drive="tell"><b>Berätta</b><small>Om platsen du är på</small></button>
         <button id="drive-guide" class="drive-btn" data-drive="guide"><b>Reseguiden av</b><small>Säger till om sevärt</small></button>
@@ -282,7 +295,7 @@
       <dt>+ Skapa eget</dt><dd>Högst upp i appen. Välj en mall eller börja tomt. Appen leder dig steg för steg.</dd>
       <dt>Tjäna pengar</dt><dd>Det är gratis att skapa. När försäljningen öppnar kan du sätta ett pris på det du har publicerat, och 70 % av priset efter moms går till dig.</dd>
       <dt>Reseguiden</dt><dd>Slå på den när du kör. Appen säger då själv till när du närmar dig något intressant och frågar om du vill åka dit. Skärmen behöver vara tänd.</dd>
-      <dt>Körläge</dt><dd>En enkel skärm med fyra stora knappar: <b>Berätta</b>, <b>Reseguiden</b>, <b>Åk dit</b> och <b>Tyst</b>. Gjord för att vara lätt att använda i bilen.</dd>
+      <dt>Körläge</dt><dd>En enkel skärm med fyra stora knappar: <b>Berätta</b>, <b>Reseguiden</b>, <b>Åk dit</b> och <b>Tyst</b>. Gjord för att vara lätt att använda i bilen. <span>Medan appen berättar visas en karta och en bild på platsen. Frågan om du vill åka dit försvinner av sig själv efter 15 sekunder om du inte svarar.</span></dd>
       <dt>☆ Stjärnan</dt><dd>Sparar platsen bland dina favoriter.</dd>
       <dt>Vad ska vi göra?</dt><dd>Finns under <b>Resa</b> och <b>Upplevelser</b> när det finns något att föreslå. Svara på tre frågor och få förslag på en dejt eller något kul. Förslagen är sådant som Storiway tjänar på, från oss själva och våra partner.</dd>
       <dt>Annons</dt><dd>Knappar märkta <b>Annons</b> går till en partner, till exempel för biljetter. Bokar du där får Storiway provision. Det påverkar aldrig vad guiden berättar eller i vilken ordning platser visas. När du kör sparas bokningen till senare.</dd>
@@ -322,6 +335,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=97" type="module"></script>
+  <script src="app.js?v=98" type="module"></script>
 </body>
 </html>
