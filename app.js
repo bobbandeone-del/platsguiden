@@ -3,18 +3,19 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=24';
+import * as cloud from './cloud.js?v=23';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=27';
+import * as tours from './tours.js?v=32';
+import { priceOf, currency, cash } from './priser.js?v=1';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
-import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=4';
-import * as i18n from './i18n.js?v=53';
+import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=7';
+import * as i18n from './i18n.js?v=52';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
 import { icon, iconChip, kindIcon, tile } from './icons.js?v=2';
 import { shortList, shortText, shortChips, resetLists, fold, reveal } from './lists.js?v=2';
-import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=1';
+import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=2';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
 const aiLang = () => L().ai;
@@ -1239,8 +1240,8 @@ function voiceStuck() {
 function showPlayer(label) { voiceAlive(); $('#player-label').textContent = label; $('#player').hidden = false; updateDrive(); }
 function hidePlayer() { $('#player').hidden = true; updateDrive(); if (voice.pending) { const k = voice.pending; voice.pending = null; setTimeout(() => listenCommand(k), 350); } }
 
-// ---------- Röst och AI via appens server ----------
-// Testare som ägaren har gett fri tillgång behöver ingen egen nyckel. Servern (firebase/functions, se PR 25)
+// ---------- Betald röst och AI via appens server ----------
+// Den som är inloggad och har betalat, eller har prov kvar, behöver ingen egen nyckel. Servern (firebase/functions)
 // håller reda på hur mycket som är kvar. Nekar den används telefonens röst och de vanliga texterna i stället.
 // En egen nyckel går alltid före.
 const server = { access: { on: false }, quietUntil: 0, reason: '' };
@@ -1259,6 +1260,41 @@ async function loadAccess() {
   if (n === server.load) server.access = x;
 }
 
+// ---------- Gränsen för gratisversionen ----------
+// Först en timme utan gräns, sedan tre berättelser eller förslag per dag, även med telefonens röst. Gäller bara när Premium
+// går att köpa (access.limit). Ägaren, den som har köpt, testare och den som har egna nycklar har ingen gräns.
+// Räknas i telefonen: anon = utan konto, acct = med konto (då räknar servern också).
+const FREE_PER_DAY = 3;
+const freeLimited = () => !!server.access.limit && !server.access.owner && !(server.access.paid?.until > Date.now()) && !aiKey() && !cloudCfg().gkey;
+function freeUse() {
+  let u = {};
+  try { u = JSON.parse(localStorage.getItem('free-use')) || {}; } catch { /* börja om */ }
+  const who = cloud.account.user ? 'acct' : 'anon', day = new Date().toLocaleDateString('sv-SE');
+  if (u.day !== day) Object.assign(u, { day, n: 0, at: null });
+  const c = u[who] = { ms: 0, last: 0, used: 0, ...u[who] };
+  return { u, c, over: trialOver(c) || (who === 'acct' && trialOver(server.access.trial)) };
+}
+const freeSpent = () => { if (!freeLimited()) return false; const { u, over } = freeUse(); return over && u.n >= FREE_PER_DAY; };
+// Räknar en berättelse. Svarar null när dagens är slut, annars det som ska sägas före berättelsen (oftast inget).
+// at = platsen för "Var är jag?", som får läsas upp igen på samma ställe utan att räknas en gång till.
+function freeTake(at) {
+  if (!freeLimited()) return '';
+  const { u, c, over } = freeUse(), now = Date.now();
+  let say = '';
+  if (!over) {
+    if (now - c.last <= TRIAL.gap) c.ms += Math.max(0, now - c.last);
+    c.last = now; c.used++;
+  } else {
+    if (at && u.at && distKm(u.at.lat, u.at.lon, at.lat, at.lon) <= 0.3) return '';
+    if (u.n >= FREE_PER_DAY) return null;
+    u.n++;
+    if (at) u.at = { lat: at.lat, lon: at.lon };
+    if (!c.told) { c.told = 1; say = 'Din provtimme är slut. Nu får du tre berättelser om dagen. '; }
+  }
+  localStorage.setItem('free-use', JSON.stringify(u));
+  return say;
+}
+const FREE_OVER = 'Du har hört dagens tre gratis berättelser. Med Premium fortsätter jag hela vägen. I morgon får du tre nya.';
 // Hämtar hur mycket som är kvar, utan att börja fråga servern igen om den nyss sa nej.
 const refreshAccess = () => cloud.premiumAccess().then((x) => { server.access = x; }, () => {}).then(renderAccount);
 async function askServer(name, data, ms) {
@@ -4250,12 +4286,12 @@ function renderAccount() {
   const err = a.error ? `<p class="meta err">${esc(a.error)}</p>` : '';
   if (!a.ready) { el.innerHTML = '<p class="meta">Ansluter till ditt konto…</p>'; return; }
   if (a.user) {
-    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.admin ? ' Du är granskare.' : ''}</p>${accessHtml()}${vaultHtml(a)}${err}
+    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.admin ? ' Du är granskare.' : ''}</p>${accessHtml()}${passHtml()}${vaultHtml(a)}${err}
       <button type="button" class="link inline" id="acct-out">Logga ut</button> · <a class="link inline" href="ta-bort-konto.html">Ta bort mitt konto</a>`;
     return;
   }
   const invite = sessionStorage.getItem('join-group') ? '<p class="meta err">Du har fått en inbjudan till en grupp. Logga in för att gå med.</p>' : '';
-  el.innerHTML = `${invite}<p class="meta">Logga in så sparas dina nycklar och inställningar, och du kan dela platser med vänner. Utan konto fungerar allt annat som vanligt.</p>${err}
+  el.innerHTML = `${invite}<p class="meta">Logga in så sparas dina nycklar och inställningar, och du kan dela platser med vänner. Utan konto fungerar allt annat som vanligt.</p>${server.access.limit ? `<p class="meta">Logga in så får du en timme med naturlig röst och AI gratis.</p>${accessHtml()}` : ''}${err}
     <button type="button" class="primary small" id="acct-google">Logga in med Google</button>
     <details class="howto" id="acct-mail"><summary>Logga in med e-post i stället</summary>
       <form id="acct-form" autocomplete="on">
@@ -4268,8 +4304,8 @@ function renderAccount() {
 }
 // Hur mycket som är kvar av betald röst och AI. Syns bara när den är påslagen för kontot.
 function accessHtml() {
-  const { on, owner, paid, trial } = server.access;
-  if (!on) return '';
+  const { on, owner, paid, trial, limit } = server.access;
+  if (!on && !limit) return '';
   const row = (t) => `<p class="meta">${t}</p>`;
   if (owner) return row('Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.') + (server.reason === 'day' ? row('Dagens tak för hela appen är nått, så telefonens röst används.') : '');
   if (paid?.until > Date.now()) {
@@ -4278,9 +4314,60 @@ function accessHtml() {
     return row(`Naturlig röst och AI ingår till ${esc(fmtDay(paid.until))}.`) + row(`${left} % av potten är kvar.`) + (stop ? row(stop) : '');
   }
   const verify = server.reason === 'verify' ? row('Logga in med Google för att prova AI-berättelser med naturlig röst.') : '';
-  if (trialOver(trial)) return verify + row('Provtimmen är slut, så telefonens röst används.');
+  const f = freeUse(), limited = freeLimited(), over = limited ? f.over : trialOver(trial);
+  if (over) return verify + row(limited ? `Du har ${Math.max(0, FREE_PER_DAY - f.u.n)} av ${FREE_PER_DAY} gratis berättelser kvar i dag.` : 'Provtimmen är slut, så telefonens röst används.');
   // Minuterna är användning, så klockan står när appen inte berättar.
-  return verify || row(`Du har ${Math.ceil((TRIAL.ms - (trial?.ms || 0)) / 60000)} minuter kvar av provtimmen, utan gräns.`);
+  return verify + (verify && !limited ? '' : row(`Du har ${Math.ceil((TRIAL.ms - Math.max(f.c.ms, trial?.ms || 0)) / 60000)} minuter kvar av provtimmen, utan gräns.`));
+}
+// Köp, uppsägning och ånger. Betalningen sker på Stripes sida och servern lägger in den (firebase/functions/passes.js).
+// Priset är en prisnivå i kronor (priser.js) och visas i språkets valuta. Antal berättelser är ungefärligt.
+const PASSES = [['week', 39, (p) => `Respass 7 dagar, ${p}`, 250], ['month', 49, (p) => `Premium ${p} per månad`, 380], ['year', 299, (p) => `Premium ${p} per år`]];
+const pass = { busy: false, msg: '', waiting: 0 };
+function passHtml() {
+  const { on, sell, company, paid, billing = {} } = server.access;
+  if (!on) return '';
+  const row = (t) => `<p class="meta">${t}</p>`;
+  const regret = billing.last && Date.now() - billing.last.at < 14 * 86400000;
+  let h = pass.msg ? row(esc(pass.msg)) : '';
+  if (sell && !billing.sub && !pass.waiting) {
+    h += `<h3>${paid?.until > Date.now() ? 'Förläng eller byt' : 'Naturlig röst och AI utan egna nycklar'}</h3>` + row('Berättelser med mänsklig röst, svar på dina frågor och översättning.') + row('Ingen gräns för hur många berättelser du får höra per dag.')
+      + PASSES.map(([k, sek, label, n]) => `<button type="button" class="primary small" data-pass="${k}" ${pass.busy ? 'disabled' : ''}>${esc(label(priceOf(sek)))}</button>${row(k === 'year' ? 'Räcker till ungefär 2 500 berättelser, högst 500 i månaden. Sedan tar telefonens röst över.' : `Räcker till ungefär ${n} berättelser. Sedan tar telefonens röst över.`)}`).join('')
+      + row('Priset är med moms. Du betalar på Stripes säkra sida.') + row('Premium förnyas automatiskt tills du säger upp det.')
+      + row('När du betalar ber du om att få börja direkt. Du kan ändå ångra köpet i 14 dagar och får då tillbaka pengarna för den del du inte har använt.')
+      + (company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(company)}</span></p>` : '');
+  }
+  if (billing.sub) h += row(billing.ends ? `Premium är uppsagt och slutar ${esc(fmtDay(billing.ends))}.` : 'Premium förnyas automatiskt tills du säger upp det.');
+  if (billing.customer) h += '<button type="button" class="link inline" data-pass="manage">Kvitton, kort och uppsägning</button>';
+  if (regret) h += '<button type="button" class="link inline" data-pass="regret">Ångra köpet</button>';
+  return h && `<div class="vault">${h}</div>`;
+}
+async function passAction(k, btn) {
+  if (pass.busy || (k === 'regret' && !confirmDelete(btn, 'Tryck igen för att ångra köpet'))) return;
+  pass.busy = true; pass.msg = ''; btn.disabled = true;
+  try {
+    if (k === 'regret') {
+      const { back, currency: code } = await cloud.callServer('regretPass');
+      await refreshAccess();
+      pass.msg = back ? `Köpet är ångrat. Du får tillbaka ${cash(back / 100, code.toUpperCase())} inom några dagar.` : 'Köpet är ångrat. Allt var redan använt, så det finns inget att betala tillbaka.';
+    } else {
+      const { url } = await cloud.callServer(...(k === 'manage' ? ['managePass'] : ['buyPass', { plan: k, currency: currency().toLowerCase() }]));
+      location.href = url;
+    }
+  } catch (e) {
+    pass.msg = e.reason === 'bought' ? 'Du har redan Premium.' : e.reason === 'late' ? 'Ångertiden på 14 dagar har gått ut.' : 'Det gick inte. Försök igen.';
+  }
+  pass.busy = false; renderAccount();
+}
+// Tillbaka från Stripe. Betalningen kommer till servern några sekunder senare.
+async function waitForPass() {
+  const before = server.access.paid?.id;
+  for (pass.waiting = 1; pass.waiting <= 15; pass.waiting++) {
+    pass.msg = 'Betalningen behandlas'; await refreshAccess();
+    if (server.access.paid?.until > Date.now() && (server.access.paid.id !== before || server.access.billing?.last?.at > Date.now() - 300000)) { pass.msg = 'Klart. Nu berättar appen med naturlig röst.'; server.quietUntil = 0; server.reason = ''; break; }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  if (pass.waiting > 15) pass.msg = 'Betalningen syns inte än. Öppna inställningarna igen om en stund.';
+  pass.waiting = 0; renderAccount(); render();
 }
 // Nyckelkoden: API-nycklarna krypteras i telefonen innan de sparas i kontot.
 function vaultHtml(a) {
@@ -4295,6 +4382,7 @@ function initAccount() {
   box.addEventListener('click', async (e) => {
     const t = e.target.closest('button');
     if (!t) return;
+    if (t.dataset.pass) return passAction(t.dataset.pass, t);
     if (t.id === 'acct-google') { t.disabled = true; t.textContent = 'Öppnar Google…'; await cloud.signInGoogle(); renderAccount(); }
     if (t.id === 'acct-out') { await cloud.signOutCloud(); renderAccount(); render(); }
     if (t.id === 'vault-reset') {
@@ -4335,7 +4423,14 @@ function initAccount() {
       // Nycklar och inställningar kan ha kommit från kontot: visa dem.
       if (uid) refreshSettingsFields();
       server.access = { on: false };
-      loadAccess().then(() => { renderAccount(); render(); });
+      loadAccess().then(() => {
+        renderAccount(); render();
+        if (uid && new URLSearchParams(location.search).get('pass') === 'klar') {
+          history.replaceState(null, '', location.pathname);
+          $('#settings').showModal(); $('#account').scrollIntoView({ block: 'start' });
+          waitForPass();
+        }
+      });
     }
     renderAccount();
     syncReportWatch();
@@ -4344,6 +4439,7 @@ function initAccount() {
     render();
   });
   renderAccount();
+  if (!localStorage.getItem('cloud-uid')) loadAccess().then(() => { renderAccount(); render(); });
   const g = new URLSearchParams(location.search).get('grupp');
   if (g) {
     history.replaceState(null, '', location.pathname);
@@ -4519,8 +4615,9 @@ let GUIDE_WORTHY = /(slott|borg|herrgård|kyrka|kloster|ruin|fornl|runsten|fornb
 async function toggleGuide() {
   if (guide.on) return stopGuide();
   if (!navigator.geolocation) { setStatus('Telefonen kan inte ge din position.'); return; }
-  guide.on = true;
   unlockSpeech();
+  if (freeSpent()) { speak(FREE_OVER, 'Reseguide'); return; }
+  guide.on = true;
   prepareMic();
   try { guide.lock = await navigator.wakeLock?.request('screen'); } catch { /* inte alla telefoner */ }
   Object.assign(guide, { last: null, at: null, retryAt: 0, quietAt: 0 });
@@ -4584,7 +4681,12 @@ async function onGuidePos(lat, lon) {
     // Till fots kan flera saker ligga på samma ställe, så då letar guiden vidare efter pausen.
     guide.last = r?.close ? null : { lat, lon };
     const text = typeof r === 'string' ? r : r?.text;
-    if (text && guide.on && !isSpeaking()) { guide.quietAt = Date.now(); guideSay(text, r?.title || 'Storiway', r?.at, r?.scene); }
+    if (text && guide.on && !isSpeaking()) {
+      guide.quietAt = Date.now();
+      const first = freeTake();
+      // Dagens berättelser är slut: säg det en gång och stäng av, så att föraren inte behöver göra något.
+      if (first === null) { guideSay(FREE_OVER, 'Storiway'); stopGuide(); } else guideSay(first + text, r?.title || 'Storiway', r?.at, r?.scene);
+    }
   } catch { guide.retryAt = Date.now() + 10000; } finally { guide.busy = false; } // nätet svarade inte: nytt försök strax
 }
 const spokenDist = (d) => (d < 0.4 ? 'alldeles i närheten' : `${fmtDist(d).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån`);
@@ -5112,7 +5214,10 @@ function renderHomeContent() {
   let html = '';
   if (!state.lat) return tours.homeCard() + renderMine() + feedbackCard();
   // Nycklar när de behövs: tips om mänsklig röst först när man har använt uppläsningen några gånger.
-  if (!cloudEnabled() && Number(localStorage.getItem('reads') || 0) >= 2 && !localStorage.getItem('hint-voice-off')) {
+  if (freeSpent() && !localStorage.getItem('hint-pass-off')) {
+    html += `<div class="card hint"><h2>Vill du höra fler berättelser?</h2><p>Du har hört dagens tre gratis berättelser. Med ett respass för ${esc(priceOf(39))} fortsätter appen berätta i sju dagar.</p>
+      <div class="trip-buttons"><button type="button" class="primary small" data-hint="pass">Visa alternativen</button><button type="button" class="link inline" data-hint="pass-off">Inte nu</button></div></div>`;
+  } else if (!cloudEnabled() && Number(localStorage.getItem('reads') || 0) >= 2 && !localStorage.getItem('hint-voice-off')) {
     html += `<div class="card hint"><h2>Vill du ha en mer mänsklig röst?</h2><p>Telefonens röst kan låta robotaktig. Med en egen gratis Google-nyckel läser appen upp med en naturlig röst. Det tar ungefär 10 minuter att ordna, enklast på en dator.</p>
       <div class="trip-buttons"><button type="button" class="primary small" data-hint="voice">Visa hur</button><button type="button" class="link inline" data-hint="off">Inte nu</button></div></div>`;
   }
@@ -5744,7 +5849,9 @@ async function whereAmI() {
     const first = closest();
     if (first) await Promise.race([describe(first).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
     if (myId !== narrationId) return;
+    const intro = state.place ? freeTake({ lat: state.lat, lon: state.lon }) : ''; // utan svar från nätet räknas inget
     render();
+    if (intro === null) { hereScene(); speak(FREE_OVER, state.settlement?.name || 'Platsen'); return; } // fakta syns på skärmen
     let narration = homeNarration();
     if (storyOn()) {
       const extra = [state.cityArticle?.intro, ...Object.values(state.cityArticle?.sections || {})].filter(Boolean).join('\n').slice(0, 3000);
@@ -5753,7 +5860,7 @@ async function whereAmI() {
       if (myId !== narrationId) return;
     }
     hereScene();
-    speak(narration, state.settlement?.name || 'Platsen');
+    speak(intro + narration, state.settlement?.name || 'Platsen');
     // Historiska händelser kan ta en stund att hämta; läs upp dem efteråt när de kommer.
     if (state.events === undefined) {
       setBusy(false);
@@ -5857,7 +5964,7 @@ function init() {
   $('#own-name-set').addEventListener('change', (e) => localStorage.setItem('own-name', e.target.value.trim()));
   $('#autoread').checked = autoRead();
   $('#autoread').addEventListener('change', (e) => localStorage.setItem('autoread', e.target.checked ? 'on' : 'off'));
-  $('#btn-settings').addEventListener('click', () => { fillVoiceSelect(); $('#settings').showModal(); if (server.access.on) refreshAccess(); });
+  $('#btn-settings').addEventListener('click', () => { fillVoiceSelect(); $('#settings').showModal(); if (server.access.on) refreshAccess(); else if (server.access.limit) renderAccount(); });
   if (synth) synth.addEventListener?.('voiceschanged', fillVoiceSelect);
   $('#voice-select').addEventListener('change', (e) => {
     localStorage.setItem(`voice-${state.lang}`, e.target.value);
@@ -5910,7 +6017,8 @@ function init() {
     if (e.target.closest('[data-guide]')) return toggleGuide();
     const hi = e.target.closest('[data-hint]');
     if (hi) {
-      localStorage.setItem('hint-voice-off', '1');
+      if (hi.dataset.hint === 'pass') { $('#btn-settings').click(); $('#account').scrollIntoView({ block: 'start' }); return; }
+      localStorage.setItem(hi.dataset.hint === 'pass-off' ? 'hint-pass-off' : 'hint-voice-off', '1');
       if (hi.dataset.hint === 'voice') { refreshSettingsFields(); $('#settings').showModal(); setTimeout(() => reveal($('#tts-provider'))?.scrollIntoView({ block: 'center' }), 100); }
       return render();
     }
