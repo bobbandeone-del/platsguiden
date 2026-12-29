@@ -1,6 +1,7 @@
 // Användarnas platser: märkningen som säger om uppgifterna är bekräftade, och granskarens kö.
 // Själva granskningen görs på servern (firebase/places). Fälten check, sources, todo och auto beskrivs där.
 
+import { shortList } from './lists.js?v=1';
 let x = null; // { esc, mapsUrl } från app.js
 export function initPlaces(ctx) { x = ctx; }
 
@@ -60,10 +61,10 @@ function queueItem(s) {
 }
 export function queueCard({ list, loading, error }) {
   const wait = (list || []).filter((s) => s.status === 'pending'), facts = (list || []).filter((s) => s.status === 'approved');
-  const part = (title, about, items) => (items.length ? `<h3 class="rev-head"><span>${title}</span> <span class="badge">${items.length}</span></h3><p class="meta">${about}</p>${items.map(queueItem).join('')}` : '');
+  const part = (key, title, about, items) => (items.length ? `<h3 class="rev-head"><span>${title}</span> <span class="badge">${items.length}</span></h3><p class="meta">${about}</p>${shortList(key, items.map(queueItem), 5)}` : '');
   return `<div class="card" id="places-queue"><div class="card-head"><h2>Platser att granska</h2><button type="button" class="link inline" data-rev="load">${list ? 'Uppdatera' : 'Visa'}</button></div>
     ${loading ? '<p class="meta">Hämtar…</p>' : ''}${error ? `<p class="meta err">${x.esc(error)}</p>` : ''}
-    ${part('Får den visas?', 'De här syns inte förrän du har bestämt dig. Att något inte går att bekräfta är inget skäl att avslå.', wait)}
-    ${part('Stämmer det?', 'De här syns redan för alla, märkta Inte verifierad. Ta dem när du har tid.', facts)}
+    ${part('ko-visa', 'Får den visas?', 'De här syns inte förrän du har bestämt dig. Att något inte går att bekräfta är inget skäl att avslå.', wait)}
+    ${part('ko-kolla', 'Stämmer det?', 'De här syns redan för alla, märkta Inte verifierad. Ta dem när du har tid.', facts)}
     ${list && !list.length ? '<p class="meta">Inget väntar.</p>' : ''}${list ? '' : '<p class="meta">Här hamnar det som inte går att avgöra automatiskt.</p>'}</div>`;
 }
