@@ -18,13 +18,13 @@ const ROWS = [
   ['Handlar det om någon annan som lever? Ta inte med var personen bor i dag, och skriv inte som om det vore personen själv som berättar.', 'Is it about someone else who is alive? Leave out where they live today, and do not write as if they were telling the story themselves.', 'Geht es um eine andere lebende Person? Lass weg, wo sie heute wohnt, und schreib nicht so, als würde sie selbst erzählen.'],
   // Skapa och tjäna pengar (earnCard i blocks.js)
   ['Tjäna pengar på det du kan berätta', 'Earn money from the stories you know', 'Verdiene Geld mit deinen Geschichten'],
-  ['Skapa en tur, ett spel eller en berättelse. När försäljningen öppnar sätter du priset, och 70 % efter moms går till dig.', 'Create a tour, a game or a story. When sales open you set the price, and 70% after VAT goes to you.', 'Erstelle eine Tour, ein Spiel oder eine Geschichte. Sobald der Verkauf startet, legst du den Preis fest, und 70 % nach Mehrwertsteuer gehen an dich.'],
+  ['Skapa en tur, ett spel eller en berättelse. När försäljningen öppnar sätter du priset, och hälften av det som är kvar efter moms och kortavgift går till dig.', 'Create a tour, a game or a story. When sales open you set the price, and half of what is left after VAT and the card fee goes to you.', 'Erstelle eine Tour, ein Spiel oder eine Geschichte. Sobald der Verkauf startet, legst du den Preis fest, und die Hälfte von dem, was nach Mehrwertsteuer und Kartengebühr übrig bleibt, geht an dich.'],
   ['Börja skapa', 'Start creating', 'Jetzt erstellen'],
   ['Räkna på vad du kan tjäna', 'See what you could earn', 'Rechne aus, was du verdienen kannst'],
   ['Skapa ditt eget och få betalt', 'Create your own and get paid', 'Erstelle dein Eigenes und verdiene damit'],
   ['En tur, ett spel eller ditt eget liv. Du kan ta betalt när försäljningen öppnar.', 'A tour, a game or your own life. You can charge for it when sales open.', 'Eine Tour, ein Spiel oder dein eigenes Leben. Du kannst Geld verlangen, sobald der Verkauf startet.'],
   ['Tjäna pengar', 'Earn money', 'Geld verdienen'],
-  ['Det är gratis att skapa. När försäljningen öppnar kan du sätta ett pris på det du har publicerat, och 70 % av priset efter moms går till dig.', 'It is free to create. When sales open you can set a price on what you have published, and 70% of the price after VAT goes to you.', 'Das Erstellen ist kostenlos. Sobald der Verkauf startet, kannst du für deine veröffentlichten Erlebnisse einen Preis festlegen, und 70 % des Preises nach Mehrwertsteuer gehen an dich.'],
+  ['Det är gratis att skapa. När försäljningen öppnar kan du sätta ett pris på det du har publicerat, och hälften av det som är kvar efter moms och kortavgift går till dig.', 'It is free to create. When sales open you can set a price on what you have published, and half of what is left after VAT and the card fee goes to you.', 'Das Erstellen ist kostenlos. Sobald der Verkauf startet, kannst du für deine veröffentlichten Erlebnisse einen Preis festlegen, und die Hälfte von dem, was nach Mehrwertsteuer und Kartengebühr übrig bleibt, geht an dich.'],
   // Vad ska vi göra? (goda.js)
   ['Vad ska vi göra?', 'What shall we do?', 'Was sollen wir machen?'],
   ['Den perfekta dejten, eller något kul när ni har tråkigt. Svara på tre frågor och få förslag.', 'The perfect date, or something fun when you are bored. Answer three questions and get ideas.', 'Das perfekte Date oder etwas Lustiges gegen Langeweile. Beantworte drei Fragen und erhalte Vorschläge.'],
@@ -2074,7 +2074,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 39; // höj när en fil i lang/ ändras
+const PACK_VERSION = 40; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
