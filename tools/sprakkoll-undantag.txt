@@ -201,5 +201,3 @@ Wikimedia Commons
 Hitta {}
 [sv en de] Granskare
 [sv en de] Utmaning:
-Gratis
-Konto:

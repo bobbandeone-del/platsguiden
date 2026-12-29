@@ -12,7 +12,7 @@ Siffrorna kommer från servern i `admin/`. Den är en egen del (codebase `admin`
 
 ## Testare
 
-Rutan Testare i fliken Användare (`web/admin-testare.js`) använder funktionen `testers` i `functions/`, alltså servern för röst och AI och inte `admin/`. Rutan säger till så länge den inte är upplagd.
+Rutan Testare i fliken Användare (`web/admin-testare.js`) använder funktionen `testers` på servern för röst och AI. Koden till den finns i PR 25 (`firebase/functions`) och är inte sammanslagen med main. Rutan säger till om servern saknas.
 
 ## Testa
 
