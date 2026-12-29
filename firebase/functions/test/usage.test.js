@@ -167,6 +167,14 @@ test('testare: fri tillgång som tar slut av sig själv, kan förlängas och avs
   await assert.rejects(ai.generate(bo, story), reason('closed'));
 });
 
+test('borttaget konto: inget finns kvar om testaren', async () => {
+  await usage.giveTest('bo', 7); await usage.giveTest('eva', 7);
+  await usage.forget('bo');
+  assert.equal(await get('access/bo'), undefined);
+  assert.deepEqual((await db.collection('grants').get()).docs.map((d) => d.data().uid), ['eva']);
+  assert.equal((await usage.listTests()).length, 1);
+});
+
 test('testare som har köpt: köpet är kvar när testet avslutas', async () => {
   await usage.giveTest('bo', 7);
   await usage.spend(bo, { kind: 'other', cost: 4 * KR }, run(4 * KR));

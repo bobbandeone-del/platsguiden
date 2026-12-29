@@ -203,5 +203,11 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
     return out.sort((a, b) => a.until - b.until);
   }
 
-  return { config, spend, reserve, settle, grant, revoke, giveTest, endTest, listTests };
+  // Kontot tas bort: allt om provet och testperioden raderas. Köp sköts av passes.js.
+  async function forget(uid) {
+    for (const d of (await db.collection('grants').where('uid', '==', uid).where('plan', '==', 'test').get()).docs) await d.ref.delete();
+    await doc('access', uid).delete();
+  }
+
+  return { config, spend, reserve, settle, grant, revoke, forget, giveTest, endTest, listTests };
 }

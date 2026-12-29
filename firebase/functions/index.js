@@ -112,6 +112,9 @@ export const managePass = paidCall([KEY], (s, u) => setupPasses().manage(u));
 export const regretPass = paidCall([KEY], (s, u) => setupPasses().regret(u));
 export const forgetPass = paidCall([KEY], (s, u) => setupPasses().forget(u));
 
+// När kontot tas bort och köp av respass inte är upplagda (annars forgetPass).
+export const forgetAccess = paidCall([], async (s, u) => { await s.usage.forget(u.uid); return { ok: true }; });
+
 // Testare med fri tillgång. Bara ägaren, från adminsidan (web/admin-testare.js):
 // { do: 'list' }, { do: 'give', email, days } eller { do: 'end', uid }. Svarar alltid med listan.
 export const testers = paidCall([], async (s, u, d) => {

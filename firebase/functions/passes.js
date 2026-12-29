@@ -85,7 +85,7 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
     const { sub } = await billingOf(user.uid);
     if (sub) await stop(sub);
     await billing(user.uid).delete();
-    await doc('access', user.uid).delete();
+    await usage.forget(user.uid);
     return { ok: true };
   }
 

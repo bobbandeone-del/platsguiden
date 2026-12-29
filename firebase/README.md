@@ -65,7 +65,7 @@ Firebase-projektet måste ha betalplanen Blaze för att köra servern, och Googl
 1. Slå på Gemini API, Text-to-Speech API och Cloud Translation API i projektet.
 2. Lägg `GEMINI_KEY` i Google Secret Manager. Använd en egen nyckel för servern. Röst och översättning behöver ingen nyckel, de går via serverns eget konto, som behöver rollen Service Usage Consumer.
 3. Sätt kvoter hos Google för Text-to-Speech och Translation, och ett månadstak för Gemini i AI Studio. De skyddar om något är fel i servern.
-4. Kör `firebase deploy --only functions --project platsguiden`. Det kräver att `STRIPE_KEY` och `STRIPE_WEBHOOK` finns. Utan dem: `--only functions:aiText,functions:aiSpeak,functions:aiTranslate,functions:testers`.
+4. Kör `firebase deploy --only functions --project platsguiden`. Det kräver att `STRIPE_KEY` och `STRIPE_WEBHOOK` finns. Utan dem: `--only functions:aiText,functions:aiSpeak,functions:aiTranslate,functions:testers,functions:forgetAccess`.
 5. Publicera `firestore.rules`.
 6. Skapa `config/premium`: `test: true`, `on: false`, `dayCap: 50`, `trialCap: 100`, `rate: 12` (kronor per dollar, räkna högt). Nu fungerar det bara för granskare, ägaren och testare.
 7. Ge testare fri tillgång på `storiway.com/admin`, fliken Användare. Testaren skapar kontot själv. Bara ägaren kan ge den, 1 till 60 dagar, med en kostnadsgräns på ungefär 10 kr i veckan. Den tar slut av sig själv.
