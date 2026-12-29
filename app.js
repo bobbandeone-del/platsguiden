@@ -2189,7 +2189,7 @@ async function findFood(wider = false) {
     if (!here) throw new Error('Jag vet inte var du är än.');
     const target = food.minutes * 60;
     let points, route = null;
-    if (food.dest && food.minutes > 0) {
+    if (onTrip() && food.minutes > 0) {
       route = await tripRoute(here);
       food.route = route;
       const at = stopPoints(route, target, Math.max(8 * 60, target * 0.25)); // sök ±25 % av tiden, minst ±8 min
@@ -2291,8 +2291,8 @@ const foodShort = () => `Resan tar ungefär ${food.short} minuter, kortare än t
 function foodNarration() {
   const top = (food.results || []).slice(0, 3);
   if (!top.length) return 'Jag hittade inga matställen där.';
-  const when = food.dest && food.minutes > 0 ? `om ungefär ${food.minutes} minuter` : 'nära dig';
-  const parts = top.map((r, i) => `${i === 0 ? 'Mitt bästa förslag är' : i === 1 ? 'Annars' : 'Eller'} ${r.name}, ${r.cuisines[0] || r.kind.toLowerCase()}${r.rating ? `, betyg ${fmtRating(r.rating)}` : ''}${food.dest && food.minutes > 0 ? `, om cirka ${r.eta} minuter` : `, ${fmtDist(r.off).replace(' km', ' kilometer').replace(' m', ' meter')} bort`}.`);
+  const when = onTrip() && food.minutes > 0 ? `om ungefär ${food.minutes} minuter` : 'nära dig';
+  const parts = top.map((r, i) => `${i === 0 ? 'Mitt bästa förslag är' : i === 1 ? 'Annars' : 'Eller'} ${r.name}, ${r.cuisines[0] || r.kind.toLowerCase()}${r.rating ? `, betyg ${fmtRating(r.rating)}` : ''}${onTrip() && food.minutes > 0 ? `, om cirka ${r.eta} minuter` : `, ${fmtDist(r.off).replace(' km', ' kilometer').replace(' m', ' meter')} bort`}.`);
   return `${food.short ? foodShort() : `Här är matställen ${when}.`} ${parts.join(' ')}`;
 }
 
@@ -2300,7 +2300,7 @@ const fmtRating = (x) => x.toFixed(1).replace('.', ',');
 
 function foodMapsUrl(r) {
   const mode = 'driving';
-  if (food.dest && food.minutes > 0) {
+  if (onTrip() && food.minutes > 0) {
     // Stanna och ät, kör sedan vidare till målet.
     return tripMapsUrl([{ lat: r.lat, lon: r.lon, eta: r.eta }]) || `https://www.google.com/maps/dir/?api=1&destination=${food.dest.lat},${food.dest.lon}&waypoints=${r.lat},${r.lon}&travelmode=${mode}`;
   }
@@ -2309,7 +2309,7 @@ function foodMapsUrl(r) {
 
 function foodItem(r, i) {
   const what = [r.kind, ...r.cuisines.slice(0, 2)].join(' · ');
-  const when = food.dest && food.minutes > 0 ? `om ca ${r.eta} min · ${fmtDist(r.off)} från vägen` : `${fmtDist(r.off)} bort`;
+  const when = onTrip() && food.minutes > 0 ? `om ca ${r.eta} min · ${fmtDist(r.off)} från vägen` : `${fmtDist(r.off)} bort`;
   return `<div class="item food ${i === 0 ? 'top' : ''}">
     ${tile(kindIcon(r.kind) === 'pin' ? 'food' : kindIcon(r.kind))}
     <div class="item-main">
@@ -2320,7 +2320,7 @@ function foodItem(r, i) {
       ${r.hours ? `<div class="meta hours">Öppet: ${esc(r.hours)}</div>` : ''}
       ${r.website ? `<a class="meta" href="${esc(r.website)}" target="_blank" rel="noopener">Webbplats</a>` : ''}
     </div>
-    <div class="item-actions">${trip.to ? pickBtn({ name: r.name, lat: r.lat, lon: r.lon, eta: r.eta, kind: 'Mat' }) : ''}<a class="go" href="${esc(foodMapsUrl(r))}" target="_blank" rel="noopener">${food.dest && food.minutes > 0 ? 'Kör hit' : 'Hitta hit'}</a></div>
+    <div class="item-actions">${onTrip() ? pickBtn({ name: r.name, lat: r.lat, lon: r.lon, eta: r.eta, kind: 'Mat' }) : ''}<a class="go" href="${esc(foodMapsUrl(r))}" target="_blank" rel="noopener">${onTrip() && food.minutes > 0 ? 'Kör hit' : 'Hitta hit'}</a></div>
   </div>`;
 }
 
@@ -2344,7 +2344,7 @@ function renderFood() {
       : !hasRatings && food.gError === 'denied' ? '<p class="meta food-hint"><span>Inga betyg: din nyckel har inte Places API (New) påslaget.</span><button class="link inline" data-food="key" data-help="fixar">Så fixar du</button></p>' : '';
     html += `<div class="card"><div class="card-head">${heading('Matförslag', 'food')}${listenBtn(foodNarration(), 'Läs upp')}</div>` + (food.short ? `<p class="meta">${foodShort()}</p>` : '') + (food.km > food.from ? `<p class="meta">Inget fanns inom ${kmTxt(food.from)} km, så jag letade upp till ${kmTxt(food.km)} km bort.</p>` : '') + hint + shortList('mat', food.results.map(foodItem), 5) + `<p class="meta">Data från OpenStreetMap${hasRatings ? ' och Google (betyg)' : ''}. Kontrollera öppettiderna innan du svänger av.</p></div>`;
   } else if (food.results) {
-    const more = food.km < FOOD_KM[1], route = trip.to && food.minutes > 0;
+    const more = food.km < FOOD_KM[1], route = onTrip() && food.minutes > 0;
     html += card('', `<p>Jag hittade inga matställen inom ${kmTxt(food.km)} km ${route ? 'från vägen' : 'från dig'}.</p><p class="meta">${route ? (more ? 'Sök längre bort, eller välj en annan tid ovanför.' : 'Kartan kan sakna ställen. Välj en annan tid eller ändra resan.') : more ? 'Sök längre bort, eller lägg in ett mål så letar jag längs vägen.' : 'Kartan kan sakna ställen. Lägg in ett mål så letar jag längs vägen.'}</p>${more ? `<button type="button" class="primary small" data-food="wider">Sök inom ${FOOD_KM[1]} km</button>` : ''}`);
   }
   return html;
@@ -2390,7 +2390,7 @@ async function findPauses() {
     if (!here) throw new Error('Jag vet inte var du är än.');
     const target = food.minutes * 60;
     let points, route = null;
-    if (trip.to && food.minutes > 0) {
+    if (onTrip() && food.minutes > 0) {
       route = await tripRoute(here);
       points = stopPoints(route, target, Math.max(10 * 60, target * 0.3)).points;
     } else points = [{ ...here, sec: 0 }];
@@ -2440,7 +2440,7 @@ function renderPauses() {
   const label = (m) => (m === 0 ? 'Nu' : m < 60 ? `${m} min` : m === 60 ? '1 tim' : `${String(m / 60).replace('.', ',')} tim`);
   let html = `<div class="${trip.route ? 'card ' : ''}form">${trip.route ? heading('Pauser längs vägen', 'cup') : ''}
     <div class="chips">${Object.entries(STOP_TYPES).map(([k, d]) => iconChip(d.ic, esc(d.label), pause.type === k, `data-pause="${k}"`)).join('')}</div>
-    ${trip.to ? `<label class="field-label">Jag vill stanna om</label><div class="segmented" role="radiogroup">${times.map((m) => `<button role="radio" aria-checked="${m === food.minutes}" data-minutes="${m}">${label(m)}</button>`).join('')}</div>` : ''}
+    ${onTrip() ? `<label class="field-label">Jag vill stanna om</label><div class="segmented" role="radiogroup">${times.map((m) => `<button role="radio" aria-checked="${m === food.minutes}" data-minutes="${m}">${label(m)}</button>`).join('')}</div>` : ''}
     <button class="primary" data-pause="search">${pause.loading ? 'Letar…' : `Hitta ${STOP_TYPES[pause.type].plural}`}</button></div>`;
   if (pause.loading) html += skeleton(`Letar efter ${STOP_TYPES[pause.type].plural}…`);
   else if (pause.error) html += card('', `<p>${esc(pause.error)}</p>`);
@@ -2549,13 +2549,16 @@ document.addEventListener('click', (e) => {
 const savedTrip = JSON.parse(localStorage.getItem('trip') || 'null') || {};
 const trip = {
   from: savedTrip.from || null,           // null = min position
-  to: savedTrip.to || JSON.parse(localStorage.getItem('food-dest') || 'null'),
+  to: savedTrip.to || null,
   stops: savedTrip.stops || [],           // egna stopp på vägen
   picked: savedTrip.picked || [],         // valda sevärdheter och matställen
   passed: savedTrip.passed || [],         // stopp du redan har varit vid
   route: null, routeFrom: null, sights: null, loading: false, error: '', section: 'sevart',
 };
 food.dest = trip.to;
+localStorage.removeItem('food-dest'); // mål från äldre versioner, kom annars tillbaka efter Rensa resan
+// En sparad resa gäller först när rutten är uträknad och syns under Resa. Annars skulle en glömd resa styra mat, pauser och Google Maps.
+const onTrip = () => !!(trip.to && trip.route);
 function saveTrip() {
   food.dest = trip.to;
   localStorage.setItem('trip', JSON.stringify({ from: trip.from, to: trip.to, stops: trip.stops, picked: trip.picked, passed: trip.passed }));
@@ -3642,6 +3645,8 @@ function walkCard() {
     <button type="button" class="link" data-walk="stop">Avsluta ljudguiden</button></div>`;
 }
 
+// Tiden räknas från starten, så den visas bara när rutten är uträknad.
+const pickedCard = () => (trip.to && trip.picked.length ? card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${trip.route && p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join('')) : '');
 function renderTrip() {
   const r = trip.route;
   const modeTabs = `<div class="segmented three ic-tabs" role="tablist">${[['resa', 'Resa till', 'car'], ['utflykt', 'Utflykt', 'route'], ['turer', 'Upplevelser', 'play']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
@@ -3674,7 +3679,7 @@ function renderTrip() {
     html += '<div class="map-slot" data-map="resa"></div>';
     html += sleepBanner();
     html += offlineCard();
-    if (trip.picked.length) html += card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join(''));
+    html += pickedCard();
     html += `<div class="segmented four ic-tabs" role="tablist">${[['sevart', 'Sevärt', 'eye'], ['mat', 'Mat', 'food'], ['paus', 'Pauser', 'cup'], ['sova', 'Sova', 'bed']].map(([k, l, ic]) => `<button role="tab" aria-selected="${trip.section === k}" aria-checked="${trip.section === k}" data-section="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
     if (trip.section === 'sevart') {
       html += detourPicker();
@@ -3685,6 +3690,7 @@ function renderTrip() {
     else if (trip.section === 'sova') html += renderSleep();
     else html += renderFood();
   } else if (!trip.loading) {
+    html += pickedCard(); // även innan rutten är uträknad, så att gamla stopp inte följer med osynligt
     html += card('', '<p class="meta">Skriv in vart du ska, och gärna stopp på vägen. Då visar jag sevärdheter och matställen längs rutten, och du kan öppna hela resan i Google Maps.</p>');
     html += fold('mat', 'food', 'Mat nära dig', renderFood());
     html += fold('paus', 'cup', 'Pauser nära dig', renderPauses());
