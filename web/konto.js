@@ -1,6 +1,6 @@
 // Kreatörens konto: turer, status, betyg och (när försäljningen är på) intäkter. Turerna ändras i appen.
 import { T, num, money as sek, example as local, prices, lang, withLang } from './lang.js';
-import { START, split, even } from './priser.js';
+import { PRICES, START, split, even, priceOf } from './priser.js';
 import { profile } from './profil.js';
 import { known } from './kand.js';
 import { connect as open } from './fb.js';
@@ -114,7 +114,7 @@ function viewAccount(d) {
        ${d.sales.ready || demo ? '' : `<br><a class="btn dark" style="margin-top:16px" href="${esc(withLang(`${APP}?saljare=1`))}">${T('mBank')}</a>`}`;
   const item = (t) => {
     const [cls, label] = state(t), n = t.steps?.length || 0, sold = d.sales?.tours?.[t.id];
-    const facts = [t.city, T('stops', { n }), t.price ? kr(t.price) : T('kFree'),
+    const facts = [t.city, T('stops', { n }), t.price ? priceOf(t.price, lang) : T('kFree'),
       t.pub?.ratingCount ? `${stars(t.pub.ratingSum, t.pub.ratingCount)} (${t.pub.ratingCount})` : '', sold ? T('kSold', { n: sold.sold, a: money(sold.creator) }) : ''].filter(Boolean);
     return `<div class="item"><div><h3>${esc(t.title) || T('kNoName')}</h3><p><span class="state ${cls}">${label}</span>${facts.map((x) => `<bdi>${esc(x)}</bdi>`).join(lang === 'ar' ? '، ' : ', ')}</p></div>
       ${demo ? '' : `<a class="txtbtn" href="${esc(withLang(`${APP}?tur=${encodeURIComponent(t.id)}`))}">${T('kOpen')}</a>`}
@@ -157,9 +157,9 @@ function example() {
   const step = (n) => Array(n).fill({}), at = Date.now();
   const price = prices[START], sum = (n) => even(split(price).you * n) * 100, a = sum(52), b = sum(22);
   viewAccount({ name: 'Alex', email: 'alex@example.com', open: true, sales: { ready: true, sold: 74, waiting: b, paid: a, tours: { a: { sold: 52, creator: a }, b: { sold: 22, creator: b } } }, tours: [
-    { id: 'a', title: T('dA'), city: 'Göteborg', steps: step(8), price, review: 'approved', pub: { status: 'live', ratingSum: 91, ratingCount: 19 },
+    { id: 'a', title: T('dA'), city: 'Göteborg', steps: step(8), price: PRICES.sv[1][START], review: 'approved', pub: { status: 'live', ratingSum: 91, ratingCount: 19 },
       reviews: [{ stars: 5, byName: 'Kim', text: T('dR1'), at }] },
-    { id: 'b', title: T('dB'), city: 'Göteborg', steps: step(10), price, review: 'approved', pub: { status: 'live', ratingSum: 37, ratingCount: 8 },
+    { id: 'b', title: T('dB'), city: 'Göteborg', steps: step(10), price: PRICES.sv[1][START], review: 'approved', pub: { status: 'live', ratingSum: 37, ratingCount: 8 },
       reviews: [{ stars: 4, byName: 'Robin', text: T('dR2'), at: at - 1 }] },
     { id: 'c', title: T('dC'), city: 'Göteborg', steps: step(6), price: 0, review: 'pending', pub: null, reviews: [] }] });
 }
