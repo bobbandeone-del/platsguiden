@@ -49,6 +49,12 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Potten är slut, så telefonens röst används.": "نفد رصيدك، لذلك يُستخدم صوت الهاتف.",
+    "Månadens del är slut, så telefonens röst används till månadsskiftet.": "نفدت حصة هذا الشهر، لذلك يُستخدم صوت الهاتف حتى الشهر القادم.",
+    "Naturlig röst och AI vilar just nu. Telefonens röst används.": "الصوت الطبيعي والذكاء الاصطناعي متوقفان الآن. يُستخدم صوت الهاتف.",
+    "Logga in med Google för att prova AI-berättelser med naturlig röst.": "سجّل الدخول عبر Google لتجربة قصص الذكاء الاصطناعي بصوت طبيعي.",
+    "Provtimmen är slut, så telefonens röst används.": "انتهت الساعة التجريبية، لذلك يُستخدم صوت الهاتف.",
+    "Naturlig röst är slut för tillfället, så telefonens röst används.": "نفد الصوت الطبيعي حاليًا، لذلك يُستخدم صوت الهاتف.",
     "Egen frågesport": "مسابقتك الخاصة",
     "Skriv egna frågor om familjen, kompisarna eller vad du vill. Appen läser upp dem och räknar poängen.": "اكتب أسئلتك عن العائلة أو الأصدقاء أو أي شيء تريده. يقرؤها التطبيق بصوت عالٍ ويحسب النقاط.",
     "Gör en egen frågesport": "أنشئ مسابقتك الخاصة",
@@ -1772,6 +1778,9 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
+    "Natural voice and AI are included until $1.": "الصوت الطبيعي والذكاء الاصطناعي متاحان حتى $1.",
+    "$1% of your allowance is left.": "بقي $1% من رصيدك.",
+    "Minutes left of your unlimited trial hour: $1.": "الدقائق المتبقية من ساعتك التجريبية بلا حدود: $1.",
     "Question $1": "السؤال $1",
     "$1 questions": "عدد الأسئلة: $1",
     "Question $1 needs a question, a right answer and at least one wrong answer.": "يحتاج السؤال $1 إلى نص وإجابة صحيحة وإجابة خاطئة واحدة على الأقل.",

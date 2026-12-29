@@ -201,6 +201,7 @@ const VIEW = {
   users() {
     const u = data.users;
     return `<div class="stats"><div><strong>${num(u.total)}</strong>konton</div><div><strong>${num(u.active7)}</strong>aktiva 7 dagar</div><div><strong>${num(u.active30)}</strong>aktiva 30 dagar</div><div><strong>${num(u.new30)}</strong>nya 30 dagar, ${num(u.prev30)} perioden innan</div></div>
+      <section id="testers"><p role="status">Hämtar testarna …</p></section>
       <p class="info">Alla som använder appen utan konto saknas här. Appen räknar inte besök, och det står i integritetspolicyn.</p>
       <section><h2>Nya konton per månad</h2><p class="small">Borttagna konton räknas inte.</p><div class="card">${bars(data.months, [{ name: 'Nya konton', color: 'var(--in)', of: (m) => m.users }], num)}</div></section>
       <section><h2>Turer som är publicerade</h2><div class="card">${data.tours.length ? table(['Tur', 'Pris', 'Betyg', 'Sålda'], [...data.tours].sort((a, b) => b.count - a.count).map((t) => [`${esc(t.title)}${t.city ? `<br><span class="small" style="color:var(--soft)">${esc(t.city)}</span>` : ''}`, t.price ? `${num(t.price)} kr` : 'Gratis', t.count ? `${(t.sum / t.count).toFixed(1).replace('.', ',')} ★ (${t.count})` : '–', num(t.sold)])) : nothing('Inga turer är publicerade.')}</div></section>`;
@@ -219,6 +220,7 @@ function draw() {
     ${test ? '<p class="info">Det här är testköp. Inga riktiga pengar.</p>' : ''}${VIEW[tab](sums(months), months)}`;
   for (const p of main.querySelectorAll('.plot')) p.parentElement.scrollLeft = 1e4; // på mobil: börja vid den senaste månaden
   if (tab === 'camp') drawCampaigns();
+  if (tab === 'users') import('./admin-testare.js').then((m) => m.default(document.getElementById('testers'), { call, esc, demo, table })).catch(() => { const el = document.getElementById('testers'); if (el) el.innerHTML = nothing('Testarna gick inte att hämta. Försök igen om en stund.'); });
 }
 // Fliken Kampanjer är en egen modul, som också äger sina data.
 async function drawCampaigns() {
