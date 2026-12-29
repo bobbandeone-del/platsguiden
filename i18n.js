@@ -1326,7 +1326,7 @@ const ROWS = [
   ['Du är nära', 'You are near', 'Du bist in der Nähe von'],
   ['E-post', 'Email', 'E-Mail'],
   ['Egna platser', 'Your own places', 'Eigene Orte'],
-  ['En enkel skärm med fyra stora knappar:', 'A simple screen with four big buttons:', 'Ein einfacher Bildschirm mit vier großen Tasten:'],
+  ['En enkel skärm med karta och stora knappar:', 'A simple screen with a map and big buttons:', 'Ein einfacher Bildschirm mit Karte und großen Tasten:'],
   ['Engelska', 'English', 'Englisch'],
   ['Svenska', 'Swedish', 'Schwedisch'],
   ['Tyska', 'German', 'Deutsch'],
@@ -1582,6 +1582,9 @@ const ROWS = [
   ['© OpenStreetMap-bidragsgivare', '© OpenStreetMap contributors', '© OpenStreetMap-Mitwirkende'],
   ['Ämnen', 'Topics', 'Themen'],
   ['Åk dit', 'Go there', 'Hinfahren'],
+  ['Berätta mer', 'Tell me more', 'Erzähl mehr'],
+  ['Bild: Wikipedia', 'Image: Wikipedia', 'Foto: Wikipedia'],
+  ['Medan appen berättar visas en karta och en bild på platsen. Frågan om du vill åka dit försvinner av sig själv efter 15 sekunder om du inte svarar.', 'While the app is talking you see a map and a picture of the place. The question about going there disappears by itself after 15 seconds if you do not answer.', 'Während die App erzählt, siehst du eine Karte und ein Bild des Ortes. Die Frage, ob du hinfahren möchtest, verschwindet nach 15 Sekunden von selbst, wenn du nicht antwortest.'],
   ['Öppna', 'Open', 'Öffnen'],
   ['Öppna körläget', 'Open car mode', 'Fahrmodus öffnen'],
   ['Övrigt', 'Other', 'Sonstiges'],
@@ -2174,7 +2177,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 39; // höj när en fil i lang/ ändras
+const PACK_VERSION = 40; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

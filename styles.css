@@ -446,29 +446,93 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .hero #guide-wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
 .hero #guide-wrap .guide-toggle { margin: 0; }
 .drive-open { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 999px; background: rgba(255,255,255,.92); color: #0f3c47; font-weight: 800; font-size: 14px; border: 0; }
-.drive { position: fixed; inset: 0 0 auto; height: var(--app-h); z-index: 30; display: flex; flex-direction: column; gap: 14px; background: #0b1518; color: #eef3f4;
-  padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
-.drive[hidden] { display: none; }
-.drive-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.drive-eyebrow { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8fb3bb; }
-.drive-head h1 { margin: 2px 0 0; font-size: 30px; line-height: 1.1; }
-.drive-x { width: 56px; height: 56px; border-radius: 18px; background: #1b2a2f; color: #eef3f4; font-size: 22px; border: 0; flex: 0 0 auto; }
-.drive-said { margin: 0; font-size: 17px; line-height: 1.45; color: #c7d7db; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; min-height: 3em; }
-.drive-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; min-height: 0; }
-.drive-btn { border: 0; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; text-align: center;
-  background: #1b2a2f; color: #eef3f4; }
-.drive-btn b { font-size: 26px; line-height: 1.1; }
-.drive-btn small { font-size: 14px; color: #9fb9bf; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.drive-btn.tell { background: #f0a53a; color: #2b1a00; }
+/* Körläget: karta i helskärm, bilden som ett kort och knapparna i en panel längst ner */
+.drive { position: fixed; inset: 0 0 auto; height: var(--app-h); z-index: 30; display: flex; flex-direction: column; overflow: hidden; color: #f4f8f9; isolation: isolate;
+  background: radial-gradient(120% 70% at 50% 0, #17414d, #0b1518 70%); }
+.drive[hidden], .drive [hidden] { display: none; }
+.drive svg.i { width: 26px; height: 26px; flex: 0 0 auto; }
+.dsc-map { position: absolute; inset: 0; z-index: -2; background: none; }
+.dsc-map .leaflet-tile-pane { filter: saturate(.75); }
+.drive::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(150px + env(safe-area-inset-top)); z-index: -1; pointer-events: none; background: linear-gradient(#0b1518 25%, rgba(11, 21, 24, 0)); }
+.drive-head { display: flex; align-items: center; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 16px 12px; }
+.drive-where { flex: 1; min-width: 0; }
+.drive-eyebrow { margin: 0; font-size: 14px; font-weight: 600; color: #a9c6cd; }
+.drive-head h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.drive-x { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; color: #f4f8f9; background: rgba(20, 36, 42, .82); border: 1px solid rgba(255, 255, 255, .14); }
+.dsc-photo { flex: 1.35 1 0; min-height: 0; margin: 0 14px; position: relative; border-radius: 28px; overflow: hidden; background: #1b2a2f; box-shadow: 0 16px 40px rgba(0, 0, 0, .38); animation: dsc-in .45s ease-out; }
+.dsc-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dsc-photo figcaption { position: absolute; inset-inline-end: 10px; bottom: 10px; padding: 3px 9px; font-size: 11px; border-radius: 999px; background: rgba(11, 21, 24, .66); }
+@keyframes dsc-in { from { opacity: 0; transform: translateY(10px); } }
+.dsc-gap { flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 12px 8px; }
+.dsc-credit { font-size: 10px; padding: 2px 7px; border-radius: 999px; color: #24343a; background: rgba(255, 255, 255, .78); text-decoration: none; }
+.dsc-me { border-radius: 50%; background: #2f86ff; border: 4px solid #fff; box-shadow: 0 0 0 10px rgba(47, 134, 255, .24), 0 3px 10px rgba(0, 0, 0, .35); }
+.dsc-pin svg { width: 100%; height: 100%; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }
+.drive-panel { padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; border-radius: 32px 32px 0 0; background: #0f1c21; border-top: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 -14px 40px rgba(0, 0, 0, .3); }
+.drive-said { margin: 0 4px; font-size: 18px; line-height: 1.4; color: #cfdee2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.drive-said:empty { display: none; }
+.has-scene .drive-said { -webkit-line-clamp: 2; }
+.drive-grid, .drive-scene { display: grid; gap: 12px; }
+.has-scene .drive-grid { display: none; }
+.drive-scene { gap: 16px; }
+.dsc-text { margin: 0 4px; min-width: 0; }
+.dsc-text h2 { margin: 0; font-size: 30px; line-height: 1.12; letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dsc-text p { margin: 8px 0 0; font-size: 18px; color: #cfdee2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.dsc-dist { padding: 3px 12px; border-radius: 999px; font-weight: 700; color: #ffd49a; background: rgba(240, 165, 58, .17); }
+.dsc-dist:empty { display: none; }
+.dsc-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.drive-btn { border: 0; border-radius: 24px; min-height: 84px; padding: 12px 20px; display: flex; align-items: center; gap: 16px; text-align: start; position: relative; overflow: hidden; color: #f4f8f9; background: #1d3037; transition: transform .12s; }
+.drive-btn:active { transform: scale(.97); }
+.drive-btn > span:not(.wave) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.drive-btn b { font-size: 22px; line-height: 1.15; letter-spacing: -.01em; }
+.drive-btn small { font-size: 15px; color: #a9c6cd; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.drive-btn:disabled { opacity: .4; }
+.drive-btn.tell, .drive-grid .quiet { min-height: 104px; }
+.drive-btn.tell { background: linear-gradient(135deg, #ffc56b, #f0a53a 60%, #e8912a); color: #2b1a00; box-shadow: 0 10px 26px rgba(240, 165, 58, .28); }
 .drive-btn.tell small { color: #5a3a00; }
-.drive-btn.on { background: #1f8a4c; color: #fff; }
-.drive-btn.on small { color: #d5f5e1; }
-.drive-btn.dgo:not(:disabled) { background: #5cc8d8; color: #062027; }
-.drive-btn.dgo:not(:disabled) small { color: #0b3a44; font-weight: 700; }
-.drive-btn.quiet:not(:disabled) { background: #c0492f; color: #fff; }
-.drive-btn.quiet:not(:disabled) small { color: #ffe0d8; }
-.drive-btn:disabled { opacity: .45; }
-@media (orientation: landscape) { .drive-grid { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; } }
+.drive-btn.dgo { background: linear-gradient(135deg, #7be0ee, #45bfd2); color: #05222a; }
+.drive-btn.dgo small { color: #0b3a44; font-weight: 700; }
+.drive-btn.quiet { background: #4a2620; color: #ffd9cf; }
+.drive-btn.quiet small { color: #eab5a8; }
+.drive-btn.quiet .wave { flex: 0 0 26px; }
+.drive-btn.tell b, .drive-grid .quiet b { font-size: 28px; }
+.drive-switch { flex: 0 0 auto; width: 58px; height: 34px; border-radius: 999px; background: #3a5059; position: relative; transition: background .2s; }
+.drive-switch::after { content: ''; position: absolute; top: 4px; inset-inline-start: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: inset-inline-start .2s; }
+.drive-btn.on .drive-switch { background: #35b877; }
+.drive-btn.on .drive-switch::after { inset-inline-start: 28px; }
+.dsc-btns .drive-btn { flex-direction: column; justify-content: center; gap: 6px; padding: 8px 6px; min-height: 84px; text-align: center; }
+.dsc-btns .drive-btn b { font-size: 17px; overflow-wrap: anywhere; }
+.dsc-btns .dgo, .drive-scene:not(.asking) .quiet { grid-column: 1 / -1; flex-direction: row; gap: 14px; min-height: 88px; }
+.dsc-btns .dgo b, .drive-scene:not(.asking) .quiet b { font-size: 28px; }
+.drive-scene:not(.asking) .dsc-ask { display: none; }
+#dsc-bar { position: absolute; inset: auto 0 0; height: 7px; background: #05222a; opacity: .45; transform-origin: left; display: none; }
+#dsc-bar.run { display: block; animation: dsc-left linear forwards; }
+@keyframes dsc-left { to { transform: scaleX(0); } }
+@media (prefers-color-scheme: dark) { .dsc-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.6) brightness(.95) contrast(.88); } .dsc-credit { color: #dbe7ea; background: rgba(11, 21, 24, .7); } }
+@media (prefers-reduced-motion: reduce) { .dsc-photo { animation: none; } }
+/* Låga skärmar: mindre luft, så att bild och karta får plats */
+@media (orientation: portrait) and (max-height: 700px) {
+  .drive-head h1, .dsc-text h2 { font-size: 23px; }
+  .drive-panel { padding-top: 14px; gap: 10px; }
+  .drive-scene { gap: 10px; }
+  .drive-btn, .dsc-btns .drive-btn { min-height: 66px; }
+  .drive-btn.tell, .drive-grid .quiet, .dsc-btns .dgo { min-height: 72px; }
+}
+/* Liggande: bilden till vänster, kartan i mitten och panelen till höger */
+@media (orientation: landscape) {
+  .drive { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr) minmax(290px, 1.1fr); }
+  .drive-head { grid-area: 1 / 1 / 2 / 3; }
+  .dsc-photo { grid-area: 2 / 1; margin: 0 0 14px 14px; }
+  .dsc-gap { grid-area: 2 / 1 / 3 / 3; }
+  .has-scene .dsc-photo:not([hidden]) + .dsc-gap { grid-column: 2 / 3; }
+  .drive-panel { grid-area: 1 / 3 / 3 / 4; border-radius: 0; border-start-start-radius: 32px; border-end-start-radius: 32px; border-top: 0; justify-content: center; overflow: hidden; padding: 14px calc(14px + env(safe-area-inset-right)) 14px 14px; gap: 12px; }
+  .dsc-text h2 { font-size: 24px; }
+  .dsc-text p { font-size: 16px; }
+  .drive-said { font-size: 16px; }
+  .drive-btn, .dsc-btns .drive-btn { min-height: 68px; }
+  .drive-btn.tell, .drive-grid .quiet, .dsc-btns .dgo { min-height: 78px; }
+  .drive-btn.tell b, .drive-grid .quiet b, .dsc-btns .dgo b { font-size: 24px; }
+  .dsc-btns .drive-btn:not(.dgo) b { font-size: 15px; }
+}
 
 /* Hjälp, rapporter, välkomst */
 .bar-btns { display: flex; gap: 8px; }
@@ -490,7 +554,6 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .welcome .pick-hint { text-align: start; margin: 0 0 8px; }
 
 /* Röstsvar */
-.drive-top { display: flex; gap: 8px; }
 .drive-x.mic.on { background: #c0492f; animation: breathe 1.2s infinite ease-in-out; }
 .offer-listen { font-size: 12.5px; font-weight: 700; color: var(--accent); margin-top: 2px; }
 .offer-listen[hidden] { display: none; }

@@ -759,6 +759,7 @@ function movedHere(lat, lon) {
   if (state.lat == null || state.loading || state.loadingCore) return;
   state.lat = lat; state.lon = lon;
   refreshDistances(lat, lon);
+  sceneMove();
   if (!readingNow()) render();
   describeNear(lat, lon);
 }
@@ -1443,6 +1444,7 @@ function voiceNote(t) {
   if (h && guide.offer) { h.textContent = t; h.hidden = false; }
 }
 function setListening(on) {
+  sceneClock();
   document.body.classList.toggle('listening', on);
   const m = $('#drive-mic');
   if (m) { m.classList.toggle('on', on); m.setAttribute('aria-pressed', String(on)); }
@@ -1485,8 +1487,12 @@ function handleCommand(alts, kind) {
 async function tellMore(o) {
   if (!o?.toldMore) tasteFeedback(o, 0.5);
   stopSpeaking();
+  armOffer();
+  const id = narrationId;
   if (o.toldMore) { speak(`Det var allt jag vet om ${o.name}. Tryck på Åk dit om du vill åka dit.`, o.name); return; }
   o.toldMore = true;
+  if (drive.scene) drive.scene.hold = true; // frågan stängs inte medan texten hämtas
+  updateDrive();
   let text = '';
   try {
     const w = o.wiki ? parseWikiUrl(o.wiki) : null;
@@ -1494,8 +1500,11 @@ async function tellMore(o) {
   } catch { /* ingen text */ }
   const near = state.lat != null ? ` Det ligger ${spokenDist(distKm(state.lat, state.lon, o.lat, o.lon))}.` : '';
   const body = text ? (storyOn() ? await maybeStory(`${o.name}. ${text}`) : `${o.name}. ${text}`) : `Jag hittade inte mer om ${o.name}.`;
+  if (drive.scene) drive.scene.hold = false;
+  if (id !== narrationId || guide.offer !== o) return; // svarade nej, tryckte Tyst eller åkte medan texten hämtades
   voice.pending = voiceReplyOn() ? 'offer' : null;
   speak(`${body}${near} Vill du åka dit? Säg ja eller nej.`, o.name);
+  updateDrive();
 }
 
 // ---------- Frågor ----------
@@ -4298,11 +4307,12 @@ const guideCfg = () => ({
   only: localStorage.getItem('guide-only') === '1',
   km: Number(localStorage.getItem('guide-km')) || 2.5,
 });
-async function guideSay(text, title, at) {
+async function guideSay(text, title, at, scene) {
   const { mode } = guideCfg();
   const offer = at?.lat != null && at?.lon != null ? { name: at.name || title, lat: Number(at.lat), lon: Number(at.lon), kind: at.kind || '', eta: at.eta ?? null, sec: at.sec ?? null, extra: at.detour ? at.extra : null, wiki: at.wiki || '' } : null;
   const listen = offer && mode !== 'notify' && voiceReplyOn();
   if (offer) { showOffer(offer); text = `${text.trim()} ${trip.to ? 'Vill du lägga till det som stopp?' : 'Vill du åka dit?'} ${listen ? 'Säg ja, nej eller berätta mer.' : 'Tryck på Åk dit.'}`; }
+  else if (scene) setScene(scene);
   if (mode !== 'notify') speak(text, 'Reseguide');
   if (listen) voice.pending = 'offer';
   if (mode !== 'speak' && 'Notification' in window && Notification.permission === 'granted') {
@@ -4332,11 +4342,16 @@ function showOffer(o) {
   $('#offer-name').textContent = o.name;
   $('#offer .offer-q').textContent = trip.to ? 'Lägg till som stopp?' : 'Vill du åka dit?';
   el.hidden = false;
+  if (drive.on) setScene({ ...o, offer: true });
   updateDrive();
-  clearTimeout(offerTimer);
-  offerTimer = setTimeout(hideOffer, 120000); // obesvarat säger inget om smaken: den som kör svarar sällan
+  armOffer();
 }
-function hideOffer() { const el = $('#offer'); if (el) el.hidden = true; guide.offer = null; clearTimeout(offerTimer); updateDrive(); }
+// Obesvarat säger inget om smaken: den som kör svarar sällan. I körläget stängs frågan tidigare, se sceneClock.
+function armOffer() {
+  clearTimeout(offerTimer);
+  offerTimer = setTimeout(() => (isSpeaking() || voice.rec ? armOffer() : hideOffer()), 120000);
+}
+function hideOffer() { const el = $('#offer'); if (el) el.hidden = true; guide.offer = null; clearTimeout(offerTimer); if (drive.scene?.offer) closeScene(); updateDrive(); }
 function goOffer(byVoice = false) {
   const o = guide.offer;
   if (!o) return;
@@ -4435,14 +4450,14 @@ function noteTrack(lat, lon, now) {
 }
 const onFoot = () => Date.now() - lastFast > 90000;
 async function onGuidePos(lat, lon) {
-  if (guide.on) { guide.at = { lat, lon }; notePassed(lat, lon); }
+  if (guide.on) { guide.at = { lat, lon }; notePassed(lat, lon); sceneMove(); }
   if (!guide.on || guide.busy) return;
   collectNearby(lat, lon, (trip.sights || []).map((x) => ({ name: x.name, lat: x.lat, lon: x.lon, kind: x.kind })));
   const now = Date.now();
   noteTrack(lat, lon, now);
   // Medan appen pratar eller lyssnar väntar guiden, men sträckan räknas inte som genomsökt.
   if (voice.rec && now - voice.at > 20000) voice.rec = null; // telefonen sa aldrig att den slutat lyssna
-  if (isSpeaking() || voice.rec) { guide.quietAt = now; return; }
+  if (isSpeaking() || voice.rec || drive.scene?.hold) { guide.quietAt = now; return; }
   if (now - guide.quietAt < GUIDE_PAUSE_MS || now < guide.retryAt) return;
   if (guide.last && distKm(guide.last.lat, guide.last.lon, lat, lon) < (onFoot() ? GUIDE_STEP_FOOT : GUIDE_STEP_KM)) return;
   guide.busy = true;
@@ -4451,7 +4466,7 @@ async function onGuidePos(lat, lon) {
     // Till fots kan flera saker ligga på samma ställe, så då letar guiden vidare efter pausen.
     guide.last = r?.close ? null : { lat, lon };
     const text = typeof r === 'string' ? r : r?.text;
-    if (text && guide.on && !isSpeaking()) { guide.quietAt = Date.now(); guideSay(text, r?.title || 'Storiway', r?.at); }
+    if (text && guide.on && !isSpeaking()) { guide.quietAt = Date.now(); guideSay(text, r?.title || 'Storiway', r?.at, r?.scene); }
   } catch { guide.retryAt = Date.now() + 10000; } finally { guide.busy = false; } // nätet svarade inte: nytt försök strax
 }
 const spokenDist = (d) => (d < 0.4 ? 'alldeles i närheten' : `${fmtDist(d).replace(' km', ' kilometer').replace(' m', ' meter')} härifrån`);
@@ -4509,7 +4524,7 @@ async function guideOnline(lat, lon, cfg, wanted) {
         let about = '';
         try { about = firstSentences(await wikiSummary(state.lang, town), 2); } catch { /* utan text */ }
         if (about && !new RegExp(town.split(' ')[0], 'i').test(about)) about = '';
-        return `Nu kommer du till ${town}${a.municipality && a.municipality !== town ? ` i ${a.municipality}` : ''}. ${about}`;
+        return { scene: { name: town, wiki: about ? wikiUrl(state.lang, town) : '', town: true, at: { lat, lon } }, text: `Nu kommer du till ${town}${a.municipality && a.municipality !== town ? ` i ${a.municipality}` : ''}. ${about}` };
       }
     }
   }
@@ -4552,7 +4567,7 @@ async function guideClose(lat, lon, wanted) {
     const title = parseWikiUrl(x.wiki)?.title;
     if (title) guide.told.add(title);
     // Du är redan framme, så här kommer ingen fråga om att åka dit.
-    return { close: true, title: name, text: `${name}, ${spokenDist(d)}. ${about}` };
+    return { close: true, title: name, scene: { name, lat: x.lat, lon: x.lon, wiki: spot ? x.wiki : wikiUrl(state.lang, name) }, text: `${name}, ${spokenDist(d)}. ${about}` };
   }
   return null;
 }
@@ -4727,7 +4742,7 @@ function reportsCard() {
 // ---------- Körläge: en avskalad skärm med några få stora knappar ----------
 // Läget sparas i sessionStorage: det överlever en omladdning (t.ex. en uppdatering under körning), men när
 // appen har stängts och öppnas på nytt visas startsidan.
-const drive = { on: false, said: '', lock: null };
+const drive = { on: false, said: '', lock: null, scene: null };
 async function openDrive() {
   drive.on = true;
   sessionStorage.setItem('drive', '1');
@@ -4735,10 +4750,13 @@ async function openDrive() {
   prepareMic();
   $('#drive').hidden = false;
   try { drive.lock = await navigator.wakeLock?.request('screen'); } catch { /* inte alla telefoner */ }
+  if (guide.offer && !drive.scene) setScene({ ...guide.offer, offer: true });
   updateDrive();
+  driveMap();
 }
 function closeDrive() {
   drive.on = false;
+  closeScene();
   sessionStorage.removeItem('drive');
   $('#drive').hidden = true;
   if (!guide.on) { drive.lock?.release?.().catch(() => {}); }
@@ -4750,17 +4768,146 @@ function updateDrive() {
   const el = $('#drive');
   if (!el) return;
   $('#drive-place').textContent = state.settlement?.name || (state.lat ? 'Okänd plats' : 'Tryck på Berätta');
-  $('#drive-said').textContent = drive.said ? firstSentences(drive.said, 2) : 'Tryck på Berätta så läser jag upp om platsen. Starta reseguiden så säger jag till om sevärt på vägen.';
+  if (drive.scene) { if (!voice.rec) $('#drive-said').textContent = ''; } // namnet, bilden och kartan räcker
+  else $('#drive-said').textContent = drive.said ? firstSentences(drive.said, 2) : 'Tryck på Berätta så läser jag upp om platsen. Starta reseguiden så säger jag till om sevärt på vägen.';
   const g = $('#drive-guide');
   g.classList.toggle('on', guide.on);
+  g.setAttribute('aria-pressed', String(guide.on));
   g.querySelector('b').textContent = guide.on ? 'Reseguiden på' : 'Reseguiden av';
   g.querySelector('small').textContent = guide.on ? 'Tryck för att stänga av' : 'Säger till om sevärt';
   const go = $('#drive-go');
-  go.disabled = !guide.offer;
-  go.querySelector('small').textContent = guide.offer ? guide.offer.name : 'När guiden föreslår en plats';
-  $('#drive-quiet').disabled = $('#player').hidden;
+  go.hidden = !guide.offer;
+  go.querySelector('small').textContent = guide.offer?.name || '';
+  // Berätta och Tyst delar plats: samma knapp startar och stoppar rösten.
+  $('#drive-quiet').hidden = $('#player').hidden;
+  $('#drive-tell').hidden = !$('#player').hidden;
   const mic = $('#drive-mic');
   if (mic) mic.hidden = !SR;
+  updateScene();
+  if (!smap.me && state.lat != null) driveMap(); // positionen kom efter att läget öppnades
+}
+
+// ---------- Körlägets bild och karta: visas medan appen berättar och försvinner sedan av sig själv ----------
+const SCENE_ASK_MS = 15000; // tid att svara på "Vill du åka dit?" när rösten har tystnat (kortare än GUIDE_PAUSE_MS)
+const SCENE_END_MS = 6000;  // utan fråga
+const smap = { m: null, layer: null, me: null };
+const scenePos = () => (guide.on && guide.at) || (state.lat != null ? { lat: state.lat, lon: state.lon } : null);
+// sc: { name, lat, lon, wiki, offer, town, at }. Har platsen ingen säker bild visas reserven, om den finns och har en.
+function setScene(sc, spare) {
+  if (!drive.on || !sc) return;
+  clearTimeout(drive.scene?.timer);
+  drive.scene = sc;
+  $('#dsc-photo').hidden = true;
+  $('#drive').classList.add('has-scene');
+  $('#drive-scene').hidden = false;
+  $('#dsc-name').textContent = sc.name;
+  updateScene();
+  driveMap();
+  scenePhoto(sc).then((src) => {
+    if (drive.scene !== sc) return;
+    if (src) { $('#dsc-img').src = src; $('#dsc-photo').hidden = false; sceneFit(); }
+    else if (spare) scenePhoto(spare).then((s) => { if (s && drive.scene === sc) setScene(spare); });
+  });
+}
+function closeScene() {
+  clearTimeout(drive.scene?.timer);
+  drive.scene = null;
+  $('#drive-scene').hidden = $('#dsc-photo').hidden = true;
+  $('#drive').classList.remove('has-scene');
+  driveMap();
+}
+function updateScene() {
+  const sc = drive.scene;
+  if (!sc) return;
+  const p = scenePos();
+  $('#dsc-dist').textContent = sc.lat != null && p ? fmtDist(distKm(p.lat, p.lon, sc.lat, sc.lon)) : '';
+  $('#dsc-q').textContent = !sc.offer ? '' : trip.to ? 'Lägg till som stopp?' : 'Vill du åka dit?';
+  $('#drive-scene').classList.toggle('asking', !!sc.offer);
+  $('#dsc-more').disabled = !!guide.offer?.toldMore;
+  $('#dsc-quiet').disabled = $('#player').hidden;
+  sceneClock();
+}
+// Nedräkningen går bara när appen varken pratar, lyssnar eller hämtar mer text. Annars börjar den om.
+function sceneClock() {
+  const sc = drive.scene;
+  if (!sc) return;
+  const wait = isSpeaking() || !!voice.rec || !!voice.pending || !!sc.hold;
+  if (wait) { clearTimeout(sc.timer); sc.timer = 0; }
+  else if (!sc.timer) sc.timer = setTimeout(() => { if (drive.scene !== sc) return; if (sc.offer) hideOffer(); else { closeScene(); updateDrive(); } }, sc.offer ? SCENE_ASK_MS : SCENE_END_MS);
+  const bar = $('#dsc-bar');
+  bar.style.animationDuration = `${SCENE_ASK_MS}ms`;
+  bar.classList.toggle('run', !wait && !!sc.offer);
+}
+// Bilden från platsens egen artikel, men bara om artikeln ligger där platsen ligger. Kartor, vapen och logotyper visas inte.
+async function scenePhoto(sc) {
+  const w = parseWikiUrl(sc.wiki), at = sc.at || sc;
+  if (!w || at.lat == null) return '';
+  try {
+    const res = await wikiApi(w.lang, { action: 'query', titles: w.title, prop: 'pageimages|coordinates', piprop: 'thumbnail|name', pithumbsize: '960', redirects: '1' });
+    const p = res.query?.pages?.[0], c = p?.coordinates?.[0];
+    if (!p?.thumbnail || !c || distKm(at.lat, at.lon, c.lat, c.lon) > (sc.town ? 15 : 3)) return '';
+    if (/\.(svg|gif)$|vapen|coat.of.arms|logo|karta|(^|[^a-z])map([^a-z]|$)|flag|locat/i.test(p.pageimage || '')) return '';
+    const src = safeUrl(p.thumbnail.source);
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return src;
+  } catch { return ''; } // kartan räcker
+}
+// Kartan ligger bakom hela körläget. Den går inte att dra i: den som kör ska bara behöva titta.
+const PIN = '<svg viewBox="0 0 32 42"><path d="M16 41S2 26 2 15.500a14 14 0 0 1 28 0C30 26 16 41 16 41z" fill="#f0a53a" stroke="#fff" stroke-width="3"/><circle cx="16" cy="15.500" r="5" fill="#fff"/></svg>';
+async function driveMap() {
+  if (!drive.on) return;
+  const p = scenePos();
+  if (!p && drive.scene?.lat == null) return;
+  let L;
+  try { L = await loadLeaflet(); } catch { return; } // bakgrunden räcker
+  if (!drive.on) return;
+  if (!smap.m) {
+    smap.m = L.map($('#dsc-map'), { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomAnimation: false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(smap.m); // källan står i .dsc-credit
+    smap.layer = L.layerGroup();
+    window.addEventListener('resize', () => { if (drive.on) sceneFit(); });
+  }
+  sceneFit();
+  if (!smap.m.hasLayer(smap.layer)) smap.layer.addTo(smap.m);
+  smap.layer.clearLayers();
+  const sc = drive.scene, now = scenePos();
+  const mark = (at, className, html, size, anchor) => L.marker([at.lat, at.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className, html, iconSize: size, iconAnchor: anchor }) }).addTo(smap.layer);
+  smap.me = now ? mark(now, 'dsc-me', '', [26, 26], [13, 13]) : null;
+  if (sc?.lat != null) mark(sc, 'dsc-pin', PIN, [44, 58], [22, 56]);
+}
+// Den del av kartan som syns mellan rubriken, bilden och panelen, i kartans egna pixlar.
+function freeMap() {
+  const all = $('#drive').getBoundingClientRect(), g = $('.dsc-gap').getBoundingClientRect();
+  return { l: g.left - all.left, t: g.top - all.top, r: all.right - g.right, b: all.bottom - g.bottom, w: all.width, h: all.height };
+}
+function sceneFit() {
+  const sc = drive.scene, p = scenePos();
+  if (!smap.m) return;
+  const pts = [sc?.lat != null && [sc.lat, sc.lon], p && [p.lat, p.lon]].filter(Boolean);
+  if (!pts.length) return;
+  smap.m.invalidateSize({ animate: false });
+  const f = freeMap(), x = Math.min(44, (f.w - f.l - f.r) / 4), y = Math.min(60, (f.h - f.t - f.b) / 3);
+  smap.m.fitBounds(pts, { paddingTopLeft: [f.l + x, f.t + y], paddingBottomRight: [f.r + x, f.b + y / 2], maxZoom: pts.length > 1 ? 16 : 14, animate: false });
+}
+// Bilen rör sig på kartan. Utsnittet ändras bara när bilen är på väg ut ur det, så att bilden är lugn.
+function sceneMove() {
+  const p = scenePos();
+  if (!drive.on || !p) return;
+  updateScene();
+  if (!smap.me) return;
+  smap.me.setLatLng([p.lat, p.lon]);
+  const f = freeMap(), c = smap.m.latLngToContainerPoint([p.lat, p.lon]);
+  if (c.x < f.l + 24 || c.x > f.w - f.r - 24 || c.y < f.t + 24 || c.y > f.h - f.b - 24) sceneFit();
+}
+// "Berätta": det som ligger närmast visas om det har en säker bild, annars orten.
+function hereScene() {
+  if (!drive.on || state.lat == null) return;
+  const x = closest();
+  const near = x && { name: x.name || x.title, lat: x.lat, lon: x.lon, wiki: x.wiki || (x.title ? x.url : '') };
+  const town = state.settlement?.name && { name: state.settlement.name, wiki: state.cityArticle?.url || '', town: true, at: { lat: state.lat, lon: state.lon } };
+  if (near || town) setScene(near || town, near ? town : null);
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-drive]');
@@ -4771,7 +4918,9 @@ document.addEventListener('click', (e) => {
   else if (a === 'tell') { stopSpeaking(); whereAmI(); }
   else if (a === 'guide') toggleGuide().then(updateDrive);
   else if (a === 'go') goOffer();
-  else if (a === 'quiet') { stopSpeaking(); updateDrive(); }
+  else if (a === 'more') { if (guide.offer) tellMore(guide.offer); }
+  else if (a === 'no') { tasteFeedback(guide.offer, -1); hideOffer(); stopSpeaking(); }
+  else if (a === 'quiet') { stopSpeaking(); if (drive.scene && !drive.scene.offer) closeScene(); updateDrive(); }
   else if (a === 'mic') { if (voice.rec) voice.rec.stop(); else { stopSpeaking(); listenCommand('free'); } }
 });
 
@@ -5496,6 +5645,7 @@ async function whereAmI() {
       if (narration.includes('Mer om orten:')) narration = homeNarration();
       if (myId !== narrationId) return;
     }
+    hereScene();
     speak(narration, state.settlement?.name || 'Platsen');
     // Historiska händelser kan ta en stund att hämta; läs upp dem efteråt när de kommer.
     if (state.events === undefined) {
