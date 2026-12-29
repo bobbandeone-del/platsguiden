@@ -49,6 +49,8 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.": "أنت المالك، لذا فالصوت الطبيعي والذكاء الاصطناعي متاحان لك دون شراء ودون حدّ للرصيد.",
+    "Dagens tak för hela appen är nått, så telefonens röst används.": "تم بلوغ الحد اليومي للتطبيق بأكمله، لذلك يُستخدم صوت الهاتف.",
     "Potten är slut, så telefonens röst används.": "نفد رصيدك، لذلك يُستخدم صوت الهاتف.",
     "Månadens del är slut, så telefonens röst används till månadsskiftet.": "نفدت حصة هذا الشهر، لذلك يُستخدم صوت الهاتف حتى الشهر القادم.",
     "Naturlig röst och AI vilar just nu. Telefonens röst används.": "الصوت الطبيعي والذكاء الاصطناعي متوقفان الآن. يُستخدم صوت الهاتف.",

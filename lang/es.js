@@ -40,6 +40,8 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.": "La aplicación es tuya, así que la voz natural y la IA están incluidas sin compra ni límite de saldo.",
+    "Dagens tak för hela appen är nått, så telefonens röst används.": "Se ha alcanzado el límite diario de toda la aplicación, así que se usa la voz del teléfono.",
     "Potten är slut, så telefonens röst används.": "Tu saldo se ha agotado, así que se usa la voz del teléfono.",
     "Månadens del är slut, så telefonens röst används till månadsskiftet.": "La parte de este mes se ha agotado, así que se usa la voz del teléfono hasta el mes que viene.",
     "Naturlig röst och AI vilar just nu. Telefonens röst används.": "La voz natural y la IA descansan ahora mismo. Se usa la voz del teléfono.",

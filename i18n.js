@@ -2,6 +2,8 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  ['Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.', 'You are the owner, so natural voice and AI are included with no purchase and no allowance limit.', 'Du bist Inhaber, daher sind natürliche Stimme und KI ohne Kauf und ohne Guthabengrenze enthalten.'],
+  ['Dagens tak för hela appen är nått, så telefonens röst används.', 'Today\'s limit for the whole app has been reached, so the phone\'s voice is used.', 'Das Tageslimit für die ganze App ist erreicht, deshalb wird die Stimme des Telefons verwendet.'],
   ['Potten är slut, så telefonens röst används.', 'Your allowance is used up, so the phone\'s voice is used.', 'Dein Guthaben ist aufgebraucht, daher wird die Stimme des Telefons verwendet.'],
   ['Månadens del är slut, så telefonens röst används till månadsskiftet.', 'This month\'s share is used up, so the phone\'s voice is used until next month.', 'Der Anteil für diesen Monat ist aufgebraucht, daher wird bis zum Monatswechsel die Stimme des Telefons verwendet.'],
   ['Naturlig röst och AI vilar just nu. Telefonens röst används.', 'Natural voice and AI are resting right now. The phone\'s voice is used.', 'Natürliche Stimme und KI pausieren gerade. Die Stimme des Telefons wird verwendet.'],
