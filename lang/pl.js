@@ -632,6 +632,7 @@ export default {
     "Ingen källa har bekräftat uppgifterna än.": "Żadne źródło nie potwierdziło jeszcze informacji.",
     "Klart! Nu ser alla din plats.": "Gotowe! Teraz wszyscy widzą twoje miejsce.",
     "En granskare tittar på din plats innan alla ser den.": "Osoba sprawdzająca obejrzy twoje miejsce, zanim zobaczą je wszyscy.",
+    "Berättarrösten är en påhittad AI-röst.": "Głos narratora to wymyślony głos AI.",
     "Innehållet kommer från skaparen. Storiway har inte verifierat uppgifterna.": "Treść pochodzi od twórcy. Storiway nie zweryfikował informacji.",
     "Betalningen behandlas": "Płatność jest przetwarzana",
     "Korten låses upp här om en liten stund.": "Karty odblokują się tu za chwilę.",

@@ -631,6 +631,7 @@ export default {
     "Ingen källa har bekräftat uppgifterna än.": "Ninguna fuente ha confirmado los datos todavía.",
     "Klart! Nu ser alla din plats.": "¡Listo! Ahora todos ven tu lugar.",
     "En granskare tittar på din plats innan alla ser den.": "Un revisor mirará tu lugar antes de que lo vean todos.",
+    "Berättarrösten är en påhittad AI-röst.": "La voz del narrador es una voz de IA inventada.",
     "Innehållet kommer från skaparen. Storiway har inte verifierat uppgifterna.": "El contenido es del creador. Storiway no ha verificado los datos.",
     "Betalningen behandlas": "Procesando el pago",
     "Korten låses upp här om en liten stund.": "Las cartas se desbloquearán aquí en un momento.",

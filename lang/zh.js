@@ -632,6 +632,7 @@ export default {
     "Ingen källa har bekräftat uppgifterna än.": "目前还没有来源确认这些信息。",
     "Klart! Nu ser alla din plats.": "完成！现在所有人都能看到你的地点。",
     "En granskare tittar på din plats innan alla ser den.": "审核员会先查看你的地点，然后所有人才能看到。",
+    "Berättarrösten är en påhittad AI-röst.": "讲述者的声音是虚构的 AI 声音。",
     "Innehållet kommer från skaparen. Storiway har inte verifierat uppgifterna.": "内容由创作者提供。Storiway 未核实这些信息。",
     "Betalningen behandlas": "正在处理付款",
     "Korten låses upp här om en liten stund.": "卡片稍后将在此解锁。",

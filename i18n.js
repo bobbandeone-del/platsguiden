@@ -416,6 +416,7 @@ const ROWS = [
   ['Klart! Nu ser alla din plats.', 'Done! Everyone can now see your place.', 'Fertig! Jetzt sehen alle deinen Ort.'],
   ['En granskare tittar på din plats innan alla ser den.', 'A reviewer will look at your place before everyone sees it.', 'Ein Prüfer sieht sich deinen Ort an, bevor ihn alle sehen.'],
   ['Innehållet kommer från skaparen. Storiway har inte verifierat uppgifterna.', 'The content comes from the creator. Storiway has not verified the details.', 'Der Inhalt stammt vom Ersteller. Storiway hat die Angaben nicht verifiziert.'],
+  ['Berättarrösten är en påhittad AI-röst.', 'The narrator is an invented AI voice.', 'Die Erzählstimme ist eine erfundene KI-Stimme.'],
   ['Platser att granska', 'Places to review', 'Orte zur Prüfung'],
   ['Får den visas?', 'May it be shown?', 'Darf er gezeigt werden?'],
   ['Stämmer det?', 'Is it true?', 'Stimmt es?'],
@@ -2099,7 +2100,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 50; // höj när en fil i lang/ ändras
+const PACK_VERSION = 51; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

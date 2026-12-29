@@ -632,6 +632,7 @@ export default {
     "Ingen källa har bekräftat uppgifterna än.": "अभी तक किसी स्रोत ने जानकारी की पुष्टि नहीं की है।",
     "Klart! Nu ser alla din plats.": "हो गया! अब सभी आपकी जगह देख सकते हैं।",
     "En granskare tittar på din plats innan alla ser den.": "सभी को दिखने से पहले एक समीक्षक आपकी जगह देखेगा।",
+    "Berättarrösten är en påhittad AI-röst.": "कथावाचक की आवाज़ एक काल्पनिक AI आवाज़ है।",
     "Innehållet kommer från skaparen. Storiway har inte verifierat uppgifterna.": "सामग्री रचनाकार की है। Storiway ने जानकारी सत्यापित नहीं की है।",
     "Betalningen behandlas": "भुगतान की प्रक्रिया चल रही है",
     "Korten låses upp här om en liten stund.": "कार्ड थोड़ी देर में यहाँ खुल जाएँगे।",
