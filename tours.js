@@ -5,7 +5,7 @@
 
 import * as store from './tours-cloud.js?v=10';
 import * as invites from './tour-invite.js?v=1';
-import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=13';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=14';
 import { icon, tile } from './icons.js?v=2';
 import { shortList, shortChips } from './lists.js?v=2';
 import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=10';

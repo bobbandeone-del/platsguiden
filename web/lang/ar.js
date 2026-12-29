@@ -229,6 +229,10 @@ export default {
   // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-ar.js
   tours: {
     startgarbo: ["على خطى غريتا غاربو", "ستوكهولم"],
+    startpiaf: ["على خطى إديت بياف", "باريس"],
+    startdietrich: ["على خطى مارلين ديتريش", "برلين"],
+    startgardel: ["على خطى كارلوس غارديل", "بوينس آيرس"],
+    startandersen: ["على خطى هانس كريستيان أندرسن", "كوبنهاغن"],
     startgamlastan: ["غاملا ستان في ساعة", "ستوكهولم"],
     startdrottning: ["دروتنينغهولم: قصر ومسرح وحديقة", "دروتنينغهولم"],
     startgdansk: ["غدانسك على خطى نبتون", "غدانسك (Gdańsk)"],

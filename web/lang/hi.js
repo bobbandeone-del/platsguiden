@@ -229,6 +229,10 @@ export default {
   // Gratisturerna i explore.html: [namn, stad], samma som i innehall/turer-hi.js
   tours: {
     startgarbo: ["ग्रेटा गार्बो के नक्शे-क़दम पर", "स्टॉकहोम"],
+    startpiaf: ["एडिथ पियाफ़ के नक्शे-क़दम पर", "पेरिस"],
+    startdietrich: ["मार्लीन डीट्रिश के नक्शे-क़दम पर", "बर्लिन"],
+    startgardel: ["कार्लोस गार्देल के नक्शे-क़दम पर", "ब्यूनस आयर्स"],
+    startandersen: ["हैंस क्रिश्चियन एंडरसन के नक्शे-क़दम पर", "कोपेनहेगन"],
     startgamlastan: ["एक घंटे में गामला स्तान", "स्टॉकहोम"],
     startdrottning: ["ड्रॉटनिंगहोम: महल, थिएटर और पार्क", "ड्रॉटनिंगहोम"],
     startgdansk: ["नेपच्यून के साथ ग्दान्स्क की सैर", "ग्दान्स्क (Gdańsk)"],

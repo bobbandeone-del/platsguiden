@@ -37,7 +37,7 @@ function unpack(list) {
 function pack(l) {
   if (!(l in packs)) {
     packs[l] = null;
-    import(`./innehall/turer-${l}.js?v=2`).then((m) => { packs[l] = unpack(m.default); changed(); }, () => { failed.add(l); changed(); setTimeout(() => { delete packs[l]; }, 15000); });
+    import(`./innehall/turer-${l}.js?v=3`).then((m) => { packs[l] = unpack(m.default); changed(); }, () => { failed.add(l); changed(); setTimeout(() => { delete packs[l]; }, 15000); });
   }
   return packs[l];
 }
