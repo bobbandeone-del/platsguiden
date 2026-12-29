@@ -1028,6 +1028,33 @@ function sureDate(iso, text) {
 // Texten delas upp i meningar, eftersom vissa webbläsare tystnar mitt i långa uppläsningar.
 
 const synth = window.speechSynthesis;
+
+// Med Bluetooth växlar telefonen till samtalsläge medan mikrofonen är på, och då spelar bilen upp allt svagare.
+// Därför stängs mikrofonen helt innan appen pratar, och ljudet får en stund på sig att växla tillbaka.
+const MIC_SETTLE_MS = 1500;
+const mic = { rec: null, freeAt: 0, closed: null };
+function micOpen(rec) { mic.rec = rec; }
+function micClosed(rec) { if (mic.rec !== rec) return; mic.rec = null; mic.freeAt = Date.now() + MIC_SETTLE_MS; mic.closed?.(); mic.closed = null; }
+const micBusy = () => !!mic.rec || Date.now() < mic.freeAt;
+const waitMs = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function micQuiet() {
+  const rec = mic.rec;
+  if (rec) {
+    const closed = new Promise((ok) => { const before = mic.closed; mic.closed = () => { before?.(); ok(); }; });
+    try { rec.abort(); } catch { /* redan stängd */ }
+    await Promise.race([closed, waitMs(2000)]);
+    micClosed(rec); // telefonen sa aldrig att den slutat lyssna
+  }
+  while (Date.now() < mic.freeAt) await waitMs(mic.freeAt - Date.now());
+}
+// Telefonens röst väntar på mikrofonen här. Tillägg läggs i samma kö, så att ordningen behålls.
+let deviceHeld = null;
+function deviceQueue(list) {
+  if (deviceHeld) { deviceHeld.push(...list); return; }
+  if (!micBusy()) { list.forEach((u) => synth.speak(u)); return; }
+  const held = deviceHeld = [...list];
+  micQuiet().then(() => { if (deviceHeld !== held) return; deviceHeld = null; held.forEach((u) => synth.speak(u)); });
+}
 let speechUnlocked = false;
 
 function autoRead() { return localStorage.getItem('autoread') !== 'off'; }
@@ -1132,6 +1159,7 @@ function cleanForSpeech(text) {
 
 function deviceSpeak(text, label = 'Läser upp') {
   if (!synth) { setStatus('Uppläsning stöds inte i den här webbläsaren.'); return; }
+  deviceHeld = null;
   const wasBusy = synth.speaking || synth.pending;
   if (wasBusy) synth.cancel();
   const clean = cleanForSpeech(text);
@@ -1145,7 +1173,7 @@ function deviceSpeak(text, label = 'Läser upp') {
   const lang = speechLang();
   const voice = pickVoice(lang);
   showPlayer(label);
-  const queue = () => chunks.forEach((c, i) => {
+  const queue = () => deviceQueue(chunks.map((c, i) => {
     const u = new SpeechSynthesisUtterance(c);
     u.lang = lang;
     if (voice) u.voice = voice;
@@ -1158,8 +1186,8 @@ function deviceSpeak(text, label = 'Läser upp') {
       setStatus(e.error === 'not-allowed' ? 'Telefonen stoppade uppläsningen. Tryck på knappen igen.' : 'Uppläsningen fungerade inte på den här telefonen.');
     };
     keepUtterance(u);
-    synth.speak(u);
-  });
+    return u;
+  }));
   // iPhone tappar ibland det som läggs i kö direkt efter cancel().
   if (wasBusy && IOS) setTimeout(queue, 150); else queue();
 }
@@ -1168,7 +1196,7 @@ const liveUtterances = [];
 function keepUtterance(u) { liveUtterances.push(u); if (liveUtterances.length > 30) liveUtterances.shift(); }
 
 let narrationId = 0; // ökar när användaren trycker Stopp, så att sena tillägg inte läses upp
-function stopSpeaking() { narrationId++; tours.stopClip(); voice.pending = null; synth?.cancel(); cloudStop(); hidePlayer(); }
+function stopSpeaking() { narrationId++; tours.stopClip(); voice.pending = null; deviceHeld = null; synth?.cancel(); cloudStop(); hidePlayer(); }
 
 // Lägg till text efter det som redan läses upp (utan att avbryta).
 function deviceSpeakMore(text) {
@@ -1183,7 +1211,7 @@ function deviceSpeakMore(text) {
   voiceAlive();
   $('#player').hidden = false;
   keepUtterance(u);
-  synth.speak(u);
+  deviceQueue([u]);
 }
 
 function eventsSentence(max = 2) {
@@ -1330,6 +1358,7 @@ async function cloudPlayNext() {
   try {
     const url = await item.promise;
     if (item.gen !== cloudGen) return;
+    if (micBusy()) { await micQuiet(); if (item.gen !== cloudGen) return; }
     audio.src = url;
     audio.onended = () => { URL.revokeObjectURL(url); cloudPlayNext(); };
     await audio.play();
@@ -1347,6 +1376,7 @@ async function cloudPlayNext() {
 
 function cloudSpeak(text, label) {
   cloudStop();
+  deviceHeld = null;
   if (synth?.speaking) synth.cancel();
   showPlayer(label);
   cloudEnqueue(text);
@@ -1383,9 +1413,11 @@ function setupMic() {
       ask($('#ask-input').value);
     };
     const done = () => { btn.classList.remove('listening'); $('#ask-input').placeholder = 'Fråga något om platsen…'; rec = null; };
-    rec.onend = done;
+    const r = rec;
+    rec.onend = () => { micClosed(r); done(); };
     rec.onerror = done;
-    rec.start();
+    micOpen(r);
+    try { rec.start(); } catch { micClosed(r); done(); }
   });
 }
 
@@ -1405,6 +1437,7 @@ async function prepareMic() {
     if (st?.state === 'granted') return;
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     stream.getTracks().forEach((t) => t.stop());
+    mic.freeAt = Date.now() + MIC_SETTLE_MS;
   } catch { micAsked = false; }
 }
 const CMD = {
@@ -1440,12 +1473,13 @@ function listenCommand(kind = 'free') {
     setListening(false);
     if (heard) return;
     if (/not-allowed|service-not-allowed/.test(err)) voiceNote('Appen får inte använda mikrofonen. Tryck på 🎤 och välj Tillåt.');
-    else if (kind !== 'free' && guide.offer) voiceNote('Jag hörde inget svar. Tryck på Åk dit, eller på 🎤 och säg ja.');
+    else if (err !== 'aborted' && kind !== 'free' && guide.offer) voiceNote('Jag hörde inget svar. Tryck på Åk dit, eller på 🎤 och säg ja.');
     else updateDrive();
   };
-  rec.onend = done;
+  rec.onend = () => { micClosed(rec); done(); };
   rec.onerror = (e) => { err = e.error || ''; done(); };
-  try { rec.start(); } catch (e) { err = e.name || ''; done(); }
+  micOpen(rec);
+  try { rec.start(); } catch (e) { err = e.name || ''; micClosed(rec); done(); }
 }
 // Kort text om vad rösten uppfattade, i körläget och i förslagsrutan.
 function voiceNote(t) {
