@@ -10,7 +10,7 @@ Försäljningen är avstängd så länge dokumentet `config/sales` inte finns i 
 
 ## Ångerrätt och presenter
 
-- Köparen får hela beloppet tillbaka så länge turen inte är öppnad. Appen säger 14 dagar, servern släpper igenom 19 eftersom fristen räknas från dagen efter köpet och flyttas till nästa vardag. Pengarna till skaparen bokas tidigast efter 20 dagar.
+- Köparen får hela beloppet tillbaka så länge turen inte är öppnad. Appen säger 14 dagar, servern släpper igenom 19 eftersom fristen räknas från dagen efter köpet och flyttas till nästa vardag. Pengarna till skaparen bokas tidigast efter 20 dagar, och efter 60 dagar vid en ny skapares tre första utbetalningar (Roberts val 29 december 2026, mot risken att en olaglig tur redan är utbetald).
 - Samtycket till att ångerrätten upphör ges när turen öppnas och sparas i `receipts`, liksom bekräftelsen på ånger. Köparen kan ladda ner dem. De skickas inte med e-post, eftersom servern inte har någon e-posttjänst.
 - En present godkänns av givaren vid köpet, och bara givaren kan ångra den. Skaparen får sin del när ångertiden har gått även om presenten inte är inlöst (Stripe håller pengar i högst 90 dagar). Presenten har inget slutdatum.
 

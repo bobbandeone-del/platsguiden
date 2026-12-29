@@ -950,7 +950,7 @@ export default {
     "Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.": "Le circuit est bloqué et ne peut pas être ouvert. Tu peux être remboursé.",
     "Sålda": "Vendus",
     "Din del": "Ta part",
-    "Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. Köp från de senaste 20 dagarna kommer med nästa gång.": "L'argent est versé le premier du mois dès que tu as gagné au moins 300 kr. Les achats des 20 derniers jours sont comptés la fois suivante.",
+    "Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.": "L'argent est versé le premier du mois dès que tu as gagné au moins 300 kr. Pour les trois premiers versements, nous attendons 60 jours après chaque achat, puis 20 jours.",
     "Köpta turer": "Parcours achetés",
     "Öppnad": "Ouvert",
     "Inte öppnad än": "Pas encore ouvert",

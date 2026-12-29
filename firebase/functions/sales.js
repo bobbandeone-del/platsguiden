@@ -28,6 +28,9 @@ export const PLATFORM_SHARE = 0.3;
 // helgdag gäller nästa vardag. Fem extra dagar täcker det utan en helgkalender.
 export const REGRET_DAYS = 14 + 5;
 export const HOLD_DAYS = 20;       // pengar betalas ut först när ångertiden har gått
+// En ny skapares pengar väntar längre, så att en olaglig tur hinner upptäckas innan pengarna är borta. Räknas i hela
+// datum: ett köp som precis missar en utbetalning är då högst 90 dagar vid nästa, och längre håller Stripe inte pengar.
+export const NEW_HOLD_DAYS = 60, NEW_PAYOUTS = 3;
 export const GIFT_TEXT = 300, GIFT_NAME = 60;
 export const KEEP_DAYS = 365;     // så länge finns en köpt tur kvar efter öppningen när skaparen har tagit bort sitt konto
 const PENDING_DAYS = 7;            // en present som aldrig betalades städas bort
@@ -443,11 +446,14 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
   const claim = (uid, { account, closing }, month) => db.runTransaction(async (tx) => {
     const ref = col('payouts').doc(`${uid}_${month}`);
     if ((await tx.get(ref)).exists) return;
+    const earlier = (await tx.get(col('payouts').where('seller', '==', uid))).docs.filter((d) => d.data().test === !live).length;
+    const day = (ms) => Math.floor(ms / DAY);
+    const ripe = (at) => (earlier < NEW_PAYOUTS ? day(now()) - day(at) >= NEW_HOLD_DAYS : now() - at >= HOLD_DAYS * DAY);
     const mine = await tx.get(col('sales').where('seller', '==', uid).where('status', 'in', ['paid', 'clawback']));
     const docs = mine.docs.filter((d) => d.data().test === !live);
     const back = docs.filter((d) => d.data().status === 'clawback');
     const stopped = await stoppedOf(docs, (refs) => tx.getAll(...refs));
-    const due = docs.filter((d) => d.data().status === 'paid' && !stopped.has(d.data().tour) && !d.data().settling && now() - d.data().at >= HOLD_DAYS * DAY).sort((a, b) => a.data().at - b.data().at);
+    const due = docs.filter((d) => d.data().status === 'paid' && !stopped.has(d.data().tour) && !d.data().settling && ripe(d.data().at)).sort((a, b) => a.data().at - b.data().at);
     const rows = [...back, ...due].slice(0, MAX_SALES);
     const amount = rows.reduce((a, d) => a + (d.data().status === 'clawback' ? -1 : 1) * d.data().creator, 0);
     if (amount < (closing ? 1 : MIN_PAYOUT)) return;

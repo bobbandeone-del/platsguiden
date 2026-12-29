@@ -724,7 +724,7 @@ const ROWS = [
   ['Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.', 'The tour has been blocked and can’t be opened. You can get your money back.', 'Die Tour ist gesperrt und kann nicht geöffnet werden. Du kannst dein Geld zurückbekommen.'],
   ['Sålda', 'Sold', 'Verkauft'],
   ['Din del', 'Your share', 'Dein Anteil'],
-  ['Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. Köp från de senaste 20 dagarna kommer med nästa gång.', 'The money is paid out on the first of the month once you have earned at least 300 kr. Purchases from the last 20 days are included next time.', 'Das Geld wird am Ersten des Monats ausgezahlt, sobald du mindestens 300 kr verdient hast. Käufe der letzten 20 Tage kommen beim nächsten Mal dazu.'],
+  ['Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.', 'The money is paid out on the first of the month once you have earned at least 300 kr. For the first three payouts we wait 60 days after each purchase, then 20 days.', 'Das Geld wird am Ersten des Monats ausgezahlt, sobald du mindestens 300 kr verdient hast. Bei den ersten drei Auszahlungen warten wir 60 Tage nach jedem Kauf, danach 20 Tage.'],
   ['Köpta turer', 'Bought tours', 'Gekaufte Touren'],
   ['Öppnad', 'Opened', 'Geöffnet'],
   ['Inte öppnad än', 'Not opened yet', 'Noch nicht geöffnet'],
@@ -2181,7 +2181,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 42; // höj när en fil i lang/ ändras
+const PACK_VERSION = 43; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

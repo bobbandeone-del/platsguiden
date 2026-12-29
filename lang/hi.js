@@ -950,7 +950,7 @@ export default {
     "Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.": "टूर रोक दिया गया है और खोला नहीं जा सकता। आपको पैसे वापस मिल सकते हैं।",
     "Sålda": "बिके",
     "Din del": "आपका हिस्सा",
-    "Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. Köp från de senaste 20 dagarna kommer med nästa gång.": "कम से कम 300 kr कमाने पर पैसे महीने की पहली तारीख़ को दिए जाते हैं। पिछले 20 दिनों की ख़रीद अगली बार जुड़ती है।",
+    "Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.": "कम से कम 300 kr कमाने पर पैसे महीने की पहली तारीख को दिए जाते हैं। पहले तीन भुगतानों में हम हर खरीद के बाद 60 दिन रुकते हैं, उसके बाद 20 दिन।",
     "Köpta turer": "ख़रीदे गए टूर",
     "Öppnad": "खोला गया",
     "Inte öppnad än": "अभी नहीं खोला गया",

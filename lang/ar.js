@@ -958,7 +958,7 @@ export default {
     "Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.": "تم إيقاف الجولة ولا يمكن فتحها. يمكنك استرداد أموالك.",
     "Sålda": "المبيعات",
     "Din del": "حصتك",
-    "Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. Köp från de senaste 20 dagarna kommer med nästa gång.": "يُدفع المال في أول الشهر عندما تكسب 300 kr على الأقل. مشتريات آخر 20 يومًا تُحتسب في المرة التالية.",
+    "Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.": "يُدفع المال في أول الشهر عندما تكسب 300 kr على الأقل. في الدفعات الثلاث الأولى ننتظر 60 يومًا بعد كل عملية شراء، ثم 20 يومًا.",
     "Köpta turer": "الجولات المشتراة",
     "Öppnad": "مفتوحة",
     "Inte öppnad än": "لم تُفتح بعد",

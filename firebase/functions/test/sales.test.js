@@ -3,7 +3,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { makeSales, split, HOLD_DAYS, KEEP_DAYS } from '../sales.js';
+import { makeSales, split, HOLD_DAYS, NEW_HOLD_DAYS, NEW_PAYOUTS, KEEP_DAYS } from '../sales.js';
 import { fakeStripe } from './fake-stripe.js';
 import { PRICES, priceIn } from '../priser.js';
 
@@ -26,6 +26,8 @@ beforeEach(async () => {
   await db.doc(`market/${TOUR}`).set({ title: 'Gdansk', owner: 'anna', price: 49, status: 'live' });
   stripe.st.accounts.set('acct_a', { ok: true });
   await db.doc('sellers/anna').set({ account: 'acct_a', ready: true, test: true });
+  // Anna har sålt förut, så vanlig väntetid gäller. En ny skapare provas i ett eget test.
+  for (const m of ['09', '10', '11']) await db.doc(`payouts/anna_2026-${m}`).set({ seller: 'anna', test: true, status: 'sent' });
 });
 
 test('49 kr delas som i underlaget', () => {
@@ -445,4 +447,18 @@ test('turen stoppas när utbetalningen är bokad men inte skickad: den görs om 
   t += 31 * DAY; await sales.payout({ create: true });
   assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [11 * 2744]);
   assert.equal((await sales.earnings('anna')).waiting, 0); // inget att dra av, pengarna gick aldrig ut
+});
+
+test('ny skapare: de tre första utbetalningarna väntar 60 dagar, sedan 20', async () => {
+  for (const m of ['09', '10', '11']) await db.doc(`payouts/anna_2026-${m}`).delete();
+  const round = async (n) => { for (let i = 0; i < 11; i++) await buy(`r${n}_${i}`); };
+  for (let n = 0; n < NEW_PAYOUTS; n++) {
+    await round(n);
+    t += (NEW_HOLD_DAYS - 1) * DAY; await sales.payout({ create: true });
+    assert.equal(stripe.st.transfers.length, n); // en dag för tidigt
+    t += DAY; await sales.payout({ create: true });
+    assert.equal(stripe.st.transfers.length, n + 1);
+  }
+  await round('x'); t += 31 * DAY; await sales.payout({ create: true });
+  assert.equal(stripe.st.transfers.length, NEW_PAYOUTS + 1);
 });
