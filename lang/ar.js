@@ -1887,6 +1887,8 @@ export default {
     "Potten är slut, så telefonens röst används.": "نفد رصيدك، لذلك يُستخدم صوت الهاتف.",
     "Månadens del är slut, så telefonens röst används till månadsskiftet.": "نفدت حصة هذا الشهر، لذلك يُستخدم صوت الهاتف حتى الشهر القادم.",
     "Naturlig röst och AI vilar just nu. Telefonens röst används.": "الصوت الطبيعي والذكاء الاصطناعي متوقفان الآن. يُستخدم صوت الهاتف.",
+    "Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.": "أنت المالك، لذا فالصوت الطبيعي والذكاء الاصطناعي متاحان لك دون شراء ودون حدّ للرصيد.",
+    "Dagens tak för hela appen är nått, så telefonens röst används.": "تم بلوغ الحد اليومي للتطبيق بأكمله، لذلك يُستخدم صوت الهاتف.",
     "Logga in med Google för att prova AI-berättelser med naturlig röst.": "سجّل الدخول عبر Google لتجربة قصص الذكاء الاصطناعي بصوت طبيعي.",
     "Naturlig röst är slut för tillfället, så telefonens röst används.": "نفد الصوت الطبيعي حاليًا، لذلك يُستخدم صوت الهاتف.",
     "Naturlig röst och AI utan egna nycklar": "صوت طبيعي وذكاء اصطناعي دون مفاتيح خاصة",

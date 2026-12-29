@@ -1879,6 +1879,8 @@ export default {
     "Potten är slut, så telefonens röst används.": "额度已用完，因此使用手机语音。",
     "Månadens del är slut, så telefonens röst används till månadsskiftet.": "本月额度已用完，下个月之前使用手机语音。",
     "Naturlig röst och AI vilar just nu. Telefonens röst används.": "自然语音和 AI 目前暂停，使用手机语音。",
+    "Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.": "您是所有者，因此无需购买即可使用自然语音和 AI，且没有额度限制。",
+    "Dagens tak för hela appen är nått, så telefonens röst används.": "整个应用今天的额度已用完，现使用手机语音。",
     "Logga in med Google för att prova AI-berättelser med naturlig röst.": "使用 Google 登录，即可试听自然语音的 AI 故事。",
     "Naturlig röst är slut för tillfället, så telefonens röst används.": "自然语音暂时用完，因此使用手机语音。",
     "Naturlig röst och AI utan egna nycklar": "无需自备密钥的自然语音和 AI",
