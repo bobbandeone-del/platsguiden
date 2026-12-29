@@ -24,14 +24,14 @@ export function newChallenge(type, old = {}) {
 }
 
 export const BLOCKS = [
-  { k: 'story', icon: '📖', label: 'Berättelse', help: 'Text, bild eller din egen röst.', make: () => ({}) },
-  { k: 'quiz', icon: '❓', label: 'Quizfråga', help: 'Två till fyra svar att välja mellan.', make: () => ({ ch: newChallenge('quiz') }) },
-  { k: 'text', icon: '🔐', label: 'Gåta eller kod', help: 'Deltagarna skriver svaret själva.', make: () => ({ ch: newChallenge('text') }) },
-  { k: 'number', icon: '🎯', label: 'Gissa siffran', help: 'Ett årtal, ett antal eller en ålder. Du väljer hur nära som räcker.', make: () => ({ ch: newChallenge('number') }) },
-  { k: 'order', icon: '🔢', label: 'Rätt ordning', help: 'Händelser eller saker som ska sorteras.', make: () => ({ ch: newChallenge('order') }) },
-  { k: 'mission', icon: '💪', label: 'Uppdrag', help: 'Något att göra, gärna på tid.', make: () => ({ ch: newChallenge('mission') }) },
-  { k: 'photo', icon: '📸', label: 'Fotouppdrag', help: 'Deltagarna tar en bild. Alla bilder visas i slutet.', make: () => ({ ch: newChallenge('mission', { photo: true }) }) },
-  { k: 'ar', icon: '🔎', label: 'Föremål i kameran', help: 'Ett lik, en lapp eller en skatt som bara finns i telefonen.', make: () => ({}) },
+  { k: 'story', icon: 'book', label: 'Berättelse', help: 'Text, bild eller din egen röst.', make: () => ({}) },
+  { k: 'quiz', icon: 'quiz', label: 'Quizfråga', help: 'Två till fyra svar att välja mellan.', make: () => ({ ch: newChallenge('quiz') }) },
+  { k: 'text', icon: 'lock', label: 'Gåta eller kod', help: 'Deltagarna skriver svaret själva.', make: () => ({ ch: newChallenge('text') }) },
+  { k: 'number', icon: 'target', label: 'Gissa siffran', help: 'Ett årtal, ett antal eller en ålder. Du väljer hur nära som räcker.', make: () => ({ ch: newChallenge('number') }) },
+  { k: 'order', icon: 'order', label: 'Rätt ordning', help: 'Händelser eller saker som ska sorteras.', make: () => ({ ch: newChallenge('order') }) },
+  { k: 'mission', icon: 'flag', label: 'Uppdrag', help: 'Något att göra, gärna på tid.', make: () => ({ ch: newChallenge('mission') }) },
+  { k: 'photo', icon: 'cam', label: 'Fotouppdrag', help: 'Deltagarna tar en bild. Alla bilder visas i slutet.', make: () => ({ ch: newChallenge('mission', { photo: true }) }) },
+  { k: 'ar', icon: 'search', label: 'Föremål i kameran', help: 'Ett lik, en lapp eller en skatt som bara finns i telefonen.', make: () => ({}) },
 ];
 // Vilken byggsten ett steg är. Räknas ut från innehållet, så att äldre turer också får rätt.
 export const kindOf = (s) => (!s.ch ? (s.ar || s.k === 'ar' ? 'ar' : 'story') : s.ch.type === 'mission' && s.ch.photo ? 'photo' : s.ch.type);
@@ -39,22 +39,22 @@ export const blockOf = (s) => BLOCKS.find((b) => b.k === kindOf(s)) || BLOCKS[0]
 
 // steps: [byggsten, tillägg till steget]. ch i tillägget läggs ihop med byggstenens. Texterna översätts till skaparens språk.
 export const TEMPLATES = [
-  { k: 'tour', icon: '🎧', label: 'Guidad tur', help: 'Visa runt i en stad, längs en stig eller i ditt eget kvarter.', types: ['guide'], steps: [['story']] },
-  { k: 'quiz', icon: '❓', label: 'Quiz', help: 'Frågor med poäng, för festen, bilen eller soffan. Behöver ingen plats.', types: ['quiz'],
+  { k: 'tour', icon: 'play', label: 'Guidad tur', help: 'Visa runt i en stad, längs en stig eller i ditt eget kvarter.', types: ['guide'], steps: [['story']] },
+  { k: 'quiz', icon: 'quiz', label: 'Quiz', help: 'Frågor med poäng, för festen, bilen eller soffan. Behöver ingen plats.', types: ['quiz'],
     steps: [['quiz', { free: true }], ['number', { free: true }], ['order', { free: true }]] },
-  { k: 'life', icon: '📖', label: 'Ditt eget liv', help: 'Kapitel med bilder och din egen röst. Berätta om dig, familjen eller någon du minns.', types: ['berattelse'], themes: ['liv'], audience: 'invited',
+  { k: 'life', icon: 'book', label: 'Ditt eget liv', help: 'Kapitel med bilder och din egen röst. Berätta om dig, familjen eller någon du minns.', types: ['berattelse'], themes: ['liv'], audience: 'invited',
     steps: ['Där allt började', 'Barndomen', 'Kärleken', 'Det som förändrade allt', 'I dag'].map((name) => ['story', { free: true, name }]) },
-  { k: 'party', icon: '🎉', label: 'Svensexa, möhippa eller fest', help: 'Uppdrag, foton och frågor om huvudpersonen. Spela i lag, var ni vill.', types: ['spel'], themes: ['fest'],
+  { k: 'party', icon: 'party', label: 'Svensexa, möhippa eller fest', help: 'Uppdrag, foton och frågor om huvudpersonen. Spela i lag, var ni vill.', types: ['spel'], themes: ['fest'],
     steps: [['quiz', { free: true, ch: { q: 'Hur träffades paret?' } }], ['photo', { free: true, ch: { q: 'Ta en gruppbild där alla härmar huvudpersonen' } }],
       ['mission', { free: true, ch: { q: 'Nämn tio saker som huvudpersonen älskar', secs: 60 } }], ['number', { free: true, ch: { q: 'Vilket år träffades paret?', tol: 1 } }],
       ['mission', { free: true, ch: { q: 'Håll ett kort tal för huvudpersonen', pts: 20 } }]] },
-  { k: 'hunt', icon: '🗺️', label: 'Skattjakt', help: 'Gömda platser och gåtor. Deltagarna ser bara riktning och avstånd.', types: ['skattjakt'], secret: true, steps: [['text'], ['text'], ['text']] },
+  { k: 'hunt', icon: 'chest', label: 'Skattjakt', help: 'Gömda platser och gåtor. Deltagarna ser bara riktning och avstånd.', types: ['skattjakt'], secret: true, steps: [['text'], ['text'], ['text']] },
   // Hela spelet finns i mystery.js och läggs ut runt den som skapar det (createMystery i tours.js).
-  { k: 'mystery', icon: '🔎', label: 'Ett färdigt detektivspel', help: 'Läggs ut runt dig på en gång. Leta efter ledtrådar med kameran, eller ändra det till ditt eget.', types: ['spel'], themes: ['brott'], steps: [] },
-  { k: 'ghost', icon: '👻', label: 'Spökrunda', help: 'Kusliga berättelser på platserna där det hände. Bäst efter mörkrets inbrott.', types: ['guide'], themes: ['spok'],
+  { k: 'mystery', icon: 'search', label: 'Ett färdigt detektivspel', help: 'Läggs ut runt dig på en gång. Leta efter ledtrådar med kameran, eller ändra det till ditt eget.', types: ['spel'], themes: ['brott'], steps: [] },
+  { k: 'ghost', icon: 'ghost', label: 'Spökrunda', help: 'Kusliga berättelser på platserna där det hände. Bäst efter mörkrets inbrott.', types: ['guide'], themes: ['spok'],
     steps: [['story'], ['mission', { ch: { q: 'Blunda och var helt tysta. Vad hör ni?', secs: 30 } }], ['story']] },
-  { k: 'roles', icon: '🎭', label: 'Gruppspel med roller', help: 'Alla får olika ledtrådar i sin egen telefon. Du får ett färdigt mordfall att spela eller bygga om.', types: ['spel'], themes: ['brott'], ready: true, steps: [] },
-  { k: 'blank', icon: '✨', label: 'Något helt eget', help: 'Börja tomt och blanda byggstenarna som du vill.', types: ['upplevelse'], steps: [] },
+  { k: 'roles', icon: 'mask', label: 'Gruppspel med roller', help: 'Alla får olika ledtrådar i sin egen telefon. Du får ett färdigt mordfall att spela eller bygga om.', types: ['spel'], themes: ['brott'], ready: true, steps: [] },
+  { k: 'blank', icon: 'spark', label: 'Något helt eget', help: 'Börja tomt och blanda byggstenarna som du vill.', types: ['upplevelse'], steps: [] },
 ];
 export function buildSteps(tpl, newStep, tr) {
   return tpl.steps.map(([k, extra = {}]) => {

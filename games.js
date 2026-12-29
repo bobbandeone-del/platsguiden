@@ -401,7 +401,7 @@ const ACTS = {
   show: () => { S.play.step = 'see'; draw(); },
   hide: () => { const P = S.play; P.i++; P.step = P.i < P.names.length ? 'pass' : 'talk'; draw(); },
   reveal: () => { S.play.step = 'end'; draw(); },
-  login: () => { root.close(); document.querySelector('#btn-settings')?.click(); document.querySelector('#account')?.scrollIntoView({ block: 'start' }); },
+  login: () => { root.close(); document.querySelector('#btn-settings')?.click(); const a = document.querySelector('#account'); a?.closest('details')?.setAttribute('open', ''); a?.scrollIntoView({ block: 'start' }); },
   buy: (v, b) => run(b, async () => { location.href = (await x.cloud.callServer('buyTour', { product: v })).url; }),
   unlock: (v, b) => { if (!S.agree && !purchase(S.id)?.gift) { S.msg = REASONS.consent; return draw(); } return run(b, async () => { await x.cloud.callServer('openTour', { tour: v, consent: S.agree }); await loadBuy(S.id); draw(); }); },
   'regret-ask': () => { S.sure = true; draw(); },
