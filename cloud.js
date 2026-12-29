@@ -42,6 +42,24 @@ let docSeen = false;     // sant när kontots dokument finns (se push)
 export const savedIn = () => (account.user ? 'account' : !localStorage.getItem('cloud-uid') ? 'phone' : account.ready ? 'waiting' : 'account');
 
 export { load as connect };
+let server = 'https://europe-north1-platsguiden.cloudfunctions.net', audioServer = 'https://storiway.com/ljud';
+// Inspelad röst i Cloudflare R2 (web/ljud.js). Skickas som den inloggade, och databasens regler avgör vad man får hämta.
+export async function callAudio(method, path = '', blob = null) {
+  const { auth } = await load();
+  const token = await auth.currentUser?.getIdToken();
+  const r = await fetch(`${audioServer}${path}`, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(blob ? { 'content-type': blob.type } : {}) }, ...(blob ? { body: blob } : {}) });
+  if (!r.ok) throw Object.assign(new Error(`Ljud ${r.status}`), { reason: r.status === 507 ? 'audiofull' : '', status: r.status });
+  return r;
+}
+// Anropar en funktion på servern (firebase/functions) som den inloggade. Felets reason är en kort orsak.
+export async function callServer(name, data = {}) {
+  const { auth } = await load();
+  const token = await auth.currentUser?.getIdToken();
+  const r = await fetch(`${server}/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ data }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw Object.assign(new Error(j.error?.message || `HTTP ${r.status}`), { reason: j.error?.message || '' });
+  return j.result;
+}
 async function load() {
   if (fb) return fb;
   if (!loading) loading = (async () => {
@@ -56,6 +74,7 @@ async function load() {
     if (localStorage.getItem('fb-emu') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
       a.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
       f.connectFirestoreEmulator(db, '127.0.0.1', 8085);
+      server = 'http://127.0.0.1:5001/platsguiden/europe-north1'; audioServer = 'http://127.0.0.1:8787/ljud';
     }
     fb = { app, auth, db, a, f };
     return fb;
@@ -505,6 +524,20 @@ async function eraseData() {
     b.update(f.doc(db, 'market', id), { ratingSum: f.increment(-r.data().stars), ratingCount: f.increment(-1) });
     await b.commit();
   }));
+
+  // Inspelad röst i R2 och AI:ns utskrifter av den. Saknas inställningarna har inget sparats där.
+  // Rösten försvinner även ur turer som någon har köpt. Appen läser då upp texten i stället.
+  const voice = (await f.getDoc(f.doc(db, 'config', 'audio'))).exists();
+  if (voice) await callAudio('DELETE');
+  // Nekas frågorna är de nya reglerna inte publicerade, och då finns inget.
+  const owned = async (col) => { try { return (await mine([col], 'owner')).length > 0; } catch (e) { if (e.code === 'permission-denied') return false; throw e; } };
+  if (await owned('tourchecks')) await callServer('forgetCheck');
+
+  // Köp, presenter och bekräftelser kan bara servern ta bort. Den som inte har några behöver inte servern.
+  // Före de egna turerna: servern tar hand om dem som någon har köpt, så att de finns kvar för köparna.
+  const some = async (col) => !(await f.getDocs(f.query(f.collection(db, col), f.where('buyer', '==', uid), f.limit(1)))).empty;
+  // Ångrade avgifter för egen röst syns bara på servern, så den frågas alltid när avgiften finns.
+  if (voice || await some('purchases') || await some('gifts') || await some('receipts') || (await f.getDoc(f.doc(db, 'sellers', uid))).exists()) await callServer('forgetMe');
 
   // Egna turer: den publicerade versionen med andras betyg på den, och skaparens egen version.
   for (const t of await mine(['market'], 'owner')) {

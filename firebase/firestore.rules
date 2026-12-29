@@ -81,7 +81,10 @@ service cloud.firestore {
       return d.title is string && d.title.size() > 0 && d.title.size() <= 120
         && d.desc is string && d.desc.size() <= 3000
         && d.steps is list && d.steps.size() <= 40
-        && d.shared is bool && d.price is int && d.price >= 0
+        // Priset är en av nivåerna i priser.js, i kronor
+        && d.shared is bool && d.price is int && d.price in [0, 29, 39, 49, 59, 69, 79, 99, 129, 149, 199, 249, 299, 399, 499]
+        // en tur som kostar något kan inte delas gratis med länk
+        && (d.price == 0 || d.shared == false)
         && d.get('audience', '') in ['', 'invited', 'open']
         // Bara för inbjudna: kan varken delas med öppen länk, skickas in för publicering eller säljas
         && (d.get('audience', '') != 'invited' || (d.shared == false && d.review in ['none', 'blocked'] && d.price == 0));
@@ -89,6 +92,21 @@ service cloud.firestore {
     function tourDoc(t) { return get(/databases/$(database)/documents/tours/$(t)).data; }
     function marketDoc(t) { return get(/databases/$(database)/documents/market/$(t)).data; }
     function hasBought(t) { return signedIn() && exists(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + t)); }
+    // Stegen går att läsa när köparen har öppnat turen. Fram till dess går köpet att ångra.
+    function hasOpened(t) { return hasBought(t) && get(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + t)).data.started == true; }
+
+    // Egen inspelad röst: andra får höra den först när avgiften är betald (firebase/functions/audio.js). Granskare, ägare och verifierade kända personer betalar inget.
+    // De som är personligt inbjudna hör den utan avgift.
+    function isAudio(m) { return m.matches('.*_aud(_[0-9]+)?'); }
+    function setting(c) { return /databases/$(database)/documents/config/$(c); }
+    function switchedOn(c) { return exists(setting(c)) && get(setting(c)).data.get('on', false) == true; }
+    function audioOpen(t) {
+      return !switchedOn('audio') || exists(/databases/$(database)/documents/audiofees/$(t)) || exists(/databases/$(database)/documents/admins/$(tourDoc(t).owner))
+             || exists(/databases/$(database)/documents/verified/$(tourDoc(t).owner));
+    }
+    // AI:n har gått igenom just den här versionen utan anmärkning, eller så har en person godkänt den (firebase/review).
+    function checkDoc(t) { return /databases/$(database)/documents/tourchecks/$(t); }
+    function checkOpen(t, at) { return !switchedOn('check') || (exists(checkDoc(t)) && get(checkDoc(t)).data.ok == true && get(checkDoc(t)).data.updatedAt == at); }
 
     function guestPath(t, u) { return /databases/$(database)/documents/tours/$(t)/guests/$(u); }
     function invitePath(t, c) { return /databases/$(database)/documents/tours/$(t)/invites/$(c); }
@@ -96,7 +114,7 @@ service cloud.firestore {
     // Vem som får läsa skaparens version, med bild och ljud: skaparen, de inbjudna och, om turen är delad med länk, alla.
     // Granskaren ser bara det som är delat, inskickat eller stoppat, alltså varken utkast eller det som bara är för inbjudna.
     function canRead(t, d) {
-      return (d.review != 'blocked' && (d.shared == true || (d.price == 0 && isGuest(t))))
+      return (d.review != 'blocked' && ((d.shared == true && checkOpen(t, d.updatedAt)) || (d.price == 0 && isGuest(t))))
         || (signedIn() && d.owner == request.auth.uid)
         || ((d.shared == true || d.review != 'none') && isAdmin());
     }
@@ -117,7 +135,7 @@ service cloud.firestore {
       allow delete: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
       // Bild och inspelad röst för varje steg
       match /media/{m} {
-        allow read: if canRead(t, tourDoc(t));
+        allow read: if canRead(t, tourDoc(t)) && (!isAudio(m) || (signedIn() && tourDoc(t).owner == request.auth.uid) || isAdmin() || isGuest(t) || audioOpen(t));
         allow create, update: if signedIn() && tourDoc(t).owner == request.auth.uid
                               && request.resource.data.keys().hasOnly(['data', 'at'])
                               && request.resource.data.data is string && request.resource.data.data.size() <= 950000;
@@ -154,7 +172,7 @@ service cloud.firestore {
 
     // Granskade turer. Kortet är öppet; stegen (content, media) kräver köp om turen kostar något.
     function canPlay(t) {
-      return isAdmin() || hasBought(t) || (marketDoc(t).price == 0 && marketDoc(t).status == 'live')
+      return isAdmin() || hasOpened(t) || (marketDoc(t).price == 0 && marketDoc(t).status == 'live')
         || (signedIn() && marketDoc(t).owner == request.auth.uid);
     }
     function reviewPath(t) { return /databases/$(database)/documents/market/$(t)/reviews/$(request.auth.uid); }
@@ -194,7 +212,9 @@ service cloud.firestore {
       match /media/{m} {
         // Omslagsbilden är öppen även när turen kostar, så att den syns när länken delas
         allow read: if canPlay(t) || (marketDoc(t).status == 'live' && m == marketDoc(t).get('cover', '') + '_img');
-        allow write: if isAdmin();
+        // En tur med egen röst går inte att publicera innan avgiften är betald
+        allow create, update: if isAdmin() && (!isAudio(m) || audioOpen(t));
+        allow delete: if isAdmin();
         allow delete: if erasing(t);
       }
       // En recension per person, aldrig på den egna turen
@@ -268,6 +288,47 @@ service cloud.firestore {
       allow read: if signedIn() && resource.data.buyer == request.auth.uid;
       allow write: if false;
     }
+    // Köpet av något Storiway säljer självt är märkt product, så att en tur med samma id aldrig låser upp det.
+    function openedProduct(p) { return hasOpened(p) && get(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + p)).data.get('product', false) == true; }
+    // En present: den som har koden ser hälsningen. Koden går inte att gissa och presenterna går inte att bläddra i.
+    match /gifts/{g} {
+      allow get: if resource.data.status in ['ready', 'redeemed'] || (signedIn() && resource.data.buyer == request.auth.uid);
+      allow list: if signedIn() && resource.data.buyer == request.auth.uid;
+      allow write: if false;
+    }
+    // Bekräftelser på öppning och ånger, skrivs av servern
+    match /receipts/{r} {
+      allow read: if signedIn() && resource.data.buyer == request.auth.uid;
+      allow write: if false;
+    }
+    // Skaparens koppling till Stripe. Försäljningar och utbetalningar (sales, payouts) läser bara servern.
+    match /sellers/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    // Avgiften för egen röst skrivs av servern när den är betald. En granskare kan bjuda på den (free).
+    match /audiofees/{t} {
+      allow get: if isAdmin() || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['owner', 'free', 'by', 'at']) && request.resource.data.free == true
+                    && request.resource.data.by == request.auth.uid && request.resource.data.owner == tourDoc(t).owner;
+      allow list: if signedIn() && resource.data.owner == request.auth.uid;
+      allow delete: if isAdmin() && resource.data.get('free', false) == true;
+    }
+    // AI:ns genomgång av turer (firebase/review). Skaparen ser resultatet, bara granskaren ser utskriften av ljudet.
+    match /tourchecks/{t} {
+      allow get: if isAdmin() || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
+      allow list: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
+      allow write: if false;
+      match /steps/{s} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+    }
+    // Om försäljningen är på. Ändras bara i konsolen.
+    match /config/{c} {
+      allow get: if true;
+      allow write: if false;
+    }
 
     // ---------- Gruppspel ----------
     // Koden (20 slumpade tecken) är inbjudan: den som har den kan läsa rummet och spela utan konto, tills rummet går ut.
@@ -309,12 +370,13 @@ service cloud.firestore {
     }
 
     // Det Storiway säljer självt, till exempel sällskapsspel. Ägaren har alltid allt öppet, utan köp.
-    // De betalda korten (content) är stängda för alla andra, även granskare, tills försäljningen lägger till köparna.
+    // De betalda korten (content) är bara öppna för ägaren och den som har öppnat sitt köp, inte för granskare.
     match /products/{p} {
       allow read: if resource.data.status == 'live' || isOwner();
       allow write: if isOwner();
       match /content/{lang} {
-        allow read, write: if isOwner();
+        allow read: if isOwner() || openedProduct(p) || openedProduct('allaspel');
+        allow write: if isOwner();
       }
     }
 

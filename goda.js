@@ -8,6 +8,8 @@
 // - Raden överst bland turerna syns först när det finns mer än boende att föreslå. ?annonstest visar det ändå.
 // Allt räknas ut i telefonen. Svaren sparas inte och skickas ingenstans, och ingen AI används.
 
+import { priceOf } from './priser.js?v=1';
+
 let d = null; // hjälpfunktioner från app.js
 export function initGoda(deps) { d = deps; }
 
@@ -126,7 +128,7 @@ function resultHtml(title) {
 function offerHtml(o) {
   const { esc } = d, own = o.src === 'tur';
   const name = own ? o.name : esc(o.name), cls = own ? ' class="no-i18n"' : '';
-  const meta = [o.city ? `<span class="no-i18n">📍 ${esc(o.city)}</span>` : '', o.mins ? `<span>${Number(o.mins)} min</span>` : '', o.price ? `<span class="no-i18n">${Number(o.price)} kr</span>` : '', o.alc ? '<span>Alkohol, åldersgräns gäller</span>' : '', o.adult ? '<span>Från 18 år</span>' : ''].filter(Boolean).join('<i> · </i>');
+  const meta = [o.city ? `<span class="no-i18n">📍 ${esc(o.city)}</span>` : '', o.mins ? `<span>${Number(o.mins)} min</span>` : '', o.price ? `<span class="no-i18n">${priceOf(Number(o.price))}</span>` : '', o.alc ? '<span>Alkohol, åldersgräns gäller</span>' : '', o.adult ? '<span>Från 18 år</span>' : ''].filter(Boolean).join('<i> · </i>');
   const book = { partner: o.src, name: o.name, query: o.src === 'viator' ? `${o.q} ${o.city}` : `${o.name}, ${o.city}`, town: o.city, place: 'forslag', label: o.src === 'viator' ? 'Se tider och priser' : 'Sök rum' };
   const btn = o.src === 'tur' ? `<button type="button" class="go" data-goda="tour" data-id="${esc(o.id)}">Visa turen</button>`
     : o.src === 'spel' ? `<button type="button" class="go" data-goda="game" data-id="${esc(o.id)}">Visa spelet</button>` : d.bookBtn(book);

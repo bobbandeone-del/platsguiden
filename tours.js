@@ -3,9 +3,12 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=10';
-import * as invites from './tour-invite.js?v=1';
-import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=13';
+import * as store from './tours-cloud.js?v=14';
+import { initGifts, giftOffer, viewGift, viewReceipt, canRegret, regretBox, boughtCards, giftActions, giftForms, giftFromLink, afterRender } from './tours-gift.js?v=4';
+import { usePrices, currency, priceOf, levels, creatorGets, about } from './priser.js?v=1';
+import { useLang, landField, landStop, termsLine, buyInfo, TERMS } from './kop.js?v=1';
+import * as invites from './tour-invite.js?v=2';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=15';
 import { icon, tile } from './icons.js?v=2';
 import { shortList, shortChips } from './lists.js?v=2';
 import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=10';
@@ -13,10 +16,10 @@ import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=1';
 import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=3';
-import * as net from './room-cloud.js?v=4';
-import * as room from './room.js?v=4';
+import * as net from './room-cloud.js?v=6';
+import * as room from './room.js?v=6';
 import { rolegame } from './rollspel.js?v=1';
-import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=1';
+import { MAX_REC_S, MAX_TOUR_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=2';
 
 let x = null; // hjälpfunktioner från app.js
 const $ = (s) => document.querySelector(s);
@@ -43,7 +46,7 @@ const newId = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), 
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { x.toast('Telefonens lagring är full. Ta bort något och försök igen.'); return false; } };
 
-const T = { screen: 'list', tab: 'hitta', type: '', theme: '', free: false, q: '', market: read('tours-market', []), loading: false, error: '', open: null, reviews: null, pending: null, consent: false, rating: null, reject: false };
+const T = { screen: 'list', tab: 'hitta', type: '', theme: '', free: false, q: '', market: read('tours-market', []), loading: false, error: '', open: null, reviews: null, pending: null, consent: false, rating: null, reject: false, sales: null, buy: undefined, bought: null, seller: null, agree: false };
 let E = null; // turen som redigeras: { id, page, results, recording }
 let P = read('tour-play', null); // turen som spelas. P.room = { code, pid, host, ... } när en grupp spelar på var sin telefon, G är då rummet i nätet
 let G = null, unlisten = null;
@@ -177,6 +180,142 @@ async function syncMine() {
   synced = me;
 }
 
+// ---------- Köp och försäljning ----------
+
+// Dit kan ett svenskt företag betala ut med Stripe Connect (docs.stripe.com/connect/cross-border-payouts, dec 2026).
+const COUNTRIES = 'se,no,dk,fi,ee,lv,lt,pl,de,at,nl,be,lu,fr,es,pt,it,gr,cy,mt,ie,cz,sk,hu,si,hr,ro,bg,li,ch,gb,us,ca,au,sg'.split(',');
+const PAYS = 'Pengar kan betalas ut till konton i EU, Norge, Liechtenstein, Schweiz, Storbritannien, USA, Kanada, Australien och Singapore. I andra länder kan du lägga upp gratis turer, men inte sälja än.';
+// Försäljningen är dold tills den slås på i databasen. I testläge syns den bara för granskare.
+const salesOn = () => !!T.sales?.on || (!!T.sales?.test && x.cloud.account.admin);
+// Granskaren öppnar allt utan att köpa. I testläget visas köpet ändå, så att det går att prova med Stripes testkort.
+const trying = (t) => mustBuy(t) && x.cloud.account.admin && !!T.sales?.test && !T.sales.on;
+const kr = (ore) => `${(ore / 100).toLocaleString('sv-SE', { minimumFractionDigits: ore % 100 ? 2 : 0, maximumFractionDigits: 2 })} kr`;
+// Priset väljs bland jämna nivåer, som finns i alla språks valutor (priser.js). Det sparas som nivån i kronor.
+const priceField = (t) => `<label>Pris<select class="tur-in" data-turbox="price"><option value="0">Gratis</option>${levels.map((p) => `<option class="no-i18n" value="${p}" ${t.price === p ? 'selected' : ''}>${priceOf(p)}</option>`).join('')}</select></label>
+      ${help(t.price ? `Du får ungefär ${creatorGets(t.price, T.sales?.vat)} för varje köp.` : '')}${help('Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.')}${help('Den som köper ser priset i sitt eget språks valuta.')}${capText()}${help(PAYS)}`;
+async function loadSales() {
+  if (T.sales || T.salesBusy) return;
+  T.salesBusy = true;
+  try { T.sales = await store.salesConfig(); if (salesOn()) draw(); } catch { /* provas igen nästa gång */ }
+  T.salesBusy = false;
+}
+// ---------- Avgift för egen röst, och AI:ns genomgång ----------
+
+// Avgiften gäller den som delar eller publicerar en tur med egen inspelad röst. Den är dold tills den slås på i databasen (config/audio).
+const feeOn = () => !!T.audio?.on || (!!T.audio?.test && x.cloud.account.admin);
+// Granskare, ägare och verifierade kända personer betalar inget. I testläget visas avgiften ändå för granskare, så att det går att prova.
+const feeFree = () => (x.cloud.account.admin && !!T.audio?.on) || !!store.verifiedName(user()?.uid);
+const hasVoice = (t) => t.steps.some((s) => s.aud);
+const needsFee = (t) => feeOn() && !feeFree() && hasVoice(t) && !T.fee;
+async function loadAudio(id = '') {
+  const key = `${id}:${user()?.uid || ''}`;
+  if (T.audioBusy === key) return;
+  T.audioBusy = key;
+  try {
+    const [audio, check] = await Promise.all([store.config('audio'), store.config('check'), store.loadVerified().catch(() => {})]);
+    const [fee, res] = id && user() ? await Promise.all([store.audioFee(id), check.on === true ? store.tourCheck(id) : null]) : [null, null];
+    if (T.audioBusy !== key) return;
+    T.audio = audio; T.checkOn = check.on === true;
+    if (id) { T.fee = fee; T.check = res; T.audioFor = key; }
+    if (['detail', 'edit'].includes(T.screen) && (!id || T.open?.id === id)) draw();
+  } catch { /* provas igen nästa gång */ }
+  if (T.audioBusy === key) T.audioBusy = '';
+}
+function feePanel(t) {
+  if (T.payingFee === t.id) return '<div class="card"><h2>Betalningen behandlas</h2><p class="meta">Det här uppdateras om en liten stund.</p></div>';
+  return `<div class="card tur-buy" id="tur-fee"><h2>Avgift för egen röst</h2><p>Turen har din inspelade röst. Det kostar ${priceOf(T.audio.fee)} att dela eller publicera den. Du betalar en gång per tur.</p>
+      <p class="meta">I priset ingår upp till ${MAX_TOUR_S / 60} minuter ljud och granskningen. Vill du inte betala tar du bort inspelningarna, så läser appen upp texten i stället.</p>
+      <label class="tur-check"><input type="checkbox" data-turbox="feeok" ${T.feeOk ? 'checked' : ''}><span>Jag vill att tjänsten börjar när jag delar turen eller skickar in den, och godkänner att ångerrätten upphör då.</span></label>
+      <button type="button" class="primary" data-tur="pay-fee">Betala ${priceOf(T.audio.fee)}</button>
+      <p class="meta"><span>Priset är med moms. Du betalar på Stripes säkra sida.</span> <span>Du kan ångra köpet i 14 dagar så länge du inte har delat turen eller skickat in den.</span></p>
+      ${T.audio.company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(T.audio.company)}</span></p>` : ''}</div>`;
+}
+function feePaid(t) {
+  if (!T.fee?.sale || !feeOn()) return '';
+  const undo = !T.fee.used && !t.shared && t.review === 'none' && Date.now() - T.fee.at < 14 * 864e5;
+  return `<div class="card"><p>✓ <span>Avgiften för egen röst är betald.</span></p>${undo ? '<button type="button" class="link" data-tur="undo-fee">Ångra köpet</button>' : ''}</div>`;
+}
+const WHY = { illegal: 'Något kan vara olagligt.', hate: 'Något kan vara hets eller förnedrande.', threat: 'Något kan vara ett hot.', sexual: 'Något kan vara sexuellt.', private_person: 'En privatperson kan vara utpekad.', accusation: 'Någon kan vara anklagad för något.', dangerous: 'Platsen kan vara farlig eller förbjuden.', famous_person: 'Berättaren säger sig vara en känd person.', music: 'Musiken eller klippet kan tillhöra någon annan.', advert: 'Något kan vara reklam.', nonsense: 'Innehållet gick inte att förstå.', other: 'Något behöver en människa titta på.', limit: 'Dagens gräns för genomgångar är nådd. Försök igen i morgon.', no_ai: 'Genomgången gick inte att göra klart.' };
+const checked = (t) => !T.checkOn || (T.check?.ok === true && T.check.updatedAt === t.updatedAt);
+function checkPanel(t) {
+  if (!T.checkOn || !(t.shared || t.review === 'pending')) return '';
+  if (T.checking === t.id) return '<div class="card" role="status"><h2>AI går igenom turen</h2><p class="meta">Ljudet, texten och bilderna kontrolleras. Det kan ta några minuter. Du kan göra annat under tiden.</p></div>';
+  if (checked(t)) return t.shared ? '<div class="card"><p>✓ <span>Turen är genomgången och kan öppnas av alla som har länken.</span></p></div>' : '';
+  const c = T.check?.updatedAt === t.updatedAt ? T.check : null, again = !c || c.retry || Object.values(c.reasons || {}).some((r) => r.includes('limit'));
+  const rows = c ? Object.entries(c.reasons).map(([id, why]) => { const s = t.steps.find((a) => a.id === id); return `<li>${s ? `<b class="no-i18n">${esc(s.name)}</b> ` : ''}${why.map((w) => `<span>${WHY[w] || WHY.other}</span>`).join(' ')}</li>`; }).join('') : '';
+  return `<div class="card"><h2>${again ? 'Turen behöver gås igenom' : 'En person tittar på turen'}</h2><p class="meta">${again ? 'Ingen annan kan öppna länken förrän AI har gått igenom turen.' : 'AI hittade något som en person behöver bedöma. Tills dess kan ingen annan öppna länken. Du kan också ändra turen, så görs en ny genomgång.'}</p>
+      ${rows ? `<ul class="tur-miss">${rows}</ul>` : ''}${again ? '<button type="button" class="primary" data-tur="check">Gå igenom turen nu</button>' : ''}</div>`;
+}
+// Låter AI:n gå igenom den sparade versionen. Ger sant om andra kan öppna turen efteråt.
+async function runCheck(id) {
+  if (!(await store.config('check')).on) return true;
+  if (T.checking === id) return false;
+  T.checkOn = true; T.checking = id; draw();
+  let ok = false;
+  try { ok = (await store.checkTour(id)).ok === true; } catch (e) { console.warn('Genomgång', e); if (e.reason !== 'changed') x.toast('Genomgången gick inte att göra klart. Försök igen.'); }
+  T.checking = '';
+  const res = await store.tourCheck(id).catch(() => null);
+  if (T.open?.id === id) { T.check = res; if (T.screen === 'detail') draw(); }
+  return ok;
+}
+
+const mustBuy = (t) => t.src === 'market' && t.price > 0 && t.owner !== user()?.uid;
+async function loadBuy(id) {
+  T.buyFor = user()?.uid;
+  const b = user() ? await store.getPurchase(id).catch(() => null) : null;
+  if (b && T.paying === id) T.paying = '';
+  if (T.open?.id === id) T.buy = b;
+  return b;
+}
+async function loadSeller() {
+  if (T.sellerBusy) return;
+  T.sellerBusy = true;
+  try { T.seller = getAll().some((t) => t.price > 0) || await store.isSeller() ? await store.sellerEarnings() : {}; } catch { T.seller = { error: true }; }
+  T.sellerBusy = false; T.sellerFor = user()?.uid;
+  draw();
+}
+function buyPanel(t) {
+  const b = T.buy;
+  if (b === undefined) return '<div class="card"><p class="meta">Hämtar…</p></div>';
+  if (b?.started) return '';
+  if (b?.gift) return '<div class="card tur-buy"><h2>🎁 Du har fått turen i present</h2><p>Öppna den när det passar dig.</p><button type="button" class="primary" data-tur="unlock">Öppna turen</button></div>';
+  if (b) return `<div class="card tur-buy"><h2>Du har köpt turen</h2><p>När du öppnar turen får du hela innehållet direkt, och då kan du inte längre ångra köpet.</p><p class="meta">Är det något fel på innehållet kan du klaga även efter att du har öppnat det.</p>
+      <label class="tur-check"><input type="checkbox" data-turbox="agree" ${T.agree ? 'checked' : ''}><span>Jag vill öppna turen nu och godkänner att ångerrätten upphör.</span></label>
+      <button type="button" class="primary" data-tur="unlock">Öppna turen</button>
+      ${canRegret(b) ? regretBox(b) : ''}</div>`;
+  if (T.paying === t.id) return '<div class="card"><h2>Betalningen behandlas</h2><p class="meta">Turen låses upp här om en liten stund.</p><button type="button" class="link" data-tur="open" data-id="'.concat(esc(t.id), '">Uppdatera</button></div>');
+  if (!salesOn() || t.status !== 'live') return '<div class="card"><p class="meta">Turen går inte att köpa just nu.</p></div>';
+  return `<div class="card tur-buy">${user() ? `${landField(T.sales)}<button type="button" class="primary" data-tur="buy">Köp och betala ${priceOf(t.price)}</button>` : `<p>Logga in för att köpa turen för ${priceOf(t.price)}.</p><button type="button" class="primary" data-acct="open">Logga in</button>`}
+      <p class="meta"><span>Priset är med moms. Du betalar på Stripes säkra sida.</span> <span>Du kan ångra köpet i 14 dagar så länge du inte har öppnat turen.</span></p>${termsLine}
+      ${T.sales.company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(T.sales.company)}</span></p>` : ''}</div>`;
+}
+// Tillfälligt tak på skaparens intäkter. Samma värden som i firebase/functions/sales.js, och config/sales går före.
+const capText = () => {
+  const cap = T.sales?.cap ?? 990, free = T.sales?.capFree ?? ['us', 'ca', 'au', 'sg'];
+  if (!(cap > 0) || (T.seller?.ready && !T.seller.cap)) return '';
+  const lands = free.length ? new Intl.ListFormat(x.state.lang, { type: 'conjunction' }).format(free.map(countryName)) : '';
+  return `${help(`Tillfälligt tak: du kan få högst ${about(cap)} per kalenderår, tills skattereglerna är utredda.`)}${help('När taket är nått pausas försäljningen. Gratis turer kan du alltid lägga upp.')}${lands ? help(`Taket gäller inte om du bor i något av de här länderna: ${esc(lands)}.`) : ''}`;
+};
+const connectForm = () => `<form data-turform="seller" class="own-form"><label>Land där du bor eller har ditt företag<select class="tur-in no-i18n" name="country">${COUNTRIES.map((c) => `<option value="${c}">${esc(countryName(c))}</option>`).join('')}</select></label>${capText()}${help(PAYS)}<label class="tur-check"><input type="checkbox" name="terms"><span>Jag är minst 18 år, är inte momsregistrerad och godkänner villkoren för den som säljer.</span></label><p class="meta"><a href="villkor.html?salja" target="_blank" rel="noopener">Läs villkoren</a></p><button class="primary small">Koppla utbetalning</button></form>`;
+const countryName = (c) => { try { return new Intl.DisplayNames([x.state.lang], { type: 'region' }).of(c.toUpperCase()); } catch { return c.toUpperCase(); } };
+function sellerPanel() {
+  const s = T.seller;
+  if (!s) return '<p class="meta">Hämtar…</p>';
+  if (s.error) return '<p class="meta err">Kunde inte hämta uppgifterna. Kontrollera nätet.</p><button type="button" class="link" data-tur="seller-reload">Försök igen</button>';
+  if (s.ready) return '<button type="button" class="link" data-tur="seller-open">Öppna utbetalningskontot</button>';
+  if (s.started) return '<p>Stripe behöver fler uppgifter innan du kan ta betalt.</p><button type="button" class="primary" data-tur="seller-open">Fortsätt hos Stripe</button>';
+  return `<p>För att ta betalt kopplar du ett bankkonto hos Stripe, som sköter betalningarna. Appen ser aldrig dina bankuppgifter.</p>${connectForm()}`;
+}
+function earningsCard() {
+  const s = T.seller;
+  if (!s) return '';
+  if (!s.error && !s.started && !getAll().some((t) => t.price > 0)) return '';
+  const rows = Object.values(s.tours || {}).map((t) => `<tr><td class="no-i18n">${esc(t.title)}</td><td>${t.sold}</td><td>${kr(t.creator)}</td></tr>`).join('');
+  return `<div class="card"><h2>Dina intäkter</h2>${s.sold ? `<div class="tur-money"><p><b>${kr(s.waiting)}</b><span class="meta">På väg till dig</span></p><p><b>${kr(s.paid)}</b><span class="meta">Utbetalt</span></p>${s.held ? `<p><b>${kr(s.held)}</b><span class="meta">Hålls inne</span></p>` : ''}</div>
+      <table class="tur-table"><thead><tr><th>Tur</th><th>Sålda</th><th>Din del</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
+      <p class="meta">Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.</p>${s.cap ? `<p class="meta">Använt av årets tak: ${about(s.cap.used / 100)} av ${about(s.cap.limit / 100)}.</p>${s.cap.paused.length ? `<p><b>Taket är nått, så försäljningen är pausad för:</b> <span class="no-i18n">${esc(s.cap.paused.join(', '))}</span></p>` : ''}` : ''}${sellerPanel()}</div>`;
+}
+
 // ---------- Mått och text ----------
 
 // Turer från andra kan innehålla vad som helst. Här görs fälten om till väntade typer innan de visas.
@@ -189,7 +328,7 @@ function cleanAr(a) {
 }
 function cleanStep(s) {
   const c = s?.ch, type = CHALLENGES.some(([k]) => k === c?.type) ? c.type : '';
-  return { id: /^[a-z0-9]{1,20}$/.test(s?.id) ? s.id : 'x', name: str(s?.name, 120), story: str(s?.story, 6000), lat: Number.isFinite(s?.lat) ? s.lat : null, lon: Number.isFinite(s?.lon) ? s.lon : null, free: s?.free === true, img: s?.img === true, aud: s?.aud === true, ar: cleanAr(s?.ar), clues: room.cleanClues(s?.clues),
+  return { id: /^[a-z0-9]{1,20}$/.test(s?.id) ? s.id : 'x', name: str(s?.name, 120), story: str(s?.story, 6000), lat: Number.isFinite(s?.lat) ? s.lat : null, lon: Number.isFinite(s?.lon) ? s.lon : null, free: s?.free === true, img: s?.img === true, aud: s?.aud === true, sec: num(s?.sec), ar: cleanAr(s?.ar), clues: room.cleanClues(s?.clues),
     ch: type ? { type, q: str(c.q, 500), hint: str(c.hint, 200), answer: str(c.answer, 200), pts: num(c.pts), correct: num(c.correct), tol: num(c.tol), secs: Math.min(3600, Math.max(0, num(c.secs))), photo: c.photo === true, options: (Array.isArray(c.options) ? c.options : []).slice(0, MAX_ORDER).map((o) => str(o, 120)) } : null };
 }
 function clean(t) {
@@ -209,7 +348,7 @@ function measures(t) {
   const mins = Math.max(5, Math.round((km / (t.mode === 'drive' ? 50 : 4.5) * 60 + t.steps.reduce((a, s) => a + (!s.free ? 5 : s.ch ? 2 : 3) + (Object.keys(s.clues || {}).length ? 4 : 0), 0)) / 5) * 5);
   return { km: Math.round(km * 10) / 10, mins, stops: t.steps.length, free: t.steps.filter((s) => s.free).length, games: t.steps.filter((s) => s.ch).length, ar: t.steps.filter((s) => s.ar?.cam && s.ar.items.length).length, lat: st[0]?.lat ?? 0, lon: st[0]?.lon ?? 0 };
 }
-const cardOf = (t) => ({ title: t.title, desc: t.desc, types: typesOf(t), themes: themesOf(t), mode: t.mode, secret: !!t.secret, lang: t.lang, city: t.city || '', country: t.country || '', price: 0, thumb: t.thumb || '', cover: t.steps.find((s) => s.img)?.id || '', roles: room.cleanRoles(t.roles), players: room.cleanPlayers(t.players), mole: t.mole || '', ...measures(t) });
+const cardOf = (t) => ({ title: t.title, desc: t.desc, types: typesOf(t), themes: themesOf(t), mode: t.mode, secret: !!t.secret, lang: t.lang, city: t.city || '', country: t.country || '', price: t.price || 0, thumb: t.thumb || '', cover: t.steps.find((s) => s.img)?.id || '', roles: room.cleanRoles(t.roles), players: room.cleanPlayers(t.players), mole: t.mole || '', ...measures(t) });
 const fmtTime = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} tim${m % 60 ? ` ${m % 60} min` : ''}`);
 const stars = (sum, n) => (n ? `★ ${(sum / n).toFixed(1).replace('.', ',')} (${n})` : '');
 const chip = (label, on, attrs) => `<button type="button" class="chip ${on ? 'on' : ''}" aria-pressed="${!!on}" ${attrs}>${label}</button>`;
@@ -217,7 +356,7 @@ const distTo = (t) => (x.state.lat != null && t.lat ? x.distKm(x.state.lat, x.st
 const listen = (step) => `<button type="button" class="listen" data-tur="hear" data-s="${esc(step)}">${x.ICON.speaker}Lyssna</button>`;
 const back = (to, label = 'Tillbaka') => `<button type="button" class="link tur-back" data-tur="${to}">‹ ${label}</button>`;
 const anywhere = (t) => t.free > 0 && t.free === t.stops; // ingen del har en plats
-const metaRow = (t) => [t.city, t.free ? (t.stops === 1 ? '1 del' : `${t.stops} delar`) : `${t.stops} stopp`, t.km ? `${String(t.km).replace('.', ',')} km` : '', fmtTime(t.mins), anywhere(t) ? 'var som helst' : t.mode === 'drive' ? 'med bil' : 'till fots'].filter(Boolean)
+const metaRow = (t) => [t.city, t.free ? (t.stops === 1 ? '1 del' : `${t.stops} delar`) : `${t.stops} stopp`, t.km ? `${String(t.km).replace('.', ',')} km` : '', fmtTime(t.mins), anywhere(t) ? 'var som helst' : t.mode === 'drive' ? 'med bil' : 'till fots', t.price ? priceOf(t.price) : ''].filter(Boolean)
   .map((p, i) => (i === 0 && t.city ? `<span class="no-i18n">${esc(p)}</span>` : `<span>${esc(p)}</span>`)).join('<i> · </i>');
 const shareUrl = (id) => `${SITE}t/${id}`;
 
@@ -246,7 +385,7 @@ async function loadMarket() {
 async function loadMineTab() {
   if (!user() || T.mineBusy) return;
   T.mineBusy = true;
-  try { await syncMine(); if (x.cloud.account.admin) { await store.loadVerified().catch(() => {}); T.verify = await store.waitingVerify(); T.pending = (await store.pendingTours()).map(clean); } } catch { /* visar telefonens */ }
+  try { await syncMine(); [T.bought, T.gifts, T.receipts] = await Promise.all([store.myPurchases(), store.myGifts(), store.myReceipts()]); if (x.cloud.account.admin) { await store.loadVerified().catch(() => {}); T.verify = await store.waitingVerify(); T.pending = (await store.pendingTours()).map(clean); } } catch { /* visar telefonens */ }
   T.mineBusy = false; T.mineAt = Date.now();
   if (T.screen === 'list' && T.tab === 'mina') draw();
 }
@@ -325,6 +464,7 @@ const SAVED = {
 };
 function viewList() {
   const mine = getAll();
+  if (!T.sales) setTimeout(loadSales);
   let h = '';
   const now = P && loc(P.tour);
   if (P) h += `<div class="card tur-resume">${now.waiting ? '<div class="skeleton"></div>' : `<h2 class="no-i18n">${esc(now.title)}</h2>`}<p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>`;
@@ -343,6 +483,8 @@ function viewList() {
     ${mine.length ? shortList('mina', mine.map((t) => cardHtml({ ...t, ...measures(t) }, null, stateBadge(t))), 5) : '<p class="meta">Det du skapar hamnar här. Bara du ser det tills du väljer att dela.</p>'}
     <p class="meta">${SAVED[x.cloud.savedIn()]}</p>
     ${x.cloud.savedIn() !== 'phone' ? '' : '<button type="button" class="link" data-acct="open">Logga in</button>'}</div>${mine.length ? intro : ''}`;
+  if (user()) h += boughtCards();
+  if (user() && salesOn()) { if (T.sellerFor !== user().uid) setTimeout(loadSeller); else h += earningsCard(); }
   if (x.cloud.account.admin) {
     h += `${T.verify ? `<div class="card"><h2>Kända personer att kontrollera</h2><p class="meta">Ansökningar som väntar på dig: ${T.verify}</p><div class="tur-row"><a class="primary small" href="${SITE}verifiera.html" target="_blank" rel="noopener">Öppna</a></div></div>` : ''}<div class="card"><div class="card-head"><h2>Turer att granska</h2><button type="button" class="link inline" data-tur="pending">Uppdatera</button></div>
       ${T.pending == null ? '<p class="meta">Hämtar…</p>' : T.pending.length ? shortList('granska', T.pending.map((t) => cardHtml({ ...t, ...measures(t) }, null, '').replace('data-tur="open"', 'data-tur="inspect"')), 5) : '<p class="meta">Inga turer väntar.</p>'}</div>`;
@@ -354,9 +496,9 @@ function viewList() {
 
 async function openTour(id, { inspect = false } = {}) {
   const own = !inspect && T.tab === 'mina' ? getMine(id) : null;
-  if (own) return go('detail', { open: { ...own, ...measures(own), src: 'own' }, reviews: null, consent: false, rating: null });
+  if (own) return go('detail', { open: { ...own, ...measures(own), src: 'own' }, reviews: null, consent: false, rating: null, feeOk: false, audioFor: '' });
   const quick = inspect ? T.pending?.find((t) => t.id === id) : T.market.find((t) => t.id === id);
-  go('detail', { open: quick ? { ...quick, ...(inspect ? measures(quick) : {}), inspect } : { id, loading: true }, reviews: null, consent: false, rating: null, reject: false, about: null });
+  go('detail', { open: quick ? { ...quick, ...(inspect ? measures(quick) : {}), inspect } : { id, loading: true }, reviews: null, consent: false, rating: null, reject: false, about: null, buy: undefined, agree: false, giving: '', regretting: '' });
   try {
     const [got] = await Promise.all([inspect ? quick : store.fetchTour(id), store.loadVerified().catch(() => {})]);
     let t = got;
@@ -364,9 +506,11 @@ async function openTour(id, { inspect = false } = {}) {
     if (!t) { invites.lost(id); T.open = { id, missing: true }; return draw(); }
     t = { ...clean(t), inspect };
     if (t.src === 'tours') Object.assign(t, measures(t));
+    else if (mustBuy(t) && !x.cloud.account.admin && !(await loadBuy(id))?.started) t.locked = true;
     else if (!t.steps) { const st = await store.marketSteps(id).catch(() => null); if (st) t.steps = st.map(cleanStep); else t.offline = true; }
     if (T.open?.id !== id) return;
     T.open = t; draw();
+    if (mustBuy(t) && x.cloud.account.admin) loadBuy(id).then(() => { if (T.open?.id === id) draw(); });
     if (t.src === 'market') { T.reviews = await store.listReviews(id).catch(() => []); if (T.open?.id === id) draw(); }
   } catch { if (T.open?.id === id) { T.open = { ...T.open, loading: false, offline: true }; draw(); } }
 }
@@ -412,8 +556,8 @@ function viewDetail() {
     ${mine ? '' : byline(t, closed)}
     ${langRow(t)}
     ${t.games ? `<p class="meta"><span>Innehåller ${t.games} ${t.games === 1 ? 'utmaning' : 'utmaningar'} med poäng.</span></p>` : ''}
-    ${closed ? '<p class="meta">🔒 <span>Bara du och andra inbjudna kan se det här.</span></p>' : t.src === 'tours' && !t.inspect ? '<p class="meta">Du ser upplevelsen via en länk från skaparen. Varken innehållet eller vem som har skapat den är granskat.</p>' : ''}
-    ${t.src === 'market' && t.owner !== 'startturer' ? '<p class="meta">Innehållet kommer från skaparen. Storiway har inte verifierat uppgifterna.</p>' : ''}
+    ${closed ? '<p class="meta">🔒 <span>Bara du och andra inbjudna kan se det här.</span></p>' : t.src === 'tours' && !t.inspect ? '<p class="meta"><span>Du ser upplevelsen via en länk från skaparen. Varken innehållet eller vem som har skapat den är granskat.</span> <span>Skaparen ansvarar för innehållet. Ser du något olagligt eller kränkande, tryck på Anmäl.</span></p>' : ''}
+    ${t.src === 'market' && t.owner !== 'startturer' ? '<p class="meta"><span>Skaparen ansvarar för innehållet. Ser du något olagligt eller kränkande, tryck på Anmäl.</span> <span>Storiway har inte verifierat uppgifterna.</span></p>' : ''}
     ${t.offline ? '<p class="meta err">Kunde inte hämta stoppen. Kontrollera nätet.</p>' : ''}
     ${room.roleList(t)}
     ${!unfinished && steps.length && t.roles?.length && !t.inspect && !t.locked && !closed ? together('primary', 'Spela tillsammans') : ''}
@@ -422,15 +566,22 @@ function viewDetail() {
     ${!unfinished && steps.length && !t.roles?.length && !t.inspect && !t.locked && !closed ? together('link', 'Spela tillsammans på flera telefoner') : ''}
     <div class="tur-row">${unfinished ? (steps.some((s) => s.free || placed(s)) ? '<button type="button" class="link inline" data-tur="start">Prova själv</button>' : '') : mine ? '<button type="button" class="link inline" data-tur="edit">Ändra</button>' : ''}
       ${!mine && !t.inspect ? `${closed ? '<button type="button" class="link inline" data-tur="inv-leave">Lämna</button>' : '<button type="button" class="link inline" data-tur="share">Dela</button>'}<button type="button" class="link inline" data-report="tour">Anmäl</button>` : ''}</div></div>`;
+  if (t.locked) { if (!T.sales) setTimeout(loadSales); h += buyPanel(t); }
+  else if (trying(t) && !t.inspect) h += buyPanel(t);
+  h += giftOffer(t);
   if (steps.some(placed) && !(t.secret && !mine && !t.inspect)) h += '<div class="tur-map-slot"></div>';
   else if (t.secret) h += '<div class="card"><p>🗺️ <span>Det här är en skattjakt. Du får bara veta riktning och avstånd till nästa stopp.</span></p></div>';
   if (mine) h += keepPanel(t) + sharePanel(t);
   if (t.inspect) h += inspectPanel(t);
-  else if (x.cloud.account.admin && t.src === 'market') h += `<div class="card"><h2>Granskare</h2>${T.reject ? noteForm('block', 'Varför stoppas turen? Skaparen ser texten.', 'Stoppa turen') : '<button type="button" class="link" data-tur="ask-block">Stoppa turen</button>'}</div>${translatePanel(T.open)}`;
+  else if (x.cloud.account.admin && t.src === 'market') h += `<div class="card"><h2>Granskare</h2>${T.reject ? noteForm('block', 'Varför stoppas turen? Skaparen ser texten.', 'Stoppa turen', blockMoney()) : '<button type="button" class="link" data-tur="ask-block">Stoppa turen</button>'}</div>${translatePanel(T.open)}`;
   if (t.src === 'market') h += reviewsPanel(t);
   return h;
 }
-const noteForm = (id, ph, btn) => `<form data-turform="${id}" class="own-form"><textarea name="note" rows="3" maxlength="500" required placeholder="${ph}"></textarea><div class="tur-row"><button type="button" class="link inline" data-tur="no-reject">Avbryt</button><button class="primary small">${btn}</button></div></form>`;
+// Finns försäljningen håller servern inne pengarna för en stoppad tur. Resten väljer granskaren.
+const hasSales = () => !!(T.sales?.on || T.sales?.test);
+const blockMoney = () => (hasSales() ? `<p class="meta">Kreatörens pengar för turen hålls alltid inne när den stoppas.</p>
+  <label class="tur-check"><input type="checkbox" name="refund" checked><span>Betala tillbaka alla köp av turen</span></label>` : '');
+const noteForm = (id, ph, btn, more = '') => `<form data-turform="${id}" class="own-form"><textarea name="note" rows="3" maxlength="500" required placeholder="${ph}"></textarea>${more}<div class="tur-row"><button type="button" class="link inline" data-tur="no-reject">Avbryt</button><button class="primary small">${btn}</button></div></form>`;
 // Ladda ner: D = { id, at, busy, file, saved, missing }. Gäller bara den version av turen som den skapades från.
 let D = null;
 const dl = (t) => (D && D.id === t.id && D.at === t.updatedAt ? D : null);
@@ -472,14 +623,23 @@ function sharePanel(t) {
   if (left) return `${who}${left}${delBtn}</div>`;
   const blocked = t.review === 'blocked';
   if (!blocked && aud !== 'open') return `${who}${aud ? invites.invitePanel(t, true) : ''}<div class="card">${delBtn}</div>`;
-  return `${who}<div class="card"><h2>Dela med vänner</h2><p class="meta">Alla som har länken kan öppna den. Den syns inte för andra.</p>
-      ${blocked ? '' : `<button type="button" class="primary" data-tur="share-link">${t.shared ? 'Skicka länken' : 'Skapa en länk'}</button>${t.shared ? '<button type="button" class="link" data-tur="unshare">Sluta dela med länk</button>' : ''}`}</div>
+  if (t.price && !T.sales) setTimeout(loadSales);
+  if (t.price && salesOn() && T.sellerFor !== user().uid) setTimeout(loadSeller);
+  // Det som kostar något kan skickas in först när skaparen kan få betalt.
+  const payFirst = t.price > 0 && !T.seller?.ready && !blocked && t.review !== 'pending';
+  if (T.audioFor !== `${t.id}:${user().uid}`) { setTimeout(() => loadAudio(t.id)); if (hasVoice(t)) return '<div class="card"><p class="meta">Hämtar…</p></div>'; }
+  const owes = needsFee(t) && !blocked;
+  // Är turen redan delad eller inskickad ska det gå att sluta dela den, även innan avgiften är betald.
+  if (owes && !t.shared && ['none', 'rejected'].includes(t.review)) return `${who}${feePanel(t)}<div class="card">${delBtn}</div>`;
+  return `${who}${owes ? feePanel(t) : feePaid(t)}${checkPanel(t)}<div class="card"><h2>Dela med vänner</h2>${t.price ? '<p class="meta">Turer som kostar något delas när de är publicerade.</p></div>' : `<p class="meta"><span>Alla som har länken kan öppna den. Den syns inte för andra.</span> <span>Du ansvarar för det du delar.</span></p>
+      ${blocked ? '' : `<button type="button" class="primary" data-tur="share-link">${t.shared ? 'Skicka länken' : 'Skapa en länk'}</button>${t.shared ? '<button type="button" class="link" data-tur="unshare">Sluta dela med länk</button>' : ''}`}</div>`}
     <div class="card"><h2>Publicera för alla</h2>
       ${t.note && ['rejected', 'blocked'].includes(t.review) ? `<p><b>Från granskaren:</b> <span class="no-i18n">${esc(t.note)}</span></p>` : ''}
       ${blocked ? '<p class="meta">Turen är stoppad och kan inte publiceras.</p>'
     : t.review === 'pending' ? '<p>Upplevelsen väntar på granskning. När den är godkänd kan alla hitta den.</p><button type="button" class="link" data-tur="withdraw">Ångra inskicket</button>'
+    : payFirst ? (salesOn() ? sellerPanel() : '<p class="meta">Försäljningen är inte öppen. Gör turen gratis för att publicera den.</p>')
     : `<p class="meta">${t.review === 'approved' ? 'Upplevelsen är publicerad. Om du har ändrat något skickar du in den igen, så byts den ut när ändringen är godkänd.' : 'Upplevelsen granskas först. När den är godkänd kan alla hitta den, och de kan ge den betyg.'}</p>
-        ${nameField()}<label class="tur-check"><input type="checkbox" data-turbox="consent" ${T.consent ? 'checked' : ''}><span>Jag har gjort innehållet själv eller får använda det. Jag utger mig inte för att vara någon annan. Alla får se texten, bilderna, rösten och mitt namn här ovanför.</span></label>
+        ${nameField()}<label class="tur-check"><input type="checkbox" data-turbox="consent" ${T.consent ? 'checked' : ''}><span>Jag har gjort innehållet själv eller får använda det, och jag ansvarar för det. Jag utger mig inte för att vara någon annan. Alla får se texten, bilderna, rösten och mitt namn här ovanför.</span></label>
         ${themesOf(t).length ? '' : '<p>Välj ett tema innan du publicerar, så att andra hittar hit.</p>'}
         <button type="button" class="primary" ${themesOf(t).length ? 'data-tur="submit"' : 'data-tur="fix" data-p="-1"'}>${!themesOf(t).length ? 'Välj tema' : t.review === 'approved' ? 'Skicka in ändringen' : 'Skicka in för granskning'}</button>
         ${t.review === 'approved' ? '<button type="button" class="link" data-tur="hide">Dölj den publicerade turen</button><button type="button" class="link" data-tur="unhide">Visa den igen</button>' : ''}`}</div>
@@ -492,14 +652,32 @@ function whoPanel(t) {
   return `<p class="tur-own">Skaparen är inte verifierad. Om namnet, texten eller rösten ger sken av att det är en känd person som berättar ska turen skickas tillbaka. Personen kan ansöka på storiway.com/konto.html#verifiera.</p>
     <label class="tur-name">Handlar turen om en känd person? Skriv namnet, så står det att personen inte berättar själv.<input class="tur-in" data-turbox="about" maxlength="60" value="${esc(about)}"></label>`;
 }
+// Det AI:n hittade i ett steg, och utskriften av ljudet, så att granskaren kan läsa i stället för att lyssna på allt.
+function aiNote(t, id, aud) {
+  const s = T.steps?.[id];
+  if (!T.checkOn || T.stepsFor !== t.id) return '';
+  if (!s) return '<p class="meta err">AI har inte gått igenom det här.</p>';
+  return `${s.reasons.length ? `<p class="err"><b>AI:</b> ${s.reasons.map((r) => WHY[r] || r).join(' ')} <span class="no-i18n">${esc(s.where)}</span>${s.cleared ? ' (redan godkänt av en person)' : ''}</p>` : '<p class="meta">AI hittade inget att anmärka på.</p>'}
+    ${aud && s.text ? `<details><summary>Utskrift av ljudet</summary><p class="no-i18n tur-pre">${esc(s.text)}</p></details>` : ''}`;
+}
+async function loadInspect(t) {
+  await loadAudio(t.id);
+  if (T.checkOn) { T.steps = await store.checkSteps(t.id).catch(() => ({})); T.stepsFor = t.id; }
+  if (T.open?.id === t.id) draw();
+}
 function inspectPanel(t) {
-  return `<div class="card"><h2>Innehåll att granska</h2><p class="meta">Stoppa det som är olämpligt eller farligt, och den som utger sig för att vara någon annan. Att andra uppgifter inte går att bekräfta är inget skäl att neka.</p>${whoPanel(t)}${t.steps.map((s, i) => `<div class="tur-step"><h3><span>${i + 1}.</span> <span class="no-i18n">${esc(s.name)}</span></h3>
-      ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<p class="no-i18n tur-pre">${esc(s.story)}</p>${s.aud ? listen(s.id) : ''}${room.inspectClues(t, s)}${s.ar ? s.ar.items.map(clueHtml).join('') : ''}
+  if (T.inspectFor !== t.id) { T.inspectFor = t.id; T.steps = null; T.stepsFor = ''; setTimeout(() => loadInspect(t)); }
+  const mins = Math.ceil(audioSecs(t) / 60);
+  const extra = `${feeOn() && hasVoice(t) ? `<p>${T.fee ? (T.fee.free ? 'Avgiften för egen röst är skänkt.' : 'Avgiften för egen röst är betald.') : 'Avgiften för egen röst är inte betald. Turen går inte att publicera förrän den är det.'}</p>${T.fee ? '' : '<button type="button" class="link" data-tur="give-fee">Bjud på avgiften</button>'}` : ''}
+    ${mins ? `<p class="meta">Inspelat ljud: ${mins} min</p>` : ''}${T.checkOn && !checked(t) ? '<button type="button" class="link" data-tur="check">Låt AI gå igenom turen igen</button>' : ''}${aiNote(t, 'card')}`;
+  if (T.checking === t.id) return '<div class="card"><p class="meta">AI går igenom turen…</p></div>';
+  return `<div class="card"><h2>Innehåll att granska</h2>${extra}<p class="meta">Stoppa det som är olämpligt eller farligt, och den som utger sig för att vara någon annan. Att andra uppgifter inte går att bekräfta är inget skäl att neka.</p>${whoPanel(t)}${t.steps.map((s, i) => `<div class="tur-step"><h3><span>${i + 1}.</span> <span class="no-i18n">${esc(s.name)}</span></h3>
+      ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<p class="no-i18n tur-pre">${esc(s.story)}</p>${s.aud ? listen(s.id) : ''}${aiNote(t, s.id, s.aud)}${room.inspectClues(t, s)}${s.ar ? s.ar.items.map(clueHtml).join('') : ''}
       ${s.ch ? `<p class="meta"><b>Utmaning:</b> <span class="no-i18n">${esc(s.ch.q)}${s.ch.type === 'quiz' ? ` (${s.ch.options.map((o, j) => (j === s.ch.correct ? `✓ ${esc(o)}` : esc(o))).join(' / ')})` : s.ch.type === 'order' ? ` (${orderItems(s.ch).map((j) => esc(s.ch.options[j])).join(' → ')})` : s.ch.answer ? ` (${esc(s.ch.answer)})` : ''}</span></p>` : ''}</div>`).join('')}${t.mole ? `<p class="meta"><b>Hemlig förrädare:</b> <span class="no-i18n">${esc(t.mole)}</span></p>` : ''}
-    ${T.reject ? noteForm('reject', 'Vad behöver ändras? Skaparen ser texten.', 'Skicka tillbaka') : '<div class="tur-row"><button type="button" class="link inline" data-tur="ask-reject">Skicka tillbaka</button><button type="button" class="primary small" data-tur="approve">Godkänn och publicera</button></div>'}</div>`;
+    ${T.reject ? (t.held ? noteForm('stop', 'Varför stoppas turen? Skaparen ser texten.', 'Stoppa turen') : noteForm('reject', 'Vad behöver ändras? Skaparen ser texten.', 'Skicka tillbaka')) : `<div class="tur-row"><button type="button" class="link inline" data-tur="ask-reject">${t.held ? 'Stoppa turen' : 'Skicka tillbaka'}</button>` + '<button type="button" class="primary small" data-tur="approve">'.concat(t.held ? 'Släpp länken' : 'Godkänn och publicera', '</button></div>')}</div>`;
 }
 const nameField = () => `<label class="tur-name">Ditt namn som andra ser<input class="tur-in" data-turbox="name" maxlength="60" autocomplete="nickname" placeholder="T.ex. ett förnamn eller smeknamn" value="${esc(store.publicName())}"></label>`;
-const canRate = (t) => t.src === 'market' && !t.inspect && t.owner !== user()?.uid;
+const canRate = (t) => t.src === 'market' && !t.inspect && !t.locked && t.owner !== user()?.uid;
 const starPick = (n) => `<div class="tur-pick" role="radiogroup" aria-label="Betyg">${[1, 2, 3, 4, 5].map((i) => `<button type="button" role="radio" aria-checked="${n === i}" aria-label="${i}" class="${i <= n ? 'on' : ''}" data-tur="star" data-v="${i}">★</button>`).join('')}</div>`;
 function reviewForm(t) {
   if (!canRate(t)) return '';
@@ -561,6 +739,7 @@ function viewEdit() {
       ${t.steps.some((s) => !s.free) ? `<fieldset><legend>Hur tar man sig mellan stoppen?</legend><div class="chips">${chip('Till fots', t.mode !== 'drive', 'data-tur="mode" data-v="walk"')}${chip('Med bil', t.mode === 'drive', 'data-tur="mode" data-v="drive"')}</div></fieldset>
       <label class="tur-check"><input type="checkbox" data-turbox="secret" ${t.secret ? 'checked' : ''}><span><b>Skattjakt</b><br>Göm nästa stopp. Deltagarna ser bara riktning och avstånd. Skriv gärna en ledtråd sist i varje berättelse.</span></label>` : ''}
       ${t.review === 'blocked' ? '' : invites.audienceField(t)}
+      ${(salesOn() || t.price) && invites.audienceOf(t) !== 'invited' ? priceField(t) : ''}
       <button type="button" class="link" data-tur="close-edit">Klar</button></div>`;
   const i = E.page, s = t.steps[i], last = i === n - 1;
   // En fråga eller ett uppdrag visar utmaningen först. Berättelsen är då valfri.
@@ -572,6 +751,7 @@ function viewEdit() {
         <button type="button" class="link inline" data-tur="rec">${E.rec ? '■ Sluta spela in' : s.aud ? 'Spela in på nytt' : '🎙 Spela in egen röst'}</button>
         ${E.rec ? '' : '<button type="button" class="link inline" data-tur="aud-file">Lägg in ljudfil</button>'}</div>
       ${help('Spela in upp till 10 minuter, eller lägg in ett klipp som mp3 eller m4a.')}
+      ${feeOn() && !feeFree() && invites.audienceOf(t) !== 'invited' ? `<p class="meta">Det är gratis att spela in och lyssna själv. Det kostar ${priceOf(T.audio.fee)} när du delar eller publicerar turen.</p>` : ''}
       <p class="meta" id="tur-rec">${E.rec ? `<span>Spelar in…</span> <span class="no-i18n" id="tur-rec-t">0:00 / ${fmtClock(MAX_REC_S)}</span>` : s.aud ? 'Din inspelning spelas i stället för den upplästa texten.' : ''}</p>
       ${s.aud && !E.rec ? '<button type="button" class="link" data-tur="rec-del">Ta bort inspelningen</button>' : ''}
       ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}
@@ -696,12 +876,15 @@ function pickPhoto() {
   });
   inp.click();
 }
-async function keepAudio(id, step, blob) {
+// Sekunder inspelat ljud i turen, utom i det steg som håller på att bytas.
+const audioSecs = (t, except = '') => t.steps.reduce((a, s) => a + (s.aud && s.id !== except ? s.sec || 0 : 0), 0);
+const TOO_LONG = `En tur kan ha högst ${MAX_TOUR_S / 60} minuter inspelat ljud.`;
+async function keepAudio(id, step, blob, sec) {
   forgetSpot();
   await mediaPut(mediaKey({ id, src: 'own' }, step, 'aud'), await blobToData(blob)).catch(() => {});
   const t = getMine(id), s = t?.steps.find((a) => a.id === step);
   if (!s) return;
-  s.aud = true; dirty(t, step, 'aud'); putMine(t); draw();
+  s.aud = true; s.sec = Math.round(sec) || 0; dirty(t, step, 'aud'); putMine(t); draw();
 }
 function pickAudio() {
   const id = E.id, inp = document.createElement('input');
@@ -711,14 +894,17 @@ function pickAudio() {
     const file = inp.files?.[0];
     if (!file) return;
     x.stopSpeaking();
-    let blob;
-    try { blob = await checkFile(file); } catch (e) { return x.toast(e.message === 'size' ? 'Ljudfilen är för stor. Spara den som mp3 eller m4a, högst 8 MB.' : 'Ljudfilen gick inte att läsa. Använd mp3 eller m4a.'); }
-    await keepAudio(id, step, blob);
+    let blob, sec;
+    try { ({ blob, sec } = await checkFile(file)); } catch (e) { return x.toast(e.message === 'size' ? 'Ljudfilen är för stor. Spara den som mp3 eller m4a, högst 8 MB.' : 'Ljudfilen gick inte att läsa. Använd mp3 eller m4a.'); }
+    if (audioSecs(getMine(id), step) + sec > MAX_TOUR_S) return x.toast(TOO_LONG);
+    await keepAudio(id, step, blob, sec);
   });
   inp.click();
 }
 async function startRec() {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return x.toast('Den här webbläsaren kan inte spela in ljud.');
+  const left = Math.min(MAX_REC_S, MAX_TOUR_S - audioSecs(getMine(E.id), getMine(E.id).steps[E.page].id));
+  if (left < 10) return x.toast(TOO_LONG);
   x.stopSpeaking();
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return x.toast('Appen får inte använda mikrofonen. Tillåt det i telefonens inställningar.'); }
@@ -728,18 +914,19 @@ async function startRec() {
   const mimeType = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((m) => MediaRecorder.isTypeSupported(m));
   const rec = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: REC_BITS });
   const parts = [], t0 = Date.now();
-  recorder = { rec, keep: true, tick: setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); const el = $('#tur-rec-t'); if (el) el.textContent = `${fmtClock(s)} / ${fmtClock(MAX_REC_S)}`; if (s >= MAX_REC_S) stopRec(true); }, 500) };
+  recorder = { rec, keep: true, tick: setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); const el = $('#tur-rec-t'); if (el) el.textContent = `${fmtClock(s)} / ${fmtClock(left)}`; if (s >= left) stopRec(true); }, 500) };
   const mine = recorder;
   mine.saved = new Promise((ok) => { mine.done = ok; });
   rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
-  const keepAudio = async () => {
+  const finish = async () => {
     stream.getTracks().forEach((a) => a.stop());
+    const sec = Math.min(left, (Date.now() - t0) / 1000);
     if (!mine.keep || !parts.length) return;
     const blob = new Blob(parts, { type: (rec.mimeType || 'audio/webm').split(';')[0] });
     if (blob.size > MAX_FILE) return x.toast('Inspelningen blev för stor. Gör den lite kortare.');
-    await keepAudio(id, step, blob);
+    await keepAudio(id, step, blob, sec);
   };
-  rec.onstop = () => keepAudio().catch(() => {}).finally(mine.done);
+  rec.onstop = () => finish().catch(() => {}).finally(mine.done);
   rec.start(1000);
   E.rec = true; draw();
 }
@@ -1086,6 +1273,8 @@ export function render() {
   if (T.screen === 'play' && P) return viewPlay();
   if (T.screen === 'room' && R) return `${back(R.t ? 'room-back' : 'list')}${R.t ? room.viewNew(R, playName()) : room.viewJoin(R, playName())}`;
   if (T.screen === 'detail') return viewDetail();
+  if (T.screen === 'gift') { setTimeout(afterRender); return viewGift(); }
+  if (T.screen === 'receipt') return viewReceipt();
   if (T.screen === 'invite') return invites.viewInvite();
   return viewList();
 }
@@ -1116,9 +1305,10 @@ export async function forSale() {
 }
 export function show(id) { T.tab = 'hitta'; showResa(); openTour(id); }
 export const reportInfo = () => (T.open?.title ? { what: `Tur: ${T.open.title}`.slice(0, 190), place: `?tur=${T.open.id}` } : null);
-export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') draw(); invites.onAccount(); }
+export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') { if (T.open?.locked && (T.buyFor !== user()?.uid || x.cloud.account.admin)) openTour(T.open.id); else draw(); } if (T.screen === 'gift') draw(); invites.onAccount(); }
 
-const errText = (e) => (e?.code === 'permission-denied' ? 'Du har inte behörighet till det.' : 'Det gick inte. Kontrollera nätet och försök igen.');
+const REASONS = { bought: 'Du har redan köpt turen.', seller: 'Turen går inte att köpa just nu.', closed: 'Turen går inte att köpa just nu.', cap: 'Turen går inte att köpa just nu.', land: 'Försäljningen är inte öppen i ditt land än.', terms: 'Villkoren har ändrats. Uppdatera sidan och försök igen.', started: 'Turen är redan öppnad, så köpet går inte att ångra.', late: 'Ångertiden på 14 dagar har gått ut.', stopped: 'Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.', gift: 'Presenten går inte att använda.', redeemed: 'Presenten är redan inlöst av någon annan.', paid: 'Avgiften är redan betald.', used: 'Turen är redan delad eller inskickad, så köpet går inte att ångra.', audiofull: 'Ditt utrymme för inspelat ljud är fullt. Ta bort någon inspelning och försök igen.', have: 'Du har redan det här. Ge presenten till någon annan.', giftown: 'Du har skapat turen, så du behöver inte presenten.', state: 'Det går inte just nu. Försök igen senare.', consent: 'Kryssa i rutan först.' };
+const errText = (e) => REASONS[e?.reason] || (e?.code === 'permission-denied' ? 'Du har inte behörighet till det.' : 'Det gick inte. Kontrollera nätet och försök igen.');
 async function run(btn, fn) {
   if (btn) btn.disabled = true;
   try { await fn(); } catch (e) { console.warn('Tur', e); x.toast(errText(e)); } finally { if (btn?.isConnected) btn.disabled = false; }
@@ -1258,7 +1448,7 @@ export const ownQuiz = {
   // Rutan har stängts: visa ändringen om man står på sidan bakom.
   refresh: (id) => { if (T.screen === 'detail' && T.open?.id === id && T.open.src === 'own' && getMine(id)) openTour(id); else if (T.screen === 'list' && T.tab === 'mina') draw(); },
 };
-function openEditor(id, page = -1) { E = { id, page, pick: false }; go('edit'); }
+function openEditor(id, page = -1) { E = { id, page, pick: false }; go('edit'); if (!T.audio) loadAudio(); }
 // "Klar" i skaparen. Ett utkast som inte är klart sparas eller kastas, det väljer man själv. En inspelning som pågår sparas först.
 async function closeEditor() {
   const id = E.id;
@@ -1272,7 +1462,12 @@ async function closeEditor() {
   leaveEditor(onlyMine(t) ? 'Upplevelsen är sparad. Bara du ser den tills du delar den.' : 'Ändringarna är sparade.');
 }
 function dropEmpty(t) { if (E?.id === t.id) E = null; removeLocal(t.id); if (t.savedAt) store.deleteTour(t.id).catch(() => {}); }
-function leaveEditor(note) { const id = E.id; E = null; T.tab = 'mina'; openTour(id); ensureCity(id); x.toast(note); }
+function leaveEditor(note) {
+  const id = E.id, t = getMine(id);
+  E = null; T.tab = 'mina'; openTour(id); ensureCity(id); x.toast(note);
+  // En ändrad tur som redan är delad måste gås igenom igen, annars slutar länken att fungera.
+  if (t && user() && (t.shared || t.review === 'pending')) saveNow(id).then(() => runCheck(id)).catch(() => {});
+}
 function askLeave(t) {
   $('#tur-leave-miss').innerHTML = problems(t).map((m) => `<li>${m.text}</li>`).join('');
   $('#tur-leave').showModal();
@@ -1357,7 +1552,7 @@ const actions = {
   preview: () => { unlockClip(); const t = getMine(E.id), s = t.steps[E.page]; if (!s.story.trim() && !s.aud) return x.toast('Skriv berättelsen först.'); hear({ ...t, src: 'own' }, s); },
   rec: () => (recorder ? (stopRec(true), draw()) : startRec()),
   'aud-file': pickAudio,
-  'rec-del': (b) => { if (x.confirmDelete(b)) change((t, s) => { s.aud = false; dirty(t, s.id, 'aud'); mediaDel(mediaKey({ id: t.id, src: 'own' }, s.id, 'aud')); }); },
+  'rec-del': (b) => { if (x.confirmDelete(b)) change((t, s) => { s.aud = false; s.sec = 0; dirty(t, s.id, 'aud'); mediaDel(mediaKey({ id: t.id, src: 'own' }, s.id, 'aud')); }); },
   photo: pickPhoto,
   'photo-del': (b) => { if (x.confirmDelete(b)) change((t, s) => { if (t.steps.find((a) => a.img)?.id === s.id) t.thumb = ''; s.img = false; dirty(t, s.id, 'img'); mediaDel(mediaKey({ id: t.id, src: 'own' }, s.id, 'img')); }); },
   'ar-pick': () => { E.arPick = true; draw(); },
@@ -1378,15 +1573,28 @@ const actions = {
   keep: (b) => { if (!D?.busy) keep(b.dataset.v === 'part'); },
   'keep-save': async () => { const d = D; if (d?.file && await saveFile(d.file)) { d.saved = true; if (T.screen === 'detail') draw(); } },
   share: () => sendLink(T.open.id, loc(T.open).title),
-  'share-link': (b) => run(b, async () => { const t = T.open; if (!t.shared) { await updateOwn({ shared: true }); x.toast('Alla som har länken kan öppna den nu.'); } await sendLink(t.id, t.title); }),
+  'share-link': (b) => run(b, async () => { const t = T.open; if (!t.shared) { await updateOwn({ shared: true }); x.toast('Alla som har länken kan öppna den nu.'); }
+    if (!(await runCheck(t.id))) return;
+    if (T.open?.id === t.id) await sendLink(t.id, t.title); }),
   unshare: (b) => run(b, () => updateOwn({ shared: false })),
-  submit: (b) => { if (!store.publicName()) return x.toast('Skriv ditt namn först.'); if (!T.consent) return x.toast('Kryssa i rutan först.'); return run(b, async () => { await ensureCity(T.open.id); await updateOwn({ review: 'pending' }); T.consent = false; x.toast('Tack! Upplevelsen är inskickad för granskning.'); }); },
+  submit: (b) => { if (!store.publicName()) return x.toast('Skriv ditt namn först.'); if (!T.consent) return x.toast('Kryssa i rutan först.'); return run(b, async () => { await ensureCity(T.open.id); await updateOwn({ review: 'pending' }); T.consent = false; x.toast('Tack! Upplevelsen är inskickad för granskning.'); runCheck(T.open.id); }); },
+  check: (b) => run(b, async () => { const t = T.open; await runCheck(t.id); if (t.inspect && T.open?.id === t.id) await loadInspect(t); }),
+  'pay-fee': (b) => { if (!T.feeOk) return x.toast('Kryssa i rutan först.'); return run(b, async () => { const id = T.open.id; await saveNow(id); location.href = (await store.buyAudio(id, true, currency())).url; }); },
+  'undo-fee': (b) => { if (!x.confirmDelete(b, 'Tryck igen för att ångra')) return; return run(b, async () => { const id = T.open.id; await store.regretAudio(id); T.fee = null; T.feeOk = false; x.toast('Köpet är ångrat. Pengarna är på väg tillbaka.'); draw(); }); },
+  'give-fee': (b) => run(b, async () => { const t = T.open; await store.giveAudio(t); await loadInspect(t); }),
+  // Köpa och sälja
+  buy: (b) => { const stop = landStop(T.sales); return stop ? x.toast(stop) : run(b, async () => { location.href = (await store.buyTour(T.open.id, currency(), buyInfo(T.sales))).url; }); },
+  ...giftActions,
+  mina: () => { T.mineAt = 0; go('list', { tab: 'mina' }); },
+  unlock: (b) => { if (!T.agree && !T.buy?.gift) return x.toast('Kryssa i rutan först.'); const id = T.open.id; return run(b, async () => { await store.unlockTour(id, T.agree); T.bought = null; await openTour(id); }); },
+  'seller-open': (b) => run(b, async () => { location.href = (await store.connectSeller()).url; }),
+  'seller-reload': () => { T.seller = null; loadSeller(); draw(); },
   withdraw: (b) => run(b, () => updateOwn({ review: 'none' })),
   hide: (b) => run(b, async () => { await store.setMarketStatus(T.open.id, 'hidden'); T.loadedAt = 0; x.toast('Turen är dold för andra.'); }),
   unhide: (b) => run(b, async () => { await store.setMarketStatus(T.open.id, 'live'); T.loadedAt = 0; x.toast('Turen syns för alla igen.'); }),
   delete: (b) => { if (!x.confirmDelete(b)) return; const t = T.open; return run(b, () => destroy(t)); },
   'ask-reject': () => { T.reject = true; draw(); }, 'ask-block': () => { T.reject = true; draw(); }, 'no-reject': () => { T.reject = false; draw(); },
-  approve: (b) => run(b, async () => { const t = T.open; try { await store.approveTour(t, { ...cardOf(t), about: (T.about ?? T.market.find((m) => m.id === t.id)?.about ?? '').trim().slice(0, 60) }); } catch (e) { if (e.code !== 'changed') throw e; T.pending = null; x.toast('Skaparen har ändrat turen. Öppna den igen.'); return go('list', { tab: 'mina', mineAt: 0 }); } T.loadedAt = 0; T.pending = null; x.toast('Turen är publicerad.'); go('list', { tab: 'mina', mineAt: 0 }); }),
+  approve: (b) => run(b, async () => { const t = T.open; try { if (T.checkOn && T.check && !T.check.ok) await store.clearTour(t.id, t.updatedAt); if (t.held) { T.pending = null; x.toast('Länken fungerar nu.'); return go('list', { tab: 'mina', mineAt: 0 }); } await store.approveTour(t, { ...cardOf(t), about: (T.about ?? T.market.find((m) => m.id === t.id)?.about ?? '').trim().slice(0, 60) }); } catch (e) { if (e.code !== 'changed' && e.reason !== 'changed') throw e; T.pending = null; x.toast('Skaparen har ändrat turen. Öppna den igen.'); return go('list', { tab: 'mina', mineAt: 0 }); } T.loadedAt = 0; T.pending = null; x.toast('Turen är publicerad.'); go('list', { tab: 'mina', mineAt: 0 }); }),
   translate: async (b) => {
     const t = T.open, show = (i, n) => { T.trBusy = [i, n]; if (T.screen === 'detail') draw(); };
     if (T.trBusy) return;
@@ -1444,6 +1652,8 @@ async function afterReview(p) {
   T.rating = null; T.reviews = await store.listReviews(id); draw();
 }
 const forms = {
+  ...giftForms,
+  seller: (f) => (!f.terms.checked ? x.toast('Kryssa i rutan först.') : run(f.querySelector('.primary'), async () => { location.href = (await store.connectSeller({ country: f.country.value, terms: TERMS, lang: x.state.lang })).url; })),
   'room-new': (f) => { const name = f.name.value.trim(); if (!name || R.busy) return; localStorage.setItem('play-name', name); unlockClip(); if (P) { endRoom(); stopPlay(); } R.busy = true; draw(); const mine = R; return hostRoom(R.t, name).catch((e) => { console.warn('Spelrum', e); mine.busy = false; x.toast(errText(e)); if (R === mine) draw(); }); },
   'room-join': (f) => { const name = f.name.value.trim(); if (!name) return; localStorage.setItem('play-name', name); unlockClip(); return run(f.querySelector('.primary'), () => joinRoom(name)); },
   ...invites.forms,
@@ -1453,12 +1663,15 @@ const forms = {
   winners: (f) => { const s = P.tour.steps[P.i], w = [...f.querySelectorAll('[name=w]:checked')].map((i) => Number(i.value)); score(s, ptsOf(s), w.length > 0, w); },
   review: (f) => { const r = T.rating; if (!r?.stars) return x.toast('Välj antal stjärnor först.'); if (!store.publicName()) return x.toast('Skriv ditt namn först.'); return run(f.querySelector('.primary'), async () => { await afterReview(store.saveReview(T.open.id, r.stars, f.text.value.trim())); x.toast('Tack för ditt betyg!'); }); },
   reject: (f) => run(f.querySelector('.primary'), async () => { await store.rejectTour(T.open.id, f.note.value.trim()); T.pending = null; T.reject = false; go('list', { tab: 'mina', mineAt: 0 }); }),
-  block: (f) => run(f.querySelector('.primary'), async () => { await store.blockTour(T.open.id, f.note.value.trim()); T.loadedAt = 0; T.reject = false; x.toast('Turen är stoppad.'); go('list'); }),
+  stop: (f) => run(f.querySelector('.primary'), async () => { await store.blockTour(T.open.id, f.note.value.trim(), { market: false }); T.pending = null; T.reject = false; x.toast('Turen är stoppad.'); go('list', { tab: 'mina', mineAt: 0 }); }),
+  block: (f) => run(f.querySelector('.primary'), async () => { await store.blockTour(T.open.id, f.note.value.trim(), { money: hasSales() ? { refund: f.refund.checked, reason: f.note.value.trim() } : null }); T.loadedAt = 0; T.reject = false; x.toast('Turen är stoppad.'); go('list'); }),
 };
 
 export function initTours(ctx) {
   x = ctx;
+  usePrices(() => x.state.lang); useLang(() => x.state.lang);
   store.useCloud(x.cloud); net.useCloud(x.cloud); room.initRoom(x);
+  initGifts({ T, x, store, esc, kr, user, salesOn, back, go, draw, run, openTour });
   initTourLang(x, textReady);
   invites.initInvites({ x, T, store, esc, user, draw, go, run, sendUrl, nameField, cardHtml, clean, measures, saveNow, purge, openTour, showResa, getMine, change: changeAudience });
   initLeave();
@@ -1483,11 +1696,14 @@ export function initTours(ctx) {
     if (k === 'tour-lang') { x.stopSpeaking(); stopClip(); setTourLang(T.open.id, el.value); draw(); }
     if (k === 'consent') T.consent = el.checked;
     if (k === 'about') T.about = el.value;
+    if (k === 'agree') T.agree = el.checked;
+    if (k === 'feeok') T.feeOk = el.checked;
     if (k === 'room-mole' && R) R.mole = el.checked;
     if (k === 'name') { localStorage.setItem('own-name', el.value.trim()); const n = $('#own-name-set'); if (n) n.value = el.value.trim(); }
     if (k === 'audience') run(null, () => invites.setAudience(E ? E.id : T.open.id, el.value)).then(() => draw());
     if (!E) return;
     if (k === 'players') change((t) => { const p = { ...room.cleanPlayers(t.players), [el.dataset.k]: Number(el.value) }; if (p.min > p.max) p[el.dataset.k === 'min' ? 'max' : 'min'] = Number(el.value); t.players = p; });
+    if (k === 'price') change((t) => { t.price = Number(el.value); if (t.price) t.shared = false; });
     if (k === 'secret') change((t) => { t.secret = el.checked; }, false);
     if (k === 'shot') change((t, s) => { s.ch.photo = el.checked; });
     if (k === 'correct') change((t, s) => { s.ch.correct = Number(el.value); }, false);
@@ -1496,11 +1712,36 @@ export function initTours(ctx) {
   // Skärmlåset släpps när appen göms; ta tillbaka det när man kommer tillbaka mitt i en tur.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && tick) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); });
 }
+// Betalningen är gjord, men köpet syns först när Stripe har meddelat servern. Det tar oftast några sekunder.
+async function waitForBuy(id) {
+  T.paying = id;
+  for (const s of [2, 2, 3, 4, 6, 8, 12, 20]) {
+    await new Promise((r) => setTimeout(r, s * 1000));
+    if (T.paying !== id) return; // köpet har redan hittats
+    if (!user()) continue; // inloggningen är inte klar än
+    if (await store.getPurchase(id).catch(() => null)) { T.paying = ''; if (T.screen === 'detail' && T.open?.id === id && !T.buy) openTour(id); return; }
+  }
+}
+async function waitForFee(id) {
+  T.payingFee = id;
+  for (const s of [2, 2, 3, 4, 6, 8, 12, 20]) {
+    await new Promise((r) => setTimeout(r, s * 1000));
+    if (user() && await store.audioFee(id).catch(() => null)) break;
+  }
+  T.payingFee = ''; T.audioFor = '';
+  if (T.screen === 'detail' && T.open?.id === id) draw();
+}
 // En personlig inbjudan har också #bjud=kod (efter #, så att koden aldrig skickas till webbservern).
 // Länken från "Dela": ?tur=id. Från storiway.com följer språket med (&sprak=de), och då visas turen på det.
 // Inbjudan till ett gruppspel: ?spel=kod, som ligger kvar i adressen tills man har gått med.
 export function openFromLink() {
   const q = new URLSearchParams(location.search), id = q.get('tur'), code = q.get('spel'), invite = /^#bjud=([a-z0-9]{20,40})$/.exec(location.hash)?.[1];
+  // Tillbaka från Stripe, som skapare eller köpare.
+  if (q.get('saljare')) { history.replaceState(null, '', location.pathname); T.tab = 'mina'; T.screen = 'list'; showResa(); return true; }
+  if (q.get('present')) { history.replaceState(null, '', location.pathname); T.tab = 'hitta'; showResa(); return giftFromLink(q); }
+  const voice = q.get('ljud'); // tillbaka från betalningen av avgiften för egen röst
+  if (voice && /^[a-z0-9]{6,20}$/.test(voice)) { history.replaceState(null, '', location.pathname); T.tab = 'mina'; showResa(); openTour(voice); if (q.get('kop') === 'klar') waitForFee(voice); return true; }
+  if (id && q.get('kop') === 'klar') waitForBuy(id);
   if (code && net.CODE.test(code)) {
     if (P?.room?.code === code) { history.replaceState(null, '', location.pathname); showResa(); go('play'); connectRoom().catch(() => {}); } else openInvite(code);
     return true;
