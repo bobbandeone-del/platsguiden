@@ -695,6 +695,25 @@ const ROWS = [
   ['Tryck på en stjärna för att sätta betyg.', 'Tap a star to rate.', 'Tippe auf einen Stern, um zu bewerten.'],
   ['Tryck på en stjärna. Du loggar in innan betyget sparas.', 'Tap a star. You sign in before your rating is saved.', 'Tippe auf einen Stern. Du meldest dich an, bevor die Bewertung gespeichert wird.'],
   ['Logga in och skicka sedan ditt betyg. Det är gratis.', 'Sign in and then send your rating. It is free.', 'Melde dich an und sende dann deine Bewertung. Es ist kostenlos.'],
+  // Betald röst och AI (app.js)
+  ['Räcker till ungefär 2 500 berättelser, högst 500 i månaden. Sedan tar telefonens röst över.', 'Enough for about 2,500 stories, at most 500 a month. After that the phone\'s voice takes over.', 'Reicht für etwa 2.500 Geschichten, höchstens 500 im Monat. Danach übernimmt die Stimme des Telefons.'],
+  ['Naturlig röst och AI utan egna nycklar', 'Natural voice and AI without your own keys', 'Natürliche Stimme und KI ohne eigene Schlüssel'],
+  ['Förläng eller byt', 'Extend or change', 'Verlängern oder wechseln'],
+  ['Berättelser med mänsklig röst, svar på dina frågor och översättning.', 'Stories in a human voice, answers to your questions and translation.', 'Geschichten mit menschlicher Stimme, Antworten auf deine Fragen und Übersetzung.'],
+  ['Premium förnyas automatiskt tills du säger upp det.', 'Premium renews automatically until you cancel it.', 'Premium verlängert sich automatisch, bis du kündigst.'],
+  ['När du betalar ber du om att få börja direkt. Du kan ändå ångra köpet i 14 dagar och får då tillbaka pengarna för den del du inte har använt.', 'By paying you ask to start right away. You can still cancel the purchase within 14 days and get your money back for the part you have not used.', 'Mit der Zahlung bittest du darum, sofort zu beginnen. Du kannst den Kauf trotzdem 14 Tage lang widerrufen und bekommst das Geld für den nicht genutzten Teil zurück.'],
+  ['Kvitton, kort och uppsägning', 'Receipts, card and cancellation', 'Belege, Karte und Kündigung'],
+  ['Köpet är ångrat. Allt var redan använt, så det finns inget att betala tillbaka.', 'The purchase is cancelled. Everything had been used, so there is nothing to refund.', 'Der Kauf ist widerrufen. Alles war schon verbraucht, daher gibt es nichts zu erstatten.'],
+  ['Du har redan Premium.', 'You already have Premium.', 'Du hast Premium bereits.'],
+  ['Klart. Nu berättar appen med naturlig röst.', 'Done. The app now speaks with a natural voice.', 'Fertig. Die App erzählt jetzt mit natürlicher Stimme.'],
+  ['Betalningen syns inte än. Öppna inställningarna igen om en stund.', 'The payment does not show yet. Open the settings again in a while.', 'Die Zahlung ist noch nicht sichtbar. Öffne die Einstellungen in einer Weile erneut.'],
+  ['Vill du höra fler berättelser?', 'Want to hear more stories?', 'Möchtest du mehr Geschichten hören?'],
+  ['Visa alternativen', 'Show the options', 'Optionen anzeigen'],
+  ['Potten är slut, så telefonens röst används.', 'Your allowance is used up, so the phone\'s voice is used.', 'Dein Guthaben ist aufgebraucht, daher wird die Stimme des Telefons verwendet.'],
+  ['Månadens del är slut, så telefonens röst används till månadsskiftet.', 'This month\'s share is used up, so the phone\'s voice is used until next month.', 'Der Anteil für diesen Monat ist aufgebraucht, daher wird bis zum Monatswechsel die Stimme des Telefons verwendet.'],
+  ['Naturlig röst och AI vilar just nu. Telefonens röst används.', 'Natural voice and AI are resting right now. The phone\'s voice is used.', 'Natürliche Stimme und KI pausieren gerade. Die Stimme des Telefons wird verwendet.'],
+  ['Logga in med Google för att prova AI-berättelser med naturlig röst.', 'Sign in with Google to try AI stories with a natural voice.', 'Melde dich mit Google an, um KI-Geschichten mit natürlicher Stimme zu testen.'],
+  ['Naturlig röst är slut för tillfället, så telefonens röst används.', 'The natural voice is used up for now, so the phone\'s voice is used.', 'Die natürliche Stimme ist vorerst aufgebraucht, daher wird die Stimme des Telefons verwendet.'],
   // Köpa och sälja turer (tours.js)
   ['Du har köpt turen', 'You have bought the tour', 'Du hast die Tour gekauft'],
   ['När du öppnar turen får du hela innehållet direkt, och då kan du inte längre ångra köpet.', 'When you open the tour you get all its content right away, and then you can no longer cancel the purchase.', 'Wenn du die Tour öffnest, bekommst du sofort den ganzen Inhalt und kannst den Kauf nicht mehr widerrufen.'],
@@ -1859,6 +1878,16 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^Räcker till ungefär ([\d\s]+) berättelser\. Sedan tar telefonens röst över\.$/, 'Enough for about $1 stories. After that the phone\'s voice takes over.', 'Reicht für etwa $1 Geschichten. Danach übernimmt die Stimme des Telefons.'],
+  [/^Premium är uppsagt och slutar (.+)\.$/, 'Premium is cancelled and ends on $1.', 'Premium ist gekündigt und endet am $1.'],
+  [/^Köpet är ångrat\. Du får tillbaka (.+) inom några dagar\.$/, 'The purchase is cancelled. You get $1 back within a few days.', 'Der Kauf ist widerrufen. Du bekommst $1 in einigen Tagen zurück.'],
+  [/^Respass 7 dagar, (.+)$/, '7-day travel pass, $1', 'Reisepass für 7 Tage, $1'],
+  [/^Premium (.+) per månad$/, 'Premium $1 per month', 'Premium $1 pro Monat'],
+  [/^Premium (.+) per år$/, 'Premium $1 per year', 'Premium $1 pro Jahr'],
+  [/^Dina fem provberättelser är slut\. Med ett respass för (.+) fortsätter appen med naturlig röst i sju dagar\.$/, 'Your five trial stories are used up. With a travel pass for $1 the app keeps its natural voice for seven days.', 'Deine fünf Probegeschichten sind aufgebraucht. Mit einem Reisepass für $1 behält die App sieben Tage lang die natürliche Stimme.'],
+  [/^Naturlig röst och AI ingår till (.+)\.$/, 'Natural voice and AI are included until $1.', 'Natürliche Stimme und KI sind bis $1 enthalten.'],
+  [/^(\d+) % av potten är kvar\.$/, '$1% of your allowance is left.', '$1 % deines Guthabens sind übrig.'],
+  [/^Du har (\d+) av (\d+) provberättelser kvar\.$/, 'You have $1 of $2 trial stories left.', 'Du hast noch $1 von $2 Probegeschichten.'],
   [/^Köp och betala (.+)$/, 'Buy and pay $1', 'Kaufen und $1 zahlen'],
   [/^Logga in för att köpa turen för (.+)\.$/, 'Sign in to buy the tour for $1.', 'Melde dich an, um die Tour für $1 zu kaufen.'],
   [/^Du får ungefär (.+) för varje köp\.$/, 'You get about $1 for each purchase.', 'Du bekommst ungefähr $1 pro Kauf.'],
@@ -2173,7 +2202,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 38; // höj när en fil i lang/ ändras
+const PACK_VERSION = 39; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

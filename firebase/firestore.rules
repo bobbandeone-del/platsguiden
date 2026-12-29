@@ -291,7 +291,17 @@ service cloud.firestore {
       allow get: if signedIn() && request.auth.uid == uid;
       allow write: if false;
     }
-    // Om försäljningen är på. Ändras bara i konsolen.
+    // Betald röst och AI: hur mycket som är kvar. Skrivs bara av servern (grants och meter läser bara servern).
+    match /access/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    // Abonnemang och senaste köp. Skrivs bara av servern (passes läser bara servern).
+    match /billing/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    // Om försäljningen, eller betald röst och AI, är på. Ändras bara i konsolen.
     match /config/{c} {
       allow get: if true;
       allow write: if false;

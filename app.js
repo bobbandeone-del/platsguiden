@@ -3,12 +3,13 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=21';
+import * as cloud from './cloud.js?v=22';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=27';
+import { priceOf, currency, cash } from './priser.js?v=1';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=5';
-import * as i18n from './i18n.js?v=45';
+import * as i18n from './i18n.js?v=46';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -386,7 +387,7 @@ async function loadCity() {
   const page = res.query?.pages?.[0];
   if (!page?.extract) return;
   const art = { title: page.title, lang, url: wikiUrl(lang, page.title), ...splitSections(page.extract), foreign: lang !== state.lang };
-  if (art.foreign && cloudCfg().gkey) {
+  if (art.foreign && canTranslate()) {
     // Artikeln finns inte på valt språk: översätt ingressen och historien, det är de som visas och läses upp.
     const h = Object.keys(art.sections).find((k) => HISTORY_HEADS.some((n) => k.toLowerCase().startsWith(n)));
     try {
@@ -541,7 +542,7 @@ async function preferLocal(items, nameKey = 'title') {
     x.foreign = false;
   }
   rest.forEach((x) => { x.foreign = true; });
-  if (rest.length && cloudCfg().gkey) {
+  if (rest.length && canTranslate()) {
     try {
       // Namnet står kvar som det är. Bara texterna översätts.
       const tr = await translate(rest.flatMap((x) => [x.extract || '-', x.description || '-']), 'en', to, rest.map((x) => x[nameKey]));
@@ -684,7 +685,7 @@ async function mentionOf(x) {
   const name = x.name || '';
   if (name.length < 5) return null;
   for (const wl of state.lang === 'en' ? ['en'] : [state.lang, 'en']) {
-    if (wl !== state.lang && !cloudCfg().gkey) continue; // engelsk text kan inte läsas upp utan översättning
+    if (wl !== state.lang && !canTranslate()) continue; // engelsk text kan inte läsas upp utan översättning
     let titles;
     try {
       const res = await wikiApi(wl, { action: 'query', list: 'search', srsearch: `"${name.replace(/"/g, '')}" nearcoord:5km,${x.lat.toFixed(4)},${x.lon.toFixed(4)}`, srlimit: '3' });
@@ -832,7 +833,7 @@ async function fetchHappenings(lat, lon) {
 const EN_TITLE = /(^|[^\p{L}])(the|and|at|in|of|with|for|from|by|your|open|christmas|holidays?|new year[’']?s?|exhibition|workshops?|party|night|market|theatre|theater|tasting|walk|tour)(?=[^\p{L}]|$)/iu;
 async function translateTitles(list) {
   const en = list.filter((e) => e.foreign && !e.translated);
-  if (!en.length || !cloudCfg().gkey) return;
+  if (!en.length || !canTranslate()) return;
   try {
     const tr = await translate(en.map((e) => e.name), 'en', state.lang, en.map((e) => e.place));
     en.forEach((e, i) => { e.name = tr[i]; e.translated = true; });
@@ -943,7 +944,7 @@ SELECT ?item ?itemLabel ?itemDescription (MIN(?d) AS ?date) (SAMPLE(?dist0) AS ?
     .sort((a, b) => a.dist - b.dist); // närmast först, både i listan och när appen berättar
   // Titlar som bara finns på engelska översätts till valt språk om det finns en Google-nyckel.
   const foreign = state.events.filter((e) => e.foreign);
-  if (foreign.length && cloudCfg().gkey) {
+  if (foreign.length && canTranslate()) {
     try {
       const tr = await translate(foreign.flatMap((e) => [e.label, e.desc || '-']));
       foreign.forEach((e, i) => {
@@ -973,22 +974,30 @@ function nameFinder(names) {
 }
 const withoutNames = (text) => { const re = nameFinder(knownNames()); return re ? text.replace(re, ' ') : text; };
 const markNames = (text, re) => esc(text).replace(/\n/g, '<br>').replace(re, (n) => `<span translate="no" class="notranslate">${n}</span>`);
-const plainText = (html) => new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, '\n'), 'text/html').body.textContent;
+const htmlText = (html) => new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, '\n'), 'text/html').body.textContent;
 // names = egennamn i texterna, utöver dem som redan är kända.
 async function translate(texts, source = 'en', target = state.lang, names = []) {
   const gkey = cloudCfg().gkey;
-  if (!gkey) throw new Error('Ingen nyckel');
+  if (!gkey && !serverPaid()) throw new Error('Ingen nyckel');
   const re = nameFinder([...names, ...knownNames()].map((n) => n && esc(n)));
   const todo = [...new Set(texts.filter((t) => t && !trCache[target + '|' + t]))];
   // Ange källspråket; korta titlar gissas annars ofta fel (t.ex. som norska) och lämnas oöversatta.
   const named = re ? todo.filter((t) => esc(t).search(re) >= 0) : [], rest = todo.filter((t) => !named.includes(t));
-  for (const [list, format] of [[rest, 'text'], [named, 'html']]) for (let i = 0; i < list.length; i += 100) {
-    const part = list.slice(i, i + 100);
+  for (const [list, format] of [[rest, 'text'], [named, 'html']]) for (let i = 0, part; i < list.length; i += part.length) {
+    part = list.slice(i, i + 100);
+    const send = () => (format === 'html' ? part.map((t) => markNames(t, re)) : part);
+    if (!gkey) {
+      // Servern tar emot högst 12 000 tecken åt gången.
+      while (part.length > 1 && send().join('').length > 11000) part = part.slice(0, Math.ceil(part.length / 2));
+      const { texts: out } = await askServer('aiTranslate', { texts: send(), source: i18n.LANGS[source]?.google || source, target: i18n.LANGS[target]?.google || target, html: format === 'html' });
+      out.forEach((t, j) => { trCache[target + '|' + part[j]] = format === 'html' ? htmlText(t) : t; });
+      continue;
+    }
     const res = await getJSON(`https://translation.googleapis.com/language/translate/v2?key=${encodeURIComponent(gkey)}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: format === 'html' ? part.map((t) => markNames(t, re)) : part, source, target: i18n.LANGS[target]?.google || target, format }),
+      body: JSON.stringify({ q: send(), source, target: i18n.LANGS[target]?.google || target, format }),
     }, 15000);
-    (res.data?.translations || []).forEach((t, j) => { trCache[target + '|' + part[j]] = format === 'html' ? plainText(t.translatedText) : t.translatedText; });
+    (res.data?.translations || []).forEach((t, j) => { trCache[target + '|' + part[j]] = format === 'html' ? htmlText(t.translatedText) : t.translatedText; });
   }
   const out = texts.map((t) => (t ? trCache[target + '|' + t] || t : t));
   const keys = Object.keys(trCache);
@@ -999,7 +1008,7 @@ async function translate(texts, source = 'en', target = state.lang, names = []) 
 // Beskrivningar som bara finns på svenska (descSv) översätts om det finns en nyckel. Annars visas ingen beskrivning.
 async function fromSwedish(list) {
   const todo = list.filter((x) => x.descSv && !x.desc);
-  if (!todo.length || state.lang === 'sv' || !cloudCfg().gkey) return 0;
+  if (!todo.length || state.lang === 'sv' || !canTranslate()) return 0;
   try {
     const tr = await translate(todo.map((x) => x.descSv), 'sv', state.lang, todo.map((x) => x.name || x.title));
     todo.forEach((x, i) => { x.desc = tr[i]; x.descTr = true; });
@@ -1084,7 +1093,7 @@ let spoken = Promise.resolve();
 function speak(text, label = 'Läser upp') {
   if (text && text.length > 40) { drive.said = text; updateDrive(); }
   // Utan Google-nyckel översätts allt direkt, så att uppläsningen startar i själva trycket (krävs på iPhone).
-  if (state.lang !== 'sv' && cloudCfg().gkey) {
+  if (state.lang !== 'sv' && canTranslate()) {
     const id = narrationId;
     spoken = i18n.tSpoken(text).then((tx) => { if (id === narrationId) speakNow(tx, label); });
     return;
@@ -1092,7 +1101,7 @@ function speak(text, label = 'Läser upp') {
   speakNow(state.lang !== 'sv' ? i18n.applySpoken(text) : text, label);
 }
 function speakNow(text, label) {
-  if (cloudEnabled() && navigator.onLine !== false) return cloudSpeak(text, label);
+  if (voiceFor(text) && navigator.onLine !== false) return cloudSpeak(text, label);
   deviceSpeak(text, label);
 }
 
@@ -1111,7 +1120,7 @@ function speakMore(text) {
   speakMoreNow(text);
 }
 function speakMoreNow(text) {
-  if (cloudEnabled() && navigator.onLine !== false) return cloudSpeakMore(text);
+  if (voiceFor(text) && navigator.onLine !== false) return cloudSpeakMore(text);
   deviceSpeakMore(text);
 }
 
@@ -1192,6 +1201,55 @@ function voiceStuck() {
 function showPlayer(label) { voiceAlive(); $('#player-label').textContent = label; $('#player').hidden = false; updateDrive(); }
 function hidePlayer() { $('#player').hidden = true; updateDrive(); if (voice.pending) { const k = voice.pending; voice.pending = null; setTimeout(() => listenCommand(k), 350); } }
 
+// ---------- Betald röst och AI via appens server ----------
+// Den som är inloggad och har betalat, eller har prov kvar, behöver ingen egen nyckel. Servern (firebase/functions)
+// håller reda på hur mycket som är kvar. Nekar den används telefonens röst och de vanliga texterna i stället.
+// En egen nyckel går alltid före.
+const server = { access: { on: false }, quietUntil: 0, reason: '' };
+const serverOn = () => server.access.on && Date.now() > server.quietUntil && navigator.onLine !== false;
+const serverPaid = () => serverOn() && (server.access.owner || server.access.paid?.until > Date.now());
+const TRIAL_STORIES = 5; // samma som i firebase/functions/usage.js
+const serverTrial = () => serverOn() && !serverPaid() && server.access.trial?.used < TRIAL_STORIES;
+const canTranslate = () => !!cloudCfg().gkey || serverPaid();
+const canAI = () => !!aiKey() || serverPaid();
+async function loadAccess() {
+  server.quietUntil = 0; server.reason = '';
+  try { server.access = await cloud.premiumAccess(); } catch { server.access = { on: false }; }
+}
+// Hämtar hur mycket som är kvar, utan att börja fråga servern igen om den nyss sa nej.
+const refreshAccess = () => cloud.premiumAccess().then((x) => { server.access = x; }, () => {}).then(renderAccount);
+async function askServer(name, data, ms) {
+  try {
+    const r = await cloud.callServer(name, data, ms);
+    server.reason = '';
+    if (r.trial) server.access.trial = r.trial;
+    return r;
+  } catch (e) {
+    // Potten är slut, taket är nått eller tillgången har gått ut: fråga inte igen på en stund.
+    if (['closed', 'login', 'verify', 'paid', 'trial', 'trials', 'pot', 'month', 'day'].includes(e.reason)) {
+      server.reason = e.reason;
+      server.quietUntil = Date.now() + 15 * 60000;
+      refreshAccess();
+    }
+    throw e;
+  }
+}
+// Skickar en fråga till Gemini: med egen nyckel direkt (body), annars via servern (ask).
+async function gemini(body, ask, ms) {
+  if (!aiKey()) return (await askServer('aiText', { ...ask, lang: state.lang }, ms + 5000)).text;
+  for (const [i, model] of AI_MODELS.entries()) {
+    try {
+      const res = await getJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() }, body: JSON.stringify(body),
+      }, ms);
+      const text = (res.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
+      if (text) return text;
+    } catch (e) { if (i === AI_MODELS.length - 1 || !/HTTP 404/.test(e.message)) throw e; }
+  }
+  return '';
+}
+const plainText = (t) => t.replace(/[*#_`]/g, '').trim();
+
 // ---------- Naturlig röst (Microsoft Azure) ----------
 // Nyckeln skrivs in under inställningar och sparas bara i telefonen (localStorage), aldrig i koden.
 // Texten delas i bitar som hämtas samtidigt, så att uppläsningen kan börja efter första biten.
@@ -1212,9 +1270,11 @@ const cloudCfg = () => ({
   gkey: localStorage.getItem('google-key') || '',
   gvoice: localStorage.getItem('google-voice') || '',
 });
+// Under provet läses bara berättelserna med naturlig röst.
+const voiceFor = (text) => cloudEnabled() || (cloudCfg().provider === 'google' && serverOn() && server.access.trial?.chars >= text.length);
 function cloudEnabled() {
   const c = cloudCfg();
-  return c.provider === 'google' ? !!c.gkey : c.provider === 'azure' ? !!c.key && c.voice.slice(0, 2) === state.lang : false;
+  return c.provider === 'google' ? !!c.gkey || serverPaid() : c.provider === 'azure' ? !!c.key && c.voice.slice(0, 2) === state.lang : false;
 }
 
 // Kort tyst ljud som spelas i själva trycket, så att telefonen tillåter ljud efteråt.
@@ -1227,7 +1287,7 @@ function silentWav() {
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
 function unlockAudio() {
-  if (audioUnlocked || !cloudEnabled()) return;
+  if (audioUnlocked || !(cloudEnabled() || serverTrial())) return;
   audioUnlocked = true;
   audio.src = silentWav();
   audio.play().catch(() => { audioUnlocked = false; });
@@ -1240,6 +1300,10 @@ async function googleFetch(text) {
   let { gvoice } = cloudCfg();
   if (voiceLang(gvoice) !== ttsLang()) gvoice = '';
   const languageCode = ttsLang();
+  if (!gkey) {
+    const { audio: mp3 } = await askServer('aiSpeak', { text, lang: languageCode }, 15000);
+    return mp3Url(mp3);
+  }
   const r = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(gkey)}`, {
     method: 'POST',
     signal: AbortSignal.timeout?.(12000),
@@ -1250,10 +1314,9 @@ async function googleFetch(text) {
     const msg = (await r.json().catch(() => ({})))?.error?.message || '';
     throw new Error(r.status === 403 ? 'Nyckeln godtogs inte eller tjänsten är inte påslagen' : r.status === 429 ? 'Gratiskvoten är slut för tillfället' : `Fel ${r.status} ${msg.slice(0, 80)}`);
   }
-  const { audioContent } = await r.json();
-  const bytes = Uint8Array.from(atob(audioContent), (c) => c.charCodeAt(0));
-  return URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+  return mp3Url((await r.json()).audioContent);
 }
+const mp3Url = (b64) => URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'audio/mpeg' }));
 
 // Hämtar Googles röster på valt språk till inställningarna, de mest naturliga först.
 async function loadGoogleVoices() {
@@ -1326,7 +1389,7 @@ async function cloudPlayNext() {
     if (item.gen !== cloudGen) return;
     // Reserv: läs resten med telefonens röst och berätta varför.
     console.warn('Molnröst', e);
-    setStatus(/not allowed|user didn|NotAllowed/i.test(String(e?.message || e?.name)) ? 'Tryck på knappen igen för att starta ljudet.' : `Molnrösten svarade inte (${String(e.message).slice(0, 60)}), så telefonens röst används.`);
+    setStatus(e?.reason && server.reason ? 'Naturlig röst är slut för tillfället, så telefonens röst används.' : /not allowed|user didn|NotAllowed/i.test(String(e?.message || e?.name)) ? 'Tryck på knappen igen för att starta ljudet.' : `Molnrösten svarade inte (${String(e.message).slice(0, 60)}), så telefonens röst används.`);
     const rest = [item.text, ...cloudQueue.filter((q) => q.gen === item.gen).map((q) => q.text)].join(' ');
     cloudQueue = [];
     cloudPlaying = false;
@@ -1580,7 +1643,7 @@ async function ask(question, opts = {}) {
   if (state.corePromise) await state.corePromise;
   const it = intent(question);
   // Med en AI-nyckel svarar Gemini utifrån allt appen vet om platsen.
-  if (aiKey()) {
+  if (canAI()) {
     try {
       const a = await askAI(question);
       if (a) {
@@ -1656,24 +1719,13 @@ function aiContext() {
   return out.join('\n\n').slice(0, 14000);
 }
 async function askAI(question) {
-  const key = aiKey();
+  const context = aiContext();
   const body = {
     systemInstruction: { parts: [{ text: `Du är Storiway, en reseguide som läses upp i bilen. Svara på ${aiLang()} i 2–5 meningar, i talspråk utan listor, rubriker eller markdown. Bygg svaret på underlaget om platsen. Om underlaget inte räcker får du använda allmän kunskap men säg då att du är osäker. Hitta aldrig på årtal eller namn. Står det i underlaget att något inte är verifierat ska du säga det.` }] },
-    contents: [{ role: 'user', parts: [{ text: `Underlag om platsen där användaren är:\n${aiContext()}\n\nFråga: ${question}` }] }],
+    contents: [{ role: 'user', parts: [{ text: `Underlag om platsen där användaren är:\n${context}\n\nFråga: ${question}` }] }],
     generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
   };
-  let lastErr;
-  for (const model of AI_MODELS) {
-    try {
-      const res = await getJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body),
-      }, 20000);
-      const text = (res.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').replace(/[*#_`]/g, '').trim();
-      if (text) return text;
-    } catch (e) { lastErr = e; if (!/HTTP 404/.test(e.message)) break; }
-  }
-  if (lastErr) throw lastErr;
-  return '';
+  return plainText(await gemini(body, { kind: 'ask', context, question }, 20000));
 }
 // Berättarstil: AI:n gör om appens fakta till en berättelse, i den stil och längd du valt under ⚙.
 const STORY_STYLES = {
@@ -1681,8 +1733,8 @@ const STORY_STYLES = {
   barn: 'Berätta för barn mellan 6 och 10 år. Använd enkla ord och korta meningar, lyft fram det som är spännande, konstigt eller roligt, och avsluta gärna med en fråga till barnen i bilen.',
   nord: 'Berätta för någon som älskar historia. Ta med årtal, personer, orsaker och sammanhang som finns i underlaget, och förklara varför det var viktigt.',
 };
-const storyCfg = () => ({ style: localStorage.getItem('story-style') || 'fakta', len: localStorage.getItem('story-len') || 'kort' });
-const storyOn = () => !!aiKey() && storyCfg().style in STORY_STYLES;
+const storyCfg = () => ({ style: localStorage.getItem('story-style') || (!aiKey() && (serverPaid() || serverTrial()) ? 'berattelse' : 'fakta'), len: !aiKey() && serverTrial() ? 'kort' : localStorage.getItem('story-len') || 'kort' });
+const storyOn = () => (canAI() || serverTrial()) && storyCfg().style in STORY_STYLES;
 const storyCache = new Map();
 async function aiStory(facts) {
   const { style, len } = storyCfg();
@@ -1694,16 +1746,9 @@ async function aiStory(facts) {
     contents: [{ role: 'user', parts: [{ text: `Underlag:\n${facts.slice(0, 8000)}` }] }],
     generationConfig: { temperature: 0.7, maxOutputTokens: len === 'lang' ? 700 : 300 },
   };
-  for (const model of AI_MODELS) {
-    try {
-      const res = await getJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() }, body: JSON.stringify(body),
-      }, 15000);
-      const text = (res.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').replace(/[*#_`]/g, '').trim();
-      if (text) { storyCache.set(k, text); return text; }
-    } catch (e) { if (!/HTTP 404/.test(e.message)) break; }
-  }
-  return '';
+  const text = plainText(await gemini(body, { kind: 'story', style, len, facts: facts.slice(0, 8000) }, 15000));
+  if (text) storyCache.set(k, text);
+  return text;
 }
 // Ger berättelsen om AI:n hinner, annars den vanliga texten.
 async function maybeStory(facts, maxMs = 9000) {
@@ -1876,7 +1921,7 @@ async function localSummary(wp0) {
   const wp = await bestArticle(wp0);
   const text = await wikiSummary(wp.lang, wp.title);
   const out = { text, lang: wp.lang, foreign: wp.lang !== state.lang };
-  if (text && out.foreign && cloudCfg().gkey) {
+  if (text && out.foreign && canTranslate()) {
     try { out.text = (await translate(text.split(/\n+/), wp.lang, state.lang, [wp.title])).join('\n'); out.translated = true; } catch { /* originalet */ }
   }
   return out;
@@ -4134,7 +4179,7 @@ function renderAccount() {
   const err = a.error ? `<p class="meta err">${esc(a.error)}</p>` : '';
   if (!a.ready) { el.innerHTML = '<p class="meta">Ansluter till ditt konto…</p>'; return; }
   if (a.user) {
-    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.admin ? ' Du är granskare.' : ''}</p>${vaultHtml(a)}${err}
+    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.admin ? ' Du är granskare.' : ''}</p>${accessHtml()}${passHtml()}${vaultHtml(a)}${err}
       <button type="button" class="link inline" id="acct-out">Logga ut</button> · <a class="link inline" href="ta-bort-konto.html">Ta bort mitt konto</a>`;
     return;
   }
@@ -4150,6 +4195,70 @@ function renderAccount() {
       </form>
     </details>`;
 }
+// Hur mycket som är kvar av betald röst och AI. Syns bara när den är påslagen för kontot.
+function accessHtml() {
+  const { on, owner, paid, trial } = server.access;
+  if (!on) return '';
+  const row = (t) => `<p class="meta">${t}</p>`;
+  if (owner) return row('Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.') + (server.reason === 'day' ? row('Dagens tak för hela appen är nått, så telefonens röst används.') : '');
+  if (paid?.until > Date.now()) {
+    const left = Math.max(0, Math.floor((1 - paid.spent / paid.pot) * 100));
+    const stop = { pot: 'Potten är slut, så telefonens röst används.', month: 'Månadens del är slut, så telefonens röst används till månadsskiftet.', day: 'Naturlig röst och AI vilar just nu. Telefonens röst används.' }[server.reason];
+    return row(`Naturlig röst och AI ingår till ${esc(fmtDay(paid.until))}.`) + row(`${left} % av potten är kvar.`) + (stop ? row(stop) : '');
+  }
+  if (server.reason === 'verify') return row('Logga in med Google för att prova AI-berättelser med naturlig röst.');
+  return row(`Du har ${Math.max(0, TRIAL_STORIES - trial.used)} av ${TRIAL_STORIES} provberättelser kvar.`);
+}
+// Köp, uppsägning och ånger. Betalningen sker på Stripes sida och servern lägger in den (firebase/functions/passes.js).
+// Priset är en prisnivå i kronor (priser.js) och visas i språkets valuta. Antal berättelser är ungefärligt.
+const PASSES = [['week', 39, (p) => `Respass 7 dagar, ${p}`, 250], ['month', 49, (p) => `Premium ${p} per månad`, 380], ['year', 299, (p) => `Premium ${p} per år`]];
+const pass = { busy: false, msg: '', waiting: 0 };
+function passHtml() {
+  const { on, sell, company, paid, billing = {} } = server.access;
+  if (!on) return '';
+  const row = (t) => `<p class="meta">${t}</p>`;
+  const regret = billing.last && Date.now() - billing.last.at < 14 * 86400000;
+  let h = pass.msg ? row(esc(pass.msg)) : '';
+  if (sell && !billing.sub && !pass.waiting) {
+    h += `<h3>${paid?.until > Date.now() ? 'Förläng eller byt' : 'Naturlig röst och AI utan egna nycklar'}</h3>` + row('Berättelser med mänsklig röst, svar på dina frågor och översättning.')
+      + PASSES.map(([k, sek, label, n]) => `<button type="button" class="primary small" data-pass="${k}" ${pass.busy ? 'disabled' : ''}>${esc(label(priceOf(sek)))}</button>${row(k === 'year' ? 'Räcker till ungefär 2 500 berättelser, högst 500 i månaden. Sedan tar telefonens röst över.' : `Räcker till ungefär ${n} berättelser. Sedan tar telefonens röst över.`)}`).join('')
+      + row('Priset är med moms. Du betalar på Stripes säkra sida.') + row('Premium förnyas automatiskt tills du säger upp det.')
+      + row('När du betalar ber du om att få börja direkt. Du kan ändå ångra köpet i 14 dagar och får då tillbaka pengarna för den del du inte har använt.')
+      + (company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(company)}</span></p>` : '');
+  }
+  if (billing.sub) h += row(billing.ends ? `Premium är uppsagt och slutar ${esc(fmtDay(billing.ends))}.` : 'Premium förnyas automatiskt tills du säger upp det.');
+  if (billing.customer) h += '<button type="button" class="link inline" data-pass="manage">Kvitton, kort och uppsägning</button>';
+  if (regret) h += '<button type="button" class="link inline" data-pass="regret">Ångra köpet</button>';
+  return h && `<div class="vault">${h}</div>`;
+}
+async function passAction(k, btn) {
+  if (pass.busy || (k === 'regret' && !confirmDelete(btn, 'Tryck igen för att ångra köpet'))) return;
+  pass.busy = true; pass.msg = ''; btn.disabled = true;
+  try {
+    if (k === 'regret') {
+      const { back, currency: code } = await cloud.callServer('regretPass');
+      await refreshAccess();
+      pass.msg = back ? `Köpet är ångrat. Du får tillbaka ${cash(back / 100, code.toUpperCase())} inom några dagar.` : 'Köpet är ångrat. Allt var redan använt, så det finns inget att betala tillbaka.';
+    } else {
+      const { url } = await cloud.callServer(...(k === 'manage' ? ['managePass'] : ['buyPass', { plan: k, currency: currency().toLowerCase() }]));
+      location.href = url;
+    }
+  } catch (e) {
+    pass.msg = e.reason === 'bought' ? 'Du har redan Premium.' : e.reason === 'late' ? 'Ångertiden på 14 dagar har gått ut.' : 'Det gick inte. Försök igen.';
+  }
+  pass.busy = false; renderAccount();
+}
+// Tillbaka från Stripe. Betalningen kommer till servern några sekunder senare.
+async function waitForPass() {
+  const before = server.access.paid?.id;
+  for (pass.waiting = 1; pass.waiting <= 15; pass.waiting++) {
+    pass.msg = 'Betalningen behandlas'; await refreshAccess();
+    if (server.access.paid?.until > Date.now() && (server.access.paid.id !== before || server.access.billing?.last?.at > Date.now() - 300000)) { pass.msg = 'Klart. Nu berättar appen med naturlig röst.'; server.quietUntil = 0; server.reason = ''; break; }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  if (pass.waiting > 15) pass.msg = 'Betalningen syns inte än. Öppna inställningarna igen om en stund.';
+  pass.waiting = 0; renderAccount(); render();
+}
 // Nyckelkoden: API-nycklarna krypteras i telefonen innan de sparas i kontot.
 function vaultHtml(a) {
   const form = (btn, ph) => `<form id="vault-form" class="vault-form"><input id="vault-code" type="password" autocomplete="off" minlength="6" placeholder="${ph}" aria-label="Nyckelkod" required><button type="submit" class="primary small">${btn}</button></form>`;
@@ -4163,6 +4272,7 @@ function initAccount() {
   box.addEventListener('click', async (e) => {
     const t = e.target.closest('button');
     if (!t) return;
+    if (t.dataset.pass) return passAction(t.dataset.pass, t);
     if (t.id === 'acct-google') { t.disabled = true; t.textContent = 'Öppnar Google…'; await cloud.signInGoogle(); renderAccount(); }
     if (t.id === 'acct-out') { await cloud.signOutCloud(); renderAccount(); render(); }
     if (t.id === 'vault-reset') {
@@ -4202,6 +4312,15 @@ function initAccount() {
       wasUser = uid;
       // Nycklar och inställningar kan ha kommit från kontot: visa dem.
       if (uid) refreshSettingsFields();
+      server.access = { on: false };
+      loadAccess().then(() => {
+        renderAccount(); render();
+        if (uid && new URLSearchParams(location.search).get('pass') === 'klar') {
+          history.replaceState(null, '', location.pathname);
+          $('#settings').showModal(); $('#account').scrollIntoView({ block: 'start' });
+          waitForPass();
+        }
+      });
     }
     renderAccount();
     syncReportWatch();
@@ -4614,7 +4733,7 @@ async function guideNearby(wl, lat, lon, cfg, wanted) {
   if (wl !== state.lang) {
     // Utan Google-nyckel läses bara namnet, eftersom den engelska texten inte passar rösten.
     let done = false;
-    if (cloudCfg().gkey) { try { about = (await translate([about], wl, state.lang, [title]))[0]; done = true; } catch { /* bara namnet */ } }
+    if (canTranslate()) { try { about = (await translate([about], wl, state.lang, [title]))[0]; done = true; } catch { /* bara namnet */ } }
     about = done ? `${about} Översatt från engelska.` : 'Det finns bara en engelsk artikel om det här.';
   }
   return { title: name, at: { name, cat: best.cat, lat: best.x.lat, lon: best.x.lon, wiki: wikiUrl(wl, title) }, text: `${name}, ${spokenDist(best.d)}. ${about}` };
@@ -4845,7 +4964,10 @@ function renderHomeContent() {
   let html = '';
   if (!state.lat) return tours.homeCard() + renderMine() + feedbackCard();
   // Nycklar när de behövs: tips om mänsklig röst först när man har använt uppläsningen några gånger.
-  if (!cloudEnabled() && Number(localStorage.getItem('reads') || 0) >= 2 && !localStorage.getItem('hint-voice-off')) {
+  if (server.access.sell && !aiKey() && !(server.access.paid?.until > Date.now()) && server.access.trial?.used >= TRIAL_STORIES && !localStorage.getItem('hint-pass-off')) {
+    html += `<div class="card hint"><h2>Vill du höra fler berättelser?</h2><p>Dina fem provberättelser är slut. Med ett respass för ${esc(priceOf(39))} fortsätter appen med naturlig röst i sju dagar.</p>
+      <div class="trip-buttons"><button type="button" class="primary small" data-hint="pass">Visa alternativen</button><button type="button" class="link inline" data-hint="pass-off">Inte nu</button></div></div>`;
+  } else if (!cloudEnabled() && Number(localStorage.getItem('reads') || 0) >= 2 && !localStorage.getItem('hint-voice-off')) {
     html += `<div class="card hint"><h2>Vill du ha en mer mänsklig röst?</h2><p>Telefonens röst kan låta robotaktig. Med en egen gratis Google-nyckel läser appen upp med en naturlig röst. Det tar ungefär 10 minuter att ordna, enklast på en dator.</p>
       <div class="trip-buttons"><button type="button" class="primary small" data-hint="voice">Visa hur</button><button type="button" class="link inline" data-hint="off">Inte nu</button></div></div>`;
   }
@@ -5013,8 +5135,8 @@ function renderAsk() {
     <div class="suggest">${ex.map((q) => `<button class="chip" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>
     <div id="answer"></div>
     <div class="card look-card">${heading('Vad är det där?', 'eye')}
-      <p class="meta">${aiKey() ? 'Fota en byggnad eller utsikt, så berättar appen vad det är. Eller peka med telefonen.' : 'Peka telefonen mot det du ser, så gissar appen vad det är utifrån riktningen. Med en AI-nyckel kan du också fota.'}</p>
-      <div class="look-btns"><button class="primary" data-look="point">${icon('target')}<span>Peka</span></button>${aiKey() ? `<label class="primary look-photo">${icon('cam')}<span>Fota</span><input id="look-file" type="file" accept="image/*" capture="environment" hidden></label>` : ''}</div>
+      <p class="meta">${canAI() ? 'Fota en byggnad eller utsikt, så berättar appen vad det är. Eller peka med telefonen.' : 'Peka telefonen mot det du ser, så gissar appen vad det är utifrån riktningen. Med en AI-nyckel kan du också fota.'}</p>
+      <div class="look-btns"><button class="primary" data-look="point">${icon('target')}<span>Peka</span></button>${canAI() ? `<label class="primary look-photo">${icon('cam')}<span>Fota</span><input id="look-file" type="file" accept="image/*" capture="environment" hidden></label>` : ''}</div>
       <div id="look-out"></div></div>
     <div id="quiz">${renderQuiz()}</div>`;
 }
@@ -5097,23 +5219,17 @@ async function lookPhoto(file) {
     const cands = lookCandidates(6).sort((a, b) => a.d - b.d).slice(0, 25)
       .map((c) => `- ${c.name} (${c.kind || 'plats'}), ${fmtDist(c.d)} åt ${compassWord(c.b)}${c.about ? `: ${firstSentences(cleanIntro(c.about), 1)}` : ''}`).join('\n');
     const where = [state.settlement?.name, ...(state.admin || [])].filter(Boolean).join(', ');
+    const context = `Användaren står i ${where || 'okänd ort'}${heading != null ? ` och kameran pekar mot ${compassWord(heading)}` : ''}.\nKända platser i närheten:\n${cands || '(inga)'}\n\nVad är det på bilden?`;
     const body = {
       systemInstruction: { parts: [{ text: `Du är Storiway. Användaren har fotat något och undrar vad det är. Svara på ${aiLang()} i 2–4 meningar, i talspråk utan listor eller markdown. Börja med vad det troligen är. Välj helst bland platserna i listan om bilden passar; annars beskriv vad du ser och säg att du är osäker. Hitta aldrig på namn eller årtal.` }] },
       contents: [{ role: 'user', parts: [
-        { text: `Användaren står i ${where || 'okänd ort'}${heading != null ? ` och kameran pekar mot ${compassWord(heading)}` : ''}.\nKända platser i närheten:\n${cands || '(inga)'}\n\nVad är det på bilden?` },
+        { text: context },
         { inline_data: { mime_type: 'image/jpeg', data: b64 } },
       ] }],
       generationConfig: { temperature: 0.3, maxOutputTokens: 300 },
     };
-    let text = '', lastErr;
-    for (const model of AI_MODELS) {
-      try {
-        const res = await getJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() }, body: JSON.stringify(body) }, 30000);
-        text = (res.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').replace(/[*#_`]/g, '').trim();
-        if (text) break;
-      } catch (e) { lastErr = e; if (!/HTTP 404/.test(e.message)) break; }
-    }
-    if (!text) throw lastErr || new Error('tomt');
+    const text = plainText(await gemini(body, { kind: 'photo', context, image: b64 }, 30000));
+    if (!text) throw new Error('tomt');
     lookShow(`<div class="answer"><p>${esc(text)}</p></div>`);
     speak(text, 'Vad är det där?');
   } catch (e) {
@@ -5137,7 +5253,7 @@ function bankQuiz(theme, level, n = 6) {
   return shuffle(rows).slice(0, n).map(([q, right, w1, w2, fact]) => mcq(q, right, [w1, w2], fact)).filter(Boolean).map((q) => ({ ...q, own }));
 }
 // Finns frågorna inte på språket (utan nät) översätts de med Google-nyckeln. Saknas den gäller frågorna trakten i stället.
-const bankReadable = () => !!banks[state.lang] || !!cloudCfg().gkey;
+const bankReadable = () => !!banks[state.lang] || canTranslate();
 function offlineQuiz() {
   if (!bankReadable()) return localQuiz();
   if (quiz.theme === 'trakten') return localQuiz();
@@ -5186,22 +5302,17 @@ function localQuiz() {
   return shuffle(qs.filter(Boolean)).slice(0, 6);
 }
 async function aiQuiz() {
+  const context = aiContext();
   const body = {
     systemInstruction: { parts: [{ text: `Du gör en frågesport som läses upp i en bil. ${quiz.level === 'barn' ? 'Frågorna är för barn mellan 6 och 10 år: enkla ord, korta frågor och roliga svarsalternativ.' : 'Frågorna är för vuxna: gärna lite kluriga, blanda svårt och lätt.'} ${quiz.theme === 'trakten' ? 'Tema: platsen och trakten. Bygg bara på underlaget.' : `Tema: ${themeLabel(quiz.theme)}${quiz.theme === 'blandat' ? ' (blanda trakten, historia, natur, mat, sport och kultur)' : ''}. Koppla gärna till Sverige eller trakten i underlaget när det går. Använd bara välkända fakta som du är helt säker på.`} Gör 6 flervalsfrågor på ${aiLang()}. Varje fråga har exakt tre korta svarsalternativ och ett rätt svar. Svara bara med JSON: [{"q":"fråga","options":["a","b","c"],"answer":0,"fact":"en mening som förklarar svaret"}]` }] },
-    contents: [{ role: 'user', parts: [{ text: `Underlag:\n${aiContext()}` }] }],
+    contents: [{ role: 'user', parts: [{ text: `Underlag:\n${context}` }] }],
     generationConfig: { temperature: 0.8, maxOutputTokens: 1500, responseMimeType: 'application/json' },
   };
-  for (const model of AI_MODELS) {
-    try {
-      const res = await getJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() }, body: JSON.stringify(body) }, 20000);
-      const txt = (res.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
-      const arr = JSON.parse(txt.slice(txt.indexOf('['), txt.lastIndexOf(']') + 1));
-      const qs = arr.filter((x) => x && typeof x.q === 'string' && Array.isArray(x.options) && x.options.length === 3 && Number.isInteger(x.answer) && x.answer >= 0 && x.answer < 3)
-        .map((x) => ({ q: String(x.q), options: x.options.map(String), answer: x.answer, fact: String(x.fact || '') }));
-      if (qs.length >= 3) return qs.slice(0, 6);
-    } catch (e) { if (!/HTTP 404/.test(e?.message || '')) break; }
-  }
-  return null;
+  const txt = await gemini(body, { kind: 'quiz', context, theme: quiz.theme, level: quiz.level }, 20000);
+  const arr = JSON.parse(txt.slice(txt.indexOf('['), txt.lastIndexOf(']') + 1));
+  const qs = arr.filter((x) => x && typeof x.q === 'string' && Array.isArray(x.options) && x.options.length === 3 && Number.isInteger(x.answer) && x.answer >= 0 && x.answer < 3)
+    .map((x) => ({ q: String(x.q), options: x.options.map(String), answer: x.answer, fact: String(x.fact || '') }));
+  return qs.length >= 3 ? qs.slice(0, 6) : null;
 }
 const LETTERS = ['A', 'B', 'C', 'D'];
 function quizSpeech(q) { return `${q.q} ${q.options.map((o, i) => `${LETTERS[i]}: ${o.replace(/\.$/, '')}.`).join(' ')}`; }
@@ -5214,7 +5325,7 @@ function sayQuiz(say, q, text) {
 }
 function renderQuiz() {
   if (quiz.loading) return card('Bilfrågesport', '<p class="meta">Hittar på frågor om trakten…</p><div class="skeleton"></div>');
-  if (!quiz.qs) return `<div class="card"><div class="card-head">${heading('Bilfrågesport', 'quiz')}</div><p class="meta">Frågor som läses upp så att alla i bilen kan svara. ${aiKey() ? 'AI:n gör nya frågor varje gång.' : 'Med en AI-nyckel blir det nya frågor varje gång.'}</p>
+  if (!quiz.qs) return `<div class="card"><div class="card-head">${heading('Bilfrågesport', 'quiz')}</div><p class="meta">Frågor som läses upp så att alla i bilen kan svara. ${canAI() ? 'AI:n gör nya frågor varje gång.' : 'Med en AI-nyckel blir det nya frågor varje gång.'}</p>
     <label class="field-label">För vem?</label><div class="chips">${[['barn', 'Barn'], ['vuxna', 'Vuxna']].map(([k, l]) => `<button type="button" class="chip ${quiz.level === k ? 'on' : ''}" data-quiz="level" data-v="${k}" aria-pressed="${quiz.level === k}">${l}</button>`).join('')}</div>
     <label class="field-label">Tema</label><div class="chips">${QUIZ_THEMES.map(([k, l]) => `<button type="button" class="chip ${quiz.theme === k ? 'on' : ''}" data-quiz="theme" data-v="${k}" aria-pressed="${quiz.theme === k}">${esc(l)}</button>`).join('')}</div>
     ${quiz.error ? `<p class="meta err">${esc(quiz.error)}</p>` : ''}<button class="primary" data-quiz="start">Starta frågesporten</button></div>${ownQuizCard()}`;
@@ -5240,7 +5351,7 @@ async function quizAction(btn) {
   const a = btn.dataset.quiz;
   if (a === 'start') {
     quiz.loading = true; quiz.error = ''; drawQuiz();
-    let qs = aiKey() ? await aiQuiz().catch(() => null) : null;
+    let qs = canAI() ? await aiQuiz().catch(() => null) : null;
     if (!qs) { await loadBank(); qs = offlineQuiz(); }
     quiz.loading = false;
     if (qs.length < 2) { quiz.qs = null; quiz.error = 'Jag vet för lite om platsen just nu. Tryck på Var är jag? först, eller välj ett annat tema.'; return drawQuiz(); }
@@ -5548,7 +5659,7 @@ function watchMovement() {
 function init() {
   state.view = 'har';
   state.lang = resolveLang();
-  i18n.setLang(state.lang, (texts, to) => translate(texts, 'sv', to), () => !!cloudCfg().gkey, withoutNames);
+  i18n.setLang(state.lang, (texts, to) => translate(texts, 'sv', to), canTranslate, withoutNames);
   localWords();
   const langOptions = '<option value="auto">Automatiskt</option>' + Object.entries(i18n.LANGS).map(([k, v]) => `<option value="${k}" class="no-i18n">${v.ui}</option>`).join('');
   langPicks().forEach((s) => { s.innerHTML = langOptions; s.addEventListener('change', () => chooseLang(s.value)); });
@@ -5600,7 +5711,7 @@ function init() {
   $('#own-name-set').addEventListener('change', (e) => localStorage.setItem('own-name', e.target.value.trim()));
   $('#autoread').checked = autoRead();
   $('#autoread').addEventListener('change', (e) => localStorage.setItem('autoread', e.target.checked ? 'on' : 'off'));
-  $('#btn-settings').addEventListener('click', () => { fillVoiceSelect(); $('#settings').showModal(); });
+  $('#btn-settings').addEventListener('click', () => { fillVoiceSelect(); $('#settings').showModal(); if (server.access.on) refreshAccess(); });
   if (synth) synth.addEventListener?.('voiceschanged', fillVoiceSelect);
   $('#voice-select').addEventListener('change', (e) => {
     localStorage.setItem(`voice-${state.lang}`, e.target.value);
@@ -5653,7 +5764,8 @@ function init() {
     if (e.target.closest('[data-guide]')) return toggleGuide();
     const hi = e.target.closest('[data-hint]');
     if (hi) {
-      localStorage.setItem('hint-voice-off', '1');
+      if (hi.dataset.hint === 'pass') { $('#btn-settings').click(); $('#account').scrollIntoView({ block: 'start' }); return; }
+      localStorage.setItem(hi.dataset.hint === 'pass-off' ? 'hint-pass-off' : 'hint-voice-off', '1');
       if (hi.dataset.hint === 'voice') { refreshSettingsFields(); $('#settings').showModal(); setTimeout(() => reveal($('#tts-provider'))?.scrollIntoView({ block: 'center' }), 100); }
       return render();
     }
@@ -5867,7 +5979,7 @@ function init() {
     distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz });
   initOwnQuiz({ esc, heading, tr: (s) => i18n.t(s, true), confirmDelete, play: playOwnQuiz, mine: tours.ownQuiz, changed: () => { if (!quiz.qs && !quiz.loading) drawQuiz(); } });
   initGames({ state, cloud, esc });
-  initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: () => !!cloudCfg().gkey, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
+  initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
   setView('har');
   if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;

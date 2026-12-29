@@ -47,6 +47,15 @@ export function split(price, vat) {
 const newCode = () => randomBytes(12).toString('hex');
 const text = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').trim().slice(0, max);
 
+// Vad Stripe satte in för en betalning, i ören efter växlingen. null = Stripe har inte växlat klart.
+export async function inSek(stripe, pi) {
+  const p = await stripe.paymentIntents.retrieve(pi, { expand: ['latest_charge.balance_transaction'] });
+  const b = p.latest_charge?.balance_transaction;
+  if (!b?.amount) return null;
+  if (b.currency !== 'sek') throw new Error(`Köpet ${pi} sattes in i ${b.currency}, inte i kronor`);
+  return b.amount;
+}
+
 export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) {
   const col = (c) => db.collection(c);
   // Konton och köp från Stripes testläge räknas inte när riktiga pengar används, och tvärtom.
@@ -265,11 +274,9 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
 
   // Kronorna som ett köp i en annan valuta gav, delade som ett vanligt köp. null = Stripe har inte växlat klart.
   async function settled(pi, rate, product) {
-    const p = await stripe.paymentIntents.retrieve(pi, { expand: ['latest_charge.balance_transaction'] });
-    const b = p.latest_charge?.balance_transaction;
-    if (!b?.amount) return null;
-    if (b.currency !== 'sek') throw new Error(`Köpet ${pi} sattes in i ${b.currency}, inte i kronor`);
-    const { total, vat, creator } = split(b.amount / 100, rate);
+    const amount = await inSek(stripe, pi);
+    if (!amount) return null;
+    const { total, vat, creator } = split(amount / 100, rate);
     return { total, vat, creator: product ? 0 : creator };
   }
   // Köparen ska få sin tur direkt, även om Stripe inte har svarat om växlingen än.
