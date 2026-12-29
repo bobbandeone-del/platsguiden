@@ -194,3 +194,17 @@
 .earn a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
 .create .earn, .card .earn { margin: 14px 0 0; }
 .create .earn h2, .card .earn h2 { font-size: 19px; }
+/* Egen frågesport (own-quiz.js) */
+#own-quiz { position: fixed; }
+#own-quiz .sheet-x { position: sticky; top: 0; } /* krysset följer med när man rullar */
+#own-quiz input.tur-in { max-width: none; }
+.sheet .oq-q { margin-top: 18px; padding: 4px 14px 14px; border: 1px solid var(--line); border-radius: 18px; }
+.oq-q.bad { border-color: #c0392b; border-width: 2px; }
+.sheet .oq-q legend { margin: 0; padding: 0 6px; }
+.oq-wrongs { display: grid; gap: 8px; margin-top: 14px; }
+.oq-q .tur-del { margin-top: 10px; }
+.oq-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.oq-row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.oq-row .meta { display: block; }
+.oq-row .primary { width: auto; margin: 0; }
+.own-quiz > button { margin-top: 12px; }
