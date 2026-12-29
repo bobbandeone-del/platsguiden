@@ -92,8 +92,9 @@
 .segmented.tur-roles b { display: block; font-size: 17px; }
 .segmented.tur-roles small, .tur-ways small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .tur-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.tur-ways button { display: block; padding: 16px 14px; border-radius: 18px; text-align: start; background: var(--accent-soft); overflow-wrap: anywhere; }
-.tur-ways button > span { display: block; font-size: 26px; line-height: 1; margin-bottom: 8px; }
+.tur-ways button { display: flex; flex-direction: column; justify-content: flex-start; padding: 16px 14px; border-radius: 18px; text-align: start; background: var(--accent-soft); overflow-wrap: anywhere; }
+.tur-ways button > svg.i { display: block; width: 28px; height: 28px; margin-bottom: 8px; }
+.tur-roles b svg.i { width: 19px; height: 19px; margin-inline-end: 7px; vertical-align: -3px; }
 .tur-ways b { display: block; font-size: 18px; }
 .tur-ways .make { background: var(--accent); color: var(--accent-ink); }
 .tur-ways .make small { color: inherit; }

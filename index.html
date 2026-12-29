@@ -16,8 +16,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=45">
-  <link rel="stylesheet" href="tours.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=47">
+  <link rel="stylesheet" href="tours.css?v=15">
   <link rel="stylesheet" href="games.css?v=1">
 </head>
 <body>
@@ -87,7 +87,7 @@
 
   <dialog id="settings" class="sheet">
     <h2>Inställningar</h2>
-    <h3>Ditt konto</h3>
+    <details class="fold in-sheet" open><summary><i data-ic="me"></i><span class="fold-t"><b>Ditt konto</b></span></summary><div class="fold-body">
     <div id="account"></div>
     <label class="row"><span>Namn när du delar</span><input id="own-name-set" type="text" autocomplete="off" placeholder="Valfritt" aria-label="Ditt namn när du delar platser"></label>
     <details class="howto beta">
@@ -100,7 +100,8 @@
       <p>Nycklarna är dina egna och kopplade till ditt Google-konto, så ingen annan kan använda dem och du ser själv vad de kostar. Det tar ungefär 10 minuter och görs enklast på en dator. Följ guiderna under <i>Naturlig röst</i> och <i>AI-svar</i> nedan.</p>
       <p>Logga in ovan först, så sparas nycklarna i ditt konto. Då räcker det att klistra in dem en gång, till exempel på datorn, och sedan logga in i telefonen.</p>
     </details>
-    <h3>Naturlig röst</h3>
+    </div></details>
+    <details class="fold in-sheet"><summary><i data-ic="speaker"></i><span class="fold-t"><b>Naturlig röst</b></span></summary><div class="fold-body">
     <p class="meta">Med en egen Google-nyckel läser appen upp med en mänsklig röst, visar betyg på matställen och översätter engelska texter. Nyckeln sparas i telefonen och skickas bara till Google. Är du inloggad kan den även sparas krypterad i ditt konto. Utan nyckel fungerar allt annat som vanligt, med telefonens egen röst.</p>
     <label class="row"><span>Tjänst</span>
       <select id="tts-provider">
@@ -148,7 +149,8 @@
       </select>
     </label>
     </div>
-    <h3>AI-svar på frågor</h3>
+    </div></details>
+    <details class="fold in-sheet"><summary><i data-ic="spark"></i><span class="fold-t"><b>AI-svar på frågor</b></span></summary><div class="fold-body">
     <p class="meta">Med en Gemini-nyckel svarar en AI på det du frågar, skrivet eller med rösten, utifrån allt appen vet om platsen. Kostar ungefär 1–2 öre per fråga. Nyckeln sparas i telefonen, och krypterad i kontot om du har valt en nyckelkod.</p>
     <label class="row"><span>AI-nyckel</span><input id="ai-key" type="password" autocomplete="off" placeholder="Gemini API-nyckel" aria-label="Gemini API-nyckel"></label>
     <p id="ai-key-status" class="meta key-status" aria-live="polite"></p>
@@ -174,10 +176,12 @@
       <li>Kopiera nyckeln och klistra in den i rutan ovan. Under rutan ser du direkt om den fungerar.</li>
     </ol>
     <p class="meta">AI-nyckeln kan inte låsas till appens webbadress, så dela den inte med någon. Inloggad sparas den i ditt konto, där bara du kan läsa den.</p></details>
-    <h3>Dina intressen</h3>
+    </div></details>
+    <details class="fold in-sheet"><summary><i data-ic="heart"></i><span class="fold-t"><b>Dina intressen</b></span></summary><div class="fold-body">
     <p class="meta">Det du väljer lyfts fram först, både här, längs vägen och i reseguiden.</p>
     <div id="interests" class="chips"></div>
-    <h3>Reseguiden</h3>
+    </div></details>
+    <details class="fold in-sheet"><summary><i data-ic="route"></i><span class="fold-t"><b>Reseguiden</b></span></summary><div class="fold-body">
     <p class="meta">Starta reseguiden på startsidan. Den säger till när du närmar dig något, både runt omkring dig och längs resan du har planerat.</p>
     <label class="row"><span>Säg till med</span>
       <select id="guide-mode">
@@ -201,22 +205,26 @@
     </label>
     <label class="row"><span>Svara med rösten</span><select id="voice-reply"><option value="on">På: säg "ja", "nej" eller "berätta mer"</option><option value="off">Av: bara knappar</option></select></label>
     <p id="guide-note" class="meta">Appen måste vara öppen för att reseguiden ska fungera. Den håller skärmen tänd. Om du byter till en annan app, till exempel Google Maps, pausar telefonen den tills du kommer tillbaka.</p>
-    <h3>Uppläsning</h3>
+    </div></details>
+    <details class="fold in-sheet"><summary><i data-ic="play"></i><span class="fold-t"><b>Uppläsning</b></span></summary><div class="fold-body">
     <label class="row"><span>Läs upp automatiskt</span><input id="autoread" type="checkbox"></label>
     <label class="row"><span>Telefonens röst</span><select id="voice-select" aria-label="Välj röst"></select></label>
     <button id="voice-test" class="link">🔊 Testa rösten</button>
     <p class="meta">Tips: på iPhone kan du ladda ner en bättre svensk röst under Inställningar › Hjälpmedel › Uppläst innehåll › Röster › Svenska (välj en "Förbättrad" eller "Premium"). På Android: installera Googles talmotor och svenska röstdata.</p>
-    <h3>Övrigt</h3>
+    </div></details>
+    <details class="fold in-sheet"><summary><i data-ic="globe"></i><span class="fold-t"><b>Övrigt</b></span></summary><div class="fold-body">
     <label class="row"><span>Innehållsspråk</span>
       <select data-lang-pick aria-label="Innehållsspråk"></select>
     </label>
-    <h3>Utforska en annan plats</h3>
+    </div></details>
+    <details class="fold in-sheet"><summary><i data-ic="search"></i><span class="fold-t"><b>Utforska en annan plats</b></span></summary><div class="fold-body">
     <form id="manual-form" class="ask" autocomplete="off">
       <input id="manual-input" type="search" placeholder="T.ex. Visby eller Rom" aria-label="Sök plats">
       <button type="submit" class="send" aria-label="Sök">➤</button>
     </form>
     <p id="manual-status" class="meta"></p>
     <button id="btn-gps" class="link">Använd min position igen</button>
+    </div></details>
     <p class="meta sources">Källor: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bidragsgivare</a>,
       <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) och
       <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>. Kartan visas med <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>.</p>
@@ -253,7 +261,7 @@
   <dialog id="help" class="sheet help">
     <h2>Så fungerar appen</h2>
     <p class="meta">Storiway berättar om platsen där du är, med hjälp av din position, Wikipedia, Wikidata och OpenStreetMap.</p>
-    <h3>Flikarna längst ner</h3>
+    <details class="fold in-sheet" open><summary><i data-ic="lay"></i><span class="fold-t"><b>Flikarna längst ner</b></span></summary><div class="fold-body">
     <dl>
       <dt>Här</dt><dd>Startsidan. Den stora knappen <b>Var är jag?</b> läser upp var du är, ortens fakta och något som hänt i trakten. Längre ner finns egna platser, grupper och din resedagbok.</dd>
       <dt>Upplev landet</dt><dd>Kort på startsidan med det som är typiskt för landet du är i: mat, dryck, traditioner, saker att göra och historia. Bocka av det du har provat, eller välj ett annat land.</dd>
@@ -264,18 +272,20 @@
       <dt>Spela tillsammans</dt><dd>Sällskapsspel som fungerar var som helst. De finns under <b>Resa</b> och <b>Upplevelser</b>, längst ner i listan.</dd>
       <dt>Fråga</dt><dd>Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.</dd>
     </dl>
-    <h3>Knappar och lägen</h3>
+    </div></details>
+    <details class="fold in-sheet"><summary><i data-ic="car"></i><span class="fold-t"><b>Knappar och lägen</b></span></summary><div class="fold-body">
     <dl>
       <dt>+ Skapa eget</dt><dd>Högst upp i appen. Välj en mall eller börja tomt. Appen leder dig steg för steg.</dd>
       <dt>Tjäna pengar</dt><dd>Det är gratis att skapa. När försäljningen öppnar kan du sätta ett pris på det du har publicerat, och 70 % av priset efter moms går till dig.</dd>
       <dt>Reseguiden</dt><dd>Slå på den när du kör. Appen säger då själv till när du närmar dig något intressant och frågar om du vill åka dit. Skärmen behöver vara tänd.</dd>
-      <dt>🚗 Körläge</dt><dd>En enkel skärm med fyra stora knappar: <b>Berätta</b>, <b>Reseguiden</b>, <b>Åk dit</b> och <b>Tyst</b>. Gjord för att vara lätt att använda i bilen.</dd>
+      <dt>Körläge</dt><dd>En enkel skärm med fyra stora knappar: <b>Berätta</b>, <b>Reseguiden</b>, <b>Åk dit</b> och <b>Tyst</b>. Gjord för att vara lätt att använda i bilen.</dd>
       <dt>☆ Stjärnan</dt><dd>Sparar platsen bland dina favoriter.</dd>
       <dt>Vad ska vi göra?</dt><dd>Finns under <b>Resa</b> och <b>Upplevelser</b> när det finns något att föreslå. Svara på tre frågor och få förslag på en dejt eller något kul. Förslagen är sådant som Storiway tjänar på, från oss själva och våra partner.</dd>
       <dt>Annons</dt><dd>Knappar märkta <b>Annons</b> går till en partner, till exempel för biljetter. Bokar du där får Storiway provision. Det påverkar aldrig vad guiden berättar eller i vilken ordning platser visas. När du kör sparas bokningen till senare.</dd>
       <dt>Tyck till</dt><dd>Saknar du något, eller kan något bli bättre? Tryck på <b>Tyck till</b> längst ner på startsidan eller här nedanför. Är fakta fel om en plats finns <b>Rapportera fel</b> i varje öppnat kort.</dd>
     </dl>
-    <h3>Inställningar (⚙)</h3>
+    </div></details>
+    <details class="fold in-sheet"><summary><i data-ic="gear"></i><span class="fold-t"><b>Inställningar (⚙)</b></span></summary><div class="fold-body">
     <dl>
       <dt>Konto</dt><dd>Logga in för att spara inställningar och dela platser med vänner. API-nycklarna sparas krypterade med en nyckelkod som bara du känner till.</dd>
       <dt>Röst</dt><dd>Telefonens röst fungerar gratis. Med en egen Google-nyckel blir rösten mer mänsklig.</dd>
@@ -283,6 +293,7 @@
       <dt>Intressen</dt><dd>Det du väljer här berättar appen hellre om, och reseguiden kan säga till bara om det.</dd>
       <dt>Reseguiden</dt><dd>Välj om den ska läsa upp, skicka en notis eller båda, och hur nära platserna ska vara.</dd>
     </dl>
+    </div></details>
     <button type="button" class="primary" data-report="general">Tyck till</button>
     <button type="button" class="link" id="help-close">Stäng</button>
   </dialog>
@@ -306,6 +317,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=91" type="module"></script>
+  <script src="app.js?v=93" type="module"></script>
 </body>
 </html>

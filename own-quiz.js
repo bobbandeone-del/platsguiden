@@ -2,7 +2,9 @@
 // En egen frågesport sparas som en vanlig egen upplevelse av typen Quiz (tours.js). Därför följer den med i kontot
 // och går att dela, spela på flera telefoner och bygga ut med andra sorters frågor.
 
-let x = null; // { esc, tr, lang, play, changed, confirmDelete, mine } från app.js. mine = ownQuiz i tours.js
+import { shortList } from './lists.js?v=1';
+
+let x = null; // { esc, tr, heading, play, changed, confirmDelete, mine } från app.js. mine = ownQuiz i tours.js
 let cur = null; // frågesporten i rutan. Sparas först när man har skrivit något
 let shown = false; // de tomma fälten märks ut först när man försöker spela
 let err = '';
@@ -34,9 +36,9 @@ const forPlay = (t) => t.steps.filter(ready).map((s) => {
 export function ownQuizCard() {
   x.mine.sync().then((ok) => { if (ok) x.changed(); });
   const l = x.mine.all();
-  return `<div class="card own-quiz"><h2>Egen frågesport</h2><p class="meta">Skriv egna frågor om familjen, kompisarna eller vad du vill. Appen läser upp dem och räknar poängen.</p>
-    ${l.map((t) => { const n = t.steps.filter(ready).length; return `<div class="oq-row"><div><b class="no-i18n">${esc(t.title.trim() || x.tr('Min frågesport'))}</b><span class="meta">${count(n)}</span></div>
-      ${n ? `<button type="button" class="primary small" data-oq="play" data-id="${esc(t.id)}">Spela</button>` : ''}<button type="button" class="link inline" data-oq="edit" data-id="${esc(t.id)}">Ändra</button></div>`; }).join('')}
+  return `<div class="card own-quiz">${x.heading('Egen frågesport', 'pen')}<p class="meta">Skriv egna frågor om familjen, kompisarna eller vad du vill. Appen läser upp dem och räknar poängen.</p>
+    ${shortList('egna-quiz', l.map((t) => { const n = t.steps.filter(ready).length; return `<div class="oq-row"><div><b class="no-i18n">${esc(t.title.trim() || x.tr('Min frågesport'))}</b><span class="meta">${count(n)}</span></div>
+      ${n ? `<button type="button" class="primary small" data-oq="play" data-id="${esc(t.id)}">Spela</button>` : ''}<button type="button" class="link inline" data-oq="edit" data-id="${esc(t.id)}">Ändra</button></div>`; }), 5)}
     <button type="button" class="${l.length ? 'link' : 'primary'}" data-oq="new">Gör en egen frågesport</button></div>`;
 }
 
