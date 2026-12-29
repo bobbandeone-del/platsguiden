@@ -41,6 +41,12 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Potten är slut, så telefonens röst används.": "Votre solde est épuisé, la voix du téléphone est donc utilisée.",
+    "Månadens del är slut, så telefonens röst används till månadsskiftet.": "La part de ce mois est épuisée, la voix du téléphone est donc utilisée jusqu’au mois prochain.",
+    "Naturlig röst och AI vilar just nu. Telefonens röst används.": "La voix naturelle et l’IA sont en pause. La voix du téléphone est utilisée.",
+    "Logga in med Google för att prova AI-berättelser med naturlig röst.": "Connectez-vous avec Google pour essayer les récits de l’IA avec une voix naturelle.",
+    "Provtimmen är slut, så telefonens röst används.": "L’heure d’essai est terminée, la voix du téléphone est donc utilisée.",
+    "Naturlig röst är slut för tillfället, så telefonens röst används.": "La voix naturelle est épuisée pour le moment, la voix du téléphone est donc utilisée.",
     "Egen frågesport": "Ton propre quiz",
     "Skriv egna frågor om familjen, kompisarna eller vad du vill. Appen läser upp dem och räknar poängen.": "Écris tes propres questions sur la famille, les amis ou ce que tu veux. L’appli les lit à voix haute et compte les points.",
     "Gör en egen frågesport": "Créer ton propre quiz",
@@ -1886,6 +1892,9 @@ export default {
     "Used of this year's cap: $1 of $2.": "Utilisé sur le plafond de cette année : $1 sur $2.",
     "You get about $1 for each purchase.": "Tu reçois environ $1 par achat.",
     "You get $1 for each purchase.": "Tu reçois $1 par achat.",
+    "Natural voice and AI are included until $1.": "La voix naturelle et l’IA sont incluses jusqu’au $1.",
+    "$1% of your allowance is left.": "Il reste $1 % de votre solde.",
+    "Minutes left of your unlimited trial hour: $1.": "Minutes restantes de votre heure d’essai sans limite : $1.",
     "Question $1": "Question $1",
     "$1 questions": "$1 questions",
     "Question $1 needs a question, a right answer and at least one wrong answer.": "La question $1 a besoin d’un énoncé, d’une bonne réponse et d’au moins une mauvaise réponse.",

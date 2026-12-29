@@ -41,6 +41,12 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Potten är slut, så telefonens röst används.": "额度已用完，因此使用手机语音。",
+    "Månadens del är slut, så telefonens röst används till månadsskiftet.": "本月额度已用完，下个月之前使用手机语音。",
+    "Naturlig röst och AI vilar just nu. Telefonens röst används.": "自然语音和 AI 目前暂停，使用手机语音。",
+    "Logga in med Google för att prova AI-berättelser med naturlig röst.": "使用 Google 登录，即可试听自然语音的 AI 故事。",
+    "Provtimmen är slut, så telefonens röst används.": "一小时试用已结束，现使用手机语音。",
+    "Naturlig röst är slut för tillfället, så telefonens röst används.": "自然语音暂时用完，因此使用手机语音。",
     "Egen frågesport": "自制问答",
     "Skriv egna frågor om familjen, kompisarna eller vad du vill. Appen läser upp dem och räknar poängen.": "写下关于家人、朋友或任何主题的问题。应用会朗读题目并计分。",
     "Gör en egen frågesport": "制作自己的问答",
@@ -1879,13 +1885,16 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
-    "Buy and pay $1": "购买并支付 $1 瑞典克朗",
-    "Sign in to buy the tour for $1.": "登录后即可以 $1 瑞典克朗购买这条路线。",
+    "Buy and pay $1": "购买并支付 $1",
+    "Sign in to buy the tour for $1.": "登录后即可以 $1购买这条路线。",
     "Temporary cap: you can earn up to $1 per calendar year, until the tax rules have been sorted out.": "临时上限：在税务规则明确之前，你每个日历年最多可获得 $1。",
     "The cap does not apply if you live in one of these countries: $1.": "如果你居住在以下国家，则不受此上限限制：$1。",
     "Used of this year's cap: $1 of $2.": "今年上限已用：$1，共 $2。",
     "You get about $1 for each purchase.": "每次购买你约得 $1。",
     "You get $1 for each purchase.": "每次售出你可得 $1。",
+    "Natural voice and AI are included until $1.": "自然语音和 AI 可使用至 $1。",
+    "$1% of your allowance is left.": "剩余额度 $1%。",
+    "Minutes left of your unlimited trial hour: $1.": "无限制试用剩余分钟数：$1。",
     "Question $1": "第 $1 题",
     "$1 questions": "$1 道题",
     "Question $1 needs a question, a right answer and at least one wrong answer.": "第 $1 题需要题目、一个正确答案和至少一个错误答案。",

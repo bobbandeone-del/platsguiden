@@ -41,6 +41,12 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
+    "Potten är slut, så telefonens röst används.": "Seu saldo acabou, então a voz do telefone é usada.",
+    "Månadens del är slut, så telefonens röst används till månadsskiftet.": "A parte deste mês acabou, então a voz do telefone é usada até o próximo mês.",
+    "Naturlig röst och AI vilar just nu. Telefonens röst används.": "A voz natural e a IA estão em pausa agora. A voz do telefone é usada.",
+    "Logga in med Google för att prova AI-berättelser med naturlig röst.": "Entre com o Google para experimentar histórias de IA com voz natural.",
+    "Provtimmen är slut, så telefonens röst används.": "A hora de teste acabou, então é usada a voz do telefone.",
+    "Naturlig röst är slut för tillfället, så telefonens röst används.": "A voz natural acabou por enquanto, então a voz do telefone é usada.",
     "Egen frågesport": "Seu próprio quiz",
     "Skriv egna frågor om familjen, kompisarna eller vad du vill. Appen läser upp dem och räknar poängen.": "Escreva suas próprias perguntas sobre a família, os amigos ou o que quiser. O app lê em voz alta e conta os pontos.",
     "Gör en egen frågesport": "Criar seu próprio quiz",
@@ -1886,6 +1892,9 @@ export default {
     "Used of this year's cap: $1 of $2.": "Usado do limite deste ano: $1 de $2.",
     "You get about $1 for each purchase.": "Você recebe cerca de $1 por compra.",
     "You get $1 for each purchase.": "Você recebe $1 por compra.",
+    "Natural voice and AI are included until $1.": "Voz natural e IA incluídas até $1.",
+    "$1% of your allowance is left.": "Restam $1% do seu saldo.",
+    "Minutes left of your unlimited trial hour: $1.": "Minutos restantes da sua hora de teste sem limites: $1.",
     "Question $1": "Pergunta $1",
     "$1 questions": "$1 perguntas",
     "Question $1 needs a question, a right answer and at least one wrong answer.": "A pergunta $1 precisa de um enunciado, uma resposta certa e pelo menos uma errada.",

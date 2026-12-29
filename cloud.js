@@ -6,7 +6,7 @@
 //   submissions/{id}       platser som har skickats in, med resultatet av granskningen (se firebase/places)
 //   public/{id}            platser som alla ser. check säger om uppgifterna är bekräftade
 //   rooms/{kod}            gruppspel, se room-cloud.js
-//   admins/{uid}           granskare (läggs till i Firebase-konsolen)
+//   admins/{uid}           granskare (läggs till i Firebase-konsolen). owner: true = ägaren, som har allt utan köp
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
 const CONFIG = {
@@ -32,7 +32,7 @@ const VAULT_KEY = 'vault-key'; // den härledda krypteringsnyckeln, bara i den h
 let fb = null;       // { app, auth, db, a: auth-funktioner, f: firestore-funktioner }
 let applying = false; // sant medan kontots data skrivs in i telefonen (då ska inget skickas tillbaka)
 let loading = null;
-export const account = { user: null, admin: false, ready: false, groups: [], subs: [], error: '', vault: 'none' }; // vault: none | locked | open
+export const account = { user: null, admin: false, owner: false, ready: false, groups: [], subs: [], error: '', vault: 'none' }; // vault: none | locked | open
 let onChange = () => {};
 let accountOnly = false; // sant på sidan där man tar bort sitt konto: då hämtas inget från kontot till telefonen
 let docSeen = false;     // sant när kontots dokument finns (se push)
@@ -44,13 +44,22 @@ export const savedIn = () => (account.user ? 'account' : !localStorage.getItem('
 export { load as connect };
 let server = 'https://europe-north1-platsguiden.cloudfunctions.net';
 // Anropar en funktion på servern (firebase/functions) som den inloggade. Felets reason är en kort orsak.
-export async function callServer(name, data = {}) {
+export async function callServer(name, data = {}, ms = 30000) {
   const { auth } = await load();
   const token = await auth.currentUser?.getIdToken();
-  const r = await fetch(`${server}/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ data }) });
+  const r = await fetch(`${server}/${name}`, { method: 'POST', signal: AbortSignal.timeout?.(ms), headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ data }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw Object.assign(new Error(j.error?.message || `HTTP ${r.status}`), { reason: j.error?.message || '' });
   return j.result;
+}
+// Röst och AI via servern: { on, owner, paid, trial } för den inloggade. Finns inte config/premium är det avstängt för alla.
+export async function premiumAccess() {
+  if (!account.user) return { on: false };
+  const { db, f } = await load();
+  const c = (await f.getDoc(f.doc(db, 'config', 'premium'))).data() || {};
+  if (c.on !== true && c.test !== true) return { on: false };
+  const a = (await f.getDoc(f.doc(db, 'access', account.user.uid))).data() || {};
+  return { owner: account.owner, on: c.on === true || account.admin || a.paid?.until > Date.now(), paid: a.paid || null, trial: { ms: 0, used: 0, spent: 0, ...a.trial } };
 }
 async function load() {
   if (fb) return fb;
@@ -107,7 +116,7 @@ async function watch() {
       handlePendingJoin();
     } else {
       localStorage.removeItem('cloud-uid');
-      account.admin = false; account.groups = []; account.subs = []; account.vault = 'none'; cloudVault = null;
+      account.admin = false; account.owner = false; account.groups = []; account.subs = []; account.vault = 'none'; cloudVault = null;
     }
     onChange();
   });
@@ -254,6 +263,7 @@ async function pull(first) {
   localStorage.setItem('sync-uid', uid);
   const adm = await f.getDoc(f.doc(db, 'admins', uid)).catch(() => null);
   account.admin = !!adm?.exists();
+  account.owner = adm?.data()?.owner === true;
   if (unsent) localStorage.setItem('sync-at', String(Date.now()));
   if (!cloud || !known || legacy || unsent || at > (cloud.at || 0)) { await push(); localStorage.removeItem(UNSENT); }
   else localStorage.setItem('sync-at', String(cloud.at || Date.now()));
@@ -548,6 +558,10 @@ async function eraseData() {
   // Quizrum man har startat (games-quiz.js), med allas svar. Nekas frågan är reglerna för quizrum inte publicerade, och då finns inga.
   const rooms = await mine(['quizrooms'], 'host').catch((e) => { if (e.code === 'permission-denied') return []; throw e; });
   for (const r of rooms) { await drop(await all('quizrooms', r.id, 'secret')); await f.deleteDoc(r.ref); }
+
+  // Har kontot haft fri tillgång som testare ligger det på servern. Nekas frågan är reglerna för det inte publicerade, och då finns inget.
+  const access = await f.getDoc(f.doc(db, 'access', uid)).catch((e) => { if (e.code === 'permission-denied') return null; throw e; });
+  if (access?.exists()) await callServer('forgetAccess');
 
   await f.deleteDoc(me);
 }
