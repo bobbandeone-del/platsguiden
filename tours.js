@@ -3,11 +3,11 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=11';
+import * as store from './tours-cloud.js?v=12';
 import { initGifts, giftOffer, viewGift, viewReceipt, canRegret, regretBox, boughtCards, giftActions, giftForms, giftFromLink, afterRender } from './tours-gift.js?v=2';
 import { usePrices, currency, priceOf, levels, creatorGets } from './priser.js?v=1';
 import * as invites from './tour-invite.js?v=2';
-import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=14';
+import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=15';
 import { icon, tile } from './icons.js?v=2';
 import { shortList, shortChips } from './lists.js?v=2';
 import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=9';
@@ -15,8 +15,8 @@ import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=1';
 import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=3';
-import * as net from './room-cloud.js?v=5';
-import * as room from './room.js?v=5';
+import * as net from './room-cloud.js?v=6';
+import * as room from './room.js?v=6';
 import { rolegame } from './rollspel.js?v=1';
 import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=1';
 
@@ -510,8 +510,7 @@ function viewDetail() {
 // Finns försäljningen håller servern inne pengarna för en stoppad tur. Resten väljer granskaren.
 const hasSales = () => !!(T.sales?.on || T.sales?.test);
 const blockMoney = () => (hasSales() ? `<p class="meta">Kreatörens pengar för turen hålls alltid inne när den stoppas.</p>
-  <label class="tur-check"><input type="checkbox" name="refund" checked><span>Betala tillbaka alla köp av turen</span></label>
-  <label class="tur-check"><input type="checkbox" name="freeze"><span>Håll inne alla pengar för kreatören och stoppa all försäljning</span></label>` : '');
+  <label class="tur-check"><input type="checkbox" name="refund" checked><span>Betala tillbaka alla köp av turen</span></label>` : '');
 const noteForm = (id, ph, btn, more = '') => `<form data-turform="${id}" class="own-form"><textarea name="note" rows="3" maxlength="500" required placeholder="${ph}"></textarea>${more}<div class="tur-row"><button type="button" class="link inline" data-tur="no-reject">Avbryt</button><button class="primary small">${btn}</button></div></form>`;
 // Ladda ner: D = { id, at, busy, file, saved, missing }. Gäller bara den version av turen som den skapades från.
 let D = null;
@@ -1553,7 +1552,7 @@ const forms = {
   winners: (f) => { const s = P.tour.steps[P.i], w = [...f.querySelectorAll('[name=w]:checked')].map((i) => Number(i.value)); score(s, ptsOf(s), w.length > 0, w); },
   review: (f) => { const r = T.rating; if (!r?.stars) return x.toast('Välj antal stjärnor först.'); if (!store.publicName()) return x.toast('Skriv ditt namn först.'); return run(f.querySelector('.primary'), async () => { await afterReview(store.saveReview(T.open.id, r.stars, f.text.value.trim())); x.toast('Tack för ditt betyg!'); }); },
   reject: (f) => run(f.querySelector('.primary'), async () => { await store.rejectTour(T.open.id, f.note.value.trim()); T.pending = null; T.reject = false; go('list', { tab: 'mina', mineAt: 0 }); }),
-  block: (f) => run(f.querySelector('.primary'), async () => { await store.blockTour(T.open.id, f.note.value.trim(), hasSales() ? { refund: f.refund.checked, freeze: f.freeze.checked } : null); T.loadedAt = 0; T.reject = false; x.toast('Turen är stoppad.'); go('list'); }),
+  block: (f) => run(f.querySelector('.primary'), async () => { await store.blockTour(T.open.id, f.note.value.trim(), hasSales() ? { refund: f.refund.checked } : null); T.loadedAt = 0; T.reject = false; x.toast('Turen är stoppad.'); go('list'); }),
 };
 
 export function initTours(ctx) {

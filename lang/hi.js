@@ -946,7 +946,6 @@ export default {
     "Utbetalt": "भुगतान हो चुका",
     "Kreatörens pengar för turen hålls alltid inne när den stoppas.": "टूर रोके जाने पर उसके लिए क्रिएटर का पैसा हमेशा रोक लिया जाता है।",
     "Betala tillbaka alla köp av turen": "टूर की सभी खरीदारी का पैसा लौटाएं",
-    "Håll inne alla pengar för kreatören och stoppa all försäljning": "क्रिएटर का सारा पैसा रोकें और उसकी सारी बिक्री बंद करें",
     "Hålls inne": "रोका गया",
     "Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.": "टूर रोक दिया गया है और खोला नहीं जा सकता। आपको पैसे वापस मिल सकते हैं।",
     "Sålda": "बिके",

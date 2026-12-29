@@ -946,7 +946,6 @@ export default {
     "Utbetalt": "已支付",
     "Kreatörens pengar för turen hålls alltid inne när den stoppas.": "路线被停用后，创作者的相关收入一律暂扣。",
     "Betala tillbaka alla köp av turen": "退还该路线的所有购买款项",
-    "Håll inne alla pengar för kreatören och stoppa all försäljning": "暂扣该创作者的所有款项并停止其全部销售",
     "Hålls inne": "已暂扣",
     "Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.": "该路线已被停用，无法打开。你可以拿回付款。",
     "Sålda": "已售",

@@ -946,7 +946,6 @@ export default {
     "Utbetalt": "Wypłacono",
     "Kreatörens pengar för turen hålls alltid inne när den stoppas.": "Pieniądze twórcy za trasę są zawsze wstrzymywane, gdy zostaje zablokowana.",
     "Betala tillbaka alla köp av turen": "Zwróć pieniądze za wszystkie zakupy trasy",
-    "Håll inne alla pengar för kreatören och stoppa all försäljning": "Wstrzymaj wszystkie pieniądze twórcy i zatrzymaj całą sprzedaż",
     "Hålls inne": "Wstrzymane",
     "Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.": "Trasa jest zablokowana i nie można jej otworzyć. Możesz odzyskać pieniądze.",
     "Sålda": "Sprzedane",

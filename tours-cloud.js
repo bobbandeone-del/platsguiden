@@ -248,7 +248,7 @@ export async function rejectTour(id, note) {
   const { db: d, f } = await db();
   await f.updateDoc(f.doc(d, 'tours', id), { review: 'rejected', note: String(note).slice(0, 500), reviewedAt: Date.now() });
 }
-// money: { refund, freeze } när försäljningen finns. Servern håller inne pengarna och betalar tillbaka köpen.
+// money: { refund } när försäljningen finns. Servern håller inne pengarna och betalar tillbaka köpen.
 export async function blockTour(id, note, money) {
   await setMarketStatus(id, 'blocked');
   const { db: d, f } = await db();

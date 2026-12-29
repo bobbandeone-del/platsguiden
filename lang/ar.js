@@ -954,7 +954,6 @@ export default {
     "Utbetalt": "تم دفعه",
     "Kreatörens pengar för turen hålls alltid inne när den stoppas.": "تُحجز أموال منشئ الجولة دائمًا عند إيقافها.",
     "Betala tillbaka alla köp av turen": "ردّ أموال جميع مشتريات الجولة",
-    "Håll inne alla pengar för kreatören och stoppa all försäljning": "حجز كل أموال المنشئ وإيقاف جميع مبيعاته",
     "Hålls inne": "محجوز",
     "Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.": "تم إيقاف الجولة ولا يمكن فتحها. يمكنك استرداد أموالك.",
     "Sålda": "المبيعات",

@@ -10,7 +10,7 @@
 //   sales/{session}         en rad per betalning. Tas aldrig bort, behövs i bokföringen
 //   payouts/{uid}_{månad}   en utbetalning till en skapare
 //   stops/{tur}             finns = granskaren har stoppat turen: { refund, by, at }. Skaparens pengar för den hålls inne,
-//                           och med refund betalas alla köp tillbaka. sellers/{uid}.frozen håller inne allt för skaparen
+//                           och med refund betalas alla köp tillbaka. Skaparens andra turer påverkas inte
 //
 // Priset på turen är en nivå i hela kronor, med moms. Köparen betalar nivåns belopp i sin egen valuta (priser.js).
 // Belopp i sales är alltid i öre, svenska kronor. Vid köp i en annan valuta (charged) räknas de på vad Stripe faktiskt
@@ -86,7 +86,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     if (gift) { if (data.gift.consent !== true) fail('invalid-argument', 'consent'); } else if ((await purchaseRef(uid, id).get()).exists) fail('already-exists', 'bought');
     if (!product) {
       const seller = (await col('sellers').doc(tour.owner).get()).data();
-      if (!accountOf(seller) || !seller.ready || seller.frozen) fail('failed-precondition', 'seller');
+      if (!accountOf(seller) || !seller.ready) fail('failed-precondition', 'seller');
     }
     const s = split(tour.price, cfg.vat);
     const kind = product ? { product: true } : {}, page = `${appUrl}?${product ? 'sallskap' : 'tur'}=${id}`;
@@ -280,7 +280,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
       if (s.status === 'clawback') out.waiting -= s.creator;
       if (!['paid', 'paying', 'paid_out'].includes(s.status)) continue;
       out.sold++;
-      out[s.status === 'paid_out' ? 'paid' : s.status === 'paid' && (c?.frozen || stopped.has(s.tour)) ? 'held' : 'waiting'] += s.creator;
+      out[s.status === 'paid_out' ? 'paid' : s.status === 'paid' && stopped.has(s.tour) ? 'held' : 'waiting'] += s.creator;
       const t = out.tours[s.tour] ||= { title: s.title, sold: 0, creator: 0 };
       t.sold++; t.creator += s.creator;
     }
@@ -289,22 +289,20 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
 
   // ---------- Granskaren stoppar en tur ----------
 
-  // Pengarna för turen hålls inne från och med nu. refund betalar tillbaka alla köp, freeze håller inne allt för skaparen
-  // och stänger försäljningen av hens andra turer. release häver allt, men köp som är återbetalda förblir det.
+  // Pengarna för turen hålls inne från och med nu. refund betalar tillbaka alla köp.
+  // Bara den stoppade turens pengar berörs, aldrig skaparens andra turer. release häver stoppet, men köp som är
+  // återbetalda förblir det.
   async function stop(uid, data) {
     if (!(await col('admins').doc(uid).get()).exists) fail('permission-denied', 'admin');
     const tour = tourId(data?.tour), ref = stopRef(tour);
     const m = (await col('market').doc(tour).get()).data();
     const old = (await ref.get()).data();
     const seller = m?.owner || old?.seller || (await col('sales').where('tour', '==', tour).limit(1).get()).docs[0]?.data().seller || '';
-    const s = seller ? col('sellers').doc(seller) : null, known = s && (await s.get()).exists;
     if (data.release === true) {
       await ref.delete();
-      if (known) await s.update({ frozen: false });
       return { ok: true };
     }
     await ref.set({ seller, title: m?.title || old?.title || '', refund: data.refund === true || old?.refund === true, by: uid, at: old?.at || now() });
-    if (known && data.freeze === true) await s.update({ frozen: true });
     // Hinns inte alla återbetalningar med nu tar den dagliga körningen resten.
     return { ok: true, ...(data.refund === true ? await refundTour(tour) : { refunded: 0, left: 0 }) };
   }
@@ -445,7 +443,6 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
   const claim = (uid, { account, closing }, month) => db.runTransaction(async (tx) => {
     const ref = col('payouts').doc(`${uid}_${month}`);
     if ((await tx.get(ref)).exists) return;
-    if ((await tx.get(col('sellers').doc(uid))).data()?.frozen) return;
     const mine = await tx.get(col('sales').where('seller', '==', uid).where('status', 'in', ['paid', 'clawback']));
     const docs = mine.docs.filter((d) => d.data().test === !live);
     const back = docs.filter((d) => d.data().status === 'clawback');
@@ -457,11 +454,20 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     tx.set(ref, { seller: uid, account, test: !live, amount, count: rows.length, status: 'sending', at: now() });
     for (const d of rows) tx.update(d.ref, { status: d.data().status === 'clawback' ? 'settled' : 'paying', payout: ref.id });
   });
+  // Stoppades en tur efter bokningen men innan pengarna gick iväg görs utbetalningen om nästa månad, utan den turen.
+  const unbook = (p) => db.runTransaction(async (tx) => {
+    const { docs } = await tx.get(col('sales').where('payout', '==', p.id));
+    if (!(await stoppedOf(docs.filter((d) => d.data().status !== 'settled'), (refs) => tx.getAll(...refs))).size) return false;
+    const back = { paying: 'paid', settled: 'clawback', clawback: 'refunded' };
+    for (const d of docs) tx.update(d.ref, { status: back[d.data().status] || d.data().status, payout: null });
+    tx.delete(p.ref);
+    return true;
+  });
   async function send(p) {
-    const { account, amount, seller } = p.data();
-    if ((await col('sellers').doc(seller).get()).data()?.frozen) return; // ligger kvar tills spärren hävs
+    const { account, amount } = p.data();
     // Gick överföringen igenom förra gången utan att svaret kom fram finns den redan hos Stripe.
     const old = await stripe.transfers.list({ transfer_group: p.id, limit: 1 });
+    if (!old.data[0] && await unbook(p)) return;
     const t = old.data[0] || await stripe.transfers.create({ amount, currency: 'sek', destination: account, transfer_group: p.id }, { idempotencyKey: `payout_${p.id}` });
     const rows = await col('sales').where('payout', '==', p.id).get();
     await db.runTransaction(async (tx) => {

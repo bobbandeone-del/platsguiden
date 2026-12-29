@@ -720,7 +720,6 @@ const ROWS = [
   ['Utbetalt', 'Paid out', 'Ausgezahlt'],
   ['Kreatörens pengar för turen hålls alltid inne när den stoppas.', 'The creator’s money for the tour is always held back when it is blocked.', 'Das Geld des Creators für die Tour wird bei einer Sperrung immer einbehalten.'],
   ['Betala tillbaka alla köp av turen', 'Refund every purchase of the tour', 'Alle Käufe der Tour erstatten'],
-  ['Håll inne alla pengar för kreatören och stoppa all försäljning', 'Hold back all money for the creator and stop all their sales', 'Das gesamte Geld des Creators einbehalten und jeden Verkauf stoppen'],
   ['Hålls inne', 'Held back', 'Einbehalten'],
   ['Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.', 'The tour has been blocked and can’t be opened. You can get your money back.', 'Die Tour ist gesperrt und kann nicht geöffnet werden. Du kannst dein Geld zurückbekommen.'],
   ['Sålda', 'Sold', 'Verkauft'],
@@ -2182,7 +2181,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 41; // höj när en fil i lang/ ändras
+const PACK_VERSION = 42; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

@@ -421,17 +421,28 @@ test('stoppad tur med återbetalning: alla köp och presenter går tillbaka, äv
   assert.equal((await sales.earnings('anna')).waiting, 2744 - 11 * 2744); // dras av på kommande försäljning
 });
 
-test('fryst skapare: inget betalas ut och inget säljs, även om kontot tas bort', async () => {
+test('stoppad tur: skaparens andra turer säljs och betalas ut som vanligt', async () => {
   await db.doc('admins/chef').set({});
   await db.doc('market/annan1').set({ title: 'Annan', owner: 'anna', price: 49, status: 'live' });
-  for (let i = 0; i < 11; i++) await buy(`k${i}`, 'annan1');
-  await sales.stop('chef', { tour: TOUR, freeze: true });
-  await assert.rejects(sales.checkout('ny', { tour: 'annan1' }), reason('seller'));
+  for (let i = 0; i < 11; i++) { await buy(`k${i}`, 'annan1'); await buy(`k${i}`); }
+  await sales.stop('chef', { tour: TOUR });
+  await sales.checkout('ny', { tour: 'annan1' });
   t += HOLD_DAYS * DAY; await sales.payout({ create: true });
-  await db.doc(`market/${TOUR}`).update({ status: 'blocked' });
-  await sales.forget('anna'); t += 31 * DAY; await sales.payout({ create: true });
+  assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [11 * 2744]);
+  const e = await sales.earnings('anna');
+  assert.equal(e.held, 11 * 2744); assert.equal(e.paid, 11 * 2744);
+});
+
+test('turen stoppas när utbetalningen är bokad men inte skickad: den görs om utan turen', async () => {
+  await db.doc('admins/chef').set({});
+  await db.doc('market/annan1').set({ title: 'Annan', owner: 'anna', price: 49, status: 'live' });
+  for (let i = 0; i < 11; i++) { await buy(`k${i}`, 'annan1'); await buy(`k${i}`); }
+  t += HOLD_DAYS * DAY; stripe.st.fail = 'transfer';
+  await assert.rejects(sales.payout({ create: true }));
+  await sales.stop('chef', { tour: TOUR, refund: true });
+  await sales.payout({ create: false });
   assert.equal(stripe.st.transfers.length, 0);
-  assert.equal((await get('sellers', 'anna')).closing, true);
-  await sales.stop('chef', { tour: TOUR, release: true }); t += 31 * DAY; await sales.payout({ create: true });
-  assert.equal(stripe.st.transfers.length, 1);
+  t += 31 * DAY; await sales.payout({ create: true });
+  assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [11 * 2744]);
+  assert.equal((await sales.earnings('anna')).waiting, 0); // inget att dra av, pengarna gick aldrig ut
 });
