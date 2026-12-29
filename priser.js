@@ -18,8 +18,9 @@ export const levels = PRICES.sv[1];
 export const currency = () => mine()[0];
 export const cash = (n, code = currency()) => new Intl.NumberFormat(LOCALE[lang()] || lang(), { style: 'currency', currency: code, currencyDisplay: code === 'SEK' ? 'symbol' : 'narrowSymbol', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
 // Priset i språkets valuta. Ett pris mellan två nivåer finns inte på riktigt, men visas då som nivån under.
-const amount = (sek) => mine()[1][Math.max(0, levels.findLastIndex((l) => l <= sek))];
-export const priceOf = (sek) => cash(amount(sek));
+export const amountOf = (sek) => mine()[1][Math.max(0, levels.findLastIndex((l) => l <= sek))];
+export const priceOf = (sek) => cash(amountOf(sek));
 // Skaparens del av ett köp: 70 % efter moms, samma som split() i firebase/functions/sales.js. Utanför kronor är det ungefär,
 // eftersom skaparen får sin del av de kronor som kommer in när Stripe har växlat.
-export const creatorGets = (sek, vat = 0.25) => cash(Math.round(amount(sek) * 100 / (1 + vat) * SHARE) / 100);
+export const creatorShare = (n, vat = 0.25) => cash(Math.round(n * 100 / (1 + vat) * SHARE) / 100); // n i språkets valuta
+export const creatorGets = (sek, vat) => creatorShare(amountOf(sek), vat);

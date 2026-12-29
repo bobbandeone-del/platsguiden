@@ -198,6 +198,53 @@ test('testköp betalas aldrig ut med riktiga pengar', async () => {
   assert.equal((await real.earnings('anna')).sold, 0);
 });
 
+test('kampanj: lägre pris, delat 70/30, och samma pris som knappen visade', async () => {
+  await db.doc('admins/robert').set({ owner: true }); await db.doc('admins/granskare').set({ x: 1 });
+  t = Date.UTC(2027, 1, 1);
+  await assert.rejects(sales.saveCampaigns('bo', { on: true }), reason('owner'));
+  await assert.rejects(sales.saveCampaigns('granskare', { on: true }), reason('owner'));
+  await assert.rejects(sales.saveCampaigns('robert', { on: true, list: { black: { on: true, pct: 90 } } }), reason('pct'));
+  const saved = await sales.saveCampaigns('robert', { on: true });
+  assert.deepEqual(await get('config', 'campaigns'), saved);
+  await assert.rejects(sales.saveCampaigns('robert', { on: false }), reason('changed')); // gammal flik
+  await db.doc(`market/${TOUR}`).update({ offers: true, prices: [{ p: 49, at: Date.UTC(2027, 0, 5) }] });
+  await sales.checkout('bo', { tour: TOUR, expect: 49 }); // ingen kampanj än
+  t = Date.UTC(2027, 10, 24); // Black Week, 30 %
+  await assert.rejects(sales.checkout('bo', { tour: TOUR, expect: 49 }), reason('price'));
+  await sales.checkout('bo', { tour: TOUR, expect: 34 });
+  const s = stripe.st.sessions.at(-1);
+  t = Date.UTC(2027, 11, 1); // betalningen blir klar efter kampanjen: det lovade priset gäller
+  await event('checkout.session.completed', s);
+  const row = await get('sales', s.id);
+  assert.deepEqual([row.total, row.vat, row.creator, row.campaign, row.full], [3400, 680, 1904, 'black-2027', 4900]);
+  await buy('cia');
+  const plain = await get('sales', stripe.st.sessions.at(-1).id);
+  assert.equal(plain.total, 4900); assert.ok(!('campaign' in plain));
+  t = Date.UTC(2027, 10, 24);
+  await assert.rejects(sales.checkout('bo', { tour: TOUR, expect: 49, gift: { consent: true } }), reason('price'));
+  assert.equal((await db.collection('gifts').get()).size, 0);
+  await sales.checkout('bo', { tour: TOUR, expect: 34, gift: { consent: true } }); // presenter har samma pris
+  await event('checkout.session.completed', stripe.st.sessions.at(-1));
+  const gift = await get('sales', stripe.st.sessions.at(-1).id);
+  assert.deepEqual([gift.total, gift.campaign, gift.full], [3400, 'black-2027', 4900]);
+  // I andra valutor räknas rabatten på köparens belopp, och kampanjen följer med när Stripe har växlat.
+  await assert.rejects(sales.checkout('eva', { tour: TOUR, currency: 'usd', expect: 5 }), reason('price'));
+  await sales.checkout('eva', { tour: TOUR, currency: 'usd', expect: 3.5 });
+  const us = stripe.st.sessions.at(-1);
+  assert.deepEqual([us.amount_total, us.currency, us.metadata.sek, us.metadata.campaign], [350, 'usd', '3400', 'black-2027']);
+  stripe.st.settled.set(us.payment_intent, { amount: 3200, currency: 'sek' });
+  await event('checkout.session.completed', us);
+  const usd = await get('sales', us.id);
+  assert.deepEqual([usd.total, usd.creator, usd.charged.amount, usd.campaign, usd.full], [3200, 1792, 350, 'black-2027', 4900]);
+  // Sällskapsspelen ingår inte i kampanjer, vad som än står i dokumentet.
+  await db.doc('products/spelet1').set({ title: 'Spel', price: 49, status: 'live', offers: true, prices: [{ p: 49, at: 0 }] });
+  await sales.checkout('bo', { product: 'spelet1', expect: 49 });
+  assert.equal(stripe.st.sessions.at(-1).amount_total, 4900); assert.ok(!stripe.st.sessions.at(-1).metadata.campaign);
+  await db.doc(`market/${TOUR}`).update({ offers: false });
+  await buy('dan'); assert.equal((await get('sales', stripe.st.sessions.at(-1).id)).total, 4900);
+  assert.equal((await sales.earnings('anna')).tours[TOUR].creator, 2 * 1904 + 2 * 2744 + 1792);
+});
+
 test('öppning kräver samtycke, och bekräftelsen sparas', async () => {
   const s = await buy('bo');
   await assert.rejects(sales.open('bo', { tour: TOUR }), reason('consent'));

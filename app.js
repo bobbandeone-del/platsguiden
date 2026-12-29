@@ -5,16 +5,16 @@
 
 import * as cloud from './cloud.js?v=21';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=27';
+import * as tours from './tours.js?v=28';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
-import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=5';
-import * as i18n from './i18n.js?v=45';
+import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=6';
+import * as i18n from './i18n.js?v=46';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
 import { icon, iconChip, kindIcon, tile } from './icons.js?v=2';
 import { shortList, shortText, shortChips, resetLists, fold, reveal } from './lists.js?v=2';
-import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=2';
+import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=3';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
 const aiLang = () => L().ai;
@@ -5579,6 +5579,8 @@ function init() {
     if (e.target.value === '1' && !getInterests().length) $('#guide-note').textContent = 'Välj först vad du är intresserad av ovan. Annars säger reseguiden till om allt intressant.';
   });
   $('#guide-km').addEventListener('change', (e) => localStorage.setItem('guide-km', e.target.value));
+  $('#offers-set').value = localStorage.getItem('offers') === 'off' ? 'off' : 'on';
+  $('#offers-set').addEventListener('change', (e) => { localStorage.setItem('offers', e.target.value); if (state.view === 'resa') render(); });
   $('#voice-reply').value = localStorage.getItem('voice-reply') === 'off' ? 'off' : 'on';
   $('#voice-reply').addEventListener('change', (e) => { localStorage.setItem('voice-reply', e.target.value); micAsked = false; prepareMic(); });
   navigator.serviceWorker?.addEventListener('message', (e) => {

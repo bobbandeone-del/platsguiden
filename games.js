@@ -5,7 +5,7 @@
 // De betalda korten finns på svenska och engelska. Den betalda delen får aldrig läggas i repot (se firebase/spel/bygg.js).
 // Vem sa det? ligger i games-quiz.js.
 
-import { priceOf, currency } from './priser.js?v=1';
+import { priceOf, currency } from './priser.js?v=2';
 import { initQuiz, quizView, quizAction, quizForm, quizStart, quizBack, quizLeave, quizInvite, quizStored, quizAccount } from './games-quiz.js?v=1';
 
 let x = null; // { state, cloud, esc, lang } från app.js

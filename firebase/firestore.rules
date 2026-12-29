@@ -182,9 +182,10 @@ service cloud.firestore {
       allow create: if isAdmin();
       allow delete: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid && resource.data.status == 'deleted');
       allow update: if isAdmin()
-        // skaparen kan dölja och visa sin tur, men inte häva en spärr
+        // skaparen kan dölja och visa sin tur, och välja om den är med i kampanjer, men inte häva en spärr
         || (signedIn() && resource.data.owner == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'offers'])
+            && request.resource.data.get('offers', false) is bool
             && resource.data.status in ['live', 'hidden'] && request.resource.data.status in ['live', 'hidden'])
         || (signedIn() && resource.data.owner == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'deleted')
@@ -291,7 +292,7 @@ service cloud.firestore {
       allow get: if signedIn() && request.auth.uid == uid;
       allow write: if false;
     }
-    // Om försäljningen är på. Ändras bara i konsolen.
+    // Om försäljningen är på (ändras bara i konsolen) och kampanjerna (skrivs bara av servern).
     match /config/{c} {
       allow get: if true;
       allow write: if false;

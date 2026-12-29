@@ -2,9 +2,9 @@
 //   ?present=<kod>   öppnar en present: givaren ser presentkortet, alla andra kan lösa in den
 
 import { saveFile } from './tour-export.js?v=3';
-import { priceOf, currency, cash } from './priser.js?v=1';
+import { currency, cash } from './priser.js?v=2';
 
-let c = null; // { T, x, store, esc, kr, user, salesOn, back, go, draw, run, openTour } från tours.js
+let c = null; // { T, x, store, esc, kr, user, salesOn, back, go, draw, run, openTour, payText, atPrice } från tours.js
 export function initGifts(ctx) { c = ctx; }
 
 export const REGRET_MS = 19 * 86400000; // 14 dagar plus helger, samma som REGRET_DAYS på servern
@@ -26,7 +26,7 @@ export function giftOffer(t) {
       <label>Från<input class="tur-in" name="from" maxlength="60" value="${esc(c.store.publicName())}"></label>
       <label>Hälsning<textarea class="tur-in" name="note" rows="3" maxlength="300"></textarea></label>
       <label class="tur-check"><input type="checkbox" name="ok"><span>Jag godkänner att ångerrätten upphör när mottagaren öppnar turen.</span></label>
-      <button class="primary">Köp och betala ${priceOf(t.price)}</button></form>
+      <button class="primary">Köp och betala ${c.payText(t)}</button></form>
       <p class="meta"><span>Priset är med moms. Du betalar på Stripes säkra sida.</span> <span>Du kan ångra köpet i 14 dagar så länge mottagaren inte har öppnat turen.</span></p>
       ${T.sales.company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(T.sales.company)}</span></p>` : ''}`
     : '<p>Logga in för att köpa en present.</p><button type="button" class="primary" data-acct="open">Logga in</button>'}</div>`;
@@ -149,7 +149,7 @@ export const giftActions = {
 export const giftForms = {
   gift: (f) => {
     if (!f.ok.checked) return c.x.toast('Kryssa i rutan först.');
-    return c.run(f.querySelector('.primary'), async () => { location.href = (await c.store.giveTour(c.T.open.id, { to: f.to.value, from: f.from.value, note: f.note.value, consent: true }, currency())).url; });
+    return c.run(f.querySelector('.primary'), async () => { location.href = (await c.atPrice((p) => c.store.giveTour(c.T.open.id, { to: f.to.value, from: f.from.value, note: f.note.value, consent: true }, currency(), p))).url; });
   },
 };
 export function giftFromLink(q) {

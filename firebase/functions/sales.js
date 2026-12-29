@@ -9,6 +9,7 @@
 //   receipts/{id}           bekräftelser som köparen kan ladda ner: på öppning (ångerrätten upphör) och på ånger
 //   sales/{session}         en rad per betalning. Tas aldrig bort, behövs i bokföringen
 //   payouts/{uid}_{månad}   en utbetalning till en skapare
+//   config/campaigns        kampanjer, se campaigns.js. En sale i en kampanj får campaign och full (ordinarie pris)
 //
 // Priset på turen är en nivå i hela kronor, med moms. Köparen betalar nivåns belopp i sin egen valuta (priser.js).
 // Belopp i sales är alltid i öre, svenska kronor. Vid köp i en annan valuta (charged) räknas de på vad Stripe faktiskt
@@ -19,6 +20,7 @@
 // som redan är utbetalda ska dras av på nästa utbetalning.
 
 import { randomBytes } from 'node:crypto';
+import { cut, offer, update, CampaignError } from './campaigns.js';
 import { priceIn } from './priser.js';
 
 export const PLATFORM_SHARE = 0.3;
@@ -73,8 +75,8 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     const tour = (await col(product ? 'products' : 'market').doc(id).get()).data();
     if (!tour || tour.status !== 'live') fail('not-found', 'tour');
     if (!product && tour.owner === uid) fail('failed-precondition', 'own');
-    const currency = String(data?.currency || 'sek'), price = priceIn(tour.price, currency);
-    if (!price) fail('failed-precondition', 'free');
+    const currency = String(data?.currency || 'sek');
+    if (!priceIn(tour.price, currency)) fail('failed-precondition', 'free');
     const gift = data?.gift ? newCode() : '';
     // Den som ger bort turen kan ha den själv sedan tidigare.
     if (gift) { if (data.gift.consent !== true) fail('invalid-argument', 'consent'); } else if ((await purchaseRef(uid, id).get()).exists) fail('already-exists', 'bought');
@@ -82,7 +84,14 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
       const seller = (await col('sellers').doc(tour.owner).get()).data();
       if (!accountOf(seller) || !seller.ready) fail('failed-precondition', 'seller');
     }
-    const s = split(tour.price, cfg.vat);
+    // Kampanjer gäller bara turer. Det sänkta priset delas 70/30, så både skaparen och plattformen får mindre per köp.
+    const deal = product ? null : offer(tour, (await col('config').doc('campaigns').get()).data(), now());
+    // Rabatten räknas på köparens belopp. Kronorna behövs till bokföringen tills Stripe har växlat.
+    const price = deal ? cut(priceIn(deal.full, currency), deal.pct, currency) : priceIn(tour.price, currency);
+    if (!price) fail('failed-precondition', 'free'); // lägsta priset var ingen av nivåerna
+    // Köparen ska aldrig betala något annat än det som stod på knappen, till exempel när en kampanj just har tagit slut.
+    if (data.expect !== undefined && data.expect !== price) fail('failed-precondition', 'price');
+    const s = split(deal ? deal.price : tour.price, cfg.vat);
     const kind = product ? { product: true } : {}, page = `${appUrl}?${product ? 'sallskap' : 'tur'}=${id}`;
     // Hälsningen sparas här och skickas aldrig till Stripe.
     if (gift) await giftRef(gift).set({ ...kind, buyer: uid, tour: id, title: String(tour.title).slice(0, 120), from: text(data.gift.from, GIFT_NAME), to: text(data.gift.to, GIFT_NAME), note: text(data.gift.note, GIFT_TEXT), status: 'pending', consentAt: now(), at: now() });
@@ -90,9 +99,9 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
       mode: 'payment',
       client_reference_id: uid,
       adaptive_pricing: { enabled: false }, // annars räknar Stripe om våra jämna priser
-      line_items: [{ quantity: 1, price_data: { currency, unit_amount: price * 100, product_data: { name: String(tour.title).slice(0, 120) } } }],
+      line_items: [{ quantity: 1, price_data: { currency, unit_amount: Math.round(price * 100), product_data: { name: String(tour.title).slice(0, 120) } } }],
       // Uppdelningen låses vid köpet, så att den inte ändras om priset eller momsen ändras innan betalningen är klar.
-      metadata: { uid, tour: id, ...(product ? { product: '1' } : { seller: tour.owner }), title: String(tour.title).slice(0, 120), creator: String(product ? 0 : s.creator), vat: String(s.vat), sek: String(s.total), rate: String(cfg.vat), ...(gift ? { gift } : {}) },
+      metadata: { uid, tour: id, ...(product ? { product: '1' } : { seller: tour.owner }), title: String(tour.title).slice(0, 120), creator: String(product ? 0 : s.creator), vat: String(s.vat), sek: String(s.total), rate: String(cfg.vat), ...(gift ? { gift } : {}), ...(deal ? { campaign: deal.key, full: String(deal.full * 100) } : {}) },
       payment_intent_data: { capture_method: 'automatic', transfer_group: `tour_${id}`, metadata: { tour: id } },
       success_url: gift ? `${appUrl}?present=${gift}&kop=klar` : `${page}&kop=klar`,
       cancel_url: page,
@@ -261,6 +270,23 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     return out;
   }
 
+  // ---------- Kampanjer ----------
+
+  // Bara ägaren (admins/{uid}.owner), inte andra granskare.
+  async function saveCampaigns(uid, data) {
+    if ((await col('admins').doc(uid).get()).data()?.owner !== true) fail('permission-denied', 'owner');
+    const ref = col('config').doc('campaigns');
+    return db.runTransaction(async (tx) => {
+      const prev = (await tx.get(ref)).data();
+      // Sidan skickar med vilken version den visade, så att två öppna flikar inte skriver över varandra.
+      if ((prev?.at || 0) !== (data?.at || 0)) fail('aborted', 'changed');
+      let next;
+      try { next = update(prev, data, now()); } catch (e) { if (e instanceof CampaignError) fail('invalid-argument', e.reason); throw e; }
+      tx.set(ref, next);
+      return next;
+    });
+  }
+
   // ---------- Händelser från Stripe ----------
 
   // Kronorna som ett köp i en annan valuta gav, delade som ett vanligt köp. null = Stripe har inte växlat klart.
@@ -274,7 +300,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
   }
   // Köparen ska få sin tur direkt, även om Stripe inte har svarat om växlingen än.
   async function saleRow(session, m) {
-    const row = { ...(m.product ? { product: true } : {}), buyer: m.uid, seller: m.seller || '', tour: m.tour, title: m.title || '', total: Number(m.sek), vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live };
+    const row = { ...(m.product ? { product: true } : {}), buyer: m.uid, seller: m.seller || '', tour: m.tour, title: m.title || '', total: Number(m.sek), vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live, ...(m.campaign ? { campaign: m.campaign, full: Number(m.full) } : {}) };
     if (session.currency === 'sek') return row;
     const got = await settled(session.payment_intent, Number(m.rate), row.product).catch(() => null);
     return { ...row, charged: { amount: session.amount_total, currency: session.currency }, ...(got || { settling: true, rate: Number(m.rate) }) };
@@ -398,5 +424,5 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
     });
   }
 
-  return { checkout, open, regret, redeem, forget, connect, earnings, event, payout };
+  return { checkout, open, regret, redeem, forget, connect, earnings, saveCampaigns, event, payout };
 }
