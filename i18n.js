@@ -2,12 +2,6 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
-  ['Potten är slut, så telefonens röst används.', 'Your allowance is used up, so the phone\'s voice is used.', 'Dein Guthaben ist aufgebraucht, daher wird die Stimme des Telefons verwendet.'],
-  ['Månadens del är slut, så telefonens röst används till månadsskiftet.', 'This month\'s share is used up, so the phone\'s voice is used until next month.', 'Der Anteil für diesen Monat ist aufgebraucht, daher wird bis zum Monatswechsel die Stimme des Telefons verwendet.'],
-  ['Naturlig röst och AI vilar just nu. Telefonens röst används.', 'Natural voice and AI are resting right now. The phone\'s voice is used.', 'Natürliche Stimme und KI pausieren gerade. Die Stimme des Telefons wird verwendet.'],
-  ['Logga in med Google för att prova AI-berättelser med naturlig röst.', 'Sign in with Google to try AI stories with a natural voice.', 'Melde dich mit Google an, um KI-Geschichten mit natürlicher Stimme zu testen.'],
-  ['Provtimmen är slut, så telefonens röst används.', 'The trial hour is over, so the phone\'s voice is used.', 'Die Probestunde ist vorbei, deshalb wird die Stimme des Telefons verwendet.'],
-  ['Naturlig röst är slut för tillfället, så telefonens röst används.', 'The natural voice is used up for now, so the phone\'s voice is used.', 'Die natürliche Stimme ist vorerst aufgebraucht, daher wird die Stimme des Telefons verwendet.'],
   // Idolers fotspår (idolCard i blocks.js)
   ['Idolers fotspår', 'Idols\' footsteps', 'Spuren der Idole'],
   ['Gå i dina idolers fotspår', 'Walk in your idols\' footsteps', 'Folge den Spuren deiner Idole'],
@@ -2242,7 +2236,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 48; // höj när en fil i lang/ ändras
+const PACK_VERSION = 50; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

@@ -41,12 +41,6 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
-    "Potten är slut, så telefonens röst används.": "额度已用完，因此使用手机语音。",
-    "Månadens del är slut, så telefonens röst används till månadsskiftet.": "本月额度已用完，下个月之前使用手机语音。",
-    "Naturlig röst och AI vilar just nu. Telefonens röst används.": "自然语音和 AI 目前暂停，使用手机语音。",
-    "Logga in med Google för att prova AI-berättelser med naturlig röst.": "使用 Google 登录，即可试听自然语音的 AI 故事。",
-    "Provtimmen är slut, så telefonens röst används.": "一小时试用已结束，现使用手机语音。",
-    "Naturlig röst är slut för tillfället, så telefonens röst används.": "自然语音暂时用完，因此使用手机语音。",
     "Egen frågesport": "自制问答",
     "Skriv egna frågor om familjen, kompisarna eller vad du vill. Appen läser upp dem och räknar poängen.": "写下关于家人、朋友或任何主题的问题。应用会朗读题目并计分。",
     "Gör en egen frågesport": "制作自己的问答",

@@ -41,12 +41,6 @@ export default {
   ],
   // Skärmens texter: svenska → språket
   rows: {
-    "Potten är slut, så telefonens röst används.": "Seu saldo acabou, então a voz do telefone é usada.",
-    "Månadens del är slut, så telefonens röst används till månadsskiftet.": "A parte deste mês acabou, então a voz do telefone é usada até o próximo mês.",
-    "Naturlig röst och AI vilar just nu. Telefonens röst används.": "A voz natural e a IA estão em pausa agora. A voz do telefone é usada.",
-    "Logga in med Google för att prova AI-berättelser med naturlig röst.": "Entre com o Google para experimentar histórias de IA com voz natural.",
-    "Provtimmen är slut, så telefonens röst används.": "A hora de teste acabou, então é usada a voz do telefone.",
-    "Naturlig röst är slut för tillfället, så telefonens röst används.": "A voz natural acabou por enquanto, então a voz do telefone é usada.",
     "Egen frågesport": "Seu próprio quiz",
     "Skriv egna frågor om familjen, kompisarna eller vad du vill. Appen läser upp dem och räknar poängen.": "Escreva suas próprias perguntas sobre a família, os amigos ou o que quiser. O app lê em voz alta e conta os pontos.",
     "Gör en egen frågesport": "Criar seu próprio quiz",

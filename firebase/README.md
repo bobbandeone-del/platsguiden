@@ -58,6 +58,8 @@ Innan `on: true` ska momsen, köpvillkoren och ångerrätten vara kontrollerade 
 
 ## Slå på betald röst och AI
 
+Upplagt i testläge 29 dec 2026 (steg 1 till 7 och 9): `aiText`, `aiSpeak`, `aiTranslate`, `testers` och `forgetAccess`, var för sig med `--only functions:default:namn`. Köp av respass är inte upplagt. Appdelen för testare finns i main (#78).
+
 Avstängt så länge dokumentet `config/premium` inte finns i databasen. Då används egna nycklar precis som förut.
 
 Firebase-projektet måste ha betalplanen Blaze för att köra servern, och Google-kontot måste ha saldo. Slå inte på automatisk påfyllning.
