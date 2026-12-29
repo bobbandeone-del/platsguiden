@@ -2243,7 +2243,7 @@ export async function tSpoken(text) {
   let out = applySpoken(text);
   if (hasKey()) {
     // Översätt bara de meningar som fortfarande ser svenska ut. Ett egennamn med å, ä eller ö räcker inte.
-    const parts = out.match(/[^.!?。！？।؟]+[.!?。！？।؟]*\s*/g) || [out];
+    const parts = out.match(/(?:[^.!?。！？।؟]|\.(?=\d))+[.!?。！？।؟]*\s*/g) || [out];
     const sv = parts.filter((p) => SV_LEFT.test(noNames(p)));
     if (sv.length) {
       try {

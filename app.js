@@ -8,7 +8,7 @@ import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=27';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=4';
-import * as i18n from './i18n.js?v=47';
+import * as i18n from './i18n.js?v=48';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -1116,8 +1116,18 @@ function speakMoreNow(text) {
   deviceSpeakMore(text);
 }
 
+// Decimaltal: rösten slarvar ofta över kommat, så att "1,7 kilometer" lät som "1 7 kilometer". Därför sägs kommat som ett ord.
+// Språk med decimalpunkt (engelska m.fl.) saknas här, för där läses "1.7" rätt. Skärmen visar fortfarande 1,7.
+const DECIMAL_WORD = { sv: 'komma', de: 'Komma', es: 'coma', fr: 'virgule', pt: 'vírgula', pl: 'przecinek' };
+function sayDecimals(text) {
+  const word = DECIMAL_WORD[speechLang().slice(0, 2)];
+  if (!word) return text;
+  return text.replace(/(?<![\d.,])(\d+),(\d{1,2})(?![\d,]*\d)/g, (_, whole, dec) => (/^0+$/.test(dec) ? whole : `${whole} ${word} ${dec[0] === '0' ? [...dec].join(' ') : dec}`));
+}
+// Delar upp i meningar. En punkt mitt i ett tal ("1.7", "12.30") avslutar inte meningen.
+const SPOKEN_SENTENCES = /(?:[^.!?。！？।؟]|\.(?=\d))+[.!?。！？।؟]*\s*/g;
 function cleanForSpeech(text) {
-  return String(text || '').replace(/\s*\(\s*[,;:]?\s*\)/g, '').replace(/\s*\((\d{4})\)/g, state.lang === 'sv' ? ', år $1' : ', $1').replace(/\s+/g, ' ').trim();
+  return sayDecimals(String(text || '')).replace(/\s*\(\s*[,;:]?\s*\)/g, '').replace(/\s*\((\d{4})\)/g, state.lang === 'sv' ? ', år $1' : ', $1').replace(/\s+/g, ' ').trim();
 }
 
 function deviceSpeak(text, label = 'Läser upp') {
@@ -1126,7 +1136,7 @@ function deviceSpeak(text, label = 'Läser upp') {
   if (wasBusy) synth.cancel();
   const clean = cleanForSpeech(text);
   if (!clean) return;
-  const parts = clean.match(/[^.!?。！？।؟]+[.!?。！？।؟]*\s*/g) || [clean];
+  const parts = clean.match(SPOKEN_SENTENCES) || [clean];
   const chunks = [];
   for (const p of parts) {
     if (chunks.length && (chunks[chunks.length - 1] + p).length < 220) chunks[chunks.length - 1] += p;
@@ -1165,7 +1175,7 @@ function deviceSpeakMore(text) {
   if (!synth || !text) return;
   const lang = speechLang();
   const voice = pickVoice(lang);
-  const u = new SpeechSynthesisUtterance(text.replace(/\s+/g, ' ').trim());
+  const u = new SpeechSynthesisUtterance(cleanForSpeech(text));
   u.lang = lang;
   if (voice) u.voice = voice;
   u.onstart = u.onboundary = voiceAlive;
@@ -1296,7 +1306,7 @@ async function cloudFetch(text) {
 }
 
 function cloudChunks(text) {
-  const parts = cleanForSpeech(text).match(/[^.!?。！？।؟]+[.!?。！？।؟]*\s*/g) || [];
+  const parts = cleanForSpeech(text).match(SPOKEN_SENTENCES) || [];
   const chunks = [];
   for (const p of parts) {
     // Första biten hålls kort så att rösten kommer igång snabbt.
