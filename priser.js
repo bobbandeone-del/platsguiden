@@ -19,6 +19,8 @@ export const currency = () => mine()[0];
 export const cash = (n, code = currency()) => new Intl.NumberFormat(LOCALE[lang()] || lang(), { style: 'currency', currency: code, currencyDisplay: code === 'SEK' ? 'symbol' : 'narrowSymbol', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
 // Priset i språkets valuta. Ett pris mellan två nivåer finns inte på riktigt, men visas då som nivån under.
 const amount = (sek) => mine()[1][Math.max(0, levels.findLastIndex((l) => l <= sek))];
+// Ett belopp i kronor, ungefär i språkets valuta. Räknat från nivån 99 kr.
+export const about = (sek) => (currency() === 'SEK' ? cash(sek) : `${cash(Math.round(amount(99) * sek / 99))} (${cash(sek, 'SEK')})`);
 export const priceOf = (sek) => cash(amount(sek));
 // Skaparens del av ett köp: hälften efter moms och kortavgift, samma som split() i firebase/functions/sales.js. Det är ungefär,
 // eftersom kortavgiften beror på kortet och skaparen får sin del av de kronor som kommer in när Stripe har växlat.

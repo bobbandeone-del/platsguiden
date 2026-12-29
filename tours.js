@@ -5,7 +5,7 @@
 
 import * as store from './tours-cloud.js?v=12';
 import { initGifts, giftOffer, viewGift, viewReceipt, canRegret, regretBox, boughtCards, giftActions, giftForms, giftFromLink, afterRender } from './tours-gift.js?v=3';
-import { usePrices, currency, priceOf, levels, creatorGets } from './priser.js?v=1';
+import { usePrices, currency, priceOf, levels, creatorGets, about } from './priser.js?v=1';
 import * as invites from './tour-invite.js?v=2';
 import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=15';
 import { icon, tile } from './icons.js?v=2';
@@ -191,7 +191,7 @@ const trying = (t) => mustBuy(t) && x.cloud.account.admin && !!T.sales?.test && 
 const kr = (ore) => `${(ore / 100).toLocaleString('sv-SE', { minimumFractionDigits: ore % 100 ? 2 : 0, maximumFractionDigits: 2 })} kr`;
 // Priset väljs bland jämna nivåer, som finns i alla språks valutor (priser.js). Det sparas som nivån i kronor.
 const priceField = (t) => `<label>Pris<select class="tur-in" data-turbox="price"><option value="0">Gratis</option>${levels.map((p) => `<option class="no-i18n" value="${p}" ${t.price === p ? 'selected' : ''}>${priceOf(p)}</option>`).join('')}</select></label>
-      ${help(t.price ? `Du får ungefär ${creatorGets(t.price, T.sales?.vat)} för varje köp.` : '')}${help('Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.')}${help('Den som köper ser priset i sitt eget språks valuta.')}${help(PAYS)}`;
+      ${help(t.price ? `Du får ungefär ${creatorGets(t.price, T.sales?.vat)} för varje köp.` : '')}${help('Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.')}${help('Den som köper ser priset i sitt eget språks valuta.')}${capText()}${help(PAYS)}`;
 async function loadSales() {
   if (T.sales || T.salesBusy) return;
   T.salesBusy = true;
@@ -228,7 +228,14 @@ function buyPanel(t) {
       <p class="meta"><span>Priset är med moms. Du betalar på Stripes säkra sida.</span> <span>Du kan ångra köpet i 14 dagar så länge du inte har öppnat turen.</span></p>
       ${T.sales.company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(T.sales.company)}</span></p>` : ''}</div>`;
 }
-const connectForm = () => `<form data-turform="seller" class="own-form"><label>Land där du bor eller har ditt företag<select class="tur-in no-i18n" name="country">${COUNTRIES.map((c) => `<option value="${c}">${esc(countryName(c))}</option>`).join('')}</select></label>${help(PAYS)}<button class="primary small">Koppla utbetalning</button></form>`;
+// Tillfälligt tak på skaparens intäkter. Samma värden som i firebase/functions/sales.js, och config/sales går före.
+const capText = () => {
+  const cap = T.sales?.cap ?? 990, free = T.sales?.capFree ?? ['us', 'ca', 'au', 'sg'];
+  if (!(cap > 0) || (T.seller?.ready && !T.seller.cap)) return '';
+  const lands = free.length ? new Intl.ListFormat(x.state.lang, { type: 'conjunction' }).format(free.map(countryName)) : '';
+  return `${help(`Tillfälligt tak: du kan få högst ${about(cap)} per kalenderår, tills skattereglerna är utredda.`)}${help('När taket är nått pausas försäljningen. Gratis turer kan du alltid lägga upp.')}${lands ? help(`Taket gäller inte om du bor i något av de här länderna: ${esc(lands)}.`) : ''}`;
+};
+const connectForm = () => `<form data-turform="seller" class="own-form"><label>Land där du bor eller har ditt företag<select class="tur-in no-i18n" name="country">${COUNTRIES.map((c) => `<option value="${c}">${esc(countryName(c))}</option>`).join('')}</select></label>${capText()}${help(PAYS)}<button class="primary small">Koppla utbetalning</button></form>`;
 const countryName = (c) => { try { return new Intl.DisplayNames([x.state.lang], { type: 'region' }).of(c.toUpperCase()); } catch { return c.toUpperCase(); } };
 function sellerPanel() {
   const s = T.seller;
@@ -245,7 +252,7 @@ function earningsCard() {
   const rows = Object.values(s.tours || {}).map((t) => `<tr><td class="no-i18n">${esc(t.title)}</td><td>${t.sold}</td><td>${kr(t.creator)}</td></tr>`).join('');
   return `<div class="card"><h2>Dina intäkter</h2>${s.sold ? `<div class="tur-money"><p><b>${kr(s.waiting)}</b><span class="meta">På väg till dig</span></p><p><b>${kr(s.paid)}</b><span class="meta">Utbetalt</span></p>${s.held ? `<p><b>${kr(s.held)}</b><span class="meta">Hålls inne</span></p>` : ''}</div>
       <table class="tur-table"><thead><tr><th>Tur</th><th>Sålda</th><th>Din del</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
-      <p class="meta">Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.</p>${sellerPanel()}</div>`;
+      <p class="meta">Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.</p>${s.cap ? `<p class="meta">Använt av årets tak: ${about(s.cap.used / 100)} av ${about(s.cap.limit / 100)}.</p>${s.cap.paused.length ? `<p><b>Taket är nått, så försäljningen är pausad för:</b> <span class="no-i18n">${esc(s.cap.paused.join(', '))}</span></p>` : ''}` : ''}${sellerPanel()}</div>`;
 }
 
 // ---------- Mått och text ----------
@@ -1209,7 +1216,7 @@ export function show(id) { T.tab = 'hitta'; showResa(); openTour(id); }
 export const reportInfo = () => (T.open?.title ? { what: `Tur: ${T.open.title}`.slice(0, 190), place: `?tur=${T.open.id}` } : null);
 export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') { if (T.open?.locked && (T.buyFor !== user()?.uid || x.cloud.account.admin)) openTour(T.open.id); else draw(); } if (T.screen === 'gift') draw(); invites.onAccount(); }
 
-const REASONS = { bought: 'Du har redan köpt turen.', seller: 'Turen går inte att köpa just nu.', closed: 'Turen går inte att köpa just nu.', started: 'Turen är redan öppnad, så köpet går inte att ångra.', late: 'Ångertiden på 14 dagar har gått ut.', stopped: 'Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.', gift: 'Presenten går inte att använda.', redeemed: 'Presenten är redan inlöst av någon annan.', have: 'Du har redan det här. Ge presenten till någon annan.', giftown: 'Du har skapat turen, så du behöver inte presenten.', state: 'Det går inte just nu. Försök igen senare.', consent: 'Kryssa i rutan först.' };
+const REASONS = { bought: 'Du har redan köpt turen.', seller: 'Turen går inte att köpa just nu.', closed: 'Turen går inte att köpa just nu.', cap: 'Turen går inte att köpa just nu.', started: 'Turen är redan öppnad, så köpet går inte att ångra.', late: 'Ångertiden på 14 dagar har gått ut.', stopped: 'Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.', gift: 'Presenten går inte att använda.', redeemed: 'Presenten är redan inlöst av någon annan.', have: 'Du har redan det här. Ge presenten till någon annan.', giftown: 'Du har skapat turen, så du behöver inte presenten.', state: 'Det går inte just nu. Försök igen senare.', consent: 'Kryssa i rutan först.' };
 const errText = (e) => REASONS[e?.reason] || (e?.code === 'permission-denied' ? 'Du har inte behörighet till det.' : 'Det gick inte. Kontrollera nätet och försök igen.');
 async function run(btn, fn) {
   if (btn) btn.disabled = true;

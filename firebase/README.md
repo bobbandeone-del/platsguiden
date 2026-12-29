@@ -16,6 +16,7 @@ Försäljningen är avstängd så länge dokumentet `config/sales` inte finns i 
 
 - Tar skaparen bort sitt konto finns köpta turer kvar för köparna, dolda och utan namn. De raderas när alla köpare har haft dem öppna i minst 365 dagar. Det som inte är öppnat eller inlöst finns kvar tills det händer. Skaparens sista pengar betalas ut utan minsta gräns.
 - Stoppar en granskare en tur hålls kreatörens pengar för den inne, och ingen kan köpa eller öppna den. Granskaren väljer om alla köp ska betalas tillbaka (då försvinner turen för köparna). Kreatörens andra turer och pengarna för dem påverkas inte. Det sköts av `stopTour`, och det som inte hinns med tas i den dagliga körningen. Är pengar redan utbetalda dras de av på kreatörens kommande försäljning. Säljer hen inget mer står företaget för dem.
+- Tillfälligt tak: en skapare får högst 990 kr per kalenderår, räknat på det som betalas ut (`CAP` i `sales.js`). När nästa köp skulle gå över taket pausas försäljningen av den turen. Skapare med land USA, Kanada, Australien eller Singapore har inget tak (`CAP_FREE`). Ändra utan ny kod: sätt `cap` (kronor, 0 = inget tak) eller `capFree` (lista med landskoder) i `config/sales`.
 - Häv ett stopp: ta bort `stops/{tur}` i Firestore (eller anropa `stopTour` med `release: true`), och sätt turens `status` till `live`. Återbetalda köp kommer inte tillbaka.
 
 Att avgöra innan `on: true`: räcker nedladdade bekräftelser, eller måste de skickas med e-post? Vem har ångerrätten till en inlöst present? `integritet.html` ska också beskriva köp, presenter och Stripe.

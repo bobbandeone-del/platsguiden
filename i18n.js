@@ -733,6 +733,8 @@ const ROWS = [
   ['Turer som kostar något delas när de är publicerade.', 'Paid tours can be shared once they are published.', 'Kostenpflichtige Touren können geteilt werden, sobald sie veröffentlicht sind.'],
   ['Försäljningen är inte öppen. Gör turen gratis för att publicera den.', 'Sales are not open. Make the tour free to publish it.', 'Der Verkauf ist nicht geöffnet. Mach die Tour kostenlos, um sie zu veröffentlichen.'],
   ['Pris', 'Price', 'Preis'],
+  ['När taket är nått pausas försäljningen. Gratis turer kan du alltid lägga upp.', 'When you reach the cap, sales are paused. You can always publish free tours.', 'Ist die Obergrenze erreicht, wird der Verkauf pausiert. Kostenlose Touren kannst du immer veröffentlichen.'],
+  ['Taket är nått, så försäljningen är pausad för:', 'You have reached the cap, so sales are paused for:', 'Die Obergrenze ist erreicht, daher ist der Verkauf pausiert für:'],
   ['Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.', 'You get half of what is left after VAT and the card fee. Storiway gets the other half.', 'Du bekommst die Hälfte dessen, was nach Mehrwertsteuer und Kartengebühr übrig bleibt. Storiway bekommt die andere Hälfte.'],
   ['Den som köper ser priset i sitt eget språks valuta.', 'Buyers see the price in the currency of their own language.', 'Wer kauft, sieht den Preis in der Währung der eigenen Sprache.'],
   ['Gratis', 'Free', 'Kostenlos'],
@@ -1871,6 +1873,9 @@ const ROWS = [
 const PATTERNS = [
   [/^Köp och betala (.+)$/, 'Buy and pay $1', 'Kaufen und $1 zahlen'],
   [/^Logga in för att köpa turen för (.+)\.$/, 'Sign in to buy the tour for $1.', 'Melde dich an, um die Tour für $1 zu kaufen.'],
+  [/^Tillfälligt tak: du kan få högst (.+) per kalenderår, tills skattereglerna är utredda\.$/, 'Temporary cap: you can earn up to $1 per calendar year, until the tax rules have been sorted out.', 'Vorläufige Obergrenze: Du kannst höchstens $1 pro Kalenderjahr verdienen, bis die Steuerregeln geklärt sind.'],
+  [/^Taket gäller inte om du bor i något av de här länderna: (.+)\.$/, 'The cap does not apply if you live in one of these countries: $1.', 'Die Obergrenze gilt nicht, wenn du in einem dieser Länder wohnst: $1.'],
+  [/^Använt av årets tak: (.+) av (.+)\.$/, 'Used of this year\'s cap: $1 of $2.', 'Von der diesjährigen Obergrenze genutzt: $1 von $2.'],
   [/^Du får ungefär (.+) för varje köp\.$/, 'You get about $1 for each purchase.', 'Du bekommst ungefähr $1 pro Kauf.'],
   [/^Du får (.+) för varje köp\.$/, 'You get $1 for each purchase.', 'Du bekommst $1 pro Kauf.'],
   [/^Fråga (\d+)$/, 'Question $1', 'Frage $1'],
@@ -2183,7 +2188,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 46; // höj när en fil i lang/ ändras
+const PACK_VERSION = 47; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

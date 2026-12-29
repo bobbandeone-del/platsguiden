@@ -958,6 +958,8 @@ export default {
     "Turer som kostar något delas när de är publicerade.": "Las rutas de pago se pueden compartir cuando están publicadas.",
     "Försäljningen är inte öppen. Gör turen gratis för att publicera den.": "Las ventas no están abiertas. Haz la ruta gratuita para publicarla.",
     "Pris": "Precio",
+    "När taket är nått pausas försäljningen. Gratis turer kan du alltid lägga upp.": "Al alcanzar el límite se pausan las ventas. Siempre puedes publicar rutas gratis.",
+    "Taket är nått, så försäljningen är pausad för:": "Has alcanzado el límite, por lo que las ventas están en pausa para:",
     "Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.": "Recibes la mitad de lo que queda tras descontar el IVA y la comisión de la tarjeta. Storiway recibe la otra mitad.",
     "Den som köper ser priset i sitt eget språks valuta.": "Quien compra ve el precio en la moneda de su idioma.",
     "Gratis": "Gratis",
@@ -1868,6 +1870,9 @@ export default {
   templates: {
     "Buy and pay $1": "Comprar y pagar $1",
     "Sign in to buy the tour for $1.": "Inicia sesión para comprar la ruta por $1.",
+    "Temporary cap: you can earn up to $1 per calendar year, until the tax rules have been sorted out.": "Límite temporal: puedes ganar como máximo $1 por año natural, hasta que se aclaren las normas fiscales.",
+    "The cap does not apply if you live in one of these countries: $1.": "El límite no se aplica si vives en uno de estos países: $1.",
+    "Used of this year's cap: $1 of $2.": "Usado del límite de este año: $1 de $2.",
     "You get about $1 for each purchase.": "Recibes unos $1 por cada compra.",
     "You get $1 for each purchase.": "Recibes $1 por cada compra.",
     "Question $1": "Pregunta $1",

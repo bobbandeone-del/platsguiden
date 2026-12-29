@@ -25,7 +25,7 @@ beforeEach(async () => {
   await db.doc('config/sales').set({ on: true, test: true, vat: 0.25 });
   await db.doc(`market/${TOUR}`).set({ title: 'Gdansk', owner: 'anna', price: 69, status: 'live' });
   stripe.st.accounts.set('acct_a', { ok: true });
-  await db.doc('sellers/anna').set({ account: 'acct_a', ready: true, test: true });
+  await db.doc('sellers/anna').set({ account: 'acct_a', ready: true, test: true, country: 'us' }); // utan tak
   // Anna har sålt förut, så vanlig väntetid gäller. En ny skapare provas i ett eget test.
   for (const m of ['09', '10', '11']) await db.doc(`payouts/anna_2026-${m}`).set({ seller: 'anna', test: true, status: 'sent' });
 });
@@ -461,4 +461,32 @@ test('ny skapare: de tre första utbetalningarna väntar 60 dagar, sedan 20', as
   }
   await round('x'); t += 31 * DAY; await sales.payout({ create: true });
   assert.equal(stripe.st.transfers.length, NEW_PAYOUTS + 1);
+});
+
+test('tillfälligt tak: försäljningen pausas vid 990 kr per år, men inte för gratis länder eller när taket är borta', async () => {
+  await db.doc('sellers/anna').update({ country: 'se' });
+  await db.doc('market/annan1').set({ title: 'Annan', owner: 'anna', price: 499, status: 'live' });
+  for (let i = 0; i < 36; i++) await buy(`k${i}`); // 36 x 27,30 = 982,80 kr
+  await assert.rejects(sales.checkout('ny', { tour: TOUR }), reason('cap'));
+  assert.deepEqual((await sales.earnings('anna')).cap, { limit: 99000, used: 36 * 2730, paused: ['Annan', 'Gdansk'] });
+  t += HOLD_DAYS * DAY; await sales.payout({ create: true });
+  assert.equal(stripe.st.transfers[0].amount, 36 * 2730);
+  await assert.rejects(sales.checkout('ny', { tour: TOUR }), reason('cap')); // utbetalt räknas hela året
+  await db.doc('config/sales').update({ capFree: ['se'] }); await sales.checkout('ny', { tour: TOUR });
+  await db.doc('config/sales').update({ capFree: [], cap: 0 }); await sales.checkout('ny', { tour: TOUR });
+  await db.doc('config/sales').update({ cap: 990 }); await assert.rejects(sales.checkout('ny', { tour: TOUR }), reason('cap'));
+  t += 365 * DAY; await sales.checkout('ny', { tour: TOUR }); // nytt år
+  await db.doc('config/sales').update({ capFree: ['se'] });
+  assert.equal((await sales.earnings('anna')).cap, undefined);
+});
+
+test('tillfälligt tak: köp som hann gå förbi taket betalas ut först nästa år', async () => {
+  for (let i = 0; i < 40; i++) await buy(`k${i}`);
+  await db.doc('sellers/anna').update({ country: 'se' });
+  t += HOLD_DAYS * DAY; await sales.payout({ create: true });
+  t += 31 * DAY; await sales.payout({ create: true });
+  assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [36 * 2730]);
+  await db.doc('sellers/anna').update({ closing: true });
+  t += 340 * DAY; await sales.payout({ create: true });
+  assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [36 * 2730, 4 * 2730]);
 });

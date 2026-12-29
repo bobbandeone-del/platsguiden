@@ -959,6 +959,8 @@ export default {
     "Turer som kostar något delas när de är publicerade.": "付费路线发布后才能分享。",
     "Försäljningen är inte öppen. Gör turen gratis för att publicera den.": "销售尚未开放。请将路线设为免费后再发布。",
     "Pris": "价格",
+    "När taket är nått pausas försäljningen. Gratis turer kan du alltid lägga upp.": "达到上限后，销售将暂停。你随时可以发布免费路线。",
+    "Taket är nått, så försäljningen är pausad för:": "已达到上限，以下内容暂停销售：",
     "Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.": "扣除增值税和刷卡手续费后，剩余金额的一半归你，另一半归 Storiway。",
     "Den som köper ser priset i sitt eget språks valuta.": "买家会看到其语言对应货币的价格。",
     "Gratis": "免费",
@@ -1869,6 +1871,9 @@ export default {
   templates: {
     "Buy and pay $1": "购买并支付 $1 瑞典克朗",
     "Sign in to buy the tour for $1.": "登录后即可以 $1 瑞典克朗购买这条路线。",
+    "Temporary cap: you can earn up to $1 per calendar year, until the tax rules have been sorted out.": "临时上限：在税务规则明确之前，你每个日历年最多可获得 $1。",
+    "The cap does not apply if you live in one of these countries: $1.": "如果你居住在以下国家，则不受此上限限制：$1。",
+    "Used of this year's cap: $1 of $2.": "今年上限已用：$1，共 $2。",
     "You get about $1 for each purchase.": "每次购买你约得 $1。",
     "You get $1 for each purchase.": "每次售出你可得 $1。",
     "Question $1": "第 $1 题",

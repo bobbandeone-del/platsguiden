@@ -967,6 +967,8 @@ export default {
     "Turer som kostar något delas när de är publicerade.": "يمكن مشاركة الجولات المدفوعة بعد نشرها.",
     "Försäljningen är inte öppen. Gör turen gratis för att publicera den.": "البيع غير متاح. اجعل الجولة مجانية لنشرها.",
     "Pris": "السعر",
+    "När taket är nått pausas försäljningen. Gratis turer kan du alltid lägga upp.": "عند بلوغ الحد يتوقف البيع مؤقتًا. يمكنك دائمًا نشر جولات مجانية.",
+    "Taket är nått, så försäljningen är pausad för:": "تم بلوغ الحد، لذلك توقف البيع مؤقتًا لـ:",
     "Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.": "تحصل على نصف ما يتبقى بعد خصم الضريبة ورسوم البطاقة، ويحصل Storiway على النصف الآخر.",
     "Den som köper ser priset i sitt eget språks valuta.": "يرى المشتري السعر بعملة لغته.",
     "Gratis": "مجاني",
@@ -1877,6 +1879,9 @@ export default {
   templates: {
     "Buy and pay $1": "اشترِ وادفع $1",
     "Sign in to buy the tour for $1.": "سجّل الدخول لشراء الجولة مقابل $1.",
+    "Temporary cap: you can earn up to $1 per calendar year, until the tax rules have been sorted out.": "حد مؤقت: يمكنك كسب $1 كحد أقصى في السنة الميلادية إلى أن تتضح القواعد الضريبية.",
+    "The cap does not apply if you live in one of these countries: $1.": "لا ينطبق الحد إذا كنت تعيش في أحد هذه البلدان: $1.",
+    "Used of this year's cap: $1 of $2.": "المستخدم من حد هذا العام: $1 من $2.",
     "You get about $1 for each purchase.": "تحصل على نحو $1 عن كل عملية شراء.",
     "You get $1 for each purchase.": "تحصل على $1 مقابل كل عملية شراء.",
     "Question $1": "السؤال $1",

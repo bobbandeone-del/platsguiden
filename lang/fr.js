@@ -959,6 +959,8 @@ export default {
     "Turer som kostar något delas när de är publicerade.": "Les parcours payants peuvent être partagés une fois publiés.",
     "Försäljningen är inte öppen. Gör turen gratis för att publicera den.": "La vente n'est pas ouverte. Rends le parcours gratuit pour le publier.",
     "Pris": "Prix",
+    "När taket är nått pausas försäljningen. Gratis turer kan du alltid lägga upp.": "Une fois le plafond atteint, les ventes sont suspendues. Tu peux toujours publier des parcours gratuits.",
+    "Taket är nått, så försäljningen är pausad för:": "Le plafond est atteint, les ventes sont donc suspendues pour :",
     "Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.": "Tu reçois la moitié de ce qui reste après la TVA et les frais de carte. Storiway reçoit l’autre moitié.",
     "Den som köper ser priset i sitt eget språks valuta.": "L’acheteur voit le prix dans la devise de sa langue.",
     "Gratis": "Gratuit",
@@ -1869,6 +1871,9 @@ export default {
   templates: {
     "Buy and pay $1": "Acheter et payer $1",
     "Sign in to buy the tour for $1.": "Connecte-toi pour acheter le parcours à $1.",
+    "Temporary cap: you can earn up to $1 per calendar year, until the tax rules have been sorted out.": "Plafond provisoire : tu peux gagner au maximum $1 par année civile, tant que les règles fiscales ne sont pas clarifiées.",
+    "The cap does not apply if you live in one of these countries: $1.": "Le plafond ne s’applique pas si tu habites dans l’un de ces pays : $1.",
+    "Used of this year's cap: $1 of $2.": "Utilisé sur le plafond de cette année : $1 sur $2.",
     "You get about $1 for each purchase.": "Tu reçois environ $1 par achat.",
     "You get $1 for each purchase.": "Tu reçois $1 par achat.",
     "Question $1": "Question $1",
