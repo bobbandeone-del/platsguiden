@@ -8,7 +8,7 @@ import * as invites from './tour-invite.js?v=1';
 import { START, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=11';
 import { icon, tile } from './icons.js?v=1';
 import { shortList, shortChips } from './lists.js?v=1';
-import { earnCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=7';
+import { earnCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=8';
 import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=1';
 import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
@@ -301,6 +301,7 @@ async function createMystery() {
   openTour(t.id); ensureCity(t.id);
 }
 export function create(kind) {
+  if (kind === 'quiz') return x.openQuiz(); // enkla rutan i own-quiz.js
   if (kind === 'mystery') return createMystery();
   // Ett färdigt spel visas direkt, så att man kan spela det eller ändra det.
   if (TEMPLATES.find((a) => a.k === kind)?.ready) {
@@ -1220,6 +1221,24 @@ async function endRoom() {
   } catch (e) { console.warn('Spelrum', e); } // rummet går ut av sig självt
 }
 
+// Ett quiz med bara vanliga frågor ändras i den enkla rutan och spelas i Bilfrågesporten (own-quiz.js).
+const plainQuiz = (t) => typesOf(t).includes('quiz') && !t.roles?.length && t.steps.length > 0 && t.steps.every((s) => s.free && s.ch?.type === 'quiz' && s.ch.options.length === 4 && !s.name.trim() && !s.story.trim() && !s.img && !s.aud && !s.ar);
+export const ownQuiz = {
+  all: () => getAll().filter(plainQuiz),
+  get: getMine, put: (t) => putMine(t), remove: destroy,
+  make: () => ({ ...newTour(TEMPLATES.find((a) => a.k === 'quiz')), steps: [] }),
+  step: () => ({ ...newStep(), k: 'quiz', free: true, ch: newChallenge('quiz') }),
+  open: (id) => { T.tab = 'mina'; showResa(); openTour(id); },
+  edit: (id) => { T.tab = 'mina'; showResa(); openEditor(id); },
+  // Hämtar det som finns i kontot första gången man är inloggad. Sant om listan kan ha ändrats.
+  sync: async () => {
+    if (!user() || synced === user().uid || T.mineBusy) return false;
+    T.mineBusy = true;
+    try { await syncMine(); return true; } catch { return false; } finally { T.mineBusy = false; }
+  },
+  // Rutan har stängts: visa ändringen om man står på sidan bakom.
+  refresh: (id) => { if (T.screen === 'detail' && T.open?.id === id && T.open.src === 'own' && getMine(id)) openTour(id); else if (T.screen === 'list' && T.tab === 'mina') draw(); },
+};
 function openEditor(id, page = -1) { E = { id, page, pick: false }; go('edit'); }
 // "Klar" i skaparen. Ett utkast som inte är klart sparas eller kastas, det väljer man själv. En inspelning som pågår sparas först.
 async function closeEditor() {
@@ -1289,7 +1308,7 @@ const actions = {
   pending: () => { T.pending = null; loadMineTab(); draw(); },
   open: (b) => { if (!(x.state.view === 'resa' && x.trip.mode === 'turer')) { T.tab = 'hitta'; showResa(); } openTour(b.dataset.id); },
   inspect: (b) => openTour(b.dataset.id, { inspect: true }),
-  edit: () => openEditor(T.open.id),
+  edit: () => { const t = getMine(T.open.id); return t && plainQuiz(t) ? x.openQuiz(t.id) : openEditor(T.open.id); },
   fix: (b) => openEditor(T.open.id, Number(b.dataset.p)),
   'close-edit': closeEditor,
   // Redigering
