@@ -6,10 +6,12 @@
 import { LANDS } from './lands.js?v=1';
 
 export const LAND_CATS = [
-  ['mat', '🍽', 'Mat'], ['dryck', '🥂', 'Dryck'], ['trad', '🎉', 'Traditioner'], ['gor', '✨', 'Att göra'], ['hist', '📜', 'Historia'],
+  ['mat', 'food', 'Mat'], ['dryck', 'wine', 'Dryck'], ['trad', 'party', 'Traditioner'], ['gor', 'spark', 'Att göra'], ['hist', 'book', 'Historia'],
 ];
 const WD = 'https://www.wikidata.org/w/api.php';
 
+import { icon, iconChip, tile } from './icons.js?v=1';
+import { shortList } from './lists.js?v=1';
 let d; // det som lånas från app.js: state, getJSON, wikiApi, addThumbs, render, esc …
 export const land = { cc: '', chosen: '', cat: 'mat' };
 export function initLand(deps) { d = deps; }
@@ -169,7 +171,7 @@ function itemHtml(x, done) {
   const near = !isPlace(x) && landCode() === hereCc();
   const tags = [isNow(x) ? '<span class="badge now">Just nu</span>' : '', done[x.id] ? '<span class="badge">✓ Provat</span>' : '', x.alcohol ? '<span class="meta">Alkohol</span>' : ''].join('');
   const foreign = x.descForeign && d.state.lang !== 'en' ? '<span class="meta">Texten finns bara på engelska</span>' : x.translated ? '<span class="meta">Översatt från engelska</span>' : '';
-  return `<div class="item has-more land-item">${x.thumb ? `<img src="${esc(x.thumb)}" alt="" loading="lazy">` : ''}<div class="item-main"><h3>${esc(x.name)}</h3>${tags || foreign ? `<div class="meta">${tags}${foreign}</div>` : ''}
+  return `<div class="item has-more land-item">${x.thumb ? `<img src="${esc(x.thumb)}" alt="" loading="lazy">` : tile(LAND_CATS.find(([k]) => k === x.cat)[1])}<div class="item-main"><h3>${esc(x.name)}</h3>${tags || foreign ? `<div class="meta">${tags}${foreign}</div>` : ''}
     ${x.desc ? `<p class="${x.written && d.state.lang === 'sv' ? 'no-i18n' : ''}">${esc(x.desc)}</p>` : ''}<div class="more-box" hidden></div></div>
     <div class="item-actions">${d.moreBtn(x)}${canFind ? `<a class="go" href="${esc(findUrl(x))}" target="_blank" rel="noopener">${near ? 'Hitta nära mig' : 'Visa på kartan'}</a>` : ''}<button type="button" class="chip ${done[x.id] ? 'on' : ''}" data-land="done" data-id="${esc(x.id)}" aria-pressed="${!!done[x.id]}">${done[x.id] ? '✓ Provat' : 'Har provat'}</button></div></div>`;
 }
@@ -183,7 +185,7 @@ export function landCard() {
   const picks = e.named ? teaser(e) : [];
   return `<div class="card land-card"><p class="eyebrow">Typiskt för landet</p><h2>Upplev <span>${d.esc(landName(cc))}</span></h2>
     <p class="meta">Mat, dryck, traditioner och historia som hör landet till.</p>
-    ${picks.length ? `<ul class="land-picks">${picks.map((x) => `<li><span aria-hidden="true">${LAND_CATS.find(([k]) => k === x.cat)[1]}</span> <b>${d.esc(x.name)}</b>${isNow(x) ? ' <span class="badge now">Just nu</span>' : ''}</li>`).join('')}</ul>` : ''}
+    ${picks.length ? `<ul class="land-picks">${picks.map((x) => `<li>${icon(LAND_CATS.find(([k]) => k === x.cat)[1])}<b>${d.esc(x.name)}</b>${isNow(x) ? ' <span class="badge now">Just nu</span>' : ''}</li>`).join('')}</ul>` : ''}
     <button type="button" class="primary" data-land="open">Visa förslagen</button></div>`;
 }
 function teaser(e) {
@@ -202,13 +204,13 @@ export function renderLand() {
   const list = waiting ? [] : listFor(e, land.cat);
   const n = e.items.filter((x) => done[x.id]).length;
   let html = `${back}<div class="view-head"><div><p class="eyebrow">Typiskt för landet</p><h1>${esc(landName(cc))}</h1></div>${list.length ? d.listenBtn(landNarration(land.cat), 'Läs upp') : ''}</div>${pick}
-    <div class="segmented land-cats" role="tablist">${LAND_CATS.map(([k, ic, l]) => `<button role="tab" aria-selected="${land.cat === k}" aria-checked="${land.cat === k}" data-land="cat" data-cat="${k}">${ic} <span>${l}</span></button>`).join('')}</div>`;
+    <div class="segmented land-cats ic-tabs" role="tablist">${LAND_CATS.map(([k, ic, l]) => `<button role="tab" aria-selected="${land.cat === k}" aria-checked="${land.cat === k}" data-land="cat" data-cat="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
   if (e.items.length && !waiting) html += `<div class="land-progress"><div class="land-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${e.items.length}" aria-valuenow="${n}"><i style="width:${Math.round((n / e.items.length) * 100)}%"></i></div><span class="meta">${n} av ${e.items.length} provade</span></div>`;
   if (list.length) {
     const alc = land.cat === 'dryck' ? '<p class="meta">Kör du? Spara smakprovet till kvällen. Den som kör dricker inte.</p>' : '';
-    html += d.card('', alc + list.map((x) => itemHtml(x, done)).join(''));
+    html += d.card('', alc + shortList(`land-${land.cat}`, list.map((x) => itemHtml(x, done))));
     if (cc === hereCc() && land.cat === 'mat') html += d.card('Åk på en mattur', '<p>Gårdsbutiker, saluhallar och ysterier i närheten, som en färdig runda.</p><button type="button" class="primary small" data-land="tour" data-theme="lokalmat">Gör en temaresa</button>');
-    if (cc === hereCc() && land.cat === 'dryck') html += d.card('Åk på provning', '<p>Välj vad ni vill prova, så gör appen en runda till ställen i närheten.</p><div class="trip-buttons"><button type="button" class="chip" data-land="tour" data-theme="ol">🍺 Ölprovning</button><button type="button" class="chip" data-land="tour" data-theme="vin">🍷 Vin</button><button type="button" class="chip" data-land="tour" data-theme="sprit">🥃 Destillerier</button></div>');
+    if (cc === hereCc() && land.cat === 'dryck') html += d.card('Åk på provning', '<p>Välj vad ni vill prova, så gör appen en runda till ställen i närheten.</p><div class="trip-buttons">' + iconChip('beer', 'Ölprovning', false, 'data-land="tour" data-theme="ol"') + '' + iconChip('wine', 'Vin', false, 'data-land="tour" data-theme="vin"') + '' + iconChip('bottle', 'Destillerier', false, 'data-land="tour" data-theme="sprit"') + '</div>');
   } else if (e.loading || waiting) html += d.skeleton('Letar efter det typiska…');
   else if (e.error) html += d.card('', `<p>${esc(e.error)}</p><button type="button" class="link" data-land="retry">Försök igen</button>`);
   else html += d.card('', '<p>Jag hittade inget här än. Prova en annan kategori.</p>');

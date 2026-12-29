@@ -31,6 +31,11 @@ Svenska beskrivningar läggs i `descSv` och översätts av `fromSwedish()` när 
 Artiklar och beskrivningar som bara finns på svenska visas inte på andra språk. Då står det att artikel saknas, med en länk till Googles översättning.
  Nytt språk: en rad i `LANGS` och en fil i `lang/`.
 
+## Ikoner och korta listor
+- `icons.js`: linjeikoner i en och samma stil, alltid med text bredvid. `kindIcon(sort, namn)` väljer ikon för en plats efter ord i sorten. Lägg inte emojier i texter som ska översättas.
+- `lists.js`: `shortList` visar högst 10 rader (5 när sidan har flera listor), sedan Visa fler och Visa alla. `shortText` kortar lång text, `shortChips` kortar många val, och `fold` är en hopfälld avdelning. Använd dem för allt nytt som kan bli långt.
+- Ska appen bläddra till något i en hopfälld avdelning: `reveal(element)` först.
+
 ## Avstickare i Resa
 Användaren väljer hur mycket extra körtid en avstickare får ta: nära vägen (2,5 km, eller 4 km på resor över 15 mil), 15 min, 30 min eller 1 timme.
 Platserna hämtas från Wikidata i cirklar längs rutten, och den extra körtiden räknas av OSRM (från rutten till platsen och tillbaka, minus
@@ -38,6 +43,8 @@ tiden den biten ändå hade tagit). Svarar inte OSRM används en uppskattning ef
 rutten är som närmast. Valet sparas i `detour` och följer med kontot. Mat och pauser söks fortfarande bara nära vägen.
 
 ## Upplevelser: byggstenar och mallar
+Egen frågesport (`own-quiz.js`) är en enkel ruta för quiz med bara vanliga frågor. Den sparar en vanlig egen upplevelse (`my-tours`) och spelas i Bilfrågesporten under Fråga. Har quizet bilder, platser eller andra sorters frågor öppnas den stora skaparen i stället (`plainQuiz` i `tours.js`).
+
 `blocks.js` innehåller byggstenarna (berättelse, quizfråga, gåta, gissa siffran, rätt ordning, uppdrag, fotouppdrag) och startmallarna.
 Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förra. Ny byggsten eller mall: en ny rad i listan.
 Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).

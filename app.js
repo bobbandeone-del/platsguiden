@@ -5,12 +5,15 @@
 
 import * as cloud from './cloud.js?v=20';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=21';
-import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=3';
-import * as i18n from './i18n.js?v=39';
-import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=3';
-import * as places from './places.js?v=2';
+import * as tours from './tours.js?v=25';
+import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=2';
+import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=4';
+import * as i18n from './i18n.js?v=42';
+import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=4';
+import * as places from './places.js?v=3';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
+import { icon, iconChip, kindIcon, tile } from './icons.js?v=1';
+import { shortList, shortText, shortChips, resetLists, fold, reveal } from './lists.js?v=1';
 import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=1';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
@@ -870,14 +873,14 @@ function fmtWhen(e) {
   if (e.end && e.end > e.start.slice(0, 10)) return e.start.slice(0, 10) <= today ? `pågår till ${d(e.end)}` : `${d(e.start)}–${d(e.end)}`;
   return e.start.slice(0, 10) === today ? `i dag${time}` : `${d(e.start)}${time}`;
 }
-function happeningsCard(max = 6) {
+function happeningsCard(max = 5) {
   const list = state.happenings;
   if (list == null) return '';
-  if (!list.length) return card('På gång i närheten', '<p class="meta">Inga evenemang hittades i närheten. Listan kommer från Visit Sweden, och alla regioner är inte anslutna ännu.</p>');
-  const items = list.slice(0, max).map((e) => `<div class="item has-more"><div class="item-main"><h3>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name)}</h3>
+  if (!list.length) return card('På gång i närheten', '<p class="meta">Inga evenemang hittades i närheten. Listan kommer från Visit Sweden, och alla regioner är inte anslutna ännu.</p>', 'cal');
+  const items = shortList('happen', list.map((e) => `<div class="item has-more">${tile(kindIcon(e.kind) === 'pin' ? 'cal' : kindIcon(e.kind))}<div class="item-main"><h3>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name)}</h3>
     <div class="meta"><span class="badge">${esc(e.kind)}</span>${esc(fmtWhen(e))} · ${esc(e.place || '')}${e.dist != null ? ` · ${fmtDist(e.dist)}` : ''}${e.foreign ? (e.translated ? ' · översatt från engelska' : ' · titeln finns bara på engelska') : e.svOnly ? ' · titeln finns bara på svenska' : ''}${descNote(e)}</div>${e.desc ? `<p>${esc(firstSentences(e.desc, 2))}</p>` : ''}</div>
-    <div class="item-actions">${e.lat != null ? `<a class="go" href="${esc(mapsUrl(e.lat, e.lon))}" target="_blank" rel="noopener">Hitta hit</a>` : ''}${e.url ? `<a class="link inline" href="${esc(e.url)}" target="_blank" rel="noopener">Mer info</a>` : ''}</div></div>`).join('');
-  return card('På gång i närheten', `<p class="meta">Evenemang inom 4 mil, från Visit Sweden.</p>${items}${listenBtn(happeningsNarration(), 'Läs upp')}`);
+    <div class="item-actions">${e.lat != null ? `<a class="go" href="${esc(mapsUrl(e.lat, e.lon))}" target="_blank" rel="noopener">Hitta hit</a>` : ''}${e.url ? `<a class="link inline" href="${esc(e.url)}" target="_blank" rel="noopener">Mer info</a>` : ''}</div></div>`), max);
+  return card('På gång i närheten', `<p class="meta">Evenemang inom 4 mil, från Visit Sweden.</p>${items}${listenBtn(happeningsNarration(), 'Läs upp')}`, 'cal');
 }
 function happeningsNarration() {
   const l = (state.happenings || []).slice(0, 4);
@@ -936,7 +939,8 @@ SELECT ?item ?itemLabel ?itemDescription (MIN(?d) AS ?date) (SAMPLE(?dist0) AS ?
       wp: b.svTitle ? { lang: state.lang, title: b.svTitle.value } : b.enTitle ? { lang: 'en', title: b.enTitle.value } : null,
       foreign: state.lang !== 'en' && !b.svLabel,
     }))
-    .filter((e) => e.label && !/^Q\d+$/.test(e.label) && !seen.has(e.label) && seen.add(e.label));
+    .filter((e) => e.label && !/^Q\d+$/.test(e.label) && !seen.has(e.label) && seen.add(e.label))
+    .sort((a, b) => a.dist - b.dist); // närmast först, både i listan och när appen berättar
   // Titlar som bara finns på engelska översätts till valt språk om det finns en Google-nyckel.
   const foreign = state.events.filter((e) => e.foreign);
   if (foreign.length && cloudCfg().gkey) {
@@ -2254,7 +2258,7 @@ function foodItem(r, i) {
   const what = [r.kind, ...r.cuisines.slice(0, 2)].join(' · ');
   const when = food.dest && food.minutes > 0 ? `om ca ${r.eta} min · ${fmtDist(r.off)} från vägen` : `${fmtDist(r.off)} bort`;
   return `<div class="item food ${i === 0 ? 'top' : ''}">
-    <div class="rank">${i + 1}</div>
+    ${tile(kindIcon(r.kind) === 'pin' ? 'food' : kindIcon(r.kind))}
     <div class="item-main">
       <h3 class="no-i18n">${esc(r.name)}</h3>
       ${r.rating ? `<div class="stars"><span aria-hidden="true">★</span> ${fmtRating(r.rating)} <span class="meta">(${r.ratings.toLocaleString('sv-SE')} omdömen)</span>${r.openNow === true ? ' <span class="open">Öppet nu</span>' : r.openNow === false ? ' <span class="closed">Stängt nu</span>' : ''}</div>` : ''}
@@ -2271,8 +2275,8 @@ const kmTxt = (n) => String(n).replace('.', ',');
 function renderFood() {
   const times = [0, 15, 30, 45, 60, 90, 120];
   const label = (m) => (m === 0 ? 'Nu' : m < 60 ? `${m} min` : m === 60 ? '1 tim' : `${String(m / 60).replace('.', ',')} tim`);
-  let html = `<div class="card form">
-      <h2>Mat ${trip.to ? 'längs vägen' : 'nära dig'}</h2>
+  let html = `<div class="${trip.route ? 'card ' : ''}form">
+      ${trip.route ? heading('Mat längs vägen', 'food') : ''}
       ${trip.to ? '' : '<p class="meta">Lägg in ett mål ovan så letar jag längs vägen i stället.</p>'}
       <label class="field-label">Jag vill äta om</label>
       <div class="segmented" role="radiogroup">${times.map((m) => `<button role="radio" aria-checked="${m === food.minutes}" data-minutes="${m}">${label(m)}</button>`).join('')}</div>
@@ -2284,8 +2288,8 @@ function renderFood() {
     const hasRatings = food.results.some((x) => x.rating);
     const hint = !cloudCfg().gkey
       ? '<p class="meta food-hint"><span>Vill du se betyg från Google? Lägg in en egen nyckel.</span><button class="link inline" data-food="key">Inställningar</button></p>'
-      : !hasRatings && food.gError === 'denied' ? '<p class="meta food-hint"><span>Inga betyg: din nyckel har inte Places API (New) påslaget.</span><button class="link inline" data-food="key">Så fixar du</button></p>' : '';
-    html += `<div class="card"><div class="card-head"><h2>Matförslag</h2>${listenBtn(foodNarration(), 'Läs upp')}</div>` + (food.short ? `<p class="meta">${foodShort()}</p>` : '') + (food.km > food.from ? `<p class="meta">Inget fanns inom ${kmTxt(food.from)} km, så jag letade upp till ${kmTxt(food.km)} km bort.</p>` : '') + hint + food.results.map(foodItem).join('') + `<p class="meta">Data från OpenStreetMap${hasRatings ? ' och Google (betyg)' : ''}. Kontrollera öppettiderna innan du svänger av.</p></div>`;
+      : !hasRatings && food.gError === 'denied' ? '<p class="meta food-hint"><span>Inga betyg: din nyckel har inte Places API (New) påslaget.</span><button class="link inline" data-food="key" data-help="fixar">Så fixar du</button></p>' : '';
+    html += `<div class="card"><div class="card-head">${heading('Matförslag', 'food')}${listenBtn(foodNarration(), 'Läs upp')}</div>` + (food.short ? `<p class="meta">${foodShort()}</p>` : '') + (food.km > food.from ? `<p class="meta">Inget fanns inom ${kmTxt(food.from)} km, så jag letade upp till ${kmTxt(food.km)} km bort.</p>` : '') + hint + shortList('mat', food.results.map(foodItem), 5) + `<p class="meta">Data från OpenStreetMap${hasRatings ? ' och Google (betyg)' : ''}. Kontrollera öppettiderna innan du svänger av.</p></div>`;
   } else if (food.results) {
     const more = food.km < FOOD_KM[1], route = trip.to && food.minutes > 0;
     html += card('', `<p>Jag hittade inga matställen inom ${kmTxt(food.km)} km ${route ? 'från vägen' : 'från dig'}.</p><p class="meta">${route ? (more ? 'Sök längre bort, eller välj en annan tid ovanför.' : 'Kartan kan sakna ställen. Välj en annan tid eller ändra resan.') : more ? 'Sök längre bort, eller lägg in ett mål så letar jag längs vägen.' : 'Kartan kan sakna ställen. Lägg in ett mål så letar jag längs vägen.'}</p>${more ? `<button type="button" class="primary small" data-food="wider">Sök inom ${FOOD_KM[1]} km</button>` : ''}`);
@@ -2296,11 +2300,11 @@ function renderFood() {
 // ---------- Pauser: laddstolpar, toaletter, rastplatser, lekplatser och bad ----------
 
 const STOP_TYPES = {
-  ladd: { label: 'Laddstolpe', plural: 'laddstolpar', q: ['nwr[amenity=charging_station]'] },
-  wc: { label: 'Toalett', plural: 'toaletter', q: ['nwr[amenity=toilets]'] },
-  rast: { label: 'Rastplats', plural: 'rastplatser', q: ['nwr[highway=rest_area]', 'nwr[highway=services]'] },
-  lek: { label: 'Lekplats', plural: 'lekplatser', q: ['nwr[leisure=playground]'] },
-  bad: { label: 'Badplats', plural: 'badplatser', q: ['nwr[leisure=bathing_place]', 'nwr[leisure=swimming_area]', 'nwr[natural=beach][name]'] },
+  ladd: { ic: 'bolt', label: 'Laddstolpe', plural: 'laddstolpar', q: ['nwr[amenity=charging_station]'] },
+  wc: { ic: 'wc', label: 'Toalett', plural: 'toaletter', q: ['nwr[amenity=toilets]'] },
+  rast: { ic: 'park', label: 'Rastplats', plural: 'rastplatser', q: ['nwr[highway=rest_area]', 'nwr[highway=services]'] },
+  lek: { ic: 'kid', label: 'Lekplats', plural: 'lekplatser', q: ['nwr[leisure=playground]'] },
+  bad: { ic: 'swim', label: 'Badplats', plural: 'badplatser', q: ['nwr[leisure=bathing_place]', 'nwr[leisure=swimming_area]', 'nwr[natural=beach][name]'] },
 };
 const pause = { type: localStorage.getItem('pause-type') || 'ladd', loading: false, error: '', results: null, forType: '' };
 const SOCKETS = { type2: 'Typ 2', type2_combo: 'CCS', ccs: 'CCS', chademo: 'CHAdeMO', tesla_supercharger: 'Tesla', type2_cable: 'Typ 2 (kabel)', schuko: 'Schuko' };
@@ -2374,20 +2378,20 @@ function pauseNarration() {
   return `Jag hittade ${r.length} ${r.length === 1 ? def.label.toLowerCase() : def.plural}. ${pause.route ? 'Först' : 'Närmast'}: ${first.name}, ${where}.${first.details ? ` ${first.details.replace(/ · /g, ', ')}.` : ''}`;
 }
 function pauseItem(x) {
-  return `<div class="item"><div class="item-main"><h3>${esc(x.name)}</h3>
+  return `<div class="item">${tile(STOP_TYPES[pause.forType].ic)}<div class="item-main"><h3>${esc(x.name)}</h3>
     <div class="meta"><span class="badge">${esc(x.kind)}</span>${pause.route ? `om ca ${fmtMin(x.eta)} · ${fmtDist(x.off)} från vägen` : fmtDist(x.off)}</div>${x.details ? `<p class="meta">${esc(x.details)}</p>` : ''}</div>
     <div class="item-actions">${pause.route ? pickBtn(x) : ''}<a class="go" href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">Kör hit</a></div></div>`;
 }
 function renderPauses() {
   const times = [0, 15, 30, 45, 60, 90, 120];
   const label = (m) => (m === 0 ? 'Nu' : m < 60 ? `${m} min` : m === 60 ? '1 tim' : `${String(m / 60).replace('.', ',')} tim`);
-  let html = `<div class="card form"><h2>Pauser ${trip.to ? 'längs vägen' : 'nära dig'}</h2>
-    <div class="chips">${Object.entries(STOP_TYPES).map(([k, d]) => `<button type="button" class="chip ${pause.type === k ? 'on' : ''}" data-pause="${k}" aria-pressed="${pause.type === k}">${esc(d.label)}</button>`).join('')}</div>
+  let html = `<div class="${trip.route ? 'card ' : ''}form">${trip.route ? heading('Pauser längs vägen', 'cup') : ''}
+    <div class="chips">${Object.entries(STOP_TYPES).map(([k, d]) => iconChip(d.ic, esc(d.label), pause.type === k, `data-pause="${k}"`)).join('')}</div>
     ${trip.to ? `<label class="field-label">Jag vill stanna om</label><div class="segmented" role="radiogroup">${times.map((m) => `<button role="radio" aria-checked="${m === food.minutes}" data-minutes="${m}">${label(m)}</button>`).join('')}</div>` : ''}
     <button class="primary" data-pause="search">${pause.loading ? 'Letar…' : `Hitta ${STOP_TYPES[pause.type].plural}`}</button></div>`;
   if (pause.loading) html += skeleton(`Letar efter ${STOP_TYPES[pause.type].plural}…`);
   else if (pause.error) html += card('', `<p>${esc(pause.error)}</p>`);
-  else if (pause.results?.length && pause.forType === pause.type) html += `<div class="card"><div class="card-head"><h2>${esc(STOP_TYPES[pause.forType].plural[0].toUpperCase() + STOP_TYPES[pause.forType].plural.slice(1))}</h2>${listenBtn(pauseNarration(), 'Läs upp')}</div>${pause.results.map(pauseItem).join('')}<p class="meta">Data från OpenStreetMap. Uppgifterna kan vara ofullständiga.</p></div>`;
+  else if (pause.results?.length && pause.forType === pause.type) html += `<div class="card"><div class="card-head">${heading(esc(STOP_TYPES[pause.forType].plural[0].toUpperCase() + STOP_TYPES[pause.forType].plural.slice(1)), STOP_TYPES[pause.forType].ic)}${listenBtn(pauseNarration(), 'Läs upp')}</div>${shortList('paus', pause.results.map(pauseItem), 5)}<p class="meta">Data från OpenStreetMap. Uppgifterna kan vara ofullständiga.</p></div>`;
   else if (pause.results && pause.forType === pause.type) html += card('', `<p>Jag hittade inga ${STOP_TYPES[pause.type].plural} där. Prova en annan tid.</p>`);
   return html;
 }
@@ -2779,6 +2783,7 @@ async function planTrip({ quiet = false } = {}) {
 const DAY_HOURS = [4, 5, 6, 8];
 const sleep = { hours: Number(localStorage.getItem('day-hours')) || 6, nights: [], loading: false, open: '', stays: {}, type: 'alla' };
 const STAY_TYPES = { alla: 'Alla', hotell: 'Hotell', rum: 'Vandrarhem och B&B', camping: 'Camping' };
+const STAY_IC = { alla: 'lay', hotell: 'bed', rum: 'ppl', camping: 'tent' };
 const STAY_OSM = { hotel: ['hotell', 'Hotell'], motel: ['hotell', 'Motell'], hostel: ['rum', 'Vandrarhem'], guest_house: ['rum', 'B&B'], camp_site: ['camping', 'Camping'] };
 const STAY_GOOGLE = { hostel: ['rum', 'Vandrarhem'], guest_house: ['rum', 'B&B'], bed_and_breakfast: ['rum', 'B&B'], inn: ['rum', 'Värdshus'], motel: ['hotell', 'Motell'], campground: ['camping', 'Camping'], rv_park: ['camping', 'Ställplats'], camping_cabin: ['camping', 'Stugor'] };
 
@@ -2950,7 +2955,7 @@ function sleepBtn(x) {
 }
 function stayItem(x) {
   const link = stayLink(x);
-  return `<div class="item"><div class="item-main"><h3>${esc(x.name)}</h3>
+  return `<div class="item">${tile(STAY_IC[x.type] || 'bed')}<div class="item-main"><h3>${esc(x.name)}</h3>
     <div class="meta"><span class="badge">${esc(x.kind)}</span>${x.rating ? `★ ${fmtRating(x.rating)} (${x.votes}) · ` : x.stars ? `${'★'.repeat(Math.min(5, x.stars))} · ` : ''}<span>${fmtDist(x.d)} från centrum</span></div></div>
     <div class="item-actions">${sleepBtn(x)}${link}${x.web ? `<a class="link inline" href="${esc(x.web)}" target="_blank" rel="noopener">Webbplats</a>` : ''}</div></div>`;
 }
@@ -2959,9 +2964,9 @@ function stayList(place) {
   if (sleep.open !== pickKey(place) || !st) return '';
   if (st.loading) return '<div class="skeleton"></div><div class="skeleton" style="width:70%"></div>';
   if (st.error) return `<p class="meta err">${esc(st.error)}</p>`;
-  const list = st.list.filter((x) => sleep.type === 'alla' || x.type === sleep.type).slice(0, 10);
-  return `<div class="chips">${Object.entries(STAY_TYPES).map(([k, l]) => `<button type="button" class="chip ${sleep.type === k ? 'on' : ''}" data-sleep="type" data-v="${k}" aria-pressed="${sleep.type === k}">${esc(l)}</button>`).join('')}</div>
-    ${list.length ? list.map(stayItem).join('') : '<p>Jag hittade inga sådana boenden där.</p>'}`;
+  const list = st.list.filter((x) => sleep.type === 'alla' || x.type === sleep.type);
+  return `<div class="chips">${Object.entries(STAY_TYPES).map(([k, l]) => iconChip(STAY_IC[k], esc(l), sleep.type === k, `data-sleep="type" data-v="${k}"`)).join('')}</div>
+    ${list.length ? shortList(`sova-${pickKey(place)}`, list.map(stayItem), 5) : '<p>Jag hittade inga sådana boenden där.</p>'}`;
 }
 function staysBtn(place) {
   const k = pickKey(place);
@@ -2970,7 +2975,7 @@ function staysBtn(place) {
 }
 function renderSleep() {
   const legs = tripLegs(), sleeps = trip.stops.filter((x) => x.sleep);
-  let html = `<div class="card form" id="sleep-card"><h2>Övernattning</h2>
+  let html = `<div class="card form" id="sleep-card">${heading('Övernattning', 'bed')}
     <label class="field-label">Så länge vill jag köra om dagen</label>
     <div class="segmented" role="radiogroup">${DAY_HOURS.map((h) => `<button type="button" role="radio" aria-checked="${h === sleep.hours}" data-sleep="hours" data-v="${h}">${h} tim</button>`).join('')}</div>
     ${sleeps.length ? legs.filter((l, i) => i < legs.length - 1 || l.to - l.from > 1200).map((l, i) => `<p class="meta"><b>Dag ${i + 1}</b> · <span>till ${esc(l.name)}</span> · ${fmtMin(Math.round((l.to - l.from) / 60))}</p>`).join('') : ''}</div>`;
@@ -3057,7 +3062,7 @@ function offlineCard() {
     ? `<p class="meta" id="offline-status">${esc(offline.progress)}</p><p class="meta">Låt appen vara öppen tills det är klart. Det tar ungefär en halv minut per tio mil.</p>`
     : `${offline.error ? `<p class="meta err">${esc(offline.error)}</p>` : ''}${same ? `<p class="meta">✓ Nedladdad ${esc(fmtDay(p.at))}: ${p.towns.length} orter och ${p.places.length + p.sights.length} platser. Reseguiden använder den när nätet är dåligt. Kartan och Google-rösten behöver fortfarande nät; då används telefonens röst.</p>` : '<p class="meta">Ska du köra där täckningen är dålig? Ladda ner resan medan du har nät, så kan reseguiden berätta om orter och sevärdheter längs vägen ändå.</p>'}
       <div class="trip-buttons">${p ? '<button class="link inline" data-offline="del">Ta bort nedladdning</button>' : '<span></span>'}<button class="primary small" data-offline="get">${same ? 'Ladda ner igen' : 'Ladda ner resan'}</button></div>`;
-  return card('Utan täckning', body);
+  return fold('offline', 'save', 'Utan täckning', body, { force: offline.busy, note: same ? '✓' : '' });
 }
 // Reseguiden när nätet inte svarar: ta det som finns i nedladdningen.
 function offlineNext(lat, lon, cfg, wanted) {
@@ -3127,7 +3132,7 @@ function tripMapsUrl(extra = []) {
 
 function tripSightItem(x) {
   const title = x.wiki ? `<a href="${esc(readUrl(x.wiki))}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name);
-  return `<div class="item has-more"><div class="item-main"><h3>${title}</h3>
+  return `<div class="item has-more">${tile(kindIcon(x.kind, x.name))}<div class="item-main"><h3>${title}</h3>
     <div class="meta"><span class="badge">${esc(x.kind)}</span>om ca ${fmtMin(x.eta)} · ${x.detour ? `avstickare, ca ${fmtMin(x.extra)} extra` : `${fmtDist(x.off)} från vägen`}${foreignNote(x)}</div><div class="more-box" hidden></div></div>
     <div class="item-actions">${pickBtn(x)}${x.wiki ? moreBtn(x) : ''}${ticketBtn(x, 'resa')}</div>${favBtn(x)}</div>`;
 }
@@ -3137,18 +3142,18 @@ const outing = { hours: 3, kids: false, walk: false, loading: false, error: '', 
 // Temaresor: samma runda som en utflykt, men bara platser som hör till temat.
 // kind = typer från Wikidata, name = ord i namnet på Wikipedia-artiklar som saknar typ.
 const OUT_THEMES = {
-  slott: { tag: 'Slott', label: '🏰 Slott', title: 'slott och borgar', kind: /Slott|Borg|Herrgård|Fästning|Fornborg/, name: /(slott|borg\b|borgen|herrgård|säteri|fästning|castle|manor)/i },
-  forntid: { tag: 'Fornlämning', label: '🪓 Vikingar och forntid', title: 'vikingar och forntid', kind: /Fornlämning|Fornborg/, name: /(runsten|runristning|gravfält|fornborg|vikinga|hällrist|skeppssättning|domarring|ättehög|storhög|kungshög|fornlämning|runestone|viking|burial)/i },
-  kyrkor: { tag: 'Kyrka', label: '⛪ Kyrkor', title: 'kyrkor och kloster', kind: /Kyrka|Domkyrka|Kloster/, name: /(kyrka|kloster|kapell|church|cathedral|abbey)/i },
-  natur: { tag: 'Natur', label: '🌲 Natur', title: 'natur och utsikter', kind: /Nationalpark|Vattenfall|Utsiktsplats/, name: /(naturreservat|nationalpark|vattenfall|utsikt|ravin|grotta|national park|waterfall|nature reserve)/i },
-  museer: { tag: 'Museum', label: '🖼 Museer', title: 'museer', kind: /Museum/, name: /(museum|museet|konsthall)/i },
-  film: { tag: 'Filmplats', label: '🎬 Filmplatser', title: 'filmplatser', kind: null, name: null },
+  slott: { tag: 'Slott', ic: 'castle', label: 'Slott och borgar', title: 'slott och borgar', kind: /Slott|Borg|Herrgård|Fästning|Fornborg/, name: /(slott|borg\b|borgen|herrgård|säteri|fästning|castle|manor)/i },
+  forntid: { tag: 'Fornlämning', ic: 'stone', label: 'Vikingar och forntid', title: 'vikingar och forntid', kind: /Fornlämning|Fornborg/, name: /(runsten|runristning|gravfält|fornborg|vikinga|hällrist|skeppssättning|domarring|ättehög|storhög|kungshög|fornlämning|runestone|viking|burial)/i },
+  kyrkor: { tag: 'Kyrka', ic: 'church', label: 'Kyrkor', title: 'kyrkor och kloster', kind: /Kyrka|Domkyrka|Kloster/, name: /(kyrka|kloster|kapell|church|cathedral|abbey)/i },
+  natur: { tag: 'Natur', ic: 'tree', label: 'Natur', title: 'natur och utsikter', kind: /Nationalpark|Vattenfall|Utsiktsplats/, name: /(naturreservat|nationalpark|vattenfall|utsikt|ravin|grotta|national park|waterfall|nature reserve)/i },
+  museer: { tag: 'Museum', ic: 'museum', label: 'Museer', title: 'museer', kind: /Museum/, name: /(museum|museet|konsthall)/i },
+  film: { tag: 'Filmplats', ic: 'film', label: 'Filmplatser', title: 'filmplatser', kind: null, name: null },
   // Teman med osm hämtas direkt från kartan: det är där det syns vad som finns i dag.
-  lokalmat: { label: '🧀 Lokal mat', title: 'lokal mat', osm: ['[shop~"^(farm|cheese|dairy)$"]', '[amenity=marketplace]', '[craft~"^(cheese|beekeeper|oil_mill)$"]'] },
-  ol: { label: '🍺 Ölprovning', title: 'öl och bryggerier', alcohol: true, osm: ['[craft=brewery]', '[microbrewery=yes]', '[industrial=brewery]'] },
-  vin: { label: '🍷 Vin', title: 'vin och vingårdar', alcohol: true, osm: ['[craft=winery]', '[tourism=wine_cellar]', '[shop=winery]'] },
-  sprit: { label: '🥃 Destillerier', title: 'destillerier', alcohol: true, osm: ['[craft=distillery]'] },
-  eget: { label: '✏️ Eget tema', title: '', custom: true },
+  lokalmat: { ic: 'cheese', label: 'Lokal mat', title: 'lokal mat', osm: ['[shop~"^(farm|cheese|dairy)$"]', '[amenity=marketplace]', '[craft~"^(cheese|beekeeper|oil_mill)$"]'] },
+  ol: { ic: 'beer', label: 'Ölprovning', title: 'öl och bryggerier', alcohol: true, osm: ['[craft=brewery]', '[microbrewery=yes]', '[industrial=brewery]'] },
+  vin: { ic: 'wine', label: 'Vin', title: 'vin och vingårdar', alcohol: true, osm: ['[craft=winery]', '[tourism=wine_cellar]', '[shop=winery]'] },
+  sprit: { ic: 'bottle', label: 'Destillerier', title: 'destillerier', alcohol: true, osm: ['[craft=distillery]'] },
+  eget: { ic: 'pen', label: 'Eget tema', title: '', custom: true },
 };
 // Museer av särskilda slag (sjöhistoriska, stads-, musik- och naturhistoriska museer …), utöver dem i WD_CLASSES.
 const MUSEUM_CLASSES = ['Q1863818', 'Q17431399', 'Q2327632', 'Q97662266', 'Q16735822', 'Q17000320', 'Q17455058', 'Q2772772', 'Q12104174', 'Q1970365', 'Q588140', 'Q2516357', 'Q10416961', 'Q2087181', 'Q2106220', 'Q3329412', 'Q1595639', 'Q10571947'];
@@ -3485,14 +3490,14 @@ function outingNarration() {
 }
 function renderOuting() {
   const chip = (on, attrs, label) => `<button type="button" class="chip ${on ? 'on' : ''}" ${attrs} aria-pressed="${on}">${label}</button>`;
-  let html = `<div class="card outing"><h2>Utflykt härifrån</h2>
+  let html = `<div class="card outing">${heading('Utflykt härifrån', 'route')}
     <p class="meta">Säg hur mycket tid ni har, så gör appen en runda med sevärt${outing.hours >= 3 ? ' och mat' : ''} som slutar där ni började.</p>
     <form id="outing-form" class="ask" autocomplete="off"><input id="outing-text" type="search" placeholder="T.ex. vi har tre timmar och två barn" aria-label="Beskriv utflykten"><button type="submit" class="send" aria-label="Gör förslag">➤</button></form>
     <div class="chips">${OUT_HOURS.map(([h, l]) => chip(outing.hours === h, `data-out="h" data-v="${h}"`, l)).join('')}</div>
-    <p class="chips-label">Tema</p><div class="chips">${chip(!outing.theme, 'data-out="theme" data-v=""', 'Allt')}${Object.entries(OUT_THEMES).map(([k, t]) => chip(outing.theme === k, `data-out="theme" data-v="${k}"`, t.label)).join('')}</div>
+    <p class="chips-label">Tema</p><div class="chips">${shortChips('tema', [[iconChip('lay', 'Allt', !outing.theme, 'data-out="theme" data-v=""'), !outing.theme], ...Object.entries(OUT_THEMES).map(([k, t]) => [iconChip(t.ic, t.label, outing.theme === k, `data-out="theme" data-v="${k}"`), outing.theme === k])])}</div>
     ${outing.theme === 'eget' ? `<div class="ask"><input id="outing-custom" type="text" maxlength="60" value="${esc(outing.custom)}" placeholder="T.ex. glass, fyrar eller loppis" aria-label="Eget tema"></div>` : ''}
     ${isAlcoholTour() ? '<p class="tour-note">Gå, åk kollektivt eller sov över. Den som kör dricker inte.</p>' : ''}
-    <div class="chips">${chip(outing.kids, 'data-out="kids"', '👧 Med barn')}${chip(!outing.walk, 'data-out="car"', '🚗 Bil')}${chip(outing.walk, 'data-out="walk"', '🚶 Promenad')}</div>
+    <div class="chips">${iconChip('kid', 'Med barn', outing.kids, 'data-out="kids"')}${iconChip('car', 'Bil', !outing.walk, 'data-out="car"')}${iconChip('walk', 'Promenad', outing.walk, 'data-out="walk"')}</div>
     <button type="button" class="primary" data-out="plan">${outing.loading ? 'Letar efter en bra tur…' : 'Gör ett förslag'}</button>
     ${outing.error ? `<p class="meta err">${esc(outing.error)}</p>` : ''}</div>`;
   const rows = outingTimeline();
@@ -3502,9 +3507,9 @@ function renderOuting() {
       ${rows.map((r) => r.type === 'home' ? `<li class="tl-home"><span class="tl-travel">${r.travel} min ${outing.walk ? 'promenad' : 'bilväg'}</span><b>Tillbaka</b><span class="meta">ca ${r.at}</span></li>`
         : `<li class="${r.type === 'food' ? 'tl-food' : ''}">${r.travel != null ? `<span class="tl-travel">${r.travel} min ${outing.walk ? 'promenad' : 'bilväg'}</span>` : ''}
           <b>${r.x.wiki ? `<a href="${esc(readUrl(r.x.wiki))}" target="_blank" rel="noopener">${esc(r.x.name)}</a>` : esc(r.x.name)}</b>
-          <span class="meta">${r.type === 'food' ? '🍽 ' : ''}${esc(r.x.kind || '')} · ca ${r.at} · stanna ${r.stay} min</span>${r.x.films ? `<span class="meta">🎬 ${esc(r.x.films.slice(0, 3).join(', '))}</span>` : ''}${r.type === 'stop' && isAlcoholTour() ? `<a class="meta" href="https://www.google.com/maps/dir/?api=1&destination=${r.x.lat.toFixed(5)},${r.x.lon.toFixed(5)}&travelmode=transit" target="_blank" rel="noopener">Kollektivt hit</a>` : ''}${r.type === 'stop' ? ticketBtn(r.x, 'utflykt') : ''}</li>`).join('')}
+          <span class="meta">${r.type === 'food' ? icon('food') : icon(kindIcon(r.x.kind, r.x.name))}<span>${esc(r.x.kind || '')} · ca ${r.at} · stanna ${r.stay} min</span></span>${r.x.films ? `<span class="meta">${icon('film')}<span>${esc(r.x.films.slice(0, 3).join(', '))}</span></span>` : ''}${r.type === 'stop' && isAlcoholTour() ? `<a class="meta" href="https://www.google.com/maps/dir/?api=1&destination=${r.x.lat.toFixed(5)},${r.x.lon.toFixed(5)}&travelmode=transit" target="_blank" rel="noopener">Kollektivt hit</a>` : ''}${r.type === 'stop' ? ticketBtn(r.x, 'utflykt') : ''}</li>`).join('')}
     </ol>
-    ${outing.walk ? `<button type="button" class="primary go-wide" data-walk="start">🎧 Starta ljudguiden</button><p class="meta">Ljudguiden berättar om varje stopp när du kommer fram och säger sedan vart du ska gå. Låt appen vara öppen.</p>` : ''}
+    ${outing.walk ? `<button type="button" class="primary go-wide" data-walk="start">${icon('play')}<span>Starta ljudguiden</span></button><p class="meta">Ljudguiden berättar om varje stopp när du kommer fram och säger sedan vart du ska gå. Låt appen vara öppen.</p>` : ''}
     <a class="${outing.walk ? 'link' : 'primary go-wide'}" href="${esc(outingUrl())}" target="_blank" rel="noopener">Öppna i Google Maps</a>
     ${isAlcoholTour() ? tourStays() : ''}
     <button type="button" class="link" data-out="again">Visa ett annat förslag</button></div>`;
@@ -3577,7 +3582,7 @@ function walkCard() {
   if (!walk.on) return '';
   const x = walk.stops[walk.i];
   const d = x && walk.here ? distKm(walk.here.lat, walk.here.lon, x.lat, x.lon) : null;
-  return `<div class="card walk-card" id="walk-card"><div class="card-head"><h2>🎧 Ljudguide</h2><span class="meta">Stopp ${Math.min(walk.i + 1, walk.stops.length)} av ${walk.stops.length}</span></div>
+  return `<div class="card walk-card" id="walk-card"><div class="card-head">${heading('Ljudguide', 'play')}<span class="meta">Stopp ${Math.min(walk.i + 1, walk.stops.length)} av ${walk.stops.length}</span></div>
     ${x ? `<p class="walk-next">Nästa: <b>${esc(x.name)}</b>${d != null ? ` · ${fmtDist(d)} åt ${compassWord(bearing(walk.here.lat, walk.here.lon, x.lat, x.lon))}` : ''}</p>
     <div class="trip-buttons"><a class="primary small" href="${esc(`https://www.google.com/maps/dir/?api=1&destination=${x.lat.toFixed(5)},${x.lon.toFixed(5)}&travelmode=walking`)}" target="_blank" rel="noopener">Visa vägen</a>
     <button type="button" class="link inline" data-walk="here">Jag är här</button><button type="button" class="link inline" data-walk="skip">Hoppa över</button></div>` : '<p>Klart!</p>'}
@@ -3586,7 +3591,7 @@ function walkCard() {
 
 function renderTrip() {
   const r = trip.route;
-  const modeTabs = `<div class="segmented three" role="tablist">${[['resa', 'Resa till'], ['utflykt', 'Utflykt'], ['turer', 'Upplevelser']].map(([k, l]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${l}</button>`).join('')}</div>`;
+  const modeTabs = `<div class="segmented three ic-tabs" role="tablist">${[['resa', 'Resa till', 'car'], ['utflykt', 'Utflykt', 'route'], ['turer', 'Upplevelser', 'play']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
   if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Upplevelser</h1></div></div>${modeTabs}${tours.render()}${gamesCard()}`;
   if (trip.mode === 'utflykt') return `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Utflykt</h1></div></div>${modeTabs}${walkCard()}${renderOuting()}`;
   const stopRows = trip.stops.map((st, i) => `<div class="trip-row"><span class="dot stop${st.sleep ? ' sleep' : ''}"></span><span class="trip-name">${esc(st.name)}${st.sleep ? ' <span class="badge">Övernattning</span>' : ''}</span><button type="button" class="link inline" data-trip="rmstop" data-i="${i}">Ta bort</button></div>`).join('');
@@ -3598,12 +3603,12 @@ function renderTrip() {
         <label class="trip-row" ${trip.addingStop ? '' : 'hidden'} id="trip-stop-row"><span class="dot stop"></span><input id="trip-stop" type="search" placeholder="Stopp på vägen, t.ex. Gränna" aria-label="Stopp"></label>
         <label class="trip-row" ${trip.addingSleep ? '' : 'hidden'} id="trip-sleep-row"><span class="dot stop sleep"></span><input id="trip-sleep" type="search" placeholder="Var vill du sova? Ort eller hotell" aria-label="Övernattning"></label>
         <label class="trip-row"><span class="dot end"></span><input id="trip-to" type="search" enterkeyhint="go" placeholder="Vart ska du? T.ex. Göteborg" value="${esc(trip.to?.name || '')}" aria-label="Mål"></label>
-        <div class="trip-buttons">
-          <button type="button" class="link inline" data-trip="addstop">+ Lägg till stopp</button>
-          <button type="button" class="link inline" data-trip="addsleep">+ Övernattning</button>
-          ${trip.to ? '<button type="button" class="link inline" data-trip="clear">Rensa resan</button>' : ''}
+        <div class="trip-add">
+          <button type="button" data-trip="addstop">${icon('pin')}<span>Lägg till stopp</span></button>
+          <button type="button" data-trip="addsleep">${icon('bed')}<span>Övernattning</span></button>
         </div>
         <button type="submit" class="primary">${trip.loading ? 'Räknar ut rutten…' : 'Planera resan'}</button>
+        ${trip.to ? '<button type="button" class="link trip-clear" data-trip="clear">Rensa resan</button>' : ''}
       </form>
     </div>`;
   if (trip.error) html += card('', `<p>${esc(trip.error)}</p>`);
@@ -3617,19 +3622,19 @@ function renderTrip() {
     html += sleepBanner();
     html += offlineCard();
     if (trip.picked.length) html += card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join(''));
-    html += `<div class="segmented four" role="tablist">${[['sevart', 'Sevärt'], ['mat', 'Mat'], ['paus', 'Pauser'], ['sova', 'Sova']].map(([k, l]) => `<button role="tab" aria-selected="${trip.section === k}" aria-checked="${trip.section === k}" data-section="${k}">${l}</button>`).join('')}</div>`;
+    html += `<div class="segmented four ic-tabs" role="tablist">${[['sevart', 'Sevärt', 'eye'], ['mat', 'Mat', 'food'], ['paus', 'Pauser', 'cup'], ['sova', 'Sova', 'bed']].map(([k, l, ic]) => `<button role="tab" aria-selected="${trip.section === k}" aria-checked="${trip.section === k}" data-section="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
     if (trip.section === 'sevart') {
       html += detourPicker();
       if (!trip.sights) html += skeleton('Letar sevärdheter längs vägen…');
       else if (!trip.sights.length) html += card('', '<p>Jag hittade inga kända sevärdheter nära vägen.</p>');
-      else html += card('', '<p class="meta">Tryck på + Stopp för att lägga till ett stopp i rutten.</p>' + trip.sights.map(tripSightItem).join(''));
+      else html += card('', '<p class="meta">Tryck på + Stopp för att lägga till ett stopp i rutten.</p>' + shortList('resa', trip.sights.map(tripSightItem)));
     } else if (trip.section === 'paus') html += renderPauses();
     else if (trip.section === 'sova') html += renderSleep();
     else html += renderFood();
   } else if (!trip.loading) {
     html += card('', '<p class="meta">Skriv in vart du ska, och gärna stopp på vägen. Då visar jag sevärdheter och matställen längs rutten, och du kan öppna hela resan i Google Maps.</p>');
-    html += renderFood();
-    html += renderPauses();
+    html += fold('mat', 'food', 'Mat nära dig', renderFood());
+    html += fold('paus', 'cup', 'Pauser nära dig', renderPauses());
   }
   return html;
 }
@@ -3676,13 +3681,13 @@ function confirmDelete(btn, ask = 'Tryck igen för att ta bort') {
 // ---------- Dina intressen ----------
 
 const INTERESTS = [
-  { id: 'forntid', label: 'Vikingar & forntid', re: /fornl|runsten|runinskrift|fornborg|gravfält|grav|viking|järnålder|bronsålder|archaeolog|hällrist|domarring|skeppssättning/i },
-  { id: 'slott', label: 'Slott & herrgårdar', re: /slott|borg|herrgård|castle|manor|palace|säteri/i },
-  { id: 'krig', label: 'Slag & försvar', re: /slag|battle|krig|fästning|fort|skans|befäst/i },
-  { id: 'kyrkor', label: 'Kyrkor & kloster', re: /kyrk|kloster|kapell|church|monastery|cathedral/i },
-  { id: 'natur', label: 'Natur & utsikter', re: /utsikt|natur|nationalpark|vattenfall|viewpoint|reservat|berg|grotta/i },
-  { id: 'museer', label: 'Museer & konst', re: /museum|galleri|konst|gallery|artwork/i },
-  { id: 'barn', label: 'Barnvänligt', re: /djurpark|nöjespark|akvarium|zoo|theme|lekplats|aquarium|friluftsmuseum/i },
+  { id: 'forntid', ic: 'stone', label: 'Vikingar & forntid', re: /fornl|runsten|runinskrift|fornborg|gravfält|grav|viking|järnålder|bronsålder|archaeolog|hällrist|domarring|skeppssättning/i },
+  { id: 'slott', ic: 'castle', label: 'Slott & herrgårdar', re: /slott|borg|herrgård|castle|manor|palace|säteri/i },
+  { id: 'krig', ic: 'shield', label: 'Slag & försvar', re: /slag|battle|krig|fästning|fort|skans|befäst/i },
+  { id: 'kyrkor', ic: 'church', label: 'Kyrkor & kloster', re: /kyrk|kloster|kapell|church|monastery|cathedral/i },
+  { id: 'natur', ic: 'tree', label: 'Natur & utsikter', re: /utsikt|natur|nationalpark|vattenfall|viewpoint|reservat|berg|grotta/i },
+  { id: 'museer', ic: 'museum', label: 'Museer & konst', re: /museum|galleri|konst|gallery|artwork/i },
+  { id: 'barn', ic: 'kid', label: 'Barnvänligt', re: /djurpark|nöjespark|akvarium|zoo|theme|lekplats|aquarium|friluftsmuseum/i },
 ];
 const getInterests = () => JSON.parse(localStorage.getItem('interests') || '[]');
 function interestBoost(x) {
@@ -3695,7 +3700,7 @@ function interestBoost(x) {
 }
 function renderInterests() {
   const chosen = getInterests();
-  const html = INTERESTS.map((i) => `<button type="button" class="chip ${chosen.includes(i.id) ? 'on' : ''}" data-interest="${i.id}" aria-pressed="${chosen.includes(i.id)}">${esc(i.label)}</button>`).join('');
+  const html = INTERESTS.map((i) => iconChip(i.ic, esc(i.label), chosen.includes(i.id), `data-interest="${i.id}"`)).join('');
   for (const el of [$('#interests'), $('#welcome-interests')]) if (el) el.innerHTML = html;
 }
 function toggleInterest(id) {
@@ -3810,26 +3815,25 @@ function toast(t) {
 let colOpen = false;
 function collectionCard() {
   const col = getCol(), st = colStats(col), got = earned(col);
-  if (!st.n && !st.towns) return card('Samla platser', '<p class="meta">Var nära en sevärdhet så hamnar den här som en stämpel. Samla märken för slott, runstenar, kyrkor, län och mer.</p>');
+  if (!st.n && !st.towns) return fold('samla', 'badge', 'Samla platser', '<p class="meta">Var nära en sevärdhet så hamnar den här som en stämpel. Samla märken för slott, runstenar, kyrkor, län och mer.</p>');
   const recent = Object.entries(col.places).sort((a, b) => b[1].at - a[1].at);
-  return `<div class="card"><div class="card-head"><h2>Samla platser</h2><span class="meta">${got.size} av ${BADGES.length} märken</span></div>
-    <div class="col-stats"><div><b>${st.n}</b><span>sevärdheter</span></div><div><b>${st.towns}</b><span>orter</span></div><div><b>${st.lan}</b><span>län</span></div><div><b>${st.countries}</b><span>${st.countries === 1 ? 'land' : 'länder'}</span></div></div>
-    <div class="badges">${BADGES.map((b) => { const [have, need] = b[4](st); const on = got.has(b[0]); return `<div class="badge-tile ${on ? 'on' : ''}" title="${esc(b[3])}"><span class="b-ic">${b[1]}</span><b>${esc(b[2])}</b><small>${on ? 'Klart!' : `${Math.min(have, need)} av ${need}`}</small></div>`; }).join('')}</div>
+  const tiles = BADGES.slice().sort((a, b) => got.has(b[0]) - got.has(a[0]));
+  return fold('samla', 'badge', 'Samla platser', `<div class="col-stats"><div><b>${st.n}</b><span>sevärdheter</span></div><div><b>${st.towns}</b><span>orter</span></div><div><b>${st.lan}</b><span>län</span></div><div><b>${st.countries}</b><span>${st.countries === 1 ? 'land' : 'länder'}</span></div></div>
+    ${shortList('marken', tiles.map((b) => { const [have, need] = b[4](st); const on = got.has(b[0]); return `<div class="badge-tile ${on ? 'on' : ''}" title="${esc(b[3])}"><span class="b-ic">${b[1]}</span><b>${esc(b[2])}</b><small>${on ? 'Klart!' : `${Math.min(have, need)} av ${need}`}</small></div>`; }), 6).replace(/<div class="ll-part"/g, '<div class="ll-part badges"')}
     ${recent.length ? `<button class="link" data-col="toggle">${colOpen ? 'Dölj stämplarna' : `Visa mina stämplar (${recent.length})`}</button>` : ''}
-    ${colOpen ? `<ul class="col-list">${recent.map(([name, p]) => `<li><b>${esc(name)}</b><span class="meta">${esc([p.kind, p.town, fmtDay(p.at)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>` : ''}</div>`;
+    ${colOpen ? `<ul class="col-list">${shortList('stamplar', recent.map(([name, p]) => `<li><b>${esc(name)}</b><span class="meta">${esc([p.kind, p.town, fmtDay(p.at)].filter(Boolean).join(' · '))}</span></li>`))}</ul>` : ''}`, { note: `${got.size} av ${BADGES.length} märken` });
 }
 const fmtDay = (t) => new Date(t).toLocaleDateString(dateLang(), { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 function renderMine() {
   let html = collectionCard();
   const own = getOwn();
-  html += `<div class="card"><div class="card-head"><h2>Egna platser</h2><button class="link inline" data-own="new">+ Lägg till</button></div>
+  html += fold('egna', 'pin', 'Egna platser', `<div class="fold-add"><button class="link inline" data-own="new">+ Lägg till</button></div>
     ${ownForm ? renderOwnForm() : ''}
-    ${own.length ? own.map(ownItem).join('') : (ownForm ? '' : `<p class="meta">Spara sådant som inte finns i kartor och uppslagsverk, till exempel en gammal kvarngrund eller en historia du har hört. ${OWN_SAVED[cloud.savedIn()]}</p>`)}
-    ${own.length ? '<div class="trip-buttons"><button class="link inline" data-own="export">Dela mina platser</button><button class="link inline" data-own="import">Hämta delade platser</button></div>' : '<div class="trip-buttons"><span></span><button class="link inline" data-own="import">Hämta delade platser</button></div>'}
-  </div>`;
+    ${own.length ? shortList('egna', own.map(ownItem), 5) : (ownForm ? '' : `<p class="meta">Spara sådant som inte finns i kartor och uppslagsverk, till exempel en gammal kvarngrund eller en historia du har hört. ${OWN_SAVED[cloud.savedIn()]}</p>`)}
+    ${own.length ? '<div class="trip-buttons"><button class="link inline" data-own="export">Dela mina platser</button><button class="link inline" data-own="import">Hämta delade platser</button></div>' : '<div class="trip-buttons"><span></span><button class="link inline" data-own="import">Hämta delade platser</button></div>'}`, { force: !!ownForm, note: own.length ? `<span class="no-i18n">${own.length}</span>` : '' });
   html += renderGroups();
   const favs = getFavs();
-  if (favs.length) html += card('Favoriter', favs.slice(0, 20).map((f) => `<div class="item"><div class="item-main"><h3>${f.wiki ? `<a href="${esc(readUrl(safeUrl(f.wiki)))}" target="_blank" rel="noopener">${esc(f.name)}</a>` : esc(f.name)}</h3><div class="meta">${esc(f.kind || '')}${state.lat != null ? ` · ${fmtDist(distKm(state.lat, state.lon, f.lat, f.lon))}` : ''}</div></div><div class="item-actions">${favBtn(f)}<a class="go" href="${esc(mapsUrl(f.lat, f.lon))}" target="_blank" rel="noopener">Hitta hit</a></div></div>`).join(''));
+  if (favs.length) html += fold('favs', 'star', 'Favoriter', shortList('favs', favs.map((f) => `<div class="item">${tile(kindIcon(f.kind, f.name))}<div class="item-main"><h3>${f.wiki ? `<a href="${esc(readUrl(safeUrl(f.wiki)))}" target="_blank" rel="noopener">${esc(f.name)}</a>` : esc(f.name)}</h3><div class="meta">${esc(f.kind || '')}${state.lat != null ? ` · ${fmtDist(distKm(state.lat, state.lon, f.lat, f.lon))}` : ''}</div></div><div class="item-actions">${favBtn(f)}<a class="go" href="${esc(mapsUrl(f.lat, f.lon))}" target="_blank" rel="noopener">Hitta hit</a></div></div>`), 5), { note: `<span class="no-i18n">${favs.length}</span>` });
   html += renderDiary();
   return html;
 }
@@ -3838,7 +3842,7 @@ function renderMine() {
 // Anteckningar sparas i telefonen (och i kontot om du är inloggad). Bilder sparas bara i telefonen.
 const getDiary = () => { try { return JSON.parse(localStorage.getItem('diary') || '[]'); } catch { return []; } };
 const saveDiary = (d) => localStorage.setItem('diary', JSON.stringify(d.slice(0, 500)));
-let diaryForm = false, diaryAll = false;
+let diaryForm = false;
 const photoDB = () => new Promise((ok, fail) => {
   const r = indexedDB.open('platsguiden', 1);
   r.onupgradeneeded = () => r.result.createObjectStore('photos');
@@ -3872,17 +3876,15 @@ function renderDiary() {
   const form = diaryForm ? `<form id="diary-form" class="own-form" autocomplete="off">
       <p class="meta">${here ? `Sparas vid ${esc(here)}.` : 'Sparas där du är nu.'}</p>
       <textarea id="diary-note" rows="3" placeholder="Vad hände? Vad såg ni?"></textarea>
-      <label class="photo-pick"><input id="diary-photos" type="file" accept="image/*" multiple hidden><span>📷 Lägg till bilder</span><span class="meta" id="diary-photo-count"></span></label>
+      <label class="photo-pick"><input id="diary-photos" type="file" accept="image/*" multiple hidden>${icon('cam')}<span>Lägg till bilder</span><span class="meta" id="diary-photo-count"></span></label>
       <div class="trip-buttons"><button type="button" class="link inline" data-diary="cancel">Avbryt</button><button type="submit" class="primary small">Spara i dagboken</button></div>
     </form>` : '';
-  const shown = diaryAll ? days : days.slice(0, 4);
-  const list = shown.map((d) => `<div class="diary-day"><h3>${esc(new Date(d.at).toLocaleDateString(dateLang(), { weekday: 'long', day: 'numeric', month: 'long' }))}</h3>${d.items.map((it) => it.type === 'visit'
+  const list = shortList('dagbok', days.map((d) => `<div class="diary-day"><h3>${esc(new Date(d.at).toLocaleDateString(dateLang(), { weekday: 'long', day: 'numeric', month: 'long' }))}</h3>${d.items.map((it) => it.type === 'visit'
     ? `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(it.name)} <span class="meta">${esc(it.area || '')}</span></span><span class="meta">${esc(new Date(it.at).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }))}</span></div>`
-    : `<div class="diary-note"><div class="meta"><span>${esc([it.place, new Date(it.at).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · '))}</span><button class="link inline" data-diary="del" data-id="${esc(it.id)}">Ta bort</button></div>${it.note ? `<p>${esc(it.note)}</p>` : ''}${(it.photos || []).length ? `<div class="diary-photos">${it.photos.map((p) => `<img data-photo="${esc(p)}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>`).join('')}</div>`).join('');
-  return `<div class="card"><div class="card-head"><h2>Resedagbok</h2><button class="link inline" data-diary="new">+ Anteckning</button></div>${form}
+    : `<div class="diary-note"><div class="meta"><span>${esc([it.place, new Date(it.at).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · '))}</span><button class="link inline" data-diary="del" data-id="${esc(it.id)}">Ta bort</button></div>${it.note ? `<p>${esc(it.note)}</p>` : ''}${(it.photos || []).length ? `<div class="diary-photos">${it.photos.map((p) => `<img data-photo="${esc(p)}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>`).join('')}</div>`), 3);
+  return fold('dagbok', 'book', 'Resedagbok', `<div class="fold-add"><button class="link inline" data-diary="new">+ Anteckning</button></div>${form}
     ${days.length ? list : (diaryForm ? '' : '<p class="meta">Platserna du besöker hamnar här av sig själva. Lägg till egna anteckningar och bilder, och dela dagboken när resan är slut.</p>')}
-    ${days.length > 4 ? `<button class="link inline" data-diary="all">${diaryAll ? 'Visa färre dagar' : `Visa alla ${days.length} dagar`}</button>` : ''}
-    ${days.length ? '<div class="trip-buttons"><span></span><button class="link inline" data-diary="share">Dela dagboken</button></div>' : ''}</div>`;
+    ${days.length ? '<div class="trip-buttons"><span></span><button class="link inline" data-diary="share">Dela dagboken</button></div>' : ''}`, { force: diaryForm });
 }
 // Bilderna hämtas ur telefonens lagring efter att listan har ritats.
 const photoUrls = new Map();
@@ -3949,7 +3951,6 @@ const ALL_INFO = 'Du behöver inte kunna bevisa det. Vi letar efter källor auto
 const openCreate = () => { $('#create-list').innerHTML = tours.createList(); $('#create').showModal(); };
 // Valen i rutan bakom + och under Skapa: en egen plats, eller en mall i blocks.js.
 function startCreate(k) {
-  if (k === 'close') return;
   if (k !== 'place') return tours.create(k);
   ownForm = true; setView('har'); render(); $('#own-form')?.scrollIntoView({ block: 'center' }); $('#own-name')?.focus({ preventScroll: true });
 }
@@ -3997,14 +3998,14 @@ function ownItem(o) {
         <button class="link inline" data-own="shareclose">Stäng</button>${o.submitted ? '' : `<p class="meta">${ALL_INFO}</p>`}</div>`;
     } else if (acc.groups.length || !o.submitted) share = `<button class="link inline" data-own="share" data-id="${esc(o.id)}">Dela…</button>`;
   }
-  return `<div class="item has-more"><div class="item-main"><h3>${esc(o.name)}</h3><div class="meta"><span class="badge">${o.shared ? 'Delad' : 'Egen'}</span>${d}${o.shared ? ` · från ${esc(o.shared)}` : ''}${reviewState(o)}</div>${o.desc ? `<p>${esc(firstSentences(o.desc, 2))}</p>` : ''}${rejected?.note ? `<p class="meta"><b>Från granskaren:</b> <span class="no-i18n">${esc(rejected.note)}</span></p>` : ''}<div class="more-box" hidden></div>${share.startsWith('<div') ? share : ''}</div>
+  return `<div class="item has-more">${tile(kindIcon(o.name))}<div class="item-main"><h3>${esc(o.name)}</h3><div class="meta"><span class="badge">${o.shared ? 'Delad' : 'Egen'}</span>${d}${o.shared ? ` · från ${esc(o.shared)}` : ''}${reviewState(o)}</div>${o.desc ? `<p>${esc(firstSentences(o.desc, 2))}</p>` : ''}${rejected?.note ? `<p class="meta"><b>Från granskaren:</b> <span class="no-i18n">${esc(rejected.note)}</span></p>` : ''}<div class="more-box" hidden></div>${share.startsWith('<div') ? share : ''}</div>
     <div class="item-actions">${o.desc ? moreBtn(x) : ''}<a class="go" href="${esc(mapsUrl(o.lat, o.lon))}" target="_blank" rel="noopener">Hitta hit</a>${share.startsWith('<button') ? share : ''}${o.submitted && acc.user ? `<button class="link inline" data-own="withdraw" data-id="${esc(o.id)}">Sluta visa för alla</button>` : ''}<button class="link inline" data-own="del" data-id="${esc(o.id)}">Ta bort</button></div></div>`;
 }
 function sharedItem(o) {
   const d = state.lat != null ? fmtDist(distKm(state.lat, state.lon, o.lat, o.lon)) : '';
   const x = sharedPlace(o);
   const mine = o.src === 'group' && o.by === cloud.account.user?.uid;
-  return `<div class="item has-more"><div class="item-main"><h3>${esc(o.name)}</h3><div class="meta"><span class="badge${places.unproven(o) ? ' unproven' : ''}">${o.src === 'group' ? esc(o.group) : places.checkLabel(o)}</span>${d}${o.byName ? ` · från ${esc(o.byName)}` : ''}</div>${o.desc ? `<p>${esc(firstSentences(o.desc, 2))}</p>` : ''}${o.src === 'group' ? '' : places.sourcesHtml(o)}<div class="more-box" hidden></div></div>
+  return `<div class="item has-more">${tile(kindIcon(o.name))}<div class="item-main"><h3>${esc(o.name)}</h3><div class="meta"><span class="badge${places.unproven(o) ? ' unproven' : ''}">${o.src === 'group' ? esc(o.group) : places.checkLabel(o)}</span>${d}${o.byName ? ` · från ${esc(o.byName)}` : ''}</div>${o.desc ? `<p>${esc(firstSentences(o.desc, 2))}</p>` : ''}${o.src === 'group' ? '' : places.sourcesHtml(o)}<div class="more-box" hidden></div></div>
     <div class="item-actions">${o.desc ? moreBtn(x) : ''}<a class="go" href="${esc(mapsUrl(o.lat, o.lon))}" target="_blank" rel="noopener">Hitta hit</a>${mine ? `<button class="link inline" data-own="ungroup" data-g="${esc(o.gid)}" data-id="${esc(o.pid)}">Ta bort från gruppen</button>` : ''}</div></div>`;
 }
 
@@ -4014,8 +4015,8 @@ let groupForm = false;
 const reviews = { list: null, loading: false, error: '' };
 function renderGroups() {
   const acc = cloud.account;
-  if (!acc.user && cloud.savedIn() !== 'phone') return card('Dela med vänner', `<p class="meta">${acc.ready ? 'Kontot går inte att nå just nu.' : 'Ansluter till ditt konto…'}</p>`);
-  if (!acc.user) return card('Dela med vänner', `<p class="meta">Logga in under ⚙ för att skapa en grupp, bjuda in vänner och se varandras platser, eller visa en plats för alla.</p><div class="trip-buttons"><span></span><button class="link inline" data-acct="open">Logga in</button></div>`);
+  if (!acc.user && cloud.savedIn() !== 'phone') return fold('grupper', 'ppl', 'Dela med vänner', `<p class="meta">${acc.ready ? 'Kontot går inte att nå just nu.' : 'Ansluter till ditt konto…'}</p>`);
+  if (!acc.user) return fold('grupper', 'ppl', 'Dela med vänner', `<p class="meta">Logga in under ⚙ för att skapa en grupp, bjuda in vänner och se varandras platser, eller visa en plats för alla.</p><div class="trip-buttons"><span></span><button class="link inline" data-acct="open">Logga in</button></div>`);
   const gl = acc.groups.map((g) => {
     const n = getShared().filter((x) => x.gid === g.id).length;
     return `<div class="item nofold"><div class="item-main"><h3>${esc(g.name)}</h3><div class="meta">${g.members.length} ${g.members.length === 1 ? 'medlem' : 'medlemmar'} · ${n} ${n === 1 ? 'plats' : 'platser'}</div></div>
@@ -4023,11 +4024,11 @@ function renderGroups() {
   }).join('');
   const form = groupForm ? `<form id="group-form" class="own-form" autocomplete="off"><input id="group-name" type="text" placeholder="Gruppens namn, t.ex. Familjen" aria-label="Gruppens namn" required maxlength="60"><div class="trip-buttons"><button type="button" class="link inline" data-grp="cancel">Avbryt</button><button type="submit" class="primary small">Skapa grupp</button></div></form>` : '';
   const shared = getShared();
-  const near = state.lat != null ? shared.map((x) => ({ ...x, dist: distKm(state.lat, state.lon, x.lat, x.lon) })).sort((a, b) => a.dist - b.dist).slice(0, 12) : shared.slice(0, 12);
-  let html = `<div class="card"><div class="card-head"><h2>Grupper</h2><button class="link inline" data-grp="new">+ Ny grupp</button></div>${form}
+  const near = state.lat != null ? shared.map((x) => ({ ...x, dist: distKm(state.lat, state.lon, x.lat, x.lon) })).sort((a, b) => a.dist - b.dist) : shared;
+  let html = fold('grupper', 'ppl', 'Grupper', `<div class="fold-add"><button class="link inline" data-grp="new">+ Ny grupp</button></div>${form}
     ${gl || (groupForm ? '' : '<p class="meta">Skapa en grupp och bjud in familj eller vänner. Platser ni delar med gruppen syns och läses upp för alla i den.</p>')}
-    ${acc.joined ? `<p class="meta">Du är nu med i ${esc(acc.joined)}.</p>` : ''}</div>`;
-  if (near.length) html += card('Delade platser', near.map(sharedItem).join(''));
+    ${acc.joined ? `<p class="meta">Du är nu med i ${esc(acc.joined)}.</p>` : ''}`, { force: groupForm || !!acc.joined, note: acc.groups.length ? `<span class="no-i18n">${acc.groups.length}</span>` : '' });
+  if (near.length) html += fold('delade', 'map', 'Delade platser', shortList('delade', near.map(sharedItem), 5), { note: `<span class="no-i18n">${near.length}</span>` });
   if (acc.admin) {
     html += places.queueCard(reviews);
     html += reportsCard();
@@ -4216,7 +4217,7 @@ function initAccount() {
     if (!localStorage.getItem('cloud-uid')) {
       renderAccount();
       localStorage.setItem('welcomed', '1');
-      setTimeout(() => { $('#settings').showModal(); $('#account').scrollIntoView({ block: 'start' }); }, 300);
+      setTimeout(() => { $('#settings').showModal(); reveal($('#account')).scrollIntoView({ block: 'start' }); }, 300);
     }
   }
 }
@@ -4635,13 +4636,23 @@ function openReport(kind, el) {
   if (tour) Object.assign(reportCtx, tour);
   $('#report-what').textContent = tour ? `Gäller: ${tour.what}` : what ? `Gäller: ${what}${reportCtx.place && reportCtx.place !== what ? ` (nära ${reportCtx.place})` : ''}` : 'Skriv vad du saknar, vad som kan bli bättre eller vad som är fel.';
   setReportKind(kind === 'general' ? '' : 'fel');
-  $('#report-text').value = '';
   $('#report-status').textContent = '';
   $('#report-name').hidden = !!cloud.account.user;
   $('#report-name').value = localStorage.getItem('own-name') || '';
   $('#help').open && $('#help').close();
   $('#report').showModal();
   setTimeout(() => $('#report-text').focus(), 50);
+}
+// Alla rutor (dialog.sheet) stängs med krysset eller ett tryck utanför. Fältet man skriver i lämnas först,
+// så att det sparas. Drar man ut ur rutan när man markerar text ska den vara kvar, därför räknas var trycket började.
+function initSheets() {
+  const outside = (d, e) => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+  document.querySelectorAll('dialog.sheet').forEach((d) => {
+    let down = false;
+    const close = () => { if (d.contains(document.activeElement)) document.activeElement.blur(); d.close(); };
+    d.addEventListener('pointerdown', (e) => { down = outside(d, e); });
+    d.addEventListener('click', (e) => { if (e.target.closest('[data-sheet-close]') || (down && outside(d, e))) close(); });
+  });
 }
 function initReports() {
   document.addEventListener('click', (e) => {
@@ -4656,6 +4667,7 @@ function initReports() {
     btn.disabled = true; $('#report-status').textContent = 'Skickar…';
     try {
       await cloud.sendReport({ ...reportCtx, what: [REPORT_KINDS[reportKind], reportCtx.what].filter(Boolean).join(': '), text: $('#report-text').value.trim(), name: $('#report-name').value.trim(), app: document.querySelector('script[src^="app.js"]')?.getAttribute('src')?.split('v=')[1] || '' });
+      $('#report-text').value = ''; // annars ligger texten kvar till nästa gång, så att den inte försvinner om man råkar stänga
       $('#report-status').textContent = 'Tack! Vi har fått din synpunkt.';
       setTimeout(() => $('#report').close(), 1200);
     } catch { $('#report-status').textContent = 'Det gick inte att skicka. Kontrollera nätet och försök igen.'; }
@@ -4707,8 +4719,8 @@ function reportsCard() {
   const d = (t) => new Date(t).toLocaleString(dateLang(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return `<div class="card" id="reports-card"><div class="card-head"><h2>Synpunkter och felrapporter</h2><button class="link inline" data-rep="load">${r ? 'Uppdatera' : 'Visa'}</button></div>
     ${reports.loading ? '<p class="meta">Hämtar…</p>' : ''}${reports.error ? `<p class="meta err">${esc(reports.error)}</p>` : ''}
-    ${r ? (r.length ? r.map((x) => `<div class="item nofold"><div class="item-main"><h3>${reportHead(x)}</h3><div class="meta">${x.byName ? `<span class="no-i18n">${esc(x.byName)}</span>` : '<span>anonym</span>'} · <span class="no-i18n">${d(x.at)}</span> · <span>${esc(REPORT_VIEWS[x.view] || x.view)}</span>${x.lat ? ` · <a href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">plats</a>` : ''}</div><p class="no-i18n">${esc(x.text)}</p></div>
-      <div class="item-actions"><button class="link inline" data-rep="done" data-id="${esc(x.id)}">Klar</button></div></div>`).join('') : '<p class="meta">Inga nya rapporter.</p>') : '<p class="meta">Det testarna rapporterar hamnar här.</p>'}
+    ${r ? (r.length ? shortList('rapporter', r.map((x) => `<div class="item nofold"><div class="item-main"><h3>${reportHead(x)}</h3><div class="meta">${x.byName ? `<span class="no-i18n">${esc(x.byName)}</span>` : '<span>anonym</span>'} · <span class="no-i18n">${d(x.at)}</span> · <span>${esc(REPORT_VIEWS[x.view] || x.view)}</span>${x.lat ? ` · <a href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">plats</a>` : ''}</div><p class="no-i18n">${esc(x.text)}</p></div>
+      <div class="item-actions"><button class="link inline" data-rep="done" data-id="${esc(x.id)}">Klar</button></div></div>`), 5) : '<p class="meta">Inga nya rapporter.</p>') : '<p class="meta">Det testarna rapporterar hamnar här.</p>'}
     <p class="meta">${notifyOn ? '🔔 Du får en notis när en ny rapport kommer, så länge appen är öppen eller ligger i bakgrunden.' : '<button class="link inline" data-rep="notify">🔔 Få en notis vid nya rapporter</button>'}</p></div>`;
 }
 
@@ -4768,7 +4780,8 @@ document.addEventListener('click', (e) => {
 function setStatus(t) { state.status = t; const el = $('#status'); if (el) { el.textContent = t; el.hidden = !t; } }
 
 const listenBtn = (text, label = 'Lyssna') => text ? `<button class="listen" data-speak="${esc(text)}" data-label="${esc(label)}">${ICON.speaker}${esc(label)}</button>` : '';
-const card = (title, body) => `<div class="card">${title ? `<h2>${esc(title)}</h2>` : ''}${body}</div>`;
+const heading = (title, ic) => (ic ? `<h2 class="h-ic">${icon(ic)}<span>${title}</span></h2>` : `<h2>${title}</h2>`);
+const card = (title, body, ic) => `<div class="card">${title ? heading(esc(title), ic) : ''}${body}</div>`;
 const skeleton = (title) => card(title, '<div class="skeleton"></div><div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:60%"></div>');
 const paragraphs = (t, max = 8) => t.split(/\n+/).filter((p) => p.trim().length > 30).slice(0, max).map((p) => `<p>${esc(p)}</p>`).join('');
 const sourceLink = (ca) => ca ? `<p class="meta"><a href="${esc(readUrl(ca.url))}" target="_blank" rel="noopener">Läs mer på Wikipedia</a></p>` : '';
@@ -4782,12 +4795,12 @@ function sightItem(s) {
   const title = s.wiki ? `<a href="${esc(readUrl(s.wiki))}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name);
   const go = s.lat != null ? `<a class="go" href="${esc(mapsUrl(s.lat, s.lon))}" target="_blank" rel="noopener" aria-label="Vägbeskrivning till ${esc(s.name)} i Google Maps">Hitta hit</a>` : '';
   const more = s.wiki || s.osm || (s.desc && s.desc.length > 40) ? moreBtn(s) : '';
-  return `<div class="item has-more">${s.thumb ? `<img src="${esc(s.thumb)}" alt="" loading="lazy">` : ''}<div class="item-main"><h3 class="no-i18n">${title}</h3><div class="meta"><span class="badge${places.unproven(s) ? ' unproven' : ''}">${esc(s.kind)}</span>${s.dist != null ? fmtDist(s.dist) : ''}${s.hours ? ` · Öppet ${esc(svHours(s.hours))}` : ''}${s.wiki && /^https:\/\/en\./.test(s.wiki) && state.lang !== 'en' ? ' · artikeln finns bara på engelska' : ''}${descNote(s)}</div>${(s.raw ?? s.desc) || s.src?.url ? `<p>${esc((s.raw ?? s.desc) || firstSentences(s.intro, 3))}${s.src?.url && !s.desc ? ` (${esc(s.src.title)}, Wikipedia)` : ''}</p>` : ''}${s.own && s.src === 'public' ? places.sourcesHtml(s) : ''}<div class="more-box" hidden></div></div><div class="item-actions">${more}${go}${ticketBtn(s, 'sevart')}</div>${s.own ? '' : favBtn(s)}</div>`;
+  return `<div class="item has-more">${s.thumb ? `<img src="${esc(s.thumb)}" alt="" loading="lazy">` : tile(kindIcon(s.kind, s.name))}<div class="item-main"><h3 class="no-i18n">${title}</h3><div class="meta"><span class="badge${places.unproven(s) ? ' unproven' : ''}">${esc(s.kind)}</span>${s.dist != null ? fmtDist(s.dist) : ''}${s.hours ? ` · Öppet ${esc(svHours(s.hours))}` : ''}${s.wiki && /^https:\/\/en\./.test(s.wiki) && state.lang !== 'en' ? ' · artikeln finns bara på engelska' : ''}${descNote(s)}</div>${(s.raw ?? s.desc) || s.src?.url ? `<p>${esc((s.raw ?? s.desc) || firstSentences(s.intro, 3))}${s.src?.url && !s.desc ? ` (${esc(s.src.title)}, Wikipedia)` : ''}</p>` : ''}${s.own && s.src === 'public' ? places.sourcesHtml(s) : ''}<div class="more-box" hidden></div></div><div class="item-actions">${more}${go}${ticketBtn(s, 'sevart')}</div>${s.own ? '' : favBtn(s)}</div>`;
 }
 
 function articleItem(p) {
   const go = p.lat != null ? `<a class="go" href="${esc(mapsUrl(p.lat, p.lon))}" target="_blank" rel="noopener" aria-label="Vägbeskrivning till ${esc(p.title)} i Google Maps">Hitta hit</a>` : '';
-  return `<div class="item has-more">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : ''}<div class="item-main">
+  return `<div class="item has-more">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : tile(kindIcon(p.description, p.title))}<div class="item-main">
     <h3 class="no-i18n"><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a></h3>
     <div class="meta">${p.description ? esc(p.description) + ' · ' : ''}${p.dist != null ? fmtDist(p.dist) : ''}${foreignNote(p)}</div>
     <p>${esc(firstSentences(p.extract, 2))}</p><div class="more-box" hidden></div></div><div class="item-actions">${moreBtn(p)}${go}</div>${favBtn({ ...p, name: p.title })}</div>`;
@@ -4817,7 +4830,7 @@ function renderHome() {
 }
 
 function guideToggle() {
-  return `<button class="drive-open" data-drive="open" aria-label="Öppna körläget">🚗 Körläge</button><button class="guide-toggle ${guide.on ? 'on' : ''}" data-guide="1" aria-pressed="${guide.on}"><span class="led"></span>${guide.on ? 'Reseguiden är på · tryck för att stänga av' : 'Starta reseguiden – säger till om sevärt på vägen'}</button>`;
+  return `<button class="drive-open" data-drive="open" aria-label="Öppna körläget">${icon('car')}<span>Körläge</span></button><button class="guide-toggle ${guide.on ? 'on' : ''}" data-guide="1" aria-pressed="${guide.on}"><span class="led"></span>${guide.on ? 'Reseguiden är på · tryck för att stänga av' : 'Starta reseguiden – säger till om sevärt på vägen'}</button>`;
 }
 
 function renderHeroInfo() {
@@ -4837,39 +4850,40 @@ function renderHomeContent() {
       <div class="trip-buttons"><button type="button" class="primary small" data-hint="voice">Visa hur</button><button type="button" class="link inline" data-hint="off">Inte nu</button></div></div>`;
   }
   const spot = closest(), here = spot?.name ? spot : nearbyList()[0];
-  if (here && here.dist != null && here.dist < 1) html += card('Precis här', here.name ? sightItem(here) : articleItem(here));
+  if (here && here.dist != null && here.dist < 1) html += card('Precis här', here.name ? sightItem(here) : articleItem(here), 'pin');
   const ca = state.cityArticle;
-  if (ca) html += card(`Om ${ca.title}`, `${ca.intro ? `<p>${esc(firstSentences(ca.intro, 4))}</p>` : ''}${sourceLink(ca)}${foreignArticle(ca) ? `<p class="meta">${foreignArticle(ca)}</p>` : ''}`);
+  if (ca) html += card(`Om ${ca.title}`, `${ca.intro ? `<p>${esc(firstSentences(ca.intro, 4))}</p>` : ''}${sourceLink(ca)}${foreignArticle(ca) ? `<p class="meta">${foreignArticle(ca)}</p>` : ''}`, 'book');
   else if (state.loading) html += skeleton('Om platsen');
   html += tours.homeCard();
   html += landCard();
   html += bookingsCard();
-  html += happeningsCard(4);
+  html += happeningsCard(3);
   const ff = funFact();
-  if (ff) html += card('Visste du?', `<p>${esc(ff.s)}</p><p class="meta"><span>Ur</span> <a href="${esc(ff.p.url)}" target="_blank" rel="noopener">${esc(ff.p.title)}</a>${ff.p.dist != null ? ` · <span>${fmtDist(ff.p.dist)} bort</span>` : ''}</p>`);
+  if (ff) html += card('Visste du?', `<p>${esc(ff.s)}</p><p class="meta"><span>Ur</span> <a href="${esc(ff.p.url)}" target="_blank" rel="noopener">${esc(ff.p.title)}</a>${ff.p.dist != null ? ` · <span>${fmtDist(ff.p.dist)} bort</span>` : ''}</p>`, 'bulb');
   const sights = sightsForView().filter((x) => x !== here && x.name !== here?.name);
-  if (sights.length) html += card('Nära dig', sights.slice(0, 3).map(sightItem).join('') + `<button class="link" data-view="sevart">Visa alla sevärdheter</button>`);
+  if (sights.length) html += card('Nära dig', sights.slice(0, 3).map(sightItem).join('') + `<button class="link" data-view="sevart">Visa alla sevärdheter</button>`, 'eye');
   return html + renderMine() + feedbackCard();
 }
-const feedbackCard = () => card('Saknar du något?', '<p>Berätta vad du saknar eller vad som kan bli bättre. Du behöver inget konto.</p><button type="button" class="primary small" data-report="general">Tyck till</button>');
+const feedbackCard = () => card('Saknar du något?', '<p>Berätta vad du saknar eller vad som kan bli bättre. Du behöver inget konto.</p><button type="button" class="primary small" data-report="general">Tyck till</button>', 'msg');
 
 // Namn på s, x och z får inget extra s på svenska (Västerås historia). Övriga språk känner igen mönstret med s.
 const historyTitle = (t) => `${t}${state.lang === 'sv' && /[sxz]$/i.test(t) ? '' : 's'} historia`;
+const eventIcon = (e) => { const k = kindIcon(`${e.label} ${e.desc}`); return ['shield', 'ship', 'church', 'castle'].includes(k) ? k : 'clock'; };
 function renderHistory() {
   if (!state.lat) return emptyState();
   let html = `<div class="view-head"><div><p class="eyebrow">${esc(state.settlement?.name || '')}</p><h1>Historia</h1></div>${listenBtn(historyNarration(), 'Läs upp allt')}</div>`;
   const sec = findSection(HISTORY_HEADS);
-  if (sec) html += card(historyTitle(state.cityArticle.title), paragraphs(sec.text, 10) + sourceLink(state.cityArticle) + (foreignArticle(state.cityArticle) ? `<p class="meta">${foreignArticle(state.cityArticle)}</p>` : ''));
+  if (sec) html += card(historyTitle(state.cityArticle.title), shortText('historia', paragraphs(sec.text, 10).split(/(?<=<\/p>)/)) + sourceLink(state.cityArticle) + (foreignArticle(state.cityArticle) ? `<p class="meta">${foreignArticle(state.cityArticle)}</p>` : ''), 'book');
   else if (state.loading) html += skeleton('Historia');
   if (state.events === undefined) html += skeleton('Historiska händelser');
   else if (state.events?.length) {
-    html += card('Händelser i närheten', '<p class="meta">Tryck på Hör mer för en sammanfattning.</p>' + state.events.map((e) => `<div class="item has-more"><div class="item-main">
+    html += card('Händelser i närheten', shortList('handelser', state.events.slice().sort((a, b) => a.dist - b.dist).map((e) => `<div class="item has-more">${tile(eventIcon(e))}<div class="item-main">
       <h3>${e.date ? `<span class="badge">${esc(fmtEventDate(e.date))}</span>` : ''}<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.label)}</a></h3>
-      <div class="meta">${esc(e.desc)}${e.desc ? ' · ' : ''}${fmtDist(e.dist)} bort${e.translated ? ' · översatt' : ''}</div><div class="more-box" hidden></div></div>${moreBtn(e)}</div>`).join(''));
+      <div class="meta">${esc(e.desc)}${e.desc ? ' · ' : ''}${fmtDist(e.dist)} bort${e.translated ? ' · översatt' : ''}</div><div class="more-box" hidden></div></div><div class="item-actions">${moreBtn(e)}</div></div>`)), 'clock');
   }
   html += oldPhotosCard();
-  const hist = historicPlaces().slice(0, 8);
-  if (hist.length) html += card('Historiska platser', hist.map(articleItem).join(''));
+  const hist = historicPlaces();
+  if (hist.length) html += card('Historiska platser', shortList('historiska', hist.map(articleItem), 5), 'museum');
   return html;
 }
 
@@ -4955,7 +4969,7 @@ function oldPhotosCard() {
   if (!list?.length) return '';
   return card('Då och nu', `<p class="meta">Gamla fotografier från trakten. Tryck på en bild för att se hur platsen ser ut i dag.</p>
     <div class="then-strip">${list.map((x, i) => `<button type="button" class="then-item" data-then="${i}"><img src="${esc(x.thumb)}" alt="" loading="lazy"><span>${x.year}</span></button>`).join('')}</div>
-    <div id="then-view"></div>`);
+    <div id="then-view"></div>`, 'img');
 }
 function showThen(i) {
   const x = state.oldPhotos?.[i];
@@ -4975,15 +4989,15 @@ function renderSights() {
   html += '<div class="map-slot" data-map="sevart"></div>';
   if (list.length) {
     const note = state.sights.length ? '' : '<p class="meta">Kartdatabasen svarade inte just nu, så listan bygger på Wikipedia.</p>';
-    html += card('', note + list.map(sightItem).join(''));
+    html += card('', note + shortList('sevart', list.map(sightItem)));
   } else if (state.loading) html += skeleton('Sevärdheter');
   else html += card('', '<p>Inga sevärdheter hittades i närheten.</p>');
-  const more = nearbyList().filter((p) => !list.some((s) => s.name === p.title)).slice(0, 15);
+  const more = nearbyList().filter((p) => !list.some((s) => s.name === p.title));
   const enNote = more.some((p) => p.foreign) ? `<p class="meta">Jag hittade inte allt på ${state.lang === 'sv' ? 'svenska' : 'ditt språk'}. Det som bara finns på engelska Wikipedia är märkt.</p>` : '';
-  if (more.length) html += card('Mer i närheten', enNote + more.map(articleItem).join(''));
+  if (more.length) html += card('Mer i närheten', enNote + shortList('artiklar', more.map(articleItem), 5), 'search');
   html += toursCard();
   if (state.nearestTowns.length) {
-    html += card('Orter runt omkring', state.nearestTowns.slice(0, 5).map((t) => `<div class="item"><div class="item-main"><h3 class="no-i18n">${esc(t.name)}</h3><div class="meta">${t.type === 'city' ? 'Stad' : 'Ort'}${fmtDist(t.dist) ? ` · ${fmtDist(t.dist)}` : ''}${t.population ? ' · ' + esc(fmtNum(t.population)) + ' invånare' : ''}</div></div></div>`).join(''));
+    html += card('Orter runt omkring', shortList('orter', state.nearestTowns.slice(0, 10).map((t) => `<div class="item">${tile('town')}<div class="item-main"><h3 class="no-i18n">${esc(t.name)}</h3><div class="meta">${t.type === 'city' ? 'Stad' : 'Ort'}${fmtDist(t.dist) ? ` · ${fmtDist(t.dist)}` : ''}${t.population ? ' · ' + esc(fmtNum(t.population)) + ' invånare' : ''}</div></div></div>`), 3), 'town');
   }
   return html;
 }
@@ -4998,9 +5012,9 @@ function renderAsk() {
     </form>
     <div class="suggest">${ex.map((q) => `<button class="chip" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>
     <div id="answer"></div>
-    <div class="card look-card"><h2>Vad är det där?</h2>
+    <div class="card look-card">${heading('Vad är det där?', 'eye')}
       <p class="meta">${aiKey() ? 'Fota en byggnad eller utsikt, så berättar appen vad det är. Eller peka med telefonen.' : 'Peka telefonen mot det du ser, så gissar appen vad det är utifrån riktningen. Med en AI-nyckel kan du också fota.'}</p>
-      <div class="look-btns"><button class="primary" data-look="point">🧭 Peka</button>${aiKey() ? '<label class="primary look-photo">📷 Fota<input id="look-file" type="file" accept="image/*" capture="environment" hidden></label>' : ''}</div>
+      <div class="look-btns"><button class="primary" data-look="point">${icon('target')}<span>Peka</span></button>${aiKey() ? `<label class="primary look-photo">${icon('cam')}<span>Fota</span><input id="look-file" type="file" accept="image/*" capture="environment" hidden></label>` : ''}</div>
       <div id="look-out"></div></div>
     <div id="quiz">${renderQuiz()}</div>`;
 }
@@ -5103,12 +5117,12 @@ async function lookPhoto(file) {
     lookShow(`<div class="answer"><p>${esc(text)}</p></div>`);
     speak(text, 'Vad är det där?');
   } catch (e) {
-    lookShow(`<p class="meta err">${/HTTP 40[0-3]|HTTP 429/.test(e?.message || '') ? 'AI-nyckeln fungerade inte (kontrollera nyckeln och att betalning är påslagen).' : 'Det gick inte att titta på bilden just nu.'} Prova 🧭 Peka i stället.</p>`);
+    lookShow(`<p class="meta err">${/HTTP 40[0-3]|HTTP 429/.test(e?.message || '') ? 'AI-nyckeln fungerade inte (kontrollera nyckeln och att betalning är påslagen).' : 'Det gick inte att titta på bilden just nu.'} Prova Peka i stället.</p>`);
   }
 }
 
 // ---------- Bilfrågesport: frågor om trakten ni kör igenom ----------
-const quiz = { qs: null, i: 0, score: 0, answered: null, loading: false, error: '', level: localStorage.getItem('quiz-level') || 'vuxna', theme: localStorage.getItem('quiz-theme') || 'trakten' };
+const quiz = { qs: null, custom: null, i: 0, score: 0, answered: null, loading: false, error: '', level: localStorage.getItem('quiz-level') || 'vuxna', theme: localStorage.getItem('quiz-theme') || 'trakten' };
 // De inbyggda frågorna på appens språk: svenska i quizbank.js, övriga i innehall/quiz-<språk>.js.
 const banks = { sv: QUIZ_BANK };
 async function loadBank() {
@@ -5189,25 +5203,37 @@ async function aiQuiz() {
   }
   return null;
 }
-const LETTERS = ['A', 'B', 'C'];
+const LETTERS = ['A', 'B', 'C', 'D'];
 function quizSpeech(q) { return `${q.q} ${q.options.map((o, i) => `${LETTERS[i]}: ${o.replace(/\.$/, '')}.`).join(' ')}`; }
 // text är den del av say som redan är på språket om frågan är det (own). Då översätts bara resten.
 function sayQuiz(say, q, text) {
   if (!q.own || !text) return speak(say, 'Frågesport');
+  if (q.lang && q.lang !== state.lang) return speakIn(text, 'Frågesport', q.lang); // egen frågesport på ett annat språk än appens
+  if (state.lang === 'sv') return speakIn(say, 'Frågesport', 'sv');
   speakIn(i18n.applySpoken(say.replace(text, () => '¤'), true).replace('¤', () => text), 'Frågesport', state.lang);
 }
 function renderQuiz() {
   if (quiz.loading) return card('Bilfrågesport', '<p class="meta">Hittar på frågor om trakten…</p><div class="skeleton"></div>');
-  if (!quiz.qs) return `<div class="card"><div class="card-head"><h2>Bilfrågesport</h2></div><p class="meta">Frågor som läses upp så att alla i bilen kan svara. ${aiKey() ? 'AI:n gör nya frågor varje gång.' : 'Med en AI-nyckel blir det nya frågor varje gång.'}</p>
+  if (!quiz.qs) return `<div class="card"><div class="card-head">${heading('Bilfrågesport', 'quiz')}</div><p class="meta">Frågor som läses upp så att alla i bilen kan svara. ${aiKey() ? 'AI:n gör nya frågor varje gång.' : 'Med en AI-nyckel blir det nya frågor varje gång.'}</p>
     <label class="field-label">För vem?</label><div class="chips">${[['barn', 'Barn'], ['vuxna', 'Vuxna']].map(([k, l]) => `<button type="button" class="chip ${quiz.level === k ? 'on' : ''}" data-quiz="level" data-v="${k}" aria-pressed="${quiz.level === k}">${l}</button>`).join('')}</div>
     <label class="field-label">Tema</label><div class="chips">${QUIZ_THEMES.map(([k, l]) => `<button type="button" class="chip ${quiz.theme === k ? 'on' : ''}" data-quiz="theme" data-v="${k}" aria-pressed="${quiz.theme === k}">${esc(l)}</button>`).join('')}</div>
-    ${quiz.error ? `<p class="meta err">${esc(quiz.error)}</p>` : ''}<button class="primary" data-quiz="start">Starta frågesporten</button></div>`;
-  if (quiz.i >= quiz.qs.length) return `<div class="card quiz"><h2>Klart!</h2><p class="quiz-score">${quiz.score} av ${quiz.qs.length} rätt</p><div class="trip-buttons"><button class="link inline" data-quiz="menu">Byt tema</button><button class="primary small" data-quiz="start">Nya frågor</button></div></div>`;
+    ${quiz.error ? `<p class="meta err">${esc(quiz.error)}</p>` : ''}<button class="primary" data-quiz="start">Starta frågesporten</button></div>${ownQuizCard()}`;
+  if (quiz.i >= quiz.qs.length) return `<div class="card quiz"><h2>Klart!</h2><p class="quiz-score">${quiz.score} av ${quiz.qs.length} rätt</p><div class="trip-buttons"><button class="link inline" data-quiz="menu">${quiz.custom ? 'Klar' : 'Byt tema'}</button>${quiz.custom ? `<button type="button" class="primary small" data-oq="play" data-id="${esc(quiz.custom.id)}">Spela igen</button>` : '<button class="primary small" data-quiz="start">Nya frågor</button>'}</div></div>`;
   const q = quiz.qs[quiz.i], a = quiz.answered, no = q.own ? ' no-i18n' : ''; // own = redan på språket
   return `<div class="card quiz"><div class="card-head"><h2>Fråga ${quiz.i + 1} av ${quiz.qs.length}</h2><span class="meta">${quiz.score} rätt</span></div>
     <p class="quiz-q${no}">${esc(q.q)}</p>
     <div class="quiz-opts${no}">${q.options.map((o, i) => `<button class="quiz-opt ${a != null ? (i === q.answer ? 'right' : i === a ? 'wrong' : '') : ''}" data-quiz="ans" data-i="${i}" ${a != null ? 'disabled' : ''}><b>${LETTERS[i]}</b>${esc(o)}</button>`).join('')}</div>
-    ${a != null ? `<p class="meta${no}">${esc(q.fact || '')}</p><button class="primary" data-quiz="next">${quiz.i + 1 < quiz.qs.length ? 'Nästa fråga' : 'Se resultatet'}</button>` : `<button class="link inline" data-quiz="repeat">${ICON.speaker} Läs frågan igen</button>`}</div>`;
+    ${a != null ? `<p class="meta${no}">${esc(q.fact || '')}</p><button class="primary" data-quiz="next">${quiz.i + 1 < quiz.qs.length ? 'Nästa fråga' : 'Se resultatet'}</button>` : `<button class="link inline" data-quiz="repeat">${ICON.speaker} Läs frågan igen</button>`}${quiz.custom ? '<button type="button" class="link" data-quiz="menu">Avsluta</button>' : ''}</div>`;
+}
+// Spelar en egen frågesport (own-quiz.js).
+function playOwnQuiz(custom, qs) {
+  if (!qs.length) return;
+  unlockSpeech();
+  Object.assign(quiz, { qs, custom, i: 0, score: 0, answered: null, loading: false, error: '' });
+  if (state.view !== 'fraga') setView('fraga', { read: false }); else drawQuiz();
+  $('#quiz').scrollIntoView({ block: 'start' });
+  const text = quizSpeech(qs[0]);
+  sayQuiz(`Fråga 1. ${text}`, qs[0], text);
 }
 function drawQuiz() { const el = $('#quiz'); if (el) el.innerHTML = renderQuiz(); }
 async function quizAction(btn) {
@@ -5218,13 +5244,17 @@ async function quizAction(btn) {
     if (!qs) { await loadBank(); qs = offlineQuiz(); }
     quiz.loading = false;
     if (qs.length < 2) { quiz.qs = null; quiz.error = 'Jag vet för lite om platsen just nu. Tryck på Var är jag? först, eller välj ett annat tema.'; return drawQuiz(); }
-    Object.assign(quiz, { qs, i: 0, score: 0, answered: null });
+    Object.assign(quiz, { qs, custom: null, i: 0, score: 0, answered: null });
     drawQuiz(); sayQuiz(`Frågesport om ${themeLabel(quiz.theme).toLowerCase()}! Första frågan. ${quizSpeech(qs[0])}`, qs[0], quizSpeech(qs[0]));
   } else if (a === 'ans' && quiz.answered == null) {
     const i = Number(btn.dataset.i), q = quiz.qs[quiz.i];
     quiz.answered = i;
     if (i === q.answer) quiz.score++;
     drawQuiz();
+    if (quiz.custom) { // svaret är användarens egen text och ska inte översättas
+      const right = `${LETTERS[q.answer]}, ${q.options[q.answer]}.`;
+      return sayQuiz(i === q.answer ? `Rätt! ${right}` : `Tyvärr, rätt svar är ${right}`, q, right);
+    }
     sayQuiz(`${i === q.answer ? 'Rätt!' : `Tyvärr, rätt svar är ${LETTERS[q.answer]}, ${q.options[q.answer]}.`} ${q.fact || ''}`, q, q.fact);
   } else if (a === 'next') {
     quiz.i++; quiz.answered = null; drawQuiz();
@@ -5232,7 +5262,7 @@ async function quizAction(btn) {
     else speak(`Slut! Ni fick ${quiz.score} av ${quiz.qs.length} rätt.${quiz.score === quiz.qs.length ? ' Alla rätt, snyggt!' : ''}`, 'Frågesport');
   } else if (a === 'repeat') sayQuiz(quizSpeech(quiz.qs[quiz.i]), quiz.qs[quiz.i], quizSpeech(quiz.qs[quiz.i]));
   else if (a === 'level' || a === 'theme') { quiz[a] = btn.dataset.v; localStorage.setItem(`quiz-${a}`, btn.dataset.v); quiz.error = ''; drawQuiz(); }
-  else if (a === 'menu') { quiz.qs = null; drawQuiz(); }
+  else if (a === 'menu') { if (quiz.custom) stopSpeaking(); quiz.qs = quiz.custom = null; drawQuiz(); }
 }
 
 function emptyState() {
@@ -5342,6 +5372,7 @@ async function mountMap() {
 function setView(v, { read = false } = {}) {
   const changed = state.view !== v;
   if (changed && state.view === 'resa') tours.leaving();
+  if (changed) resetLists();
   state.view = v;
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === ({ land: 'har', goda: 'resa' }[v] || v))));
   if (changed || v !== 'fraga') {
@@ -5512,6 +5543,7 @@ function init() {
   $('#ai-key').value = aiKey();
   $('#ai-key').addEventListener('change', () => { localStorage.setItem('ai-key', $('#ai-key').value.trim()); checkAIKey(); });
   $('#btn-settings').addEventListener('click', checkAIKey);
+  document.querySelectorAll('[data-ic]').forEach((el) => { el.outerHTML = icon(el.dataset.ic); });
   renderInterests();
   $('#interests').addEventListener('click', (e) => { const b = e.target.closest('[data-interest]'); if (b) toggleInterest(b.dataset.interest); });
   const guideSel = () => { $('#guide-mode').value = guideCfg().mode; $('#guide-only').value = guideCfg().only ? '1' : '0'; $('#guide-km').value = String(guideCfg().km); };
@@ -5608,7 +5640,7 @@ function init() {
     const hi = e.target.closest('[data-hint]');
     if (hi) {
       localStorage.setItem('hint-voice-off', '1');
-      if (hi.dataset.hint === 'voice') { refreshSettingsFields(); $('#settings').showModal(); setTimeout(() => $('#tts-provider')?.scrollIntoView({ block: 'center' }), 100); }
+      if (hi.dataset.hint === 'voice') { refreshSettingsFields(); $('#settings').showModal(); setTimeout(() => reveal($('#tts-provider'))?.scrollIntoView({ block: 'center' }), 100); }
       return render();
     }
     if (e.target.closest('[data-earn]')) return openCreate();
@@ -5659,13 +5691,12 @@ function init() {
       cloud.decidePlace(sub, act, note).then(loadReviews).catch(() => { reviews.error = 'Det gick inte att spara beslutet.'; render(); });
       return;
     }
-    if (e.target.closest('[data-acct="open"]')) { $('#btn-settings').click(); $('#account')?.scrollIntoView({ block: 'start' }); return; }
+    if (e.target.closest('[data-acct="open"]')) { $('#btn-settings').click(); reveal($('#account'))?.scrollIntoView({ block: 'start' }); return; }
     const dy = e.target.closest('[data-diary]');
     if (dy) {
       const a = dy.dataset.diary;
       if (a === 'new') { diaryForm = true; render(); $('#diary-note')?.focus(); return; }
       if (a === 'cancel') { diaryForm = false; return render(); }
-      if (a === 'all') { diaryAll = !diaryAll; return render(); }
       if (a === 'share') return shareDiary();
       if (a === 'del') { if (confirmDelete(dy)) deleteDiary(dy.dataset.id); return; }
     }
@@ -5747,7 +5778,7 @@ function init() {
     const m = e.target.closest('[data-minutes]');
     if (m) { food.minutes = Number(m.dataset.minutes); localStorage.setItem('food-minutes', String(food.minutes)); food.results = null; render(); return; }
     const f = e.target.closest('[data-food]');
-    if (f?.dataset.food === 'key') { $('#btn-settings').click(); const d = $('.howto'); if (d && f.textContent.includes('fixar')) d.open = true; $('#google-key')?.scrollIntoView({ block: 'center' }); return; }
+    if (f?.dataset.food === 'key') { $('#btn-settings').click(); reveal($('#google-key')); const d = $('#google-settings .howto'); if (d && /fixar/.test(f.dataset.help || '')) d.open = true; $('#google-key')?.scrollIntoView({ block: 'center' }); return; }
     if (f?.dataset.food === 'search') { unlockSpeech(); const v = $('#dest-input')?.value.trim(); if (v && v !== food.dest?.name) return setFoodDest(v); return findFood(); }
     if (f?.dataset.food === 'wider') { unlockSpeech(); return findFood(true); }
     if (f?.dataset.food === 'clear') { food.dest = null; localStorage.removeItem('food-dest'); food.results = null; render(); }
@@ -5782,15 +5813,14 @@ function init() {
     unlockSpeech();
     whereAmI();
   });
+  $('#welcome-x').addEventListener('click', () => $('#welcome-skip').click());
   $('#welcome-skip').addEventListener('click', () => { localStorage.setItem('welcomed', '1'); $('#welcome').hidden = true; render(); });
   $('#welcome-interests').addEventListener('click', (e) => { const b = e.target.closest('[data-interest]'); if (b) toggleInterest(b.dataset.interest); });
   renderInterests();
   $('#btn-intro').addEventListener('click', () => { $('#settings').close(); renderInterests(); $('#welcome').hidden = false; });
   $('#btn-create').addEventListener('click', openCreate);
   $('#create').addEventListener('click', (e) => {
-    // Ett tryck utanför rutan träffar själva dialogen.
-    const r = $('#create').getBoundingClientRect(), outside = e.target === $('#create') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
-    const k = outside ? 'close' : e.target.closest('[data-create]')?.dataset.create;
+    const k = e.target.closest('[data-create]')?.dataset.create;
     if (!k) return;
     $('#create').close();
     startCreate(k);
@@ -5798,6 +5828,7 @@ function init() {
   $('#btn-help').addEventListener('click', () => $('#help').showModal());
   $('#help-close').addEventListener('click', () => $('#help').close());
   initReports();
+  initSheets();
   $('#manual-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const q = $('#manual-input').value.trim();
@@ -5819,7 +5850,8 @@ function init() {
   places.initPlaces({ esc, mapsUrl });
   initGoda({ state, esc, card, setView, distKm, bookBtn, partnerOn, city: () => cityName() || state.settlement?.name || '', games: guideGames, loadGames: loadGameShop, openGame, render, paidTours: tours.forSale, hasPaidTours: tours.hasPaid, openTour: tours.show });
   tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
-    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey });
+    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz });
+  initOwnQuiz({ esc, heading, tr: (s) => i18n.t(s, true), confirmDelete, play: playOwnQuiz, mine: tours.ownQuiz, changed: () => { if (!quiz.qs && !quiz.loading) drawQuiz(); } });
   initGames({ state, cloud, esc });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: () => !!cloudCfg().gkey, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();

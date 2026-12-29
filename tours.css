@@ -92,8 +92,9 @@
 .segmented.tur-roles b { display: block; font-size: 17px; }
 .segmented.tur-roles small, .tur-ways small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .tur-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.tur-ways button { display: block; padding: 16px 14px; border-radius: 18px; text-align: start; background: var(--accent-soft); overflow-wrap: anywhere; }
-.tur-ways button > span { display: block; font-size: 26px; line-height: 1; margin-bottom: 8px; }
+.tur-ways button { display: flex; flex-direction: column; justify-content: flex-start; padding: 16px 14px; border-radius: 18px; text-align: start; background: var(--accent-soft); overflow-wrap: anywhere; }
+.tur-ways button > svg.i { display: block; width: 28px; height: 28px; margin-bottom: 8px; }
+.tur-roles b svg.i { width: 19px; height: 19px; margin-inline-end: 7px; vertical-align: -3px; }
 .tur-ways b { display: block; font-size: 18px; }
 .tur-ways .make { background: var(--accent); color: var(--accent-ink); }
 .tur-ways .make small { color: inherit; }
@@ -183,9 +184,6 @@
 .ar-clue p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 .ar-book summary { font-weight: 750; cursor: pointer; min-height: 32px; }
 .tur-draft-note { margin: 0 4px 10px; }
-#tur-leave { position: fixed; }
-#tur-leave h2 { padding-inline-end: 48px; }
-.sheet-x { position: absolute; top: 12px; inset-inline-end: 12px; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); color: var(--ink); font-size: 18px; }
 #tur-leave-miss { max-height: 30dvh; overflow-y: auto; }
 /* Skapa och tjäna pengar (earnCard i blocks.js). Samma färger i ljust och mörkt läge. */
 .earn { margin: 0 0 14px; padding: 20px; border-radius: var(--radius); background: #f0a53a; color: #241400; }
@@ -197,3 +195,17 @@
 .create .earn, .card .earn { margin: 14px 0 0; }
 .create .earn h2, .card .earn h2 { font-size: 19px; }
 .badge.tur-sure { background: var(--accent); color: var(--accent-ink); }
+/* Egen frågesport (own-quiz.js) */
+#own-quiz { position: fixed; }
+#own-quiz .sheet-x { position: sticky; top: 0; } /* krysset följer med när man rullar */
+#own-quiz input.tur-in { max-width: none; }
+.sheet .oq-q { margin-top: 18px; padding: 4px 14px 14px; border: 1px solid var(--line); border-radius: 18px; }
+.oq-q.bad { border-color: #c0392b; border-width: 2px; }
+.sheet .oq-q legend { margin: 0; padding: 0 6px; }
+.oq-wrongs { display: grid; gap: 8px; margin-top: 14px; }
+.oq-q .tur-del { margin-top: 10px; }
+.oq-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.oq-row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.oq-row .meta { display: block; }
+.oq-row .primary { width: auto; margin: 0; }
+.own-quiz > button { margin-top: 12px; }
