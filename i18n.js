@@ -778,7 +778,6 @@ const ROWS = [
   ['Fotouppdrag', 'Photo mission', 'Fotoaufgabe'],
   ['Deltagarna tar en bild. Alla bilder visas i slutet.', 'Participants take a photo. All photos are shown at the end.', 'Die Teilnehmenden machen ein Foto. Alle Fotos werden am Ende gezeigt.'],
   ['Visa runt i en stad, längs en stig eller i ditt eget kvarter.', 'Show people around a town, along a trail or in your own neighbourhood.', 'Führe durch eine Stadt, einen Pfad entlang oder durch dein Viertel.'],
-  ['Frågor med poäng, för festen, bilen eller soffan. Behöver ingen plats.', 'Questions with points, for the party, the car or the sofa. No place needed.', 'Fragen mit Punkten, für Party, Auto oder Sofa. Ohne Ort.'],
   ['Ditt eget liv', 'Your own life', 'Dein eigenes Leben'],
   ['Kapitel med bilder och din egen röst. Berätta om dig, familjen eller någon du minns.', 'Chapters with pictures and your own voice. Tell about yourself, your family or someone you remember.', 'Kapitel mit Bildern und deiner Stimme. Erzähl von dir, der Familie oder jemandem, an den du dich erinnerst.'],
   ['Där allt började', 'Where it all began', 'Wo alles begann'],
@@ -1715,10 +1714,34 @@ const ROWS = [
   ['nordväst', 'northwest', 'Nordwesten'],
   ['ett förslag på en utflykt med bil', 'a suggested outing by car', 'ein Vorschlag für einen Ausflug mit dem Auto'],
   ['ett förslag på en promenad', 'a suggested walk', 'ein Vorschlag für einen Spaziergang'],
+  // Egen frågesport (own-quiz.js)
+  ['Egen frågesport', 'Your own quiz', 'Eigenes Quiz'],
+  ['Skriv egna frågor om familjen, kompisarna eller vad du vill. Appen läser upp dem och räknar poängen.', 'Write your own questions about family, friends or anything you like. The app reads them aloud and keeps score.', 'Schreib eigene Fragen über Familie, Freunde oder was du willst. Die App liest sie vor und zählt die Punkte.'],
+  ['Gör en egen frågesport', 'Make your own quiz', 'Eigenes Quiz erstellen'],
+  ['Min frågesport', 'My quiz', 'Mein Quiz'],
+  ['1 fråga', '1 question', '1 Frage'],
+  ['Spela', 'Play', 'Spielen'],
+  ['T.ex. Hur väl känner du mormor?', 'E.g. How well do you know Grandma?', 'Z. B. Wie gut kennst du Oma?'],
+  ['T.ex. Var föddes mormor?', 'E.g. Where was Grandma born?', 'Z. B. Wo wurde Oma geboren?'],
+  ['Fel svar', 'Wrong answers', 'Falsche Antworten'],
+  ['Ett svar som är fel', 'An answer that is wrong', 'Eine falsche Antwort'],
+  ['Ett till (valfritt)', 'One more (optional)', 'Noch eine (optional)'],
+  ['Ta bort frågan', 'Remove the question', 'Frage entfernen'],
+  ['+ Lägg till en fråga', '+ Add a question', '+ Frage hinzufügen'],
+  ['Dela med andra', 'Share with others', 'Mit anderen teilen'],
+  ['Bilder och fler sorters frågor', 'Pictures and more kinds of questions', 'Bilder und weitere Fragearten'],
+  ['Ta bort frågesporten', 'Delete the quiz', 'Quiz löschen'],
+  ['Det du skriver sparas automatiskt. Bara du ser det tills du väljer att dela.', 'What you write is saved automatically. Only you can see it until you choose to share.', 'Was du schreibst, wird automatisch gespeichert. Nur du siehst es, bis du es teilst.'],
+  ['En egen frågesport.', 'A quiz of my own.', 'Ein eigenes Quiz.'],
+  ['Skriv minst en fråga först.', 'Write at least one question first.', 'Schreib zuerst mindestens eine Frage.'],
+  ['Skriv egna frågor och svar, för festen, bilen eller soffan.', 'Write your own questions and answers, for the party, the car or the sofa.', 'Schreib eigene Fragen und Antworten, für Party, Auto oder Sofa.'],
 ];
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^Fråga (\d+)$/, 'Question $1', 'Frage $1'],
+  [/^(\d+) frågor$/, '$1 questions', '$1 Fragen'],
+  [/^Fråga (\d+) behöver en fråga, ett rätt svar och minst ett fel svar\.$/, 'Question $1 needs a question, a right answer and at least one wrong answer.', 'Frage $1 braucht eine Frage, eine richtige und mindestens eine falsche Antwort.'],
   [/^(\d+) av (\d+) är med$/, '$1 of $2 have joined', '$1 von $2 sind dabei'],
   [/^Skriv något som bara (.+) får se$/, 'Write something only $1 can see', 'Schreib etwas, das nur $1 sieht'],
   [/^(\d+) av (\d+) hittade$/, '$1 of $2 found', '$1 von $2 gefunden'],
@@ -1973,6 +1996,7 @@ const SPOKEN = [
   [/Frågesport om (.+?)! Första frågan\. /g, 'Quiz time! First question. ', 'Quiz! Erste Frage. '],
   [/Fråga (\d+)\. /g, 'Question $1. ', 'Frage $1. '],
   [/Tyvärr, rätt svar är ([^,]+), (.+?)\. /g, 'Sorry, the right answer is $1, {2}. ', 'Leider nein, richtig ist $1, {2}. '],
+  [/Tyvärr, rätt svar är /g, 'Sorry, the right answer is ', 'Leider nein, richtig ist '],
   [/^Rätt! /g, 'Correct! ', 'Richtig! '],
   [/Slut! Ni fick (\d+) av (\d+) rätt\./g, 'Finished! You got $1 of $2 right.', 'Fertig! Ihr habt $1 von $2 richtig.'],
   [/Alla rätt, snyggt!/g, 'All correct, well done!', 'Alles richtig, super!'],
@@ -2022,7 +2046,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 31; // höj när en fil i lang/ ändras
+const PACK_VERSION = 32; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
