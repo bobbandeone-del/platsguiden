@@ -86,6 +86,11 @@ final class Texts {
         return out;
     }
 
+    /** Svenska röster läser "1,7" som "1 7". Skrivs om precis före uppläsningen, så att skärmen visar det vanliga. */
+    static String spoken(String text, String lang) {
+        return lang.equals("sv") ? text.replaceAll("(?<![\\d,])(\\d+),(\\d+)(?![\\d,])", "$1 komma $2") : text;
+    }
+
     static String distance(double km) {
         if (km < 0.1) return "precis här";
         if (km < 0.95) return "ungefär " + Math.max(1, Math.round(km * 10)) * 100 + " meter bort";

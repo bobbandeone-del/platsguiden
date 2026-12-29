@@ -344,7 +344,7 @@ public class StoryService extends MediaBrowserService {
     private void speak(Guide.Story s, int mine) {
         story = s;
         show(s.title, s.subtitle);
-        for (Guide.Part p : s.parts) for (String c : Texts.chunks(p.text)) queue.add(speech.submit(() -> voice.synthesize(c, p.lang)));
+        for (Guide.Part p : s.parts) for (String c : Texts.chunks(p.text)) queue.add(speech.submit(() -> voice.synthesize(Texts.spoken(c, p.lang), p.lang)));
         playNext(mine);
     }
 

@@ -85,4 +85,10 @@ public class GuideTest {
         assertEquals(1, l.size());
         assertEquals("Vättern", l.get(0).name);
     }
+
+    @Test public void decimaltalLasesMedKomma() {
+        assertEquals("ungefär 1 komma 5 kilometer bort", Texts.spoken(Texts.distance(1.6), "sv"));
+        assertEquals("Åren 1901, 1905 och 11 komma 25 meter.", Texts.spoken("Åren 1901, 1905 och 11,25 meter.", "sv"));
+        assertEquals("12,676 people", Texts.spoken("12,676 people", "en"));
+    }
 }
