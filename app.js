@@ -5,9 +5,9 @@
 
 import * as cloud from './cloud.js?v=19';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=19';
+import * as tours from './tours.js?v=20';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=3';
-import * as i18n from './i18n.js?v=37';
+import * as i18n from './i18n.js?v=38';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=3';
 import * as places from './places.js?v=2';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -5611,6 +5611,7 @@ function init() {
       if (hi.dataset.hint === 'voice') { refreshSettingsFields(); $('#settings').showModal(); setTimeout(() => $('#tts-provider')?.scrollIntoView({ block: 'center' }), 100); }
       return render();
     }
+    if (e.target.closest('[data-earn]')) return openCreate();
     const mk = e.target.closest('[data-create]'); if (mk) return startCreate(mk.dataset.create);
     if (e.target.closest('[data-games="open"]')) return openGames();
     const ow = e.target.closest('[data-own]');
