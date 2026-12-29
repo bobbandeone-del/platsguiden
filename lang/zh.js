@@ -959,7 +959,7 @@ export default {
     "Turer som kostar något delas när de är publicerade.": "付费路线发布后才能分享。",
     "Försäljningen är inte öppen. Gör turen gratis för att publicera den.": "销售尚未开放。请将路线设为免费后再发布。",
     "Pris": "价格",
-    "Du får 70 % av priset efter moms.": "你将获得税后价格的 70%。",
+    "Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.": "扣除增值税和刷卡手续费后，剩余金额的一半归你，另一半归 Storiway。",
     "Den som köper ser priset i sitt eget språks valuta.": "买家会看到其语言对应货币的价格。",
     "Gratis": "免费",
     "Du har redan köpt turen.": "你已经购买过这条路线。",

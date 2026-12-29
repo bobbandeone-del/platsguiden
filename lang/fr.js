@@ -959,7 +959,7 @@ export default {
     "Turer som kostar något delas när de är publicerade.": "Les parcours payants peuvent être partagés une fois publiés.",
     "Försäljningen är inte öppen. Gör turen gratis för att publicera den.": "La vente n'est pas ouverte. Rends le parcours gratuit pour le publier.",
     "Pris": "Prix",
-    "Du får 70 % av priset efter moms.": "Tu reçois 70 % du prix hors TVA.",
+    "Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.": "Tu reçois la moitié de ce qui reste après la TVA et les frais de carte. Storiway reçoit l’autre moitié.",
     "Den som köper ser priset i sitt eget språks valuta.": "L’acheteur voit le prix dans la devise de sa langue.",
     "Gratis": "Gratuit",
     "Du har redan köpt turen.": "Tu as déjà acheté le parcours.",

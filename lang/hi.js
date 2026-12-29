@@ -959,7 +959,7 @@ export default {
     "Turer som kostar något delas när de är publicerade.": "सशुल्क टूर प्रकाशित होने के बाद साझा किए जा सकते हैं।",
     "Försäljningen är inte öppen. Gör turen gratis för att publicera den.": "बिक्री अभी खुली नहीं है। प्रकाशित करने के लिए टूर को मुफ़्त करें।",
     "Pris": "कीमत",
-    "Du får 70 % av priset efter moms.": "कर के बाद की कीमत का 70% आपको मिलता है।",
+    "Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.": "कर और कार्ड शुल्क घटाने के बाद जो बचता है, उसका आधा आपको मिलता है। बाकी आधा Storiway को मिलता है।",
     "Den som köper ser priset i sitt eget språks valuta.": "ख़रीदार को कीमत अपनी भाषा की मुद्रा में दिखती है।",
     "Gratis": "मुफ़्त",
     "Du har redan köpt turen.": "आप यह टूर पहले ही ख़रीद चुके हैं।",

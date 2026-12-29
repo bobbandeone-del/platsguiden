@@ -23,7 +23,7 @@
 import { randomBytes } from 'node:crypto';
 import { priceIn } from './priser.js';
 
-export const PLATFORM_SHARE = 0.3;
+export const PLATFORM_SHARE = 0.5;
 // Ångerrätten är 14 dagar, räknat från dagen efter köpet, så länge turen inte är öppnad. Slutar tiden på en helg eller
 // helgdag gäller nästa vardag. Fem extra dagar täcker det utan en helgkalender.
 export const REGRET_DAYS = 14 + 5;
@@ -43,12 +43,14 @@ export class SalesError extends Error {
 }
 const fail = (code, reason) => { throw new SalesError(code, reason); };
 
-// Skaparen får 70 % av priset efter moms. Plattformen betalar moms och kortavgift ur resten.
-export function split(price, vat) {
+// Stripes avgift för ett vanligt EU-kort (stripe.com/se/pricing, dec 2026), i öre. Bara en beräkning tills den verkliga är känd.
+export const cardFee = (total) => Math.round(total * 0.015) + 180;
+// Moms och kortavgift dras först. Resten delas lika mellan skaparen och plattformen (Roberts val 29 december 2026).
+export function split(price, vat, fee = cardFee(Math.round(price * 100))) {
   const total = Math.round(price * 100);
   const net = Math.round(total / (1 + vat));
-  const creator = Math.round(net * (1 - PLATFORM_SHARE));
-  return { total, vat: total - net, creator, platform: net - creator };
+  const creator = Math.max(0, Math.round((net - fee) * (1 - PLATFORM_SHARE)));
+  return { total, vat: total - net, fee, creator, platform: net - fee - creator };
 }
 
 const newCode = () => randomBytes(12).toString('hex');
@@ -331,23 +333,22 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now() }) 
 
   // ---------- Händelser från Stripe ----------
 
-  // Kronorna som ett köp i en annan valuta gav, delade som ett vanligt köp. null = Stripe har inte växlat klart.
+  // Kronorna som köpet gav och avgiften som Stripe tog, delade enligt split(). null = Stripe är inte klart med köpet än.
   async function settled(pi, rate, product) {
     const p = await stripe.paymentIntents.retrieve(pi, { expand: ['latest_charge.balance_transaction'] });
     const b = p.latest_charge?.balance_transaction;
     if (!b?.amount) return null;
     if (b.currency !== 'sek') throw new Error(`Köpet ${pi} sattes in i ${b.currency}, inte i kronor`);
-    const { total, vat, creator } = split(b.amount / 100, rate);
-    return { total, vat, creator: product ? 0 : creator };
+    const { total, vat, fee, creator } = split(b.amount / 100, rate, b.fee || 0);
+    return { total, vat, fee, creator: product ? 0 : creator };
   }
-  // Köparen ska få sin tur direkt, även om Stripe inte har svarat om växlingen än.
+  // Köparen ska få sin tur direkt, även om Stripe inte har svarat om växling och avgift än.
   async function saleRow(session, m) {
     const row = { ...(m.product ? { product: true } : {}), buyer: m.uid, seller: m.seller || '', tour: m.tour, title: m.title || '', total: Number(m.sek), vat: Number(m.vat), creator: Number(m.creator), pi: session.payment_intent, at: now(), test: !live };
-    if (session.currency === 'sek') return row;
     const got = await settled(session.payment_intent, Number(m.rate), row.product).catch(() => null);
-    return { ...row, charged: { amount: session.amount_total, currency: session.currency }, ...(got || { settling: true, rate: Number(m.rate) }) };
+    return { ...row, ...(session.currency === 'sek' ? {} : { charged: { amount: session.amount_total, currency: session.currency } }), ...(got || { settling: true, rate: Number(m.rate) }) };
   }
-  // Köp som väntar på växlingen räknas klart i den dagliga körningen.
+  // Köp som väntar på Stripe räknas klart i den dagliga körningen.
   async function settle(ref) {
     const s = (await ref.get()).data(), got = await settled(s.pi, s.rate, s.product);
     if (got) await ref.update({ ...got, settling: false });

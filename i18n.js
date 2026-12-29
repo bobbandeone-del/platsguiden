@@ -733,7 +733,7 @@ const ROWS = [
   ['Turer som kostar något delas när de är publicerade.', 'Paid tours can be shared once they are published.', 'Kostenpflichtige Touren können geteilt werden, sobald sie veröffentlicht sind.'],
   ['Försäljningen är inte öppen. Gör turen gratis för att publicera den.', 'Sales are not open. Make the tour free to publish it.', 'Der Verkauf ist nicht geöffnet. Mach die Tour kostenlos, um sie zu veröffentlichen.'],
   ['Pris', 'Price', 'Preis'],
-  ['Du får 70 % av priset efter moms.', 'You get 70% of the price after VAT.', 'Du bekommst 70 % des Preises nach Steuern.'],
+  ['Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.', 'You get half of what is left after VAT and the card fee. Storiway gets the other half.', 'Du bekommst die Hälfte dessen, was nach Mehrwertsteuer und Kartengebühr übrig bleibt. Storiway bekommt die andere Hälfte.'],
   ['Den som köper ser priset i sitt eget språks valuta.', 'Buyers see the price in the currency of their own language.', 'Wer kauft, sieht den Preis in der Währung der eigenen Sprache.'],
   ['Gratis', 'Free', 'Kostenlos'],
   ['Du har redan köpt turen.', 'You have already bought the tour.', 'Du hast die Tour schon gekauft.'],
@@ -2183,7 +2183,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 44; // höj när en fil i lang/ ändras
+const PACK_VERSION = 45; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

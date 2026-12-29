@@ -23,22 +23,22 @@ beforeEach(async () => {
   stripe = fakeStripe(); t = T0;
   sales = makeSales({ db, stripe, appUrl: 'https://app.test/', live: false, now: () => t });
   await db.doc('config/sales').set({ on: true, test: true, vat: 0.25 });
-  await db.doc(`market/${TOUR}`).set({ title: 'Gdansk', owner: 'anna', price: 49, status: 'live' });
+  await db.doc(`market/${TOUR}`).set({ title: 'Gdansk', owner: 'anna', price: 69, status: 'live' });
   stripe.st.accounts.set('acct_a', { ok: true });
   await db.doc('sellers/anna').set({ account: 'acct_a', ready: true, test: true });
   // Anna har sålt förut, så vanlig väntetid gäller. En ny skapare provas i ett eget test.
   for (const m of ['09', '10', '11']) await db.doc(`payouts/anna_2026-${m}`).set({ seller: 'anna', test: true, status: 'sent' });
 });
 
-test('49 kr delas som i underlaget', () => {
-  assert.deepEqual(split(49, 0.25), { total: 4900, vat: 980, creator: 2744, platform: 1176 });
-  for (let p = 29; p <= 499; p++) for (const v of [0, 0.06, 0.25]) { const s = split(p, v); assert.equal(s.vat + s.creator + s.platform, s.total); }
+test('99 kr delas som i underlaget: moms och kortavgift först, sedan hälften var', () => {
+  assert.deepEqual(split(99, 0.25), { total: 9900, vat: 1980, fee: 329, creator: 3796, platform: 3795 });
+  for (let p = 29; p <= 499; p++) for (const v of [0, 0.06, 0.25]) { const s = split(p, v); assert.equal(s.vat + s.fee + s.creator + s.platform, s.total); }
 });
 
 test('köp: priset kommer från servern, och köpet blir klart först när Stripe säger till', async () => {
   const r = await sales.checkout('bo', { tour: TOUR, price: 1 });
   assert.match(r.url, /^https:\/\/pay/);
-  assert.equal(stripe.st.sessions[0].params.line_items[0].price_data.unit_amount, 4900);
+  assert.equal(stripe.st.sessions[0].params.line_items[0].price_data.unit_amount, 6900);
   assert.equal(await get('purchases', `bo_${TOUR}`), undefined);
   await event('checkout.session.completed', { ...stripe.st.sessions[0], payment_status: 'unpaid' });
   assert.equal(await get('purchases', `bo_${TOUR}`), undefined);
@@ -46,7 +46,7 @@ test('köp: priset kommer från servern, och köpet blir klart först när Strip
   await event('checkout.session.completed', stripe.st.sessions[0]);
   assert.equal((await get('purchases', `bo_${TOUR}`)).started, false);
   assert.equal((await db.collection('sales').get()).size, 1);
-  assert.equal((await get('sales', 'cs_test_1')).creator, 2744);
+  assert.equal((await get('sales', 'cs_test_1')).creator, 2730);
   await assert.rejects(sales.checkout('bo', { tour: TOUR }), reason('bought'));
 });
 
@@ -58,7 +58,7 @@ test('köp nekas när något saknas', async () => {
   await assert.rejects(sales.checkout('bo', { tour: TOUR }), reason('seller'));
   await db.doc(`market/${TOUR}`).update({ price: 0 });
   await assert.rejects(sales.checkout('bo', { tour: TOUR }), reason('free'));
-  await db.doc(`market/${TOUR}`).update({ price: 49, status: 'blocked' });
+  await db.doc(`market/${TOUR}`).update({ price: 69, status: 'blocked' });
   await assert.rejects(sales.checkout('bo', { tour: TOUR }), reason('tour'));
 });
 
@@ -79,7 +79,7 @@ test('ånger: går före öppning, inte efter och inte efter ångertiden', async
   assert.equal(await get('purchases', `bo_${TOUR}`), undefined);
   assert.equal((await get('sales', 'cs_test_1')).status, 'refunded');
   assert.equal(stripe.st.refunds.size, 1);
-  assert.equal((await get('receipts', 'regret_cs_test_1')).total, 4900);
+  assert.equal((await get('receipts', 'regret_cs_test_1')).total, 6900);
   await assert.rejects(sales.regret('bo', { tour: TOUR }), reason('purchase'));
   await buy('bo');
   t += 14 * DAY; // sista dagen kan vara en helgdag, så servern släpper igenom några dagar till
@@ -132,9 +132,9 @@ test('utbetalning: efter ångertiden, minst 300 kr, en gång per köp', async ()
   await buy('k10'); await buy('k11');
   t += 31 * DAY;
   await sales.payout({ create: true }); await sales.payout({ create: true }); await sales.payout({ create: false });
-  assert.deepEqual(stripe.st.transfers.map((a) => [a.amount, a.destination, a.currency]), [[12 * 2744, 'acct_a', 'sek']]);
+  assert.deepEqual(stripe.st.transfers.map((a) => [a.amount, a.destination, a.currency]), [[12 * 2730, 'acct_a', 'sek']]);
   const e = await sales.earnings('anna');
-  assert.equal(e.paid, 12 * 2744); assert.equal(e.waiting, 0); assert.equal(e.sold, 12); assert.equal(e.tours[TOUR].sold, 12);
+  assert.equal(e.paid, 12 * 2730); assert.equal(e.waiting, 0); assert.equal(e.sold, 12); assert.equal(e.tours[TOUR].sold, 12);
   t += 31 * DAY; await sales.payout({ create: true });
   assert.equal(stripe.st.transfers.length, 1);
 });
@@ -148,7 +148,7 @@ test('utbetalning: försöker igen utan att betala dubbelt', async () => {
   await assert.rejects(sales.payout({ create: false }));
   await sales.payout({ create: false });
   assert.equal(stripe.st.transfers.length, 1);
-  assert.equal((await sales.earnings('anna')).paid, 11 * 2744);
+  assert.equal((await sales.earnings('anna')).paid, 11 * 2730);
 });
 
 test('återbetalning efter utbetalning dras av nästa gång', async () => {
@@ -159,7 +159,7 @@ test('återbetalning efter utbetalning dras av nästa gång', async () => {
   assert.equal((await db.collection('purchases').get()).size, 10);
   t += 20 * DAY; for (let i = 0; i < 12; i++) await buy(`m${i}`);
   t += 20 * DAY; await sales.payout({ create: true });
-  assert.equal(stripe.st.transfers[1].amount, 11 * 2744);
+  assert.equal(stripe.st.transfers[1].amount, 11 * 2730);
   t += 31 * DAY; await sales.payout({ create: true });
   assert.equal(stripe.st.transfers.length, 2);
 });
@@ -260,7 +260,7 @@ test('present: skaparen får betalt fast den inte är inlöst, och den gäller �
   for (let i = 0; i < 11; i++) await give();
   const code = stripe.st.sessions[0].metadata.gift;
   t += HOLD_DAYS * DAY; await sales.payout({ create: true });
-  assert.equal(stripe.st.transfers[0].amount, 11 * 2744);
+  assert.equal(stripe.st.transfers[0].amount, 11 * 2730);
   t += 200 * DAY; await sales.redeem('cia', { gift: code }); await sales.open('cia', { tour: TOUR });
   await assert.rejects(sales.regret('bo', { gift: code }), reason('started'));
   await event('charge.refunded', { refunded: true, payment_intent: stripe.st.sessions[0].payment_intent });
@@ -329,13 +329,13 @@ test('samma nivå är ungefär lika mycket värd i alla valutor, så att ingen t
 test('köp i dollar: nivåns belopp dras, och skaparen får sin del av kronorna som kom in', async () => {
   await sales.checkout('bo', { tour: TOUR, currency: 'usd' });
   const s = stripe.st.sessions[0];
-  assert.deepEqual([s.params.line_items[0].price_data.currency, s.params.line_items[0].price_data.unit_amount, s.params.adaptive_pricing.enabled], ['usd', 500, false]);
-  stripe.st.settled.set(s.payment_intent, { amount: 4600, currency: 'sek' });
+  assert.deepEqual([s.params.line_items[0].price_data.currency, s.params.line_items[0].price_data.unit_amount, s.params.adaptive_pricing.enabled], ['usd', 700, false]);
+  stripe.st.settled.set(s.payment_intent, { amount: 4600, currency: 'sek', fee: 300 });
   await event('checkout.session.completed', s);
   const row = await get('sales', s.id);
-  assert.deepEqual([row.total, row.vat, row.creator, row.charged, row.settling], [4600, 920, 2576, { amount: 500, currency: 'usd' }, undefined]);
-  assert.equal((await sales.earnings('anna')).waiting, 2576);
-  assert.deepEqual((await sales.open('bo', { tour: TOUR, consent: true })).receipt.charged, { amount: 500, currency: 'usd' });
+  assert.deepEqual([row.total, row.vat, row.creator, row.charged, row.settling, row.fee], [4600, 920, 1690, { amount: 700, currency: 'usd' }, undefined, 300]);
+  assert.equal((await sales.earnings('anna')).waiting, 1690);
+  assert.deepEqual((await sales.open('bo', { tour: TOUR, consent: true })).receipt.charged, { amount: 700, currency: 'usd' });
   for (const currency of ['gbp', 'USD', 'constructor']) await assert.rejects(sales.checkout('cy', { tour: TOUR, currency }), reason('free'));
 });
 
@@ -343,28 +343,28 @@ test('köp i euro: köparen får turen direkt även om växlingen dröjer, men i
   const all = [];
   for (let i = 0; i < 12; i++) all.push(await buy(`k${i}`, TOUR, 'eur'));
   assert.equal((await get('purchases', `k0_${TOUR}`)).started, false);
-  assert.deepEqual([(await get('sales', all[0].id)).settling, (await get('sales', all[0].id)).creator], [true, 2744]);
+  assert.deepEqual([(await get('sales', all[0].id)).settling, (await get('sales', all[0].id)).creator], [true, 2618]);
   t += (HOLD_DAYS + 1) * DAY;
   await sales.payout({ create: true });
   assert.equal(stripe.st.transfers.length, 0);
-  for (const s of all) stripe.st.settled.set(s.payment_intent, { amount: 5500, currency: 'sek' });
+  for (const s of all) stripe.st.settled.set(s.payment_intent, { amount: 7700, currency: 'sek', fee: 300 });
   await sales.payout({ create: true });
-  assert.equal(stripe.st.transfers[0].amount, 12 * 3080);
-  assert.deepEqual([(await get('sales', all[0].id)).total, (await get('sales', all[0].id)).settling], [5500, false]);
+  assert.equal(stripe.st.transfers[0].amount, 12 * 2930);
+  assert.deepEqual([(await get('sales', all[0].id)).total, (await get('sales', all[0].id)).settling], [7700, false]);
 });
 
 test('present i en annan valuta, och ånger i samma valuta', async () => {
   await sales.checkout('bo', { tour: TOUR, currency: 'inr', gift: { consent: true } });
   const s = stripe.st.sessions[0];
-  stripe.st.settled.set(s.payment_intent, { amount: 2500, currency: 'sek' });
+  stripe.st.settled.set(s.payment_intent, { amount: 2500, currency: 'sek', fee: 100 });
   await event('checkout.session.completed', s);
-  assert.equal((await get('sales', s.id)).creator, 1400);
-  assert.deepEqual((await sales.regret('bo', { gift: s.metadata.gift })).receipt.charged, { amount: 44900, currency: 'inr' });
+  assert.equal((await get('sales', s.id)).creator, 950);
+  assert.deepEqual((await sales.regret('bo', { gift: s.metadata.gift })).receipt.charged, { amount: 64900, currency: 'inr' });
 });
 
 test('skaparen tar bort sitt konto: köparna har kvar turen, resten städas bort och de sista pengarna betalas ut', async () => {
   await db.doc(`market/${TOUR}`).update({ ownerName: 'Anna' }); await db.doc(`market/${TOUR}/content/main`).set({ steps: [1] }); await db.doc(`market/${TOUR}/reviews/x`).set({ stars: 5 });
-  await db.doc('market/osald').set({ title: 'Osåld', owner: 'anna', price: 49, status: 'live' });
+  await db.doc('market/osald').set({ title: 'Osåld', owner: 'anna', price: 69, status: 'live' });
   await buy('bo'); await buy('cia'); await sales.open('bo', { tour: TOUR, consent: true });
   await sales.forget('anna');
   const m = await get('market', TOUR);
@@ -374,7 +374,7 @@ test('skaparen tar bort sitt konto: köparna har kvar turen, resten städas bort
   await assert.rejects(sales.checkout('dan', { tour: TOUR }), reason('tour'));
   t += (HOLD_DAYS + 1) * DAY;
   await sales.payout({ create: true });
-  assert.equal(stripe.st.transfers[0].amount, 2 * 2744); // under 300 kr
+  assert.equal(stripe.st.transfers[0].amount, 2 * 2730); // under 300 kr
   assert.equal(await get('sellers', 'anna'), undefined);
   t += KEEP_DAYS * DAY;
   await sales.payout({ create: false });
@@ -394,17 +394,17 @@ test('stoppad tur: pengarna hålls inne, inget nytt köp eller öppning, och ing
   t += HOLD_DAYS * DAY; await sales.payout({ create: true });
   assert.equal(stripe.st.transfers.length, 0);
   const e = await sales.earnings('anna');
-  assert.equal(e.held, 11 * 2744); assert.equal(e.waiting, 0);
+  assert.equal(e.held, 11 * 2730); assert.equal(e.waiting, 0);
   await sales.regret('k1', { tour: TOUR }); // ångertiden har gått ut, men turen gick aldrig att öppna
   assert.equal(await get('purchases', `k1_${TOUR}`), undefined);
   await sales.stop('chef', { tour: TOUR, release: true });
   await buy('k11'); t += 31 * DAY; await sales.payout({ create: true });
-  assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [11 * 2744]);
+  assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [11 * 2730]);
 });
 
 test('stoppad tur med återbetalning: alla köp och presenter går tillbaka, även öppnade och utbetalda', async () => {
   await db.doc('admins/chef').set({});
-  await db.doc('market/annan1').set({ title: 'Annan', owner: 'anna', price: 49, status: 'live' });
+  await db.doc('market/annan1').set({ title: 'Annan', owner: 'anna', price: 69, status: 'live' });
   for (let i = 0; i < 11; i++) await buy(`k${i}`);
   await sales.open('k0', { tour: TOUR, consent: true });
   t += HOLD_DAYS * DAY; await sales.payout({ create: true }); // redan utbetalt till skaparen
@@ -420,24 +420,24 @@ test('stoppad tur med återbetalning: alla köp och presenter går tillbaka, äv
   assert.equal(st.filter((x) => x === 'clawback').length, 11); assert.equal(st.filter((x) => x === 'refunded').length, 2);
   await sales.payout({ create: false });
   assert.equal(stripe.st.refunds.size, 13);
-  assert.equal((await sales.earnings('anna')).waiting, 2744 - 11 * 2744); // dras av på kommande försäljning
+  assert.equal((await sales.earnings('anna')).waiting, 2730 - 11 * 2730); // dras av på kommande försäljning
 });
 
 test('stoppad tur: skaparens andra turer säljs och betalas ut som vanligt', async () => {
   await db.doc('admins/chef').set({});
-  await db.doc('market/annan1').set({ title: 'Annan', owner: 'anna', price: 49, status: 'live' });
+  await db.doc('market/annan1').set({ title: 'Annan', owner: 'anna', price: 69, status: 'live' });
   for (let i = 0; i < 11; i++) { await buy(`k${i}`, 'annan1'); await buy(`k${i}`); }
   await sales.stop('chef', { tour: TOUR });
   await sales.checkout('ny', { tour: 'annan1' });
   t += HOLD_DAYS * DAY; await sales.payout({ create: true });
-  assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [11 * 2744]);
+  assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [11 * 2730]);
   const e = await sales.earnings('anna');
-  assert.equal(e.held, 11 * 2744); assert.equal(e.paid, 11 * 2744);
+  assert.equal(e.held, 11 * 2730); assert.equal(e.paid, 11 * 2730);
 });
 
 test('turen stoppas när utbetalningen är bokad men inte skickad: den görs om utan turen', async () => {
   await db.doc('admins/chef').set({});
-  await db.doc('market/annan1').set({ title: 'Annan', owner: 'anna', price: 49, status: 'live' });
+  await db.doc('market/annan1').set({ title: 'Annan', owner: 'anna', price: 69, status: 'live' });
   for (let i = 0; i < 11; i++) { await buy(`k${i}`, 'annan1'); await buy(`k${i}`); }
   t += HOLD_DAYS * DAY; stripe.st.fail = 'transfer';
   await assert.rejects(sales.payout({ create: true }));
@@ -445,7 +445,7 @@ test('turen stoppas när utbetalningen är bokad men inte skickad: den görs om 
   await sales.payout({ create: false });
   assert.equal(stripe.st.transfers.length, 0);
   t += 31 * DAY; await sales.payout({ create: true });
-  assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [11 * 2744]);
+  assert.deepEqual(stripe.st.transfers.map((x) => x.amount), [11 * 2730]);
   assert.equal((await sales.earnings('anna')).waiting, 0); // inget att dra av, pengarna gick aldrig ut
 });
 

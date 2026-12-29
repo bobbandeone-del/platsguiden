@@ -191,7 +191,7 @@ const trying = (t) => mustBuy(t) && x.cloud.account.admin && !!T.sales?.test && 
 const kr = (ore) => `${(ore / 100).toLocaleString('sv-SE', { minimumFractionDigits: ore % 100 ? 2 : 0, maximumFractionDigits: 2 })} kr`;
 // Priset väljs bland jämna nivåer, som finns i alla språks valutor (priser.js). Det sparas som nivån i kronor.
 const priceField = (t) => `<label>Pris<select class="tur-in" data-turbox="price"><option value="0">Gratis</option>${levels.map((p) => `<option class="no-i18n" value="${p}" ${t.price === p ? 'selected' : ''}>${priceOf(p)}</option>`).join('')}</select></label>
-      ${help(t.price ? `Du får ${currency() === 'SEK' ? '' : 'ungefär '}${creatorGets(t.price, T.sales?.vat)} för varje köp.` : 'Du får 70 % av priset efter moms.')}${help('Den som köper ser priset i sitt eget språks valuta.')}${help(PAYS)}`;
+      ${help(t.price ? `Du får ungefär ${creatorGets(t.price, T.sales?.vat)} för varje köp.` : '')}${help('Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.')}${help('Den som köper ser priset i sitt eget språks valuta.')}${help(PAYS)}`;
 async function loadSales() {
   if (T.sales || T.salesBusy) return;
   T.salesBusy = true;

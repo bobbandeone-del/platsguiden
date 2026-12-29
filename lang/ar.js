@@ -967,7 +967,7 @@ export default {
     "Turer som kostar något delas när de är publicerade.": "يمكن مشاركة الجولات المدفوعة بعد نشرها.",
     "Försäljningen är inte öppen. Gör turen gratis för att publicera den.": "البيع غير متاح. اجعل الجولة مجانية لنشرها.",
     "Pris": "السعر",
-    "Du får 70 % av priset efter moms.": "تحصل على 70% من السعر بعد الضريبة.",
+    "Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.": "تحصل على نصف ما يتبقى بعد خصم الضريبة ورسوم البطاقة، ويحصل Storiway على النصف الآخر.",
     "Den som köper ser priset i sitt eget språks valuta.": "يرى المشتري السعر بعملة لغته.",
     "Gratis": "مجاني",
     "Du har redan köpt turen.": "لقد اشتريت الجولة من قبل.",

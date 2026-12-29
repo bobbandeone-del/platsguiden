@@ -10,7 +10,7 @@ export const PRICES = {
   zh: ['CNY', [18, 25, 32, 38, 45, 52, 65, 85, 98, 128, 158, 198, 258, 318]],
   hi: ['INR', [249, 349, 449, 549, 649, 749, 899, 1199, 1349, 1799, 2249, 2699, 3599, 4499]],
 };
-const LOCALE = { sv: 'sv-SE', en: 'en-GB', pt: 'pt-BR', zh: 'zh-CN', ar: 'ar-u-nu-latn' }, SHARE = 0.7;
+const LOCALE = { sv: 'sv-SE', en: 'en-GB', pt: 'pt-BR', zh: 'zh-CN', ar: 'ar-u-nu-latn' }, SHARE = 0.5;
 let lang = () => 'sv';
 export const usePrices = (fn) => { lang = fn; };
 const mine = () => PRICES[lang()] || PRICES.en;
@@ -20,6 +20,6 @@ export const cash = (n, code = currency()) => new Intl.NumberFormat(LOCALE[lang(
 // Priset i språkets valuta. Ett pris mellan två nivåer finns inte på riktigt, men visas då som nivån under.
 const amount = (sek) => mine()[1][Math.max(0, levels.findLastIndex((l) => l <= sek))];
 export const priceOf = (sek) => cash(amount(sek));
-// Skaparens del av ett köp: 70 % efter moms, samma som split() i firebase/functions/sales.js. Utanför kronor är det ungefär,
-// eftersom skaparen får sin del av de kronor som kommer in när Stripe har växlat.
-export const creatorGets = (sek, vat = 0.25) => cash(Math.round(amount(sek) * 100 / (1 + vat) * SHARE) / 100);
+// Skaparens del av ett köp: hälften efter moms och kortavgift, samma som split() i firebase/functions/sales.js. Det är ungefär,
+// eftersom kortavgiften beror på kortet och skaparen får sin del av de kronor som kommer in när Stripe har växlat.
+export const creatorGets = (sek, vat = 0.25) => { const p = amount(sek), fee = p * 0.015 + 1.8 * p / sek; return cash(Math.round((p / (1 + vat) - fee) * SHARE * 100) / 100); };
