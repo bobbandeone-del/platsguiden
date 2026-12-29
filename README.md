@@ -48,6 +48,7 @@ Egen frågesport (`own-quiz.js`) är en enkel ruta för quiz med bara vanliga fr
 `blocks.js` innehåller byggstenarna (berättelse, quizfråga, gåta, gissa siffran, rätt ordning, uppdrag, fotouppdrag) och startmallarna.
 Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förra. Ny byggsten eller mall: en ny rad i listan.
 Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).
+Idolers fotspår: temat `fotspar` lyfts fram med `idolCard` i `blocks.js` (startsidan och överst bland upplevelserna) och har mallen `idol`. På hemsidan ligger det i avsnittet `#idol` på `index.html` och `create.html` (texterna börjar på `id` i `web/lang/`). Skriv aldrig att en levande känd person är med förrän det stämmer. Turen `startgarbo` handlar om Greta Garbo och är Storiways egen, med fakta från Wikipedia.
 När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
 
 ## Vad ska vi göra?

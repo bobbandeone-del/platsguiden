@@ -1,5 +1,123 @@
 [
  {
+  "id": "startgarbo",
+  "title": "I Greta Garbos fotspår",
+  "desc": "Från lägenheten på Söder till scenen på Dramaten. Fem stopp där Greta Gustafsson blev Greta Garbo, med berättelser och frågor. Ungefär fem kilometer till fots, och tunnelbanan går en bra bit av vägen.",
+  "types": [
+   "guide"
+  ],
+  "themes": [
+   "fotspar",
+   "musik"
+  ],
+  "city": "Stockholm",
+  "country": "Sverige",
+  "steps": [
+   {
+    "id": "s1",
+    "name": "Blekingegatan 32",
+    "lat": 59.31022,
+    "lon": 18.07378,
+    "story": "Här på Söder växte Greta Gustafsson upp. Hon föddes den 18 september 1905, och familjen på fem personer bodde i ett rum och kök på Blekingegatan 32. Pappa arbetade på renhållningen, och mamma sydde ibland för att dryga ut kassan.\n\nHuset du ser är inte det ursprungliga. Det revs på 1970-talet, och det nya stod klart 1981. Ägaren skrev till Greta Garbo och frågade om det fick heta Garbohuset. Något svar kom aldrig.\n\nLeta efter bysten av henne på husets hörn, mot Tjurbergsgatan.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad svarade Greta Garbo när ägaren ville döpa huset efter henne?",
+     "hint": "Hon var känd för att vara skygg.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Ja, gärna",
+      "Hon svarade aldrig",
+      "Nej tack"
+     ]
+    }
+   },
+   {
+    "id": "s2",
+    "name": "Greta Garbos torg",
+    "lat": 59.31127,
+    "lon": 18.08198,
+    "story": "Skolan intill är Katarina södra skola. Här gick Greta tills hon var 14 år, och hon slutade 1919 med goda betyg.\n\n1992 bestämde staden att torget skulle bära hennes namn. Skulpturen av Thomas Qvarsebo skänktes till staden den 18 september 2005, på dagen hundra år efter att hon föddes.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "mission",
+     "q": "Ställ dig bredvid Garbo och gör din mest mystiska min. Ta en bild.",
+     "hint": "",
+     "answer": "",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s3",
+    "name": "Katarina kyrka",
+    "lat": 59.31705,
+    "lon": 18.0779,
+    "story": "Greta konfirmerades här 1920. Det var en svår tid för familjen. Pappa hade dött i spanska sjukan när hon var 14, och hon hade börjat arbeta på Ekengrens frisersalong på Götgatan.\n\nDär fick hon sin chans. En av kunderna var Kristian Bergström, vars pappa ägde varuhuset PUB. Han erbjöd henne ett arbete där.\n\nKyrkan är återuppbyggd. Den brann natten till den 17 maj 1990, drygt en månad efter att Greta Garbo hade dött i New York.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Var träffade Greta mannen som erbjöd henne arbete på PUB?",
+     "hint": "Han var kund där.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "I kyrkan",
+      "På frisersalongen",
+      "På bion"
+     ]
+    }
+   },
+   {
+    "id": "s4",
+    "name": "PUB vid Hötorget",
+    "lat": 59.33444,
+    "lon": 18.06111,
+    "story": "Här låg varuhuset PUB. I juli 1920 började Greta som biträde på hattavdelningen. Snart var hon fotomodell i varuhusets annonser, och samma år var hon med i en reklamfilm för PUB. Det var hennes första filmroll.\n\nTvå år senare sa hon upp sig för att spela i farsen Luffar-Petter och gå på Dramatens elevskola.\n\nGreta var inte det enda kända namnet som gick genom dörrarna. Våren 1917 köpte Vladimir Lenin en kostym här, på väg hem till Ryssland.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "text",
+     "q": "Vad sålde Greta på PUB?",
+     "hint": "Man har dem på huvudet.",
+     "answer": "hattar, hatt, en hatt, hattarna",
+     "pts": 10,
+     "correct": 0,
+     "options": []
+    }
+   },
+   {
+    "id": "s5",
+    "name": "Dramaten",
+    "lat": 59.33295,
+    "lon": 18.0766,
+    "story": "Här slutar promenaden, och här började karriären. Greta gick på Dramatens elevskola från 1922 till 1924 och stod på scenen här för första gången i april 1923.\n\nRegissören Mauritz Stiller gav henne en roll i filmen Gösta Berlings saga. Den 4 december 1923 godkändes hennes nya efternamn, Garbo. Några år senare var hon en av världens största filmstjärnor.\n\n1941 kom hennes sista film. Sedan slutade hon.\n\nHennes grav finns på Skogskyrkogården, en tur med tunnelbanan härifrån. Det enda som står på stenen är hennes namnteckning.",
+    "img": false,
+    "aud": false,
+    "ch": {
+     "type": "quiz",
+     "q": "Vad står det på hennes gravsten?",
+     "hint": "Hon talade inte gärna om sig själv.",
+     "answer": "",
+     "pts": 10,
+     "correct": 1,
+     "options": [
+      "Hela hennes livshistoria",
+      "Bara hennes namnteckning",
+      "Namnen på hennes filmer"
+     ]
+    }
+   }
+  ]
+ },
+ {
   "id": "startgamlastan",
   "title": "Gamla stan på en timme",
   "desc": "Från torget där blodbadet ägde rum till stadens smalaste gränd. Sex stopp med berättelser och frågor. Lätt promenad med trappor i en av gränderna.",

@@ -1,7 +1,7 @@
 // Användarnas platser: märkningen som säger om uppgifterna är bekräftade, och granskarens kö.
 // Själva granskningen görs på servern (firebase/places). Fälten check, sources, todo och auto beskrivs där.
 
-import { shortList } from './lists.js?v=1';
+import { shortList } from './lists.js?v=2';
 let x = null; // { esc, mapsUrl } från app.js
 export function initPlaces(ctx) { x = ctx; }
 

@@ -40,6 +40,8 @@ export const blockOf = (s) => BLOCKS.find((b) => b.k === kindOf(s)) || BLOCKS[0]
 // steps: [byggsten, tillägg till steget]. ch i tillägget läggs ihop med byggstenens. Texterna översätts till skaparens språk.
 export const TEMPLATES = [
   { k: 'tour', icon: 'play', label: 'Guidad tur', help: 'Visa runt i en stad, längs en stig eller i ditt eget kvarter.', types: ['guide'], steps: [['story']] },
+  { k: 'idol', icon: 'feet', label: 'I en idols fotspår', help: 'Platserna som formade någon du beundrar. Eller ditt eget liv, om det är dig de följer.', types: ['guide'], themes: ['fotspar'],
+    steps: ['Barndomen', 'Där drömmen började', 'Genombrottet', 'Platsen som fansen vill se'].map((name) => ['story', { name }]) },
   { k: 'quiz', icon: 'quiz', label: 'Quiz', help: 'Skriv egna frågor och svar, för festen, bilen eller soffan.', types: ['quiz'],
     steps: [['quiz', { free: true }], ['number', { free: true }], ['order', { free: true }]] },
   { k: 'life', icon: 'book', label: 'Ditt eget liv', help: 'Kapitel med bilder och din egen röst. Berätta om dig, familjen eller någon du minns.', types: ['berattelse'], themes: ['liv'], audience: 'invited',
@@ -95,3 +97,8 @@ export function challengeReady(c) {
 export const earnCard = (lang, button) => `<section class="earn"><h2>Tjäna pengar på det du kan berätta</h2>
     <p>Skapa en tur, ett spel eller en berättelse. När försäljningen öppnar sätter du priset, och 70 % efter moms går till dig.</p>
     <div class="earn-row">${button ? '<button type="button" class="primary" data-earn="create">Börja skapa</button>' : ''}<a href="https://storiway.com/create?sprak=${lang}#earn" target="_blank" rel="noopener">Räkna på vad du kan tjäna</a></div></section>`;
+
+// Idolers fotspår. Visas på startsidan och överst bland upplevelserna. Skriv aldrig att en viss levande person är med förrän det stämmer.
+export const idolCard = (lang, ic, on = false) => `<section class="idol"><span class="idol-ic" aria-hidden="true">${ic}</span><h2>Gå i dina idolers fotspår</h2>
+    <p>Se platserna där de växte upp, slog igenom och blev dem du beundrar. Du får höra berättelsen på plats.</p>
+    <div class="earn-row"><button type="button" class="primary" data-tur="${on ? 'idol-off' : 'idol'}">${on ? 'Visa alla upplevelser' : 'Visa fotspåren'}</button><a href="https://storiway.com/create?sprak=${lang}#idol" target="_blank" rel="noopener">Är du själv känd? Berätta själv</a></div></section>`;
