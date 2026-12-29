@@ -31,17 +31,17 @@ Svenska beskrivningar läggs i `descSv` och översätts av `fromSwedish()` när 
 Artiklar och beskrivningar som bara finns på svenska visas inte på andra språk. Då står det att artikel saknas, med en länk till Googles översättning.
  Nytt språk: en rad i `LANGS` och en fil i `lang/`.
 
-## Upplevelser: byggstenar och mallar
-`blocks.js` innehåller byggstenarna (berättelse, quizfråga, gåta, gissa siffran, rätt ordning, uppdrag, fotouppdrag) och startmallarna.
-Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förra. Ny byggsten eller mall: en ny rad i listan.
-Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).
-När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
-
 ## Avstickare i Resa
 Användaren väljer hur mycket extra körtid en avstickare får ta: nära vägen (2,5 km, eller 4 km på resor över 15 mil), 15 min, 30 min eller 1 timme.
 Platserna hämtas från Wikidata i cirklar längs rutten, och den extra körtiden räknas av OSRM (från rutten till platsen och tillbaka, minus
 tiden den biten ändå hade tagit). Svarar inte OSRM används en uppskattning efter avståndet. Reseguiden säger till ungefär åtta minuter innan
 rutten är som närmast. Valet sparas i `detour` och följer med kontot. Mat och pauser söks fortfarande bara nära vägen.
+
+## Upplevelser: byggstenar och mallar
+`blocks.js` innehåller byggstenarna (berättelse, quizfråga, gåta, gissa siffran, rätt ordning, uppdrag, fotouppdrag) och startmallarna.
+Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förra. Ny byggsten eller mall: en ny rad i listan.
+Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).
+När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
 
 ## Vad ska vi göra?
 `goda.js` ställer tre frågor och ger tre förslag (dejt, vänner, familj, ensam). Där visas bara sådant som ger intäkter: Viator, Stay22,
@@ -108,9 +108,6 @@ Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited`
 ### Ladda ner och bevara
 
 Skaparen kan ladda ner sin egen berättelse eller tur som en zip-fil (`tour-export.js`). Den fungerar utan appen och utan internet: `START.html` med bilder och ljud inbakade, `text.txt`, originalfilerna i `audio/` och `images/`, och `data.json`. Sidan har inga skript, för att gå att öppna även om många år. Är innehållet större än ungefär 40 MB pekar sidan på mapparna i stället. Får ett steg nya fält ska de läggas till i `buildZip`.
-### Kameraspel (AR)
-
-Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k` är sorten (listan `AR_ITEMS` i `ar.js`), `dir` riktningen i grader från norr och `dist` avståndet i meter. `cam: false` visar dem som kort i stället. `ar.js` sköter kameran, gyrot och 3D-föremålen, som är ritade i kod. `mystery.js` är det färdiga detektivspelet. Nytt föremål: en rad i `AR_ITEMS`, en funktion i `BUILD` och namnet i `i18n.js` och `lang/`. three.js ligger i `vendor/three` och hämtas först när ett kameraspel öppnas.
 
 ## Platser från användare
 
@@ -126,6 +123,10 @@ Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem 
 - Gratiskorten finns på alla tio språk (`games/free-<språk>.js`). Svenska och engelska skapas av `bygg.js`, övriga skrivs för hand i samma ordning. De betalda korten finns på svenska och engelska, och övriga språk får de engelska.
 - Vem sa det? (`games-quiz.js`) går att spela på en telefon eller på var sin via `quizrooms/{kod}` (`?quiz=<kod>`). `tv.html` visar frågorna på en tv.
 - Före publicering: publicera `firebase/firestore.rules`, och slå på TTL i Firestore för fältet `expires` i samlingarna `quizrooms` och `secret`. Integritetspolicyn lovar att svaren raderas automatiskt.
+
+### Kameraspel (AR)
+
+Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k` är sorten (listan `AR_ITEMS` i `ar.js`), `dir` riktningen i grader från norr och `dist` avståndet i meter. `cam: false` visar dem som kort i stället. `ar.js` sköter kameran, gyrot och 3D-föremålen, som är ritade i kod. `mystery.js` är det färdiga detektivspelet. Texterna översätts med turen i `tour-lang.js` (fältet `extra`). Nytt föremål: en rad i `AR_ITEMS`, en funktion i `BUILD` och namnet i `i18n.js` och `lang/`. three.js ligger i `vendor/three` och hämtas först när ett kameraspel öppnas.
 
 ## Integritet och borttagning av konto
 

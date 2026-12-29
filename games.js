@@ -401,7 +401,7 @@ const ACTS = {
   show: () => { S.play.step = 'see'; draw(); },
   hide: () => { const P = S.play; P.i++; P.step = P.i < P.names.length ? 'pass' : 'talk'; draw(); },
   reveal: () => { S.play.step = 'end'; draw(); },
-  login: () => { root.close(); x.openSettings(); document.querySelector('#account')?.scrollIntoView({ block: 'start' }); },
+  login: () => { root.close(); document.querySelector('#btn-settings')?.click(); document.querySelector('#account')?.scrollIntoView({ block: 'start' }); },
   buy: (v, b) => run(b, async () => { location.href = (await x.cloud.callServer('buyTour', { product: v })).url; }),
   unlock: (v, b) => { if (!S.agree && !purchase(S.id)?.gift) { S.msg = REASONS.consent; return draw(); } return run(b, async () => { await x.cloud.callServer('openTour', { tour: v, consent: S.agree }); await loadBuy(S.id); draw(); }); },
   'regret-ask': () => { S.sure = true; draw(); },
@@ -427,6 +427,8 @@ export function initGames(ctx) {
 }
 export function openGame(id) { if (game(id)) openPage(id); else openGames(); }
 export function openGames() { S.screen = 'list'; S.msg = ''; show(); draw(true); }
+// Raden i listan med upplevelser.
+export const gamesCard = () => '<div class="card"><h2>Spela tillsammans</h2><p class="meta">Sällskapsspel som fungerar var som helst: Snurra flaskan, Vem sa det?, Dejten och fler.</p><button type="button" class="primary small" data-games="open">Visa spelen</button></div>';
 // Till guiden "Vad ska vi göra?": bara det som går att köpa just nu.
 export const guideGames = () => (salesOn() ? GAMES.filter((g) => S.products[g.id]).map((g) => ({ id: g.id, name: g.name, desc: g.desc, price: S.products[g.id].price, mins: g.mins, who: g.who, mood: g.mood, adult: false })) : []);
 export const loadGameShop = loadShop;

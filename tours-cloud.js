@@ -41,8 +41,8 @@ export async function saveTour(t, { media = [], remove = [] } = {}) {
   const { db: d, f } = await db();
   const ref = f.doc(d, 'tours', t.id);
   const cur = await f.getDoc(ref);
-  const doc = Object.fromEntries(TOUR_FIELDS.map((k) => [k, t[k] ?? '']));
-  Object.assign(doc, { themes: t.themes || [], roles: t.roles || [], players: t.players || { min: 2, max: 8 }, mole: t.mole || '', owner: uid(), ownerName: publicName(), note: cur.exists() ? cur.data().note || '' : '' });
+  const doc = Object.fromEntries(TOUR_FIELDS.map((k) => [k, t[k]]));
+  Object.assign(doc, { themes: t.themes || [], roles: t.roles || [], players: t.players || { min: 2, max: 8 }, mole: t.mole || '', audience: t.audience || '', owner: uid(), ownerName: publicName(), note: cur.exists() ? cur.data().note || '' : '' });
   // Granskarens beslut får inte skrivas över av en telefon med äldre uppgifter.
   if (cur.exists() && (cur.data().review === 'blocked' || !['none', 'pending'].includes(doc.review))) doc.review = cur.data().review;
   await f.setDoc(ref, doc);

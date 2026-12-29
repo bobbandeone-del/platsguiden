@@ -8,8 +8,6 @@
 // - Raden överst bland turerna syns först när det finns mer än boende att föreslå. ?annonstest visar det ändå.
 // Allt räknas ut i telefonen. Svaren sparas inte och skickas ingenstans, och ingen AI används.
 
-import { row } from './icons.js?v=96';
-
 let d = null; // hjälpfunktioner från app.js
 export function initGoda(deps) { d = deps; }
 
@@ -99,12 +97,12 @@ let asked = false;
 export function godaCard() {
   if (!asked) { asked = true; d.loadGames().then(() => { if (d.games().length) d.render(); }).catch(() => {}); }
   if (!godaReady()) return '';
-  return row('bulb', 'Vad ska vi göra?', 'Den perfekta dejten, eller något kul när ni har tråkigt. Svara på tre frågor och få förslag.', 'data-goda="start"');
+  return `<button type="button" class="create-cta" data-goda="start"><span class="create-ic" aria-hidden="true">💡</span><span><b>Vad ska vi göra?</b><span class="meta">Den perfekta dejten, eller något kul när ni har tråkigt. Svara på tre frågor och få förslag.</span></span></button>`;
 }
 const DISCLOSE = '<p class="meta goda-src">Förslagen kommer från Storiway och våra partner. Vi tjänar pengar när du köper eller bokar.</p>';
 
 export function renderGoda() {
-  const back = `<button type="button" class="link land-back" ${S.step ? 'data-goda="back"' : 'data-view="upplev"'}>‹ Tillbaka</button>`;
+  const back = `<button type="button" class="link land-back" ${S.step ? 'data-goda="back"' : 'data-tur="home"'}>‹ Tillbaka</button>`;
   const title = S.ans.who === 'par' ? 'Den perfekta dejten' : 'Vad ska vi göra?';
   if (S.step >= QUESTIONS.length) return `${back}${resultHtml(title)}`;
   const [id, q, opts] = QUESTIONS[S.step];
@@ -117,7 +115,7 @@ export function renderGoda() {
 }
 function resultHtml(title) {
   const chips = QUESTIONS.map(([id, , opts]) => opts.find(([k]) => k === S.ans[id])).map(([, ic, l]) => `<span class="badge"><span aria-hidden="true">${ic}</span> <span>${l}</span></span>`).join('');
-  const none = d.city() ? 'Jag hittade inget som passar just det. Prova en annan tid eller känsla.' : 'Jag vet inte var du är än. Tryck på Berätta först.';
+  const none = d.city() ? 'Jag hittade inget som passar just det. Prova en annan tid eller känsla.' : 'Jag vet inte var du är än. Tryck på Var är jag? och försök igen.';
   const search = S.picks.some((o) => o.src === 'viator' || o.src === 'stay22');
   return `<div class="view-head"><div><p class="eyebrow">${title}</p><h1 id="goda-h" tabindex="-1">${S.picks.length ? 'Det här tror vi på' : 'Inget förslag den här gången'}</h1></div></div>
     <p class="goda-chips">${chips}</p>${S.picks.length ? DISCLOSE : ''}

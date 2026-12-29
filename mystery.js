@@ -45,7 +45,7 @@ const SPOTS = [[65, 25], [35, 120], [-60, 105], [-65, 5]];
 // pack: spelets texter på ett annat språk (innehall/mord.js). Utan pack blir det svenska eller engelska.
 export function mystery(lang, lat, lon, newId, pack = null) {
   const src = applyMord(lang === 'sv' ? SV : EN, pack);
-  return { title: src.title, desc: src.desc, lang: pack || lang === 'sv' ? lang : 'en', types: ['spel', 'kul'],
+  return { title: src.title, desc: src.desc, lang: pack || lang === 'sv' ? lang : 'en',
     steps: src.steps.map(([name, story, items, ch], i) => ({
       id: newId(6), name, story, img: false, aud: false,
       lat: lat == null ? null : Math.round((lat + SPOTS[i][0] / 111320) * 1e6) / 1e6,

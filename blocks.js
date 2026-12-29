@@ -1,10 +1,11 @@
 // Byggstenar och startmallar för den som skapar en upplevelse.
-// "Lägg till" ritas från BLOCKS. En mall är startpunkten för ett val i make.js, där valens text och ikon står.
+// Skaparfliken, plusknappen och "Lägg till" ritas från listorna här. En ny byggsten eller mall är en ny rad.
 //
 // Ett steg ser likadant ut vilken byggsten det än kommer från:
-//   { id, name, story, img, aud, lat, lon, free, ch }
+//   { id, name, story, img, aud, lat, lon, free, ch, ar }
 //   free: true = steget behöver ingen plats och kommer direkt efter det förra. Annars startar det när man är framme.
 //   ch: högst en utmaning, se CHALLENGES.
+//   ar: föremål som syns i kameran, se ar.js och arForm i tours.js.
 
 // Utmaningarna. ch = { type, q, pts, hint } och dessutom:
 //   quiz: options, correct · text: answer · number: answer, tol (hur nära som räcker) · order: options i rätt ordning
@@ -30,29 +31,30 @@ export const BLOCKS = [
   { k: 'order', icon: '🔢', label: 'Rätt ordning', help: 'Händelser eller saker som ska sorteras.', make: () => ({ ch: newChallenge('order') }) },
   { k: 'mission', icon: '💪', label: 'Uppdrag', help: 'Något att göra, gärna på tid.', make: () => ({ ch: newChallenge('mission') }) },
   { k: 'photo', icon: '📸', label: 'Fotouppdrag', help: 'Deltagarna tar en bild. Alla bilder visas i slutet.', make: () => ({ ch: newChallenge('mission', { photo: true }) }) },
+  { k: 'ar', icon: '🔎', label: 'Föremål i kameran', help: 'Ett lik, en lapp eller en skatt som bara finns i telefonen.', make: () => ({}) },
 ];
 // Vilken byggsten ett steg är. Räknas ut från innehållet, så att äldre turer också får rätt.
-export const kindOf = (s) => (!s.ch ? 'story' : s.ch.type === 'mission' && s.ch.photo ? 'photo' : s.ch.type);
+export const kindOf = (s) => (!s.ch ? (s.ar || s.k === 'ar' ? 'ar' : 'story') : s.ch.type === 'mission' && s.ch.photo ? 'photo' : s.ch.type);
 export const blockOf = (s) => BLOCKS.find((b) => b.k === kindOf(s)) || BLOCKS[0];
 
 // steps: [byggsten, tillägg till steget]. ch i tillägget läggs ihop med byggstenens. Texterna översätts till skaparens språk.
 export const TEMPLATES = [
-  { k: 'tour', types: ['guide'], steps: [['story']] },
-  { k: 'game', types: ['spel'], themes: ['kul'], steps: [['mission', { free: true }], ['photo', { free: true }], ['quiz', { free: true }]] },
-  { k: 'quiz', types: ['quiz'],
+  { k: 'tour', icon: '🎧', label: 'Guidad tur', help: 'Visa runt i en stad, längs en stig eller i ditt eget kvarter.', types: ['guide'], steps: [['story']] },
+  { k: 'quiz', icon: '❓', label: 'Quiz', help: 'Frågor med poäng, för festen, bilen eller soffan. Behöver ingen plats.', types: ['quiz'],
     steps: [['quiz', { free: true }], ['number', { free: true }], ['order', { free: true }]] },
-  { k: 'life', types: ['berattelse'], themes: ['liv'], audience: 'invited',
+  { k: 'life', icon: '📖', label: 'Ditt eget liv', help: 'Kapitel med bilder och din egen röst. Berätta om dig, familjen eller någon du minns.', types: ['berattelse'], themes: ['liv'], audience: 'invited',
     steps: ['Där allt började', 'Barndomen', 'Kärleken', 'Det som förändrade allt', 'I dag'].map((name) => ['story', { free: true, name }]) },
-  { k: 'party', types: ['spel'], themes: ['fest'],
+  { k: 'party', icon: '🎉', label: 'Svensexa, möhippa eller fest', help: 'Uppdrag, foton och frågor om huvudpersonen. Spela i lag, var ni vill.', types: ['spel'], themes: ['fest'],
     steps: [['quiz', { free: true, ch: { q: 'Hur träffades paret?' } }], ['photo', { free: true, ch: { q: 'Ta en gruppbild där alla härmar huvudpersonen' } }],
       ['mission', { free: true, ch: { q: 'Nämn tio saker som huvudpersonen älskar', secs: 60 } }], ['number', { free: true, ch: { q: 'Vilket år träffades paret?', tol: 1 } }],
       ['mission', { free: true, ch: { q: 'Håll ett kort tal för huvudpersonen', pts: 20 } }]] },
-  { k: 'hunt', types: ['skattjakt'], secret: true, steps: [['text'], ['text'], ['text']] },
-  { k: 'mystery', types: ['spel'], themes: ['brott'], ready: true, steps: [] },
-  { k: 'ghost', types: ['guide'], themes: ['spok'],
+  { k: 'hunt', icon: '🗺️', label: 'Skattjakt', help: 'Gömda platser och gåtor. Deltagarna ser bara riktning och avstånd.', types: ['skattjakt'], secret: true, steps: [['text'], ['text'], ['text']] },
+  // Hela spelet finns i mystery.js och läggs ut runt den som skapar det (createMystery i tours.js).
+  { k: 'mystery', icon: '🔎', label: 'Ett färdigt detektivspel', help: 'Läggs ut runt dig på en gång. Leta efter ledtrådar med kameran, eller ändra det till ditt eget.', types: ['spel'], themes: ['brott'], steps: [] },
+  { k: 'ghost', icon: '👻', label: 'Spökrunda', help: 'Kusliga berättelser på platserna där det hände. Bäst efter mörkrets inbrott.', types: ['guide'], themes: ['spok'],
     steps: [['story'], ['mission', { ch: { q: 'Blunda och var helt tysta. Vad hör ni?', secs: 30 } }], ['story']] },
-  { k: 'roles', types: ['spel'], themes: ['brott'], ready: true, steps: [] },
-  { k: 'blank', types: ['upplevelse'], steps: [] },
+  { k: 'roles', icon: '🎭', label: 'Gruppspel med roller', help: 'Alla får olika ledtrådar i sin egen telefon. Du får ett färdigt mordfall att spela eller bygga om.', types: ['spel'], themes: ['brott'], ready: true, steps: [] },
+  { k: 'blank', icon: '✨', label: 'Något helt eget', help: 'Börja tomt och blanda byggstenarna som du vill.', types: ['upplevelse'], steps: [] },
 ];
 export function buildSteps(tpl, newStep, tr) {
   return tpl.steps.map(([k, extra = {}]) => {
@@ -88,8 +90,8 @@ export function challengeReady(c) {
   return true;
 }
 
-// Skapa och tjäna pengar. Visas på första frågan när man skapar (make.js). Startsidan har bara en etikett på Skapa en egen.
+// Skapa och tjäna pengar. Visas på startsidan (med knappen), i Skapa eget och i rutan "Vad vill du skapa?".
 // Försäljningen är inte öppen: ändra texterna här, i välkomsten och i hjälpen (index.html) när den öppnar.
-export const earnCard = (lang) => `<section class="earn"><h2>Tjäna pengar på det du kan berätta</h2>
+export const earnCard = (lang, button) => `<section class="earn"><h2>Tjäna pengar på det du kan berätta</h2>
     <p>Skapa en tur, ett spel eller en berättelse. När försäljningen öppnar sätter du priset, och 70 % efter moms går till dig.</p>
-    <div class="earn-row"><a href="https://storiway.com/create?sprak=${lang}#earn" target="_blank" rel="noopener">Räkna på vad du kan tjäna</a></div></section>`;
+    <div class="earn-row">${button ? '<button type="button" class="primary" data-earn="create">Börja skapa</button>' : ''}<a href="https://storiway.com/create?sprak=${lang}#earn" target="_blank" rel="noopener">Räkna på vad du kan tjäna</a></div></section>`;
