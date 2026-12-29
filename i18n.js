@@ -18,13 +18,13 @@ const ROWS = [
   ['Handlar det om någon annan som lever? Ta inte med var personen bor i dag, och skriv inte som om det vore personen själv som berättar.', 'Is it about someone else who is alive? Leave out where they live today, and do not write as if they were telling the story themselves.', 'Geht es um eine andere lebende Person? Lass weg, wo sie heute wohnt, und schreib nicht so, als würde sie selbst erzählen.'],
   // Skapa och tjäna pengar (earnCard i blocks.js)
   ['Tjäna pengar på det du kan berätta', 'Earn money from the stories you know', 'Verdiene Geld mit deinen Geschichten'],
-  ['Skapa en tur, ett spel eller en berättelse. När försäljningen öppnar sätter du priset, och 70 % efter moms går till dig.', 'Create a tour, a game or a story. When sales open you set the price, and 70% after VAT goes to you.', 'Erstelle eine Tour, ein Spiel oder eine Geschichte. Sobald der Verkauf startet, legst du den Preis fest, und 70 % nach Mehrwertsteuer gehen an dich.'],
+  ['Skapa en tur, ett spel eller en berättelse. När försäljningen öppnar sätter du priset, och hälften av det som är kvar efter moms och kortavgift går till dig.', 'Create a tour, a game or a story. When sales open you set the price, and half of what is left after VAT and the card fee goes to you.', 'Erstelle eine Tour, ein Spiel oder eine Geschichte. Sobald der Verkauf startet, legst du den Preis fest, und die Hälfte von dem, was nach Mehrwertsteuer und Kartengebühr übrig bleibt, geht an dich.'],
   ['Börja skapa', 'Start creating', 'Jetzt erstellen'],
   ['Räkna på vad du kan tjäna', 'See what you could earn', 'Rechne aus, was du verdienen kannst'],
   ['Skapa ditt eget och få betalt', 'Create your own and get paid', 'Erstelle dein Eigenes und verdiene damit'],
   ['En tur, ett spel eller ditt eget liv. Du kan ta betalt när försäljningen öppnar.', 'A tour, a game or your own life. You can charge for it when sales open.', 'Eine Tour, ein Spiel oder dein eigenes Leben. Du kannst Geld verlangen, sobald der Verkauf startet.'],
   ['Tjäna pengar', 'Earn money', 'Geld verdienen'],
-  ['Det är gratis att skapa. När försäljningen öppnar kan du sätta ett pris på det du har publicerat, och 70 % av priset efter moms går till dig.', 'It is free to create. When sales open you can set a price on what you have published, and 70% of the price after VAT goes to you.', 'Das Erstellen ist kostenlos. Sobald der Verkauf startet, kannst du für deine veröffentlichten Erlebnisse einen Preis festlegen, und 70 % des Preises nach Mehrwertsteuer gehen an dich.'],
+  ['Det är gratis att skapa. När försäljningen öppnar kan du sätta ett pris på det du har publicerat, och hälften av det som är kvar efter moms och kortavgift går till dig.', 'It is free to create. When sales open you can set a price on what you have published, and half of what is left after VAT and the card fee goes to you.', 'Das Erstellen ist kostenlos. Sobald der Verkauf startet, kannst du für deine veröffentlichten Erlebnisse einen Preis festlegen, und die Hälfte von dem, was nach Mehrwertsteuer und Kartengebühr übrig bleibt, geht an dich.'],
   // Vad ska vi göra? (goda.js)
   ['Vad ska vi göra?', 'What shall we do?', 'Was sollen wir machen?'],
   ['Den perfekta dejten, eller något kul när ni har tråkigt. Svara på tre frågor och få förslag.', 'The perfect date, or something fun when you are bored. Answer three questions and get ideas.', 'Das perfekte Date oder etwas Lustiges gegen Langeweile. Beantworte drei Fragen und erhalte Vorschläge.'],
@@ -662,6 +662,7 @@ const ROWS = [
   ['Inställningar, intressen, favoriter, besökta platser, dagboksanteckningar och sparade nycklar', 'Settings, interests, favourites, visited places, diary notes and saved keys', 'Einstellungen, Interessen, Favoriten, besuchte Orte, Tagebuchnotizen und gespeicherte Schlüssel'],
   ['Egna platser i kontot, även de du har delat i grupper eller som har godkänts för alla', 'Your own places in the account, including those shared in groups or approved for everyone', 'Eigene Orte im Konto, auch solche, die du in Gruppen geteilt hast oder die für alle freigegeben wurden'],
   ['Turer och spel du har skapat, med bilder, inspelningar och andras betyg på dem', 'Tours and games you have created, with pictures, recordings and other people\'s ratings of them', 'Touren und Spiele, die du erstellt hast, mit Bildern, Aufnahmen und Bewertungen anderer'],
+  ['Har någon köpt en tur av dig finns den kvar för köparna i minst 12 månader efter att de har öppnat den, utan ditt namn. Ingen annan kan hitta eller köpa den.', 'If someone has bought a tour from you, it stays available to the buyers for at least 12 months after they opened it, without your name. No one else can find or buy it.', 'Hat jemand eine Tour von dir gekauft, bleibt sie für die Käufer mindestens 12 Monate nach dem Öffnen verfügbar, ohne deinen Namen. Niemand sonst kann sie finden oder kaufen.'],
   ['En grupp du har skapat lämnas över till en annan medlem. Är du ensam i gruppen tas den bort.', 'A group you created is handed over to another member. If you are the only member, it is deleted.', 'Eine von dir erstellte Gruppe geht an ein anderes Mitglied über. Bist du allein in der Gruppe, wird sie gelöscht.'],
   ['Google kan ha kvar säkerhetskopior av inloggningen i upp till 180 dagar.', 'Google may keep backups of the sign-in details for up to 180 days.', 'Google kann Sicherungskopien der Anmeldedaten bis zu 180 Tage aufbewahren.'],
   ['Logga in med kontot du vill ta bort.', 'Sign in with the account you want to delete.', 'Melde dich mit dem Konto an, das du löschen möchtest.'],
@@ -716,16 +717,24 @@ const ROWS = [
   ['Dina intäkter', 'Your earnings', 'Deine Einnahmen'],
   ['På väg till dig', 'On its way to you', 'Unterwegs zu dir'],
   ['Utbetalt', 'Paid out', 'Ausgezahlt'],
+  ['Kreatörens pengar för turen hålls alltid inne när den stoppas.', 'The creator’s money for the tour is always held back when it is blocked.', 'Das Geld des Creators für die Tour wird bei einer Sperrung immer einbehalten.'],
+  ['Betala tillbaka alla köp av turen', 'Refund every purchase of the tour', 'Alle Käufe der Tour erstatten'],
+  ['Hålls inne', 'Held back', 'Einbehalten'],
+  ['Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.', 'The tour has been blocked and can’t be opened. You can get your money back.', 'Die Tour ist gesperrt und kann nicht geöffnet werden. Du kannst dein Geld zurückbekommen.'],
   ['Sålda', 'Sold', 'Verkauft'],
   ['Din del', 'Your share', 'Dein Anteil'],
-  ['Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. Köp från de senaste 20 dagarna kommer med nästa gång.', 'The money is paid out on the first of the month once you have earned at least 300 kr. Purchases from the last 20 days are included next time.', 'Das Geld wird am Ersten des Monats ausgezahlt, sobald du mindestens 300 kr verdient hast. Käufe der letzten 20 Tage kommen beim nächsten Mal dazu.'],
+  ['Är det något fel på innehållet kan du klaga även efter att du har öppnat det.', 'If something is wrong with the content, you can complain even after you have opened it.', 'Hat der Inhalt einen Fehler, kannst du ihn auch nach dem Öffnen reklamieren.'],
+  ['Pengar kan betalas ut till konton i EU, Norge, Liechtenstein, Schweiz, Storbritannien, USA, Kanada, Australien och Singapore. I andra länder kan du lägga upp gratis turer, men inte sälja än.', 'Payouts can go to accounts in the EU, Norway, Liechtenstein, Switzerland, the UK, the US, Canada, Australia and Singapore. In other countries you can publish free tours, but not sell yet.', 'Auszahlungen sind auf Konten in der EU, Norwegen, Liechtenstein, der Schweiz, Großbritannien, den USA, Kanada, Australien und Singapur möglich. In anderen Ländern kannst du kostenlose Touren veröffentlichen, aber noch nicht verkaufen.'],
+  ['Pengarna betalas ut den första i månaden när du har tjänat minst 300 kr. De tre första utbetalningarna väntar vi 60 dagar efter varje köp, sedan 20 dagar.', 'The money is paid out on the first of the month once you have earned at least 300 kr. For the first three payouts we wait 60 days after each purchase, then 20 days.', 'Das Geld wird am Ersten des Monats ausgezahlt, sobald du mindestens 300 kr verdient hast. Bei den ersten drei Auszahlungen warten wir 60 Tage nach jedem Kauf, danach 20 Tage.'],
   ['Köpta turer', 'Bought tours', 'Gekaufte Touren'],
   ['Öppnad', 'Opened', 'Geöffnet'],
   ['Inte öppnad än', 'Not opened yet', 'Noch nicht geöffnet'],
   ['Turer som kostar något delas när de är publicerade.', 'Paid tours can be shared once they are published.', 'Kostenpflichtige Touren können geteilt werden, sobald sie veröffentlicht sind.'],
   ['Försäljningen är inte öppen. Gör turen gratis för att publicera den.', 'Sales are not open. Make the tour free to publish it.', 'Der Verkauf ist nicht geöffnet. Mach die Tour kostenlos, um sie zu veröffentlichen.'],
   ['Pris', 'Price', 'Preis'],
-  ['Du får 70 % av priset efter moms.', 'You get 70% of the price after VAT.', 'Du bekommst 70 % des Preises nach Steuern.'],
+  ['När taket är nått pausas försäljningen. Gratis turer kan du alltid lägga upp.', 'When you reach the cap, sales are paused. You can always publish free tours.', 'Ist die Obergrenze erreicht, wird der Verkauf pausiert. Kostenlose Touren kannst du immer veröffentlichen.'],
+  ['Taket är nått, så försäljningen är pausad för:', 'You have reached the cap, so sales are paused for:', 'Die Obergrenze ist erreicht, daher ist der Verkauf pausiert für:'],
+  ['Du får hälften av det som är kvar när moms och kortavgift är dragna. Storiway får den andra hälften.', 'You get half of what is left after VAT and the card fee. Storiway gets the other half.', 'Du bekommst die Hälfte dessen, was nach Mehrwertsteuer und Kartengebühr übrig bleibt. Storiway bekommt die andere Hälfte.'],
   ['Den som köper ser priset i sitt eget språks valuta.', 'Buyers see the price in the currency of their own language.', 'Wer kauft, sieht den Preis in der Währung der eigenen Sprache.'],
   ['Gratis', 'Free', 'Kostenlos'],
   ['Du har redan köpt turen.', 'You have already bought the tour.', 'Du hast die Tour schon gekauft.'],
@@ -1360,7 +1369,7 @@ const ROWS = [
   ['Du är nära', 'You are near', 'Du bist in der Nähe von'],
   ['E-post', 'Email', 'E-Mail'],
   ['Egna platser', 'Your own places', 'Eigene Orte'],
-  ['En enkel skärm med fyra stora knappar:', 'A simple screen with four big buttons:', 'Ein einfacher Bildschirm mit vier großen Tasten:'],
+  ['En enkel skärm med karta och stora knappar:', 'A simple screen with a map and big buttons:', 'Ein einfacher Bildschirm mit Karte und großen Tasten:'],
   ['Engelska', 'English', 'Englisch'],
   ['Svenska', 'Swedish', 'Schwedisch'],
   ['Tyska', 'German', 'Deutsch'],
@@ -1616,6 +1625,9 @@ const ROWS = [
   ['© OpenStreetMap-bidragsgivare', '© OpenStreetMap contributors', '© OpenStreetMap-Mitwirkende'],
   ['Ämnen', 'Topics', 'Themen'],
   ['Åk dit', 'Go there', 'Hinfahren'],
+  ['Berätta mer', 'Tell me more', 'Erzähl mehr'],
+  ['Bild: Wikipedia', 'Image: Wikipedia', 'Foto: Wikipedia'],
+  ['Medan appen berättar visas en karta och en bild på platsen. Frågan om du vill åka dit försvinner av sig själv efter 15 sekunder om du inte svarar.', 'While the app is talking you see a map and a picture of the place. The question about going there disappears by itself after 15 seconds if you do not answer.', 'Während die App erzählt, siehst du eine Karte und ein Bild des Ortes. Die Frage, ob du hinfahren möchtest, verschwindet nach 15 Sekunden von selbst, wenn du nicht antwortest.'],
   ['Öppna', 'Open', 'Öffnen'],
   ['Öppna körläget', 'Open car mode', 'Fahrmodus öffnen'],
   ['Övrigt', 'Other', 'Sonstiges'],
@@ -1901,6 +1913,9 @@ const PATTERNS = [
   [/^En tur kan ha högst (\d+) minuter inspelat ljud\.$/, 'A tour can have at most $1 minutes of recorded audio.', 'Eine Tour kann höchstens $1 Minuten Aufnahmen haben.'],
   [/^Köp och betala (.+)$/, 'Buy and pay $1', 'Kaufen und $1 zahlen'],
   [/^Logga in för att köpa turen för (.+)\.$/, 'Sign in to buy the tour for $1.', 'Melde dich an, um die Tour für $1 zu kaufen.'],
+  [/^Tillfälligt tak: du kan få högst (.+) per kalenderår, tills skattereglerna är utredda\.$/, 'Temporary cap: you can earn up to $1 per calendar year, until the tax rules have been sorted out.', 'Vorläufige Obergrenze: Du kannst höchstens $1 pro Kalenderjahr verdienen, bis die Steuerregeln geklärt sind.'],
+  [/^Taket gäller inte om du bor i något av de här länderna: (.+)\.$/, 'The cap does not apply if you live in one of these countries: $1.', 'Die Obergrenze gilt nicht, wenn du in einem dieser Länder wohnst: $1.'],
+  [/^Använt av årets tak: (.+) av (.+)\.$/, 'Used of this year\'s cap: $1 of $2.', 'Von der diesjährigen Obergrenze genutzt: $1 von $2.'],
   [/^Du får ungefär (.+) för varje köp\.$/, 'You get about $1 for each purchase.', 'Du bekommst ungefähr $1 pro Kauf.'],
   [/^Du får (.+) för varje köp\.$/, 'You get $1 for each purchase.', 'Du bekommst $1 pro Kauf.'],
   [/^Fråga (\d+)$/, 'Question $1', 'Frage $1'],
@@ -2213,7 +2228,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 39; // höj när en fil i lang/ ändras
+const PACK_VERSION = 47; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
@@ -2382,7 +2397,7 @@ export async function tSpoken(text) {
   let out = applySpoken(text);
   if (hasKey()) {
     // Översätt bara de meningar som fortfarande ser svenska ut. Ett egennamn med å, ä eller ö räcker inte.
-    const parts = out.match(/[^.!?。！？।؟]+[.!?。！？।؟]*\s*/g) || [out];
+    const parts = out.match(/(?:[^.!?。！？।؟]|\.(?=\d))+[.!?。！？।؟]*\s*/g) || [out];
     const sv = parts.filter((p) => SV_LEFT.test(noNames(p)));
     if (sv.length) {
       try {

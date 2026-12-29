@@ -98,7 +98,7 @@ export function regretBox(b) {
 // ---------- Bekräftelser ----------
 
 const lines = (r) => [
-  ...(r.kind === 'regret' ? ['Du har ångrat köpet.', 'Hela beloppet betalas tillbaka till kortet du betalade med.'] : ['Du har öppnat det du köpte.', 'Du godkände att innehållet levererades direkt och att ångerrätten därmed upphörde.']),
+  ...(r.kind === 'regret' ? ['Du har ångrat köpet.', 'Hela beloppet betalas tillbaka till kortet du betalade med.'] : ['Du har öppnat det du köpte.', 'Du godkände att innehållet levererades direkt och att ångerrätten därmed upphörde.', 'Är det något fel på innehållet kan du klaga även efter att du har öppnat det.']),
 ];
 const rows = (r) => [['Köp', r.title], ['Belopp', r.charged ? cash(r.charged.amount / 100, r.charged.currency.toUpperCase()) : c.kr(r.total)], ['Köpt', time(r.boughtAt)], [r.kind === 'regret' ? 'Ångrat' : 'Öppnad', time(r.at)], ['Köpnummer', r.sale], ...(c.T.sales?.company ? [['Säljare', c.T.sales.company]] : [])];
 export function viewReceipt() {

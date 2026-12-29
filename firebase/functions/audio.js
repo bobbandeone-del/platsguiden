@@ -54,11 +54,11 @@ export function makeAudio({ db, stripe, appUrl, live, now = () => Date.now() }) 
     const rate = Number(m.rate), row = parts(Number(m.sek), rate);
     if (session.currency === 'sek') return row;
     const got = await inKronor(stripe, session.payment_intent).catch(() => null);
-    return { ...(got ? parts(got, rate) : { ...row, settling: true, rate }), charged: { amount: session.amount_total, currency: session.currency } };
+    return { ...(got ? parts(got.amount, rate) : { ...row, settling: true, rate }), charged: { amount: session.amount_total, currency: session.currency } };
   }
   async function settle(log = () => {}) {
     for (const d of (await col('audiosales').where('settling', '==', true).get()).docs) {
-      try { const got = await inKronor(stripe, d.data().pi); if (got) await d.ref.update({ ...parts(got, d.data().rate), settling: false }); } catch (e) { log(e); }
+      try { const got = await inKronor(stripe, d.data().pi); if (got) await d.ref.update({ ...parts(got.amount, d.data().rate), settling: false }); } catch (e) { log(e); }
     }
   }
 

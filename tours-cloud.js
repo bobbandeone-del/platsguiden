@@ -293,10 +293,13 @@ export async function rejectTour(id, note) {
   const { db: d, f } = await db();
   await f.updateDoc(f.doc(d, 'tours', id), { review: 'rejected', note: String(note).slice(0, 500), reviewedAt: Date.now() });
 }
-export async function blockTour(id, note, market = true) {
+// money: { refund } när försäljningen finns. Servern håller inne pengarna och betalar tillbaka köpen.
+// market = false: turen har aldrig publicerats, bara länken stoppas.
+export async function blockTour(id, note, { market = true, money = null } = {}) {
   if (market) await setMarketStatus(id, 'blocked');
   const { db: d, f } = await db();
   await f.updateDoc(f.doc(d, 'tours', id), { review: 'blocked', note: String(note).slice(0, 500), reviewedAt: Date.now() }).catch(() => {}); // skaparen kan ha tagit bort sin version
+  if (money) await cloud.callServer('stopTour', { tour: id, ...money });
 }
 
 // ---------- Betyg ----------

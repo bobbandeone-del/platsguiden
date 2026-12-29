@@ -155,7 +155,7 @@ function listen() {
 function example() {
   document.body.insertAdjacentHTML('afterbegin', `<div class="demo">${T('kDemo')}</div>`);
   const step = (n) => Array(n).fill({}), at = Date.now();
-  const price = prices[START], sum = (n) => even(split(price).you * n) * 100, a = sum(52), b = sum(22);
+  const price = prices[START], sum = (n) => even(split(price, lang).you * n) * 100, a = sum(52), b = sum(22);
   viewAccount({ name: 'Alex', email: 'alex@example.com', open: true, sales: { ready: true, sold: 74, waiting: b, paid: a, tours: { a: { sold: 52, creator: a }, b: { sold: 22, creator: b } } }, tours: [
     { id: 'a', title: T('dA'), city: 'Göteborg', steps: step(8), price: PRICES.sv[1][START], review: 'approved', pub: { status: 'live', ratingSum: 91, ratingCount: 19 },
       reviews: [{ stars: 5, byName: 'Kim', text: T('dR1'), at }] },

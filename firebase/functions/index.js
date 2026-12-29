@@ -29,7 +29,7 @@ function setup() {
 }
 
 // Bara inloggade. Fel som användaren kan göra något åt skickas som en kort orsak, övriga loggas.
-const call = (fn) => onCall({ region, secrets: [KEY], cors: origins, maxInstances: 5 }, async (r) => {
+const call = (fn) => onCall({ region, secrets: [KEY], cors: origins, maxInstances: 5, timeoutSeconds: 120 }, async (r) => {
   if (!r.auth) throw new HttpsError('unauthenticated', 'login');
   try { return await fn(setup().sales, r.auth, r.data, setup().audio); } catch (e) {
     if (e instanceof SalesError) throw new HttpsError(e.code, e.reason);
@@ -47,6 +47,7 @@ export const buyAudio = call((s, a, d, audio) => audio.checkout(a.uid, d));
 export const regretAudio = call((s, a, d, audio) => audio.regret(a.uid, d));
 export const connectSeller = call((s, a, d) => s.connect(a.uid, a.token.email, d));
 export const sellerEarnings = call((s, a) => s.earnings(a.uid));
+export const stopTour = call((s, a, d) => s.stop(a.uid, d));
 
 export const stripeEvents = onRequest({ region, secrets: [KEY, HOOK], maxInstances: 5 }, async (req, res) => {
   let e;
@@ -55,7 +56,8 @@ export const stripeEvents = onRequest({ region, secrets: [KEY, HOOK], maxInstanc
   try { await setup().sales.event(e); await setup().audio.event(e); res.send('ok'); } catch (err) { logError(err); res.status(500).send('error'); }
 });
 
-export const payCreators = onSchedule({ schedule: '0 6 * * *', timeZone: 'Europe/Stockholm', region, secrets: [KEY], timeoutSeconds: 540, maxInstances: 1 }, async () => {
+// Cloud Scheduler finns inte i europe-north1, därför en annan region för just den här.
+export const payCreators = onSchedule({ schedule: '0 6 * * *', timeZone: 'Europe/Stockholm', region: 'europe-west1', secrets: [KEY], timeoutSeconds: 540, maxInstances: 1 }, async () => {
   await setup().audio.settle(logError);
   await setup().sales.payout({ create: new Intl.DateTimeFormat('en', { day: 'numeric', timeZone: 'Europe/Stockholm' }).format(new Date()) === '1' });
 });

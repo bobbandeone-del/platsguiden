@@ -135,7 +135,7 @@ const purchase = (id) => S.buys[id] || S.buys[BUNDLE];
 function shopPanel(id) {
   if (S.waiting) return '<div class="spel-box" role="status"><h2>Betalningen behandlas</h2><p class="meta">Korten låses upp här om en liten stund.</p></div>';
   const b = purchase(id), key = S.buys[id] ? id : BUNDLE;
-  if (b && !b.started) return `<div class="spel-box"><h2>${b.gift ? 'Du har fått spelet i present' : 'Du har köpt spelet'}</h2>${b.gift ? '<p>Öppna det när det passar dig.</p>' : `<p>När du öppnar spelet får du alla kort direkt, och då kan du inte längre ångra köpet.</p>
+  if (b && !b.started) return `<div class="spel-box"><h2>${b.gift ? 'Du har fått spelet i present' : 'Du har köpt spelet'}</h2>${b.gift ? '<p>Öppna det när det passar dig.</p>' : `<p>När du öppnar spelet får du alla kort direkt, och då kan du inte längre ångra köpet.</p><p class="meta">Är det något fel på innehållet kan du klaga även efter att du har öppnat det.</p>
       <label class="spel-check"><input type="checkbox" data-gbox="agree" ${S.agree ? 'checked' : ''}><span>Jag vill öppna spelet nu och godkänner att ångerrätten upphör.</span></label>`}
       <button type="button" class="primary" data-g="unlock" data-v="${key}">Öppna alla kort</button>
       ${!b.gift && b.sale && Date.now() - b.at < REGRET_MS ? (S.sure ? `<p>Du får tillbaka hela beloppet.</p><button type="button" class="link" data-g="regret" data-v="${key}">Bekräfta att du ångrar köpet</button>` : '<button type="button" class="link" data-g="regret-ask">Ångra köpet</button>') : ''}</div>`;
