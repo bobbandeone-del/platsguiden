@@ -1055,6 +1055,7 @@ export default {
     "Ljudfilen är för stor. Spara den som mp3 eller m4a, högst 8 MB.": "O arquivo de áudio é grande demais. Salve em mp3 ou m4a, no máximo 8 MB.",
     "Ljudfilen gick inte att läsa. Använd mp3 eller m4a.": "Não foi possível ler o arquivo de áudio. Use mp3 ou m4a.",
     "Inspelningen blev för stor. Gör den lite kortare.": "A gravação ficou grande demais. Faça uma um pouco mais curta.",
+    "Inspelningen gick inte att spara. Försök igen.": "Não foi possível salvar a gravação. Tente de novo.",
     "Finns under": "Fica em",
     "svenska": "sueco",
     "engelska": "inglês",

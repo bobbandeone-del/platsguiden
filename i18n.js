@@ -1098,6 +1098,7 @@ const ROWS = [
   ['Ljudfilen är för stor. Spara den som mp3 eller m4a, högst 8 MB.', 'The audio file is too large. Save it as mp3 or m4a, 8 MB at most.', 'Die Audiodatei ist zu groß. Speichere sie als mp3 oder m4a, höchstens 8 MB.'],
   ['Ljudfilen gick inte att läsa. Använd mp3 eller m4a.', 'The audio file could not be read. Use mp3 or m4a.', 'Die Audiodatei konnte nicht gelesen werden. Verwende mp3 oder m4a.'],
   ['Inspelningen blev för stor. Gör den lite kortare.', 'The recording is too large. Make it a bit shorter.', 'Die Aufnahme ist zu groß. Mach sie etwas kürzer.'],
+  ['Inspelningen gick inte att spara. Försök igen.', 'The recording could not be saved. Try again.', 'Die Aufnahme konnte nicht gespeichert werden. Versuch es noch einmal.'],
   ['Finns under', 'Found under', 'Zu finden unter'],
   ['svenska', 'Swedish', 'Schwedisch'],
   ['engelska', 'English', 'Englisch'],
@@ -2111,7 +2112,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 56; // höj när en fil i lang/ ändras
+const PACK_VERSION = 57; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

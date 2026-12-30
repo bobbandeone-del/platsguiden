@@ -1063,6 +1063,7 @@ export default {
     "Ljudfilen är för stor. Spara den som mp3 eller m4a, högst 8 MB.": "الملف الصوتي كبير جدًا. احفظه بصيغة mp3 أو m4a، بحد أقصى 8 ميغابايت.",
     "Ljudfilen gick inte att läsa. Använd mp3 eller m4a.": "تعذرت قراءة الملف الصوتي. استخدم mp3 أو m4a.",
     "Inspelningen blev för stor. Gör den lite kortare.": "التسجيل كبير جدًا. اجعله أقصر قليلًا.",
+    "Inspelningen gick inte att spara. Försök igen.": "تعذّر حفظ التسجيل. حاول مرة أخرى.",
     "Finns under": "تجدها في",
     "svenska": "السويدية",
     "engelska": "الإنجليزية",

@@ -1055,6 +1055,7 @@ export default {
     "Ljudfilen är för stor. Spara den som mp3 eller m4a, högst 8 MB.": "ऑडियो फ़ाइल बहुत बड़ी है। इसे mp3 या m4a में सहेजें, अधिकतम 8 MB।",
     "Ljudfilen gick inte att läsa. Använd mp3 eller m4a.": "ऑडियो फ़ाइल पढ़ी नहीं जा सकी। mp3 या m4a का उपयोग करें।",
     "Inspelningen blev för stor. Gör den lite kortare.": "रिकॉर्डिंग बहुत बड़ी है। इसे थोड़ा छोटा करें।",
+    "Inspelningen gick inte att spara. Försök igen.": "रिकॉर्डिंग सहेजी नहीं जा सकी। फिर से कोशिश करें।",
     "Finns under": "यह यहाँ है:",
     "svenska": "स्वीडिश",
     "engelska": "अंग्रेज़ी",

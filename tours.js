@@ -721,7 +721,8 @@ function pickPhoto() {
 }
 async function keepAudio(id, step, blob) {
   forgetSpot();
-  await mediaPut(mediaKey({ id, src: 'own' }, step, 'aud'), await blobToData(blob)).catch(() => {});
+  const key = mediaKey({ id, src: 'own' }, step, 'aud');
+  try { await mediaPut(key, await blobToData(blob)); } catch (e) { mediaCache.delete(key); throw e; }
   const t = getMine(id), s = t?.steps.find((a) => a.id === step);
   if (!s) return;
   s.aud = true; dirty(t, step, 'aud'); putMine(t); draw();
@@ -748,15 +749,18 @@ function pickAudio() {
     x.stopSpeaking();
     let blob;
     try { blob = await checkFile(file); } catch (e) { return x.toast(e.message === 'size' ? 'Ljudfilen är för stor. Spara den som mp3 eller m4a, högst 8 MB.' : 'Ljudfilen gick inte att läsa. Använd mp3 eller m4a.'); }
-    await keepAudio(id, step, blob);
+    await keepAudio(id, step, blob).catch(() => x.toast('Inspelningen gick inte att spara. Försök igen.'));
   });
   inp.click();
 }
+let micWait = false; // väntar på svar om mikrofonen, så att två tryck inte ger två inspelningar
 async function startRec() {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return x.toast('Den här webbläsaren kan inte spela in ljud.');
   x.stopSpeaking();
+  if (micWait) return;
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return x.toast('Appen får inte använda mikrofonen. Tillåt det i telefonens inställningar.'); }
+  micWait = true;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return x.toast('Appen får inte använda mikrofonen. Tillåt det i telefonens inställningar.'); } finally { micWait = false; }
   if (!E || E.page < 0) { stream.getTracks().forEach((a) => a.stop()); return; }
   const id = E.id, step = getMine(id).steps[E.page].id;
   // mp4 går att spela på alla telefoner; webm är reserv.
@@ -767,14 +771,15 @@ async function startRec() {
   const mine = recorder;
   mine.saved = new Promise((ok) => { mine.done = ok; });
   rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
-  const keepAudio = async () => {
+  const finish = async () => {
     stream.getTracks().forEach((a) => a.stop());
-    if (!mine.keep || !parts.length) return;
+    if (!mine.keep) return;
+    if (!parts.length) throw new Error('Tom inspelning');
     const blob = new Blob(parts, { type: (rec.mimeType || 'audio/webm').split(';')[0] });
     if (blob.size > MAX_FILE) return x.toast('Inspelningen blev för stor. Gör den lite kortare.');
     await keepAudio(id, step, blob);
   };
-  rec.onstop = () => keepAudio().catch(() => {}).finally(mine.done);
+  rec.onstop = () => finish().catch((e) => { console.warn('Inspelning', e); x.toast('Inspelningen gick inte att spara. Försök igen.'); }).finally(mine.done);
   rec.start(1000);
   E.rec = true; draw();
 }
@@ -1465,7 +1470,7 @@ const actions = {
   mode: (b) => change((t) => { t.mode = b.dataset.v; }),
   hit: (b) => { const p = E.results?.[Number(b.dataset.i)]; if (p) setPos(p.lat, p.lon, p.name); },
   here: (b) => run(b, async () => { const id = E.id, page = E.page; try { const p = await x.getPosition(5000); if (E?.id === id && E.page === page) setPos(p.lat, p.lon); } catch (e) { x.toast(e.message || 'Hittar inte din position.'); } }),
-  preview: () => { unlockClip(); const t = getMine(E.id), s = t.steps[E.page]; if (!s.story.trim() && !s.aud) return x.toast('Skriv berättelsen först.'); hear({ ...t, src: 'own' }, s); },
+  preview: async () => { unlockClip(); const page = E.page; if (recorder) { await stopRec(true); if (E?.page !== page) return; draw(); } const t = getMine(E.id), s = t.steps[page]; if (!s.story.trim() && !s.aud) return x.toast('Skriv berättelsen först.'); hear({ ...t, src: 'own' }, s); },
   rec: () => (recorder ? (stopRec(true), draw()) : startRec()),
   'aud-file': pickAudio,
   'rec-del': (b) => { if (x.confirmDelete(b)) change((t, s) => { s.aud = false; dirty(t, s.id, 'aud'); mediaDel(mediaKey({ id: t.id, src: 'own' }, s.id, 'aud')); }); },
