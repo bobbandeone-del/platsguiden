@@ -231,7 +231,7 @@ function draw(top = false) {
   x.render();
   if (top) $('#view').scrollTop = 0;
 }
-function go(screen, extra = {}) { if (E) clearSearch(); Object.assign(T, { screen, error: '' }, extra); if (screen !== 'edit') stopRec(false); draw(true); }
+function go(screen, extra = {}) { if (E) clearSearch(); if (screen !== 'play') pausePlay(); else if (P?.left) { delete P.left; savePlay(); } Object.assign(T, { screen, error: '' }, extra); if (screen !== 'edit') stopRec(false); draw(true); }
 
 // ---------- Listan ----------
 
@@ -897,6 +897,19 @@ function resumePlay() {
   if (watch == null && navigator.geolocation && P.tour.steps.some(placed)) watch = navigator.geolocation.watchPosition((p) => onPos(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
   navigator.wakeLock?.request('screen').then((l) => { lock?.release?.().catch(() => {}); lock = l; }).catch(() => {});
   go('play');
+  const s = P.tour.steps[P.i];
+  if (P.phase === 'here' && waits(P.tour, s)) askAfter(s);
+}
+// Man har lämnat upplevelsen, hur det än gick till. Då ska den vara helt tyst: ingen uppläsning, ingen klocka och ingen bevakning
+// av positionen, annars börjar nästa stopp berättas mitt i något annat. Den väntar tills man trycker Fortsätt.
+function pausePlay() {
+  if (!P || T.screen !== 'play') return;
+  if (watch != null) navigator.geolocation.clearWatch(watch);
+  watch = null; here = null; clearInterval(tick); tick = 0; clearInterval(asking); stopClock();
+  lock?.release?.().catch(() => {}); lock = null;
+  x.stopSpeaking(); stopClip();
+  unlisten?.(); unlisten = null; G = null;
+  T.screen = 'list'; P.left = true; savePlay();
 }
 function stopPlay() {
   if (watch != null) navigator.geolocation.clearWatch(watch);
@@ -908,7 +921,7 @@ function stopPlay() {
 }
 function onPos(lat, lon) {
   here = { lat, lon };
-  if (!P || P.phase !== 'go') return;
+  if (!P || P.left || P.phase !== 'go') return;
   const s = P.tour.steps[P.i];
   if (!placed(s)) return;
   const m = x.distKm(lat, lon, s.lat, s.lon) * 1000;
@@ -1239,8 +1252,8 @@ async function push(patch) {
 async function connectRoom() {
   unlisten?.(); unlisten = null;
   const code = P.room.code;
-  const off = await net.listenRoom(code, (r) => { if (P?.room?.code === code) followRoom(r); });
-  if (P?.room?.code === code) unlisten = off; else off();
+  const off = await net.listenRoom(code, (r) => { if (P?.room?.code === code && !P.left) followRoom(r); });
+  if (P?.room?.code === code && !P.left) unlisten = off; else off();
 }
 // Rummet har ändrats: gå dit gruppen är.
 function followRoom(r) {
@@ -1369,6 +1382,7 @@ function initLeave() {
 }
 // Man lämnar skaparen genom att byta flik i appen. Utkastet finns kvar, men det ska man få veta.
 export function leaving() {
+  pausePlay();
   if (T.screen !== 'edit' || !E) return;
   const t = getMine(E.id);
   if (!t || isEmpty(t)) { stopRec(false); if (t) dropEmpty(t); E = null; T.screen = 'list'; T.tab = 'mina'; return; }
@@ -1591,7 +1605,7 @@ export function openFromLink() {
     return true;
   }
   // Appen laddades om mitt i ett gruppspel: tillbaka till de andra direkt.
-  if (!id && P?.room && P.phase !== 'end' && Date.now() - P.at < 6 * 36e5) { showResa(); actions.resume(); return true; }
+  if (!id && P?.room && !P.left && P.phase !== 'end' && Date.now() - P.at < 6 * 36e5) { showResa(); actions.resume(); return true; }
   if (!id) return invites.resumeInvite();
   if (id && /^[a-z0-9]{6,20}$/.test(id)) { history.replaceState(null, '', location.pathname); if (invite) { invites.openInvite(id, invite); return true; } if (q.get('sprak')) setTourLang(id, q.get('sprak')); show(id); return true; }
   return false;

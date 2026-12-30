@@ -5,7 +5,7 @@
 
 import * as cloud from './cloud.js?v=24';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=33';
+import * as tours from './tours.js?v=34';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, resumeGame, dropGame, parkedCard } from './games.js?v=5';
 import * as i18n from './i18n.js?v=58';
