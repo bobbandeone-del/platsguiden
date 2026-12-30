@@ -194,7 +194,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 /* Flikar: svävande glas-list */
 .tabs {
   position: absolute; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 4;
-  height: var(--nav-h); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+  height: var(--nav-h); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center;
   padding: 6px; border-radius: 24px;
   background: var(--surface);
   border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0,0,0,.12);
@@ -207,7 +207,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 }
 .tabs button {
   height: 100%; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  font-size: 11px; font-weight: 700; color: var(--muted); transition: background .15s, color .15s;
+  font-size: min(11px, 2.65vw); min-width: 0; white-space: nowrap; font-weight: 700; color: var(--muted); transition: background .15s, color .15s;
 }
 .tabs button[aria-selected="true"] { color: var(--accent); background: var(--accent-soft); }
 
@@ -639,8 +639,6 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .tour-stays [data-sleep="here"] { display: none; }
 
 /* Skapa eget */
-#btn-create { background: var(--accent); color: var(--accent-ink); }
-#btn-create b { font-size: 24px; line-height: 1; font-weight: 700; }
 .create-cta, .create-opt { display: flex; align-items: center; gap: 14px; width: 100%; text-align: start; padding: 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
 .create-cta { margin: 0 0 14px; }
 .card .create-cta { margin: 12px 0 0; background: var(--accent-soft); border-color: transparent; }

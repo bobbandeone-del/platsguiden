@@ -5,10 +5,10 @@
 
 import * as cloud from './cloud.js?v=25';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=37';
+import * as tours from './tours.js?v=38';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, resumeGame, dropGame, parkedCard } from './games.js?v=5';
-import * as i18n from './i18n.js?v=61';
+import * as i18n from './i18n.js?v=62';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -3707,6 +3707,7 @@ const pickedCard = () => (trip.to && trip.picked.length ? card('Dina stopp', tri
 function renderTrip() {
   const r = trip.route;
   const modeTabs = `<div class="segmented three ic-tabs" role="tablist">${[['resa', 'Resa till', 'car'], ['utflykt', 'Utflykt', 'route'], ['turer', 'Upplevelser', 'play']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
+  if (tours.making() && !tours.fullScreen()) return `<div class="view-head"><div><h1>Skapa eget</h1></div></div>${tours.render()}`;
   if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Upplevelser</h1></div></div>${modeTabs}${tours.render()}${gamesCard()}`;
   if (trip.mode === 'utflykt') return `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Utflykt</h1></div></div>${modeTabs}${walkCard()}${renderOuting()}`;
   const stopRows = trip.stops.map((st, i) => `<div class="trip-row"><span class="dot stop${st.sleep ? ' sleep' : ''}"></span><span class="trip-name">${esc(st.name)}${st.sleep ? ' <span class="badge">Övernattning</span>' : ''}</span><button type="button" class="link inline" data-trip="rmstop" data-i="${i}">Ta bort</button></div>`).join('');
@@ -5529,8 +5530,14 @@ function emptyState() {
 
 const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, resa: renderTrip, mat: renderTrip, fraga: renderAsk, land: renderLand, goda: renderGoda };
 
+// Fliken som lyser längst ner. Skapa är ingen egen vy, se making() i tours.js.
+function markTabs() {
+  const on = tours.making() ? 'skapa' : { land: 'har', goda: 'resa' }[state.view] || state.view;
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === on)));
+}
 function render() {
   updateDrive();
+  markTabs();
   if (state.view === 'fraga') return; // frågevyn ritas bara om när man byter till den
   // På startsidan ritas bara innehållet om, så att knappen inte byts ut mitt i ett tryck.
   const dyn = $('#home-dyn');
@@ -5632,7 +5639,7 @@ function setView(v, { read = false } = {}) {
   if (changed && state.view === 'resa') tours.leaving();
   if (changed) resetLists();
   state.view = v;
-  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === ({ land: 'har', goda: 'resa' }[v] || v))));
+  markTabs();
   if (changed || v !== 'fraga') {
     $('#view').innerHTML = VIEWS[v]();
     $('#view').scrollTop = 0;
@@ -5917,6 +5924,8 @@ function init() {
     if (!b) return;
     unlockSpeech();
     stopSpeaking();
+    if (b.dataset.view === 'skapa') return tours.openMake();
+    if (b.dataset.view === 'resa' && (tours.making() || (state.view !== 'resa' && tours.wasMaking()))) { tours.leaveMake(); trip.mode = 'resa'; }
     setView(b.dataset.view, { read: true });
   });
   $('#view').addEventListener('click', (e) => {
@@ -6110,7 +6119,6 @@ function init() {
   $('#welcome-interests').addEventListener('click', (e) => { const b = e.target.closest('[data-interest]'); if (b) toggleInterest(b.dataset.interest); });
   renderInterests();
   $('#btn-intro').addEventListener('click', () => { $('#settings').close(); renderInterests(); $('#welcome').hidden = false; });
-  $('#btn-create').addEventListener('click', openCreate);
   $('#create').addEventListener('click', (e) => {
     const k = e.target.closest('[data-create]')?.dataset.create;
     if (!k) return;

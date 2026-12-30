@@ -8,8 +8,8 @@ import * as invites from './tour-invite.js?v=1';
 import { usePrices, priceOf, cash, levels, PRICES } from './priser.js?v=1';
 import { START, HOUSE, byUs, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=17';
 import { icon, tile } from './icons.js?v=2';
-import { shortList, shortChips } from './lists.js?v=2';
-import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=10';
+import { shortList, shortChips, fold } from './lists.js?v=2';
+import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=11';
 import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=2';
 import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
@@ -295,7 +295,7 @@ const isDraft = (t) => t.review === 'none' && !t.shared;
 const onlyMine = (t) => isDraft(t) && t.audience !== 'invited';
 const stateBadge = (t) => `<span class="badge tur-${t.review !== 'none' ? t.review : t.audience === 'invited' && !problems(t).length ? 'invited' : 'draft'}">${STATE[t.review] || (t.shared ? 'Delad med länk' : problems(t).length ? 'Utkast, inte klart' : t.audience === 'invited' ? 'Bara inbjudna' : 'Utkast')}</span>`;
 
-// Upplev eller skapa: de två vägarna in. Samma val visas på startsidan, i Upplevelser och bakom +-knappen (#create i index.html).
+// Startmallarna. Samma val visas under fliken Skapa och i rutan "Vad vill du skapa?" (#create i index.html).
 const opt = (k, ic, label, text) => `<button type="button" class="create-opt" data-create="${k}"><span class="create-ic" aria-hidden="true">${icon(ic)}</span><span><b>${label}</b><span class="meta">${text}</span></span></button>`;
 export const createList = (key = 'mallar') => earnCard(x.state.lang) + shortList(key, [...TEMPLATES.map((t) => opt(t.k, t.icon, t.label, t.help)), opt('place', 'pin', 'En plats i appen', 'Ett ställe som saknas i appen. Berättelsen läses upp när du är i närheten.')], 5);
 // Det färdiga detektivspelet läggs ut runt spelaren och går att spela eller bygga om direkt.
@@ -331,11 +331,10 @@ function viewList() {
   const mine = getAll();
   let h = '';
   h += resumeCard(true);
-  h += `<div class="segmented two tur-roles" role="tablist">${[['hitta', 'play', 'Upplev andras', 'Turer, spel, quiz och berättelser'], ['mina', 'pen', 'Skapa eget', 'Om vad du vill']].map(([k, ic, l, sub]) => `<button type="button" role="tab" aria-selected="${T.tab === k}" data-tur="tab" data-v="${k}"><b>${icon(ic)}<span>${l}</span></b><small>${sub}</small></button>`).join('')}</div>`;
   if (T.tab === 'hitta') {
     h += idolCard(x.state.lang, icon('feet'), T.theme === IDOL) + x.godaCard();
     if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
-    return `${h}${invites.sharedPanel()}<div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller ämne, t.ex. Gdansk" aria-label="Sök stad eller ämne" value="${esc(T.q)}">
+    return `${h}${invites.sharedPanel()}<button type="button" class="create-cta tur-cta" data-tur="studio"><span class="create-ic" aria-hidden="true">${icon('plus')}</span><span><b>Skapa eget</b><span class="meta">Om vad du vill</span></span></button><div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller ämne, t.ex. Gdansk" aria-label="Sök stad eller ämne" value="${esc(T.q)}">
       <div class="tur-filters"><label>Typ<select data-turbox="ftype"><option value="">Alla</option>${TYPES.map(([k, l]) => `<option value="${k}" ${T.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Tema<select data-turbox="ftheme"><option value="">Alla</option>${THEMES.map(([k, , l]) => `<option value="${k}" ${T.theme === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
       <label class="tur-langs"><span>Skapad av</span><select data-turbox="fmaker"><option value="">Alla</option>${[['vi', 'Storiway'], ['andra', 'Storiway Creator']].map(([k, l]) => `<option class="no-i18n" value="${k}" ${T.maker === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="chips">${chip('Var som helst', T.free, 'data-tur="ffree"')}${chip('Gratis', T.gratis, 'data-tur="fgratis"')}</div>
@@ -562,60 +561,81 @@ function problems(t) {
   return out;
 }
 const help = (t) => `<p class="meta tur-help">${t}</p>`;
+// En plats som man har lagt till men inte börjat fylla i.
+const blankStop = (s) => !s.free && !placed(s) && !s.name.trim() && !s.story.trim() && !s.img && !s.aud && !s.ar && !s.ch?.q?.trim();
+// Vad "Lägg till nästa" ger direkt efter steget s. Tomt = man väljer själv bland byggstenarna.
+const quickKind = (t, s) => (!s ? '' : typesOf(t).includes('skattjakt') ? blockOf(s).k : !s.free || blockOf(s).k === 'story' ? 'story' : '');
+const addAttrs = (t, s) => { const k = quickKind(t, s); return k ? `data-tur="pick" data-quick data-v="${k}"` : 'data-tur="add"'; };
+const nextLabel = (s) => (s && !s.free ? '+ Lägg till nästa plats' : '+ Lägg till nästa del');
+const stepState = (t, i, probs) => { const s = t.steps[i]; return !s.free && !placed(s) ? 'Plats inte vald än' : !s.ch && !s.ar && !s.story.trim() && !s.aud && !room.cluesOf(s, t.roles || []).length ? 'Berättelsen saknas' : probs.some((p) => p.page === i) ? 'Inte klar än' : '✓ Klar'; };
 function viewEdit() {
   const t = getMine(E.id);
   if (!t) return viewList();
-  const n = t.steps.length, picking = !!E.pick;
-  const nav = `<div class="segmented tur-nav" role="tablist"><button type="button" role="tab" aria-checked="${!picking && E.page < 0}" data-tur="page" data-p="-1">Översikt</button>${t.steps.map((s, i) => `<button type="button" role="tab" aria-checked="${!picking && E.page === i}" aria-label="Steg ${i + 1}" data-tur="page" data-p="${i}">${i + 1}</button>`).join('')}<button type="button" role="tab" aria-checked="${picking}" data-tur="add" aria-label="Lägg till">+</button></div>`;
-  const title = picking ? 'Lägg till' : E.page < 0 ? 'Översikt' : blockOf(t.steps[E.page]).label;
-  const head = `${back('close-edit', 'Klar')}<div class="view-head"><div><p class="eyebrow">${!picking && E.page >= 0 ? `Steg ${E.page + 1}` : 'Skapa'}</p><h1>${title}</h1></div></div>${onlyMine(t) ? '<p class="meta tur-draft-note">Utkast. Det du skriver sparas automatiskt, och bara du ser det.</p>' : ''}${nav}`;
+  const n = t.steps.length, picking = !!E.pick, end = t.steps[n - 1];
+  const nav = `<div class="segmented tur-nav" role="tablist"><button type="button" role="tab" aria-checked="${!picking && E.page < 0}" data-tur="page" data-p="-1">Översikt</button>${t.steps.map((s, i) => `<button type="button" role="tab" aria-checked="${!picking && E.page === i}" aria-label="Steg ${i + 1}" data-tur="page" data-p="${i}">${i + 1}</button>`).join('')}<button type="button" role="tab" aria-checked="${picking}" ${addAttrs(t, end)} data-end aria-label="Lägg till">+</button></div>`;
+  const step = !picking && E.page >= 0 ? t.steps[E.page] : null;
+  const h1 = step && !step.free ? `<h1 class="no-i18n" id="tur-h1">${esc(step.name.trim() || x.tr('Ny plats'))}</h1>` : `<h1>${picking ? 'Lägg till' : step ? blockOf(step).label : 'Översikt'}</h1>`;
+  const head = `${back('close-edit', 'Klar')}<div class="view-head"><div><p class="eyebrow">${step ? `Steg ${E.page + 1}` : 'Skapa'}</p>${h1}</div></div>${!step && onlyMine(t) ? '<p class="meta tur-draft-note">Utkast. Det du skriver sparas automatiskt, och bara du ser det.</p>' : ''}${nav}`;
   if (picking) return `${head}<div class="card"><p>Välj en byggsten. Du kan blanda dem hur du vill.</p>${BLOCKS.map((b) => `<button type="button" class="create-opt" data-tur="pick" data-v="${b.k}"><span class="create-ic" aria-hidden="true">${icon(b.icon)}</span><span><b>${b.label}</b><span class="meta">${b.help}</span></span></button>`).join('')}<button type="button" class="link" data-tur="no-pick">Avbryt</button></div>`;
-  if (E.page < 0) return `${head}<div class="card tur-form">
-      <label>Namn<input class="tur-in" data-tf="title" maxlength="120" value="${esc(t.title)}" placeholder="T.ex. Kalles svensexa i Gdansk"></label>
-      <label>Beskrivning<textarea class="tur-in" rows="4" data-tf="desc" maxlength="3000" placeholder="Vad får man uppleva? Vem passar det för?">${esc(t.desc)}</textarea></label>
+  if (E.page < 0) {
+    const places = n > 0 && t.steps.every((s) => !s.free), first = n === 1 && blankStop(end), probs = problems(t);
+    return `${head}<div class="card tur-form">
+      <label>Namn<input class="tur-in" data-tf="title" maxlength="120" value="${esc(t.title)}" placeholder="T.ex. Kalles svensexa i Gdansk"></label></div>
+    <div class="card"><h2>${places ? 'Platser' : 'Innehåll'}</h2>${first ? '<p class="meta">Lägg till platserna en i taget. Börja med den första.</p>' : n ? `<div class="tur-parts">${t.steps.map((s, i) => `<button type="button" class="tur-part" data-tur="page" data-p="${i}">${s.free ? `<span class="create-ic" aria-hidden="true">${icon(blockOf(s).icon)}</span>` : `<span class="create-ic tur-no no-i18n" aria-hidden="true">${i + 1}</span>`}<span><b>${s.name.trim() || s.ch?.q.trim() ? `<span class="no-i18n">${esc(s.name.trim() || s.ch.q.trim())}</span>` : `<span>${s.free ? blockOf(s).label : 'Ny plats'}</span>`}</b><span class="meta">${stepState(t, i, probs)}</span></span></button>`).join('')}</div>` : '<p class="meta">Tomt än så länge. Lägg till din första del.</p>'}
+      ${t.steps.some(placed) ? '<div class="tur-small"><div class="tur-map-slot"></div></div>' : ''}
+      <button type="button" class="primary" ${first ? 'data-tur="page" data-p="0"' : addAttrs(t, end)}>${first ? '+ Lägg till första platsen' : end ? nextLabel(end) : '+ Lägg till'}</button>
+      ${!first && quickKind(t, end) ? '<button type="button" class="link" data-tur="add">Lägg till något annat, till exempel en fråga</button>' : ''}</div>
+    <div class="card tur-form"><label>Beskrivning<textarea class="tur-in" rows="3" data-tf="desc" maxlength="3000" placeholder="Vad får man uppleva? Vem passar det för?">${esc(t.desc)}</textarea></label>
       ${help('Det här läser andra innan de väljer upplevelsen.')}</div>
-    <div class="card"><h2>Innehåll</h2>${n ? `<div class="tur-parts">${t.steps.map((s, i) => `<button type="button" class="tur-part" data-tur="page" data-p="${i}"><span class="create-ic" aria-hidden="true">${icon(blockOf(s).icon)}</span><span><b>${s.name.trim() || s.ch?.q.trim() ? `<span class="no-i18n">${esc(s.name.trim() || s.ch.q.trim())}</span>` : `<span>${blockOf(s).label}</span>`}</b><span class="meta">${s.free ? 'Var som helst' : placed(s) ? 'På en plats' : 'Plats inte vald än'}</span></span></button>`).join('')}</div>` : '<p class="meta">Tomt än så länge. Lägg till din första del.</p>'}
-      <button type="button" class="primary" data-tur="add">+ Lägg till</button></div>
-    ${room.rolesForm(t)}
-    <div class="card tur-form"><fieldset><legend>Vad är det för upplevelse?</legend><div class="chips">${TYPES.map(([k, l]) => chip(l, typesOf(t)[0] === k, `data-tur="type" data-v="${k}"`)).join('')}</div></fieldset>
+    ${fold('tur-typ', 'gear', 'Typ, tema och vem som får se', `<div class="tur-form"><fieldset><legend>Vad är det för upplevelse?</legend><div class="chips">${TYPES.map(([k, l]) => chip(l, typesOf(t)[0] === k, `data-tur="type" data-v="${k}"`)).join('')}</div></fieldset>
       <fieldset><legend>Tema</legend><div class="chips">${shortChips('turtema', THEMES.map((a) => [chip(themeText(a), themesOf(t).includes(a[0]), `data-tur="theme" data-v="${a[0]}"`), themesOf(t).includes(a[0])]))}</div></fieldset>
       ${help('Välj ett till tre teman, så hittar rätt personer hit.')}
       ${themesOf(t).includes(IDOL) ? help('Handlar det om någon annan som lever? Ta inte med var personen bor i dag, och skriv inte som om det vore personen själv som berättar.') : ''}
       ${t.steps.some((s) => !s.free) ? `<fieldset><legend>Hur tar man sig mellan stoppen?</legend><div class="chips">${chip('Till fots', t.mode !== 'drive', 'data-tur="mode" data-v="walk"')}${chip('Med bil', t.mode === 'drive', 'data-tur="mode" data-v="drive"')}</div></fieldset>
       <label class="tur-check"><input type="checkbox" data-turbox="secret" ${t.secret ? 'checked' : ''}><span><b>Skattjakt</b><br>Göm nästa stopp. Deltagarna ser bara riktning och avstånd. Skriv gärna en ledtråd sist i varje berättelse.</span></label>` : ''}
-      ${t.review === 'blocked' ? '' : invites.audienceField(t)}
-      <button type="button" class="link" data-tur="close-edit">Klar</button></div>`;
+      ${t.review === 'blocked' ? '' : invites.audienceField(t)}</div>`, { force: !typesOf(t).length })}
+    ${fold('tur-roller', 'mask', 'Spela med olika roller', room.rolesForm(t), { note: 'Valfritt', force: !!t.roles?.length })}
+    <button type="button" class="primary tur-done" data-tur="close-edit">Klar</button>`;
+  }
   const i = E.page, s = t.steps[i], last = i === n - 1;
   // En fråga eller ett uppdrag visar utmaningen först. Berättelsen är då valfri.
   const lead = !!s.ch && !!s.k && s.k !== 'story';
   const story = `${s.free ? `<label>${lead ? 'Rubrik (valfritt)' : 'Rubrik'}<input class="tur-in" data-tf="name" maxlength="120" value="${esc(s.name)}" placeholder="T.ex. Sommaren 1987"></label>` : ''}
-      <label>Berättelsen<textarea class="tur-in" rows="7" data-tf="story" maxlength="6000" placeholder="${s.free ? 'Skriv som om du berättar för en vän.' : 'Vad hände här? Vad ska man titta efter?'}">${esc(s.story)}</textarea></label>
+      <label>Berättelsen<textarea class="tur-in" rows="6" data-tf="story" maxlength="6000" placeholder="${s.free ? 'Skriv som om du berättar för en vän.' : 'Vad hände här? Vad ska man titta efter?'}">${esc(s.story)}</textarea></label>
       ${help(s.free ? 'Texten läses upp. Skriv som du pratar, gärna under en minut.' : 'Texten läses upp när man kommer fram. Skriv som du pratar, gärna under en minut.')}
       <div class="tur-row"><button type="button" class="listen" data-tur="preview">${x.ICON.speaker}Provlyssna</button>
-        <button type="button" class="link inline" data-tur="rec">${E.rec ? '■ Sluta spela in' : s.aud ? 'Spela in på nytt' : '🎙 Spela in egen röst'}</button>
-        ${E.rec ? '' : '<button type="button" class="link inline" data-tur="aud-file">Lägg in ljudfil</button>'}</div>
-      ${help('Spela in upp till 10 minuter, eller lägg in ett klipp som mp3 eller m4a.')}
+        <button type="button" class="link inline" data-tur="rec">${E.rec ? '■ Sluta spela in' : s.aud ? 'Spela in på nytt' : '🎙 Spela in egen röst'}</button></div>
       <p class="meta" id="tur-rec">${E.rec ? `<span>Spelar in…</span> <span class="no-i18n" id="tur-rec-t">0:00 / ${fmtClock(MAX_REC_S)}</span>` : s.aud ? 'Din inspelning spelas i stället för den upplästa texten.' : ''}</p>
       ${s.aud && !E.rec ? '<button type="button" class="link" data-tur="rec-del">Ta bort inspelningen</button>' : ''}
       ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}
-      <div class="tur-row"><button type="button" class="link inline" data-tur="photo">${s.img ? 'Byt bild' : '📷 Lägg till bild'}</button>${s.img ? '<button type="button" class="link inline" data-tur="photo-del">Ta bort bilden</button>' : ''}</div>`;
-  const where = `<div class="card tur-form"><fieldset class="tur-where"><legend>Var?</legend><div class="chips">${chip('Var som helst', s.free, 'data-tur="free" data-v="1"')}${chip('📍 På en plats', !s.free, 'data-tur="free" data-v=""')}</div></fieldset>
-      ${s.free ? help('Kommer direkt efter förra delen. Ingen behöver ta sig någonstans.') : `${help('Startar när man kommer fram till platsen.')}
-      <form data-turform="place" class="tur-search"><input class="tur-in" id="tur-place" value="${esc(E.q || '')}" type="search" enterkeyhint="search" placeholder="Sök plats eller adress" aria-label="Sök plats eller adress"><button class="primary small">Sök</button></form>
+      <div class="tur-row"><button type="button" class="link inline" data-tur="photo">${s.img ? 'Byt bild' : '📷 Lägg till bild'}</button>${s.img ? '<button type="button" class="link inline" data-tur="photo-del">Ta bort bilden</button>' : ''}
+        ${E.rec ? '' : '<button type="button" class="link inline" data-tur="aud-file">Lägg in ljudfil</button>'}</div>`;
+  const set = placed(s), search = !set || E.move;
+  const name = `<label>Platsens namn<input class="tur-in" data-tf="name" maxlength="120" value="${esc(s.name)}" placeholder="T.ex. Neptunusfontänen"></label>`;
+  const where = s.free ? `<div class="card tur-form"><fieldset class="tur-where"><legend>Var?</legend><div class="chips">${chip('Var som helst', true, 'data-tur="free" data-v="1"')}${chip('📍 På en plats', false, 'data-tur="free" data-v=""')}</div></fieldset>
+      ${help('Kommer direkt efter förra delen. Ingen behöver ta sig någonstans.')}</div>`
+    : `<div class="card tur-form ${set ? 'tur-small' : ''}">${set ? name : '<h2>Var är platsen?</h2>'}
+      ${search ? `<form data-turform="place" class="tur-search"><input class="tur-in" id="tur-place" value="${esc(E.q || '')}" type="search" enterkeyhint="search" placeholder="Sök plats eller adress" aria-label="Sök plats eller adress"><button class="primary small">Sök</button></form>
       <div id="tur-results">${E.found || ''}</div>
-      ${help('Sök, eller tryck på kartan där stoppet är. Dra nålen för att finjustera.')}
+      ${help('Sök, eller tryck på kartan där platsen är.')}` : ''}
       <div class="tur-map-slot"></div>
-      <button type="button" class="link" data-tur="here">Använd platsen där jag är nu</button>
-      <label>Stoppets namn<input class="tur-in" data-tf="name" maxlength="120" value="${esc(s.name)}" placeholder="T.ex. Neptunusfontänen"></label>`}</div>`;
+      ${set ? help('Hamnade nålen lite fel? Dra den, eller tryck på kartan.') : ''}
+      <div class="tur-row">${search ? '<button type="button" class="link inline" data-tur="here">Använd platsen där jag är nu</button>' : '<button type="button" class="link inline" data-tur="move">Byt plats</button>'}
+        ${set ? '' : '<button type="button" class="link inline" data-tur="free" data-v="1">Behövs ingen plats</button>'}</div>
+      ${!set && s.name.trim() ? name : ''}</div>`;
+  const extra = (html) => fold('tur-extra', 'quiz', 'Fråga, uppdrag eller ledtråd', html, { note: 'Valfritt', force: !!s.ch || !!s.ar || !!E.arPick });
   const content = lead
     ? `${challengeForm(s, true)}${s.ar ? arForm(s) : ''}${where}<div class="card tur-form"><details ${s.story || s.aud || s.img || s.name || E.rec ? 'open' : ''}><summary>Berättelse, bild och röst (valfritt)</summary>${story}</details></div>`
-    : blockOf(s).k === 'ar' ? `${arForm(s)}${where}<div class="card tur-form">${story}</div>${challengeForm(s, false)}`
-    : `${where}<div class="card tur-form">${story}</div>${arForm(s)}${challengeForm(s, false)}`;
+    : blockOf(s).k === 'ar' ? `${arForm(s)}${where}<div class="card tur-form">${story}</div>${extra(challengeForm(s, false))}`
+    : `${where}<div class="card tur-form">${story}</div>${extra(challengeForm(s, false) + arForm(s))}`;
+  const place = !s.free, quick = quickKind(t, s);
+  // Raden längst ner syns hela tiden, så att man alltid ser hur man kommer vidare till nästa plats.
   return `${head}${content}${room.cluesForm(t, s)}
-    <div class="card"><button type="button" class="primary" data-tur="add">+ Lägg till</button>
+    <div class="card tur-more">${last ? '' : `<button type="button" class="link" ${addAttrs(t, s)}>${place ? 'Lägg till en plats här emellan' : 'Lägg till en del här emellan'}</button>`}
       ${lead ? `<button type="button" class="link" data-tur="pick" data-v="${blockOf(s).k}">+ En till av samma sort</button>` : ''}
-      ${last ? '<button type="button" class="link" data-tur="close-edit">Klar</button>' : '<button type="button" class="link" data-tur="next">Nästa steg</button>'}
-      <div class="tur-row">${i > 0 ? '<button type="button" class="link inline" data-tur="up">Flytta tidigare</button>' : ''}${!last ? '<button type="button" class="link inline" data-tur="down">Flytta senare</button>' : ''}<button type="button" class="link inline tur-del" data-tur="rmstep">Ta bort steget</button></div></div>`;
+      ${quick ? '<button type="button" class="link" data-tur="add">Lägg till något annat, till exempel en fråga</button>' : ''}
+      <div class="tur-row">${i > 0 ? '<button type="button" class="link inline" data-tur="up">Flytta tidigare</button>' : ''}${!last ? '<button type="button" class="link inline" data-tur="down">Flytta senare</button>' : ''}<button type="button" class="link inline tur-del" data-tur="rmstep">${place ? 'Ta bort platsen' : 'Ta bort steget'}</button></div></div>
+    <div class="tur-foot"><button type="button" class="tur-foot-all" data-tur="page" data-p="-1">Översikt</button>${last ? `<button type="button" class="primary" ${addAttrs(t, s)}>${nextLabel(s)}</button>` : `<button type="button" class="primary" data-tur="next"><span>${t.steps[i + 1].free ? 'Nästa del' : 'Nästa plats'}</span> ›</button>`}</div>`;
 }
 // Föremål som bara finns i telefonen. De syns i kameran (ar.js) eller som kort när man kommer fram.
 function arForm(s) {
@@ -683,10 +703,33 @@ async function searchPlace(q) {
   if (E?.id === id && E.page === page) E.results = r;
   show(r.length ? r.map((p, i) => `<button type="button" class="tur-hit no-i18n" data-tur="hit" data-i="${i}"><b>${esc(p.name)}</b><span class="meta">${esc(p.addr)}</span></button>`).join('') : '<p class="meta">Hittade ingen sådan plats. Prova med stadens namn också, eller tryck på kartan.</p>');
 }
+// Ett namn som appen har fyllt i byts när man väljer en annan plats. Det man har skrivit själv rörs aldrig.
+let autoName = { step: '', name: '' };
 function setPos(lat, lon, name = '') {
-  clearSearch();
-  change((t, s) => { s.lat = Math.round(lat * 1e6) / 1e6; s.lon = Math.round(lon * 1e6) / 1e6; if (name && !s.name.trim()) s.name = name.slice(0, 120); if (E.page === 0) { t.city = ''; t.country = ''; } });
+  clearSearch(); E.move = false;
+  let step = null;
+  change((t, s) => {
+    const auto = s.name.trim() && autoName.step === s.id && autoName.name === s.name, far = placed(s) && x.distKm(s.lat, s.lon, lat, lon) > 0.1;
+    s.lat = Math.round(lat * 1e6) / 1e6; s.lon = Math.round(lon * 1e6) / 1e6;
+    if (auto && (name || far)) s.name = '';
+    if (name && !s.name.trim()) { s.name = name.slice(0, 120); autoName = { step: s.id, name: s.name }; }
+    if (E.page === 0) { t.city = ''; t.country = ''; }
+    step = { ...s };
+  });
+  if (step && !step.name.trim()) suggestName(E.id, step);
 }
+// Tryckte man på kartan hämtas namnet på det som ligger där. Sidan ritas inte om, eftersom man kan ha börjat skriva.
+async function suggestName(id, { id: step, lat, lon }) {
+  let name = '';
+  try { const r = await x.nominatim(`reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${lat}&lon=${lon}`), a = r.address || {}; name = (r.name || [a.road, a.house_number].filter(Boolean).join(' ')).slice(0, 120); } catch { /* man skriver namnet själv */ }
+  const t = getMine(id), s = t?.steps.find((a) => a.id === step);
+  if (!name || !s || s.name.trim() || s.lat !== lat || s.lon !== lon) return;
+  const here = T.screen === 'edit' && E?.id === id && !E.pick && t.steps[E.page]?.id === step, el = here && $('#view [data-tf="name"]');
+  if (el && document.activeElement === el) return;
+  s.name = name; autoName = { step, name }; putMine(t);
+  if (el) { el.value = name; showName(name); }
+}
+const showName = (v) => { const h = $('#tur-h1'); if (h) h.textContent = v.trim() || x.tr('Ny plats'); };
 async function ensureCity(id) {
   const t = getMine(id), s = t?.steps.find(placed);
   if (!s || t.city) return;
@@ -1161,15 +1204,16 @@ export async function mount() {
   const steps = edit ? getMine(E.id).steps : play ? loc(P.tour).steps : loc(T.open)?.steps || [];
   const active = edit ? E.page : play ? P.i : -1;
   const pts = steps.map((s, i) => ({ s, i })).filter(({ s }) => placed(s));
-  if (!edit && pts.length > 1) L.polyline(pts.map(({ s }) => [s.lat, s.lon]), { color: '#1f4e5f', weight: 3, opacity: 0.6, dashArray: '4 8' }).addTo(M.layer);
+  if (!(edit && active >= 0) && pts.length > 1) L.polyline(pts.map(({ s }) => [s.lat, s.lon]), { color: '#1f4e5f', weight: 3, opacity: 0.6, dashArray: '4 8' }).addTo(M.layer);
   for (const { s, i } of pts) {
     const mk = L.marker([s.lat, s.lon], { draggable: !!edit && i === active, title: s.name, icon: L.divIcon({ className: `tur-pin${i === active ? ' on' : ''}`, html: String(i + 1), iconSize: [32, 32], iconAnchor: [16, 16] }), zIndexOffset: i === active ? 1000 : 0 }).addTo(M.layer);
     if (edit && i === active) mk.on('dragend', () => { const p = mk.getLatLng(); setPos(p.lat, p.lng); });
+    else if (edit) mk.on('click', () => { if (E) actions.page({ dataset: { p: i } }); });
   }
   const me = here || (x.state.lat != null ? { lat: x.state.lat, lon: x.state.lon } : null);
   if (play && me) M.me = L.circleMarker([me.lat, me.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#2a7ae2', fillOpacity: 1 }).addTo(M.layer);
   const cur = steps[active];
-  if (edit) {
+  if (edit && active >= 0) {
     const c = cur && placed(cur) ? cur : pts.filter(({ i }) => i < active).pop()?.s || pts[0]?.s || me;
     // Behåll zoomen när man flyttar nålen, men flytta kartan när man byter steg.
     const same = M.key === `${E.id}:${E.page}` && M.m._loaded;
@@ -1201,6 +1245,11 @@ function textReady() {
   if (E || recorder || (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && $('#view').contains(a))) { if (T.screen === 'list') redrawList(); return; }
   if (x.state.view === 'har') x.render(); else if (T.screen === 'list' && T.tab === 'hitta' && $('#tur-list')) redrawList(); else draw();
 }
+// Fliken Skapa längst ner. Den delar vy med Resa (Upplevelser): det egna och skaparen hör till Skapa, andras till Resa.
+export const wasMaking = () => x.trip.mode === 'turer' && (T.screen === 'edit' || (T.tab === 'mina' && ['list', 'detail'].includes(T.screen)));
+export const making = () => x.state.view === 'resa' && wasMaking();
+export function openMake() { if (T.screen === 'edit' && E && getMine(E.id)) { showResa(); return draw(); } actions.studio(); }
+export function leaveMake() { leaving(); E = null; T.screen = 'list'; T.tab = 'hitta'; }
 export const fullScreen = () => T.screen !== 'list'; // då döljs flikarna Resa till / Utflykt / Turer
 export const busy = () => (T.screen === 'edit' && !!E) || (T.screen === 'room' && !!R) || !!recorder || !!unlisten || (!!P && !!tick);
 // "Du är mitt i den här", överst i listan och på startsidan. På startsidan bara när man verkligen har börjat.
@@ -1448,18 +1497,24 @@ const actions = {
   fix: (b) => openEditor(T.open.id, Number(b.dataset.p)),
   'close-edit': closeEditor,
   // Redigering
-  page: (b) => { stopRec(true); stopClip(); E.pick = E.arPick = false; E.page = Number(b.dataset.p); go('edit'); },
-  next: () => { stopRec(true); E.arPick = false; E.page++; go('edit'); },
+  page: (b) => { stopRec(true); stopClip(); E.pick = E.arPick = E.move = false; E.page = Number(b.dataset.p); go('edit'); },
+  next: () => { stopRec(true); stopClip(); E.arPick = E.move = false; E.page++; go('edit'); },
+  move: () => { E.move = true; draw(); $('#tur-place')?.focus(); },
   add: () => { stopRec(true); stopClip(); E.arPick = false; E.pick = true; go('edit'); },
   'no-pick': () => { E.pick = false; go('edit'); },
   // Den nya delen hamnar efter den man står på och får samma val av plats eller var som helst.
+  // data-quick: knapparna som lägger till nästa plats direkt. data-end: sist i stället för efter den man står på.
   pick: (b) => {
-    stopRec(true);
     const steps = getMine(E.id).steps, n = steps.length;
+    if ('end' in b.dataset) E.page = E.pick || E.page < 0 ? E.page : n - 1;
+    const before = E.page < 0 ? n - 1 : E.page;
+    // Är den förra platsen orörd blir det inte en tom plats till.
+    if ('quick' in b.dataset && steps[before] && blankStop(steps[before])) { if (E.page !== before || E.pick) { E.pick = false; E.page = before; go('edit'); } return x.toast('Välj först var den här platsen är.'); }
+    stopRec(true); stopClip();
     if (n >= MAX_STEPS) return x.toast(`En upplevelse kan ha högst ${MAX_STEPS} delar.`);
     const at = E.page < 0 ? n : E.page + 1, prev = steps[at - 1], block = BLOCKS.find((a) => a.k === b.dataset.v);
     change((t) => t.steps.splice(at, 0, { ...newStep(), k: block.k, free: prev ? !!prev.free : block.k !== 'story', ...block.make() }), false);
-    E.pick = false; E.page = at; go('edit');
+    E.pick = E.arPick = E.move = false; E.page = at; go('edit');
   },
   up: () => { change((t) => { t.steps.splice(E.page - 1, 0, t.steps.splice(E.page, 1)[0]); if (E.page <= 1) { t.city = ''; t.country = ''; } }, false); E.page--; go('edit'); },
   down: () => { change((t) => { t.steps.splice(E.page + 1, 0, t.steps.splice(E.page, 1)[0]); if (E.page === 0) { t.city = ''; t.country = ''; } }, false); E.page++; go('edit'); },
@@ -1593,6 +1648,7 @@ export function initTours(ctx) {
     if (el.dataset.turbox === 'rtext' && T.rating) T.rating.text = el.value;
     if (!el.dataset.tf || !E) return;
     change((t, s) => { const path = el.dataset.tf.split('.'); let o = E.page < 0 ? t : s; while (path.length > 1) o = o[path[0]] ??= {}, path.shift(); o[path[0]] = el.value; }, false);
+    if (el.dataset.tf === 'name' && E.page >= 0) showName(el.value);
   });
   v.addEventListener('change', (e) => {
     const el = e.target, k = el.dataset.turbox;
