@@ -6,13 +6,15 @@
 import * as store from './tours-cloud.js?v=11';
 import * as invites from './tour-invite.js?v=1';
 import { usePrices, priceOf, cash, levels, PRICES } from './priser.js?v=1';
-import { START, HOUSE, byUs, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=17';
+import { START, HOUSE, byUs, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=18';
 import { icon, tile } from './icons.js?v=2';
 import { shortList, shortChips, fold } from './lists.js?v=2';
 import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=11';
 import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=2';
 import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
+import * as offline from './tour-offline.js?v=1';
+import { mapLayer } from './tour-map.js?v=1';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=3';
 import * as net from './room-cloud.js?v=5';
 import * as room from './room.js?v=6';
@@ -75,14 +77,21 @@ async function getMedia(t, step, kind) {
   if (mediaCache.has(k)) return mediaCache.get(k);
   let v = await mediaRun('readonly', (s) => s.get(k)).catch(() => null);
   if (!v && (t.src !== 'own' || user())) {
-    v = await store.getMedia(t.src === 'own' ? 'tours' : t.src, t.id, store.mediaId(step, kind)).catch(() => null);
+    // Är turen nedladdad finns allt redan här. Då väntar den inte på ett dåligt nät för något som troligen saknas.
+    const got = offline.has(t);
+    if (got && !offline.online()) return null;
+    const net = store.getMedia(t.src === 'own' ? 'tours' : t.src, t.id, store.mediaId(step, kind)).catch(() => null);
+    v = await (got ? Promise.race([net, new Promise((ok) => { setTimeout(ok, 4000, null); })]) : net);
     if (v) mediaPut(k, v).catch(() => {});
   }
   if (v) mediaCache.set(k, v);
   return v;
 }
+// Allt utom texten som hör till turen (t från loc): det som hämtas i förväg och följer med en nedladdning. Varje rad är det som getMedia vill ha.
+const mediaOf = (t) => t.steps.flatMap((s) => [...['img', 'aud', 'snd'].filter((k) => s[k]).map((k) => [s.id, k]), ...(narrated(t) ? [[narrId(t.lang), s.id]] : [])]);
 // Kopian av bild och ljud för en tur som man inte längre får se.
 function purge(id) {
+  offline.gone(id);
   const p = `tours:${id}:`;
   for (const k of mediaCache.keys()) if (k.startsWith(p)) mediaCache.delete(k);
   mediaRun('readwrite', (s) => s.delete(IDBKeyRange.bound(p, `${p}\uffff`))).catch(() => {});
@@ -269,7 +278,7 @@ const iconOf = (t) => THEMES.find(([k]) => k !== 'kul' && k !== 'annat' && theme
 const langBadge = (t) => (t.from && t.owner !== HOUSE ? '<span class="badge tur-lang">Översatt</span>' : t.src !== 'market' || t.lang === x.state.lang ? ''
   : hasLang(t, x.state.lang) ? `<span class="badge tur-lang no-i18n">${esc(nameOf(t.lang))}</span>` : `<span class="badge tur-lang">Inte översatt: ${aiName(t.lang)}</span>`);
 const cardWait = '<div class="tur-card" aria-busy="true"><span class="tur-ph" aria-hidden="true"></span><span class="tur-txt"><span class="skeleton"></span><span class="skeleton" style="width:60%"></span></span></div>';
-const cardHtml = (raw, d, badge = '') => { const t = loc(raw); return t.waiting ? cardWait : `<button type="button" class="tur-card" data-tur="open" data-id="${esc(t.id)}">
+const cardHtml = (raw, d, badge = '') => { const t = loc(raw); if (raw.src !== 'own' && offline.packOf(raw)) badge += '<span class="badge">Nedladdad</span>'; return t.waiting ? cardWait : `<button type="button" class="tur-card" data-tur="open" data-id="${esc(t.id)}">
     ${/^data:image\//.test(t.thumb || '') ? `<img src="${esc(t.thumb)}" alt="">` : `<span class="tur-ph" aria-hidden="true">${icon(iconOf(t))}</span>`}
     <span class="tur-txt"><b class="no-i18n">${esc(t.title.trim() || x.tr('Utan namn'))}</b><span class="meta">${metaRow(t)}</span>
     <span class="meta">${badge}${makerBadge(t)}${langBadge(t)}${classBadges(t)}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : t.src === 'market' ? '<span>Inget betyg än</span>' : ''}${d != null ? `<span>${x.fmtDist(d)}</span>` : ''}</span></span></button>`; };
@@ -286,6 +295,11 @@ function listHtml() {
   if (T.error) return `<p class="meta err">${T.error}</p><button type="button" class="link" data-tur="reload">Försök igen</button>`;
   if (T.theme === IDOL && !T.q.trim() && !T.type) return '<p class="meta">Här finns inga fotspår än. Bli först: berätta om någon du beundrar.</p>';
   return `<p class="meta">${T.market.length ? 'Inget passar sökningen.' : 'Här finns inget publicerat än. Bli först: skapa något om det du kan mycket om.'}</p>`;
+}
+// Det som är nedladdat, överst när man är utan nät
+function savedCard() {
+  const l = offline.all();
+  return !l.length ? '' : `<div class="card"><h2>Nedladdade upplevelser</h2>${offline.online() ? '' : '<p class="meta">Du är utan internet. De här fungerar ändå.</p>'}${shortList('nedladdat', l.map((t) => cardHtml(t, distTo(t))), 5)}</div>`;
 }
 function redrawList() { const el = $('#tur-list'); if (el) el.innerHTML = listHtml(); else draw(); }
 const STATE = { pending: 'Granskas', approved: 'Publicerad', rejected: 'Behöver ändras', blocked: 'Stoppad' };
@@ -334,7 +348,7 @@ function viewList() {
   if (T.tab === 'hitta') {
     h += idolCard(x.state.lang, icon('feet'), T.theme === IDOL) + x.godaCard();
     if (!T.loadedAt && !T.loading) setTimeout(loadMarket);
-    return `${h}${invites.sharedPanel()}<button type="button" class="create-cta tur-cta" data-tur="studio"><span class="create-ic" aria-hidden="true">${icon('plus')}</span><span><b>Skapa eget</b><span class="meta">Om vad du vill</span></span></button><div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller ämne, t.ex. Gdansk" aria-label="Sök stad eller ämne" value="${esc(T.q)}">
+    return `${h}${savedCard()}${invites.sharedPanel()}<button type="button" class="create-cta tur-cta" data-tur="studio"><span class="create-ic" aria-hidden="true">${icon('plus')}</span><span><b>Skapa eget</b><span class="meta">Om vad du vill</span></span></button><div class="card"><input id="tur-q" class="tur-in" type="search" placeholder="Sök stad eller ämne, t.ex. Gdansk" aria-label="Sök stad eller ämne" value="${esc(T.q)}">
       <div class="tur-filters"><label>Typ<select data-turbox="ftype"><option value="">Alla</option>${TYPES.map(([k, l]) => `<option value="${k}" ${T.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Tema<select data-turbox="ftheme"><option value="">Alla</option>${THEMES.map(([k, , l]) => `<option value="${k}" ${T.theme === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
       <label class="tur-langs"><span>Skapad av</span><select data-turbox="fmaker"><option value="">Alla</option>${[['vi', 'Storiway'], ['andra', 'Storiway Creator']].map(([k, l]) => `<option class="no-i18n" value="${k}" ${T.maker === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="chips">${chip('Var som helst', T.free, 'data-tur="ffree"')}${chip('Gratis', T.gratis, 'data-tur="fgratis"')}</div>
@@ -360,23 +374,26 @@ async function openTour(id, { inspect = false } = {}) {
   const own = !inspect && T.tab === 'mina' ? getMine(id) : null;
   if (own) return go('detail', { open: { ...own, ...measures(own), src: 'own' }, reviews: null, consent: false, rating: null });
   const quick = inspect ? T.pending?.find((t) => t.id === id) : T.market.find((t) => t.id === id) || T.house?.find((t) => t.id === id);
-  go('detail', { open: quick ? { ...quick, ...(inspect ? measures(quick) : {}), inspect } : { id, loading: true }, reviews: null, consent: false, rating: null, reject: false, about: null });
+  // Nedladdad: visas direkt, och byts mot den senaste om det finns nät.
+  const saved = inspect ? null : offline.byId(id);
+  go('detail', { open: saved ? { ...saved } : quick ? { ...quick, ...(inspect ? measures(quick) : {}), inspect } : { id, loading: true }, reviews: null, consent: false, rating: null, reject: false, about: null });
   try {
     const [got] = await Promise.all([inspect ? quick : store.fetchTour(id), store.loadVerified().catch(() => {})]);
     let t = got;
     if (T.open?.id !== id) return;
-    if (!t) { invites.lost(id); T.open = { id, missing: true }; return draw(); }
+    if (!t) { await offline.gone(id); invites.lost(id); T.open = { id, missing: true }; return draw(); }
     t = { ...clean(t), inspect };
     if (t.src === 'tours') Object.assign(t, measures(t));
     else if (!t.steps) {
       let no = false;
       const st = await store.marketSteps(id).catch((e) => { no = e.code === 'permission-denied'; return null; });
-      if (st) t.steps = st.map(cleanStep); else if (t.price && no) t.locked = true; else t.offline = true;
+      if (st) t.steps = st.map(cleanStep); else if (t.price && no) { t.locked = true; await offline.gone(id); } else if (saved) { T.open.stale = true; return draw(); } else t.offline = true;
     }
+    if (saved?.kept && saved.updatedAt === t.updatedAt) t.kept = saved.kept;
     if (T.open?.id !== id) return;
     T.open = t; draw();
     if (t.src === 'market') { T.reviews = await store.listReviews(id).catch(() => []); if (T.open?.id === id) draw(); }
-  } catch { if (T.open?.id === id) { T.open = { ...T.open, loading: false, offline: true }; draw(); } }
+  } catch { if (T.open?.id === id) { T.open = { ...T.open, loading: false, offline: !saved, stale: !!saved }; draw(); } }
 }
 // Den som bjuder in behöver ett konto. Gästerna behöver inget.
 const together = (cls, label) => (user() ? `<button type="button" class="${cls}" data-tur="room-new">${label}</button>` : `<button type="button" class="${cls}" data-acct="open">Logga in och spela tillsammans</button>`);
@@ -442,6 +459,7 @@ function viewDetail() {
     ${!unfinished && steps.length && !t.roles?.length && !t.inspect && !t.locked && !closed ? together('link', 'Spela tillsammans på flera telefoner') : ''}
     <div class="tur-row">${unfinished ? (steps.some((s) => s.free || placed(s)) ? '<button type="button" class="link inline" data-tur="start">Prova själv</button>' : '') : mine ? '<button type="button" class="link inline" data-tur="edit">Ändra</button>' : ''}
       ${!mine && !t.inspect ? `${closed ? '<button type="button" class="link inline" data-tur="inv-leave">Lämna</button>' : '<button type="button" class="link inline" data-tur="share">Dela</button>'}<button type="button" class="link inline" data-report="tour">Anmäl</button>` : ''}</div></div>`;
+  if (steps.length && !t.inspect && !t.locked && !unfinished) h += offline.panel(t, T.open);
   if (steps.some(placed) && !(t.secret && !mine && !t.inspect)) h += '<div class="tur-map-slot"></div>';
   else if (t.secret) h += '<div class="card"><p>🗺️ <span>Det här är en skattjakt. Du får bara veta riktning och avstånd till nästa stopp.</span></p></div>';
   if (t.locked) h += lockedPanel(t);
@@ -449,7 +467,7 @@ function viewDetail() {
   if (mine) h += keepPanel(t) + sharePanel(t);
   if (t.inspect) h += inspectPanel(t);
   else if (x.cloud.account.admin && t.src === 'market') h += `<div class="card"><h2>Granskare</h2>${T.reject ? noteForm('block', 'Varför stoppas turen? Skaparen ser texten.', 'Stoppa turen') : '<button type="button" class="link" data-tur="ask-block">Stoppa turen</button>'}</div>${translatePanel(T.open)}`;
-  if (t.src === 'market') h += reviewsPanel(t);
+  if (t.src === 'market' && !t.stale && offline.online()) h += reviewsPanel(t);
   return h;
 }
 const noteForm = (id, ph, btn) => `<form data-turform="${id}" class="own-form"><textarea name="note" rows="3" maxlength="500" required placeholder="${ph}"></textarea><div class="tur-row"><button type="button" class="link inline" data-tur="no-reject">Avbryt</button><button class="primary small">${btn}</button></div></form>`;
@@ -936,12 +954,11 @@ async function startTour(t) {
   if (!t.steps?.length) return;
   unlisten?.(); unlisten = null; G = null;
   unlockClip();
-  P = { tour: { id: t.id, src: t.src, inspect: !!t.inspect, owner: t.owner || '', narr: t.narr || '', types: typesOf(t), title: t.title, desc: '', city: '', country: '', tr: t.tr || {}, kept: keepText(t), to: pickedLang(t), mode: t.mode, secret: !!t.secret, lang: t.lang, updatedAt: t.updatedAt, roles: room.cleanRoles(t.roles), mole: '', steps: t.steps.filter((s) => s.free || placed(s)) }, i: 0, phase: 'setup', done: {}, teams: [], at: Date.now() };
+  P = { tour: { id: t.id, src: t.src, inspect: !!t.inspect, owner: t.owner || '', narr: t.narr || '', types: typesOf(t), title: t.title, desc: '', city: '', country: '', tr: t.tr || {}, kept: keepText(t) || t.kept || null, to: pickedLang(t), mode: t.mode, secret: !!t.secret, lang: t.lang, updatedAt: t.updatedAt, roles: room.cleanRoles(t.roles), mole: '', steps: t.steps.filter((s) => s.free || placed(s)) }, i: 0, phase: 'setup', done: {}, teams: [], at: Date.now() };
   P.noq = calm(P.tour) && !!read('tour-noq', 0);
   if (!P.tour.steps.length) { P = null; return x.toast('Det finns inget att starta än. Lägg till en del först.'); }
   // Bilder och ljud hämtas i förväg, så att turen fungerar även där täckningen är dålig.
-  (async () => { for (const s of P?.tour.steps || []) for (const k of ['img', 'aud', 'snd']) if (s[k] && P) await getMedia(P.tour, s.id, k);
-    const now = P && loc(P.tour); if (now && narrated(now)) for (const s of now.steps) if (P) await getMedia(now, narrId(now.lang), s.id); })().catch(() => {});
+  (async () => { const now = loc(P.tour); for (const m of mediaOf(now)) if (P) await getMedia(now, ...m); })().catch(() => {});
   if (P.tour.steps.some((s) => s.ar?.cam)) preloadAR().catch(() => {});
   if (!t.steps.some((s) => s.ch)) return begin();
   savePlay(); go('play');
@@ -1196,9 +1213,11 @@ export async function mount() {
     L.control.zoom({ position: 'topright' }).addTo(M.m);
     M.m.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(M.m);
+    M.own = mapLayer(L); // den nedladdade kartan, under kartbilderna
     M.layer = L.layerGroup().addTo(M.m);
     M.m.on('click', (e) => { if (T.screen === 'edit' && E?.page >= 0) setPos(e.latlng.lat, e.latlng.lng); });
   }
+  ownMap();
   M.m.invalidateSize(); M.layer.clearLayers(); M.me = null;
   const edit = T.screen === 'edit' && E, play = T.screen === 'play' && P;
   const steps = edit ? getMine(E.id).steps : play ? loc(P.tour).steps : loc(T.open)?.steps || [];
@@ -1225,6 +1244,14 @@ export async function mount() {
   M.key = '';
   const b = play ? [[cur.lat, cur.lon], ...(me && x.distKm(me.lat, me.lon, cur.lat, cur.lon) < 50 ? [[me.lat, me.lon]] : [])] : pts.map(({ s }) => [s.lat, s.lon]);
   if (b.length > 1) M.m.fitBounds(b, { padding: [30, 30], maxZoom: 17 }); else M.m.setView(b[0], 15);
+}
+async function ownMap() {
+  const t = T.screen === 'play' && P ? P.tour : T.screen === 'detail' ? T.open : null, key = t && offline.packOf(t)?.map ? `${t.src}:${t.id}:${offline.packOf(t).at}` : '';
+  if (M.ownKey === key) return;
+  M.ownKey = key;
+  const map = key ? await offline.mapOf(t) : null;
+  if (M.ownKey !== key) return;
+  if (map) { if (!M.m.hasLayer(M.own)) M.own.addTo(M.m).bringToBack(); M.own.setMap(map); } else M.own.remove();
 }
 function moveHere() { if (M.me && here) M.me.setLatLng([here.lat, here.lon]); }
 
@@ -1260,7 +1287,7 @@ export function resumeCard(all = false) {
 }
 export function homeCard() {
   const near = T.market.map((t) => ({ t, d: distTo(t) })).filter((a) => a.d != null && a.d < 30).sort((a, b) => a.d - b.d).slice(0, 2);
-  return `${earnCard(x.state.lang, true)}${idolCard(x.state.lang, icon('feet'))}<div class="card"><h2>Upplevelser</h2><p class="meta">Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.</p>
+  return `${offline.online() ? '' : savedCard()}${earnCard(x.state.lang, true)}${idolCard(x.state.lang, icon('feet'))}<div class="card"><h2>Upplevelser</h2><p class="meta">Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.</p>
     ${near.map(({ t, d }) => cardHtml(t, d)).join('')}
     <div class="tur-ways"><button type="button" data-tur="home">${icon('play')}<b>Upplev andras</b><small>Turer, spel, quiz och berättelser</small></button><button type="button" class="make" data-tur="studio">${icon('pen')}<b>Skapa eget</b><small>Om vad du vill</small></button></div></div>`;
 }
@@ -1276,7 +1303,7 @@ export async function forSale() {
 }
 export function show(id) { T.tab = 'hitta'; showResa(); openTour(id); }
 export const reportInfo = () => (T.open?.title ? { what: `Tur: ${T.open.title}`.slice(0, 190), place: `?tur=${T.open.id}` } : null);
-export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') draw(); invites.onAccount(); }
+export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') draw(); invites.onAccount(); offline.check(); }
 
 const errText = (e) => (e?.code === 'permission-denied' ? 'Du har inte behörighet till det.' : 'Det gick inte. Kontrollera nätet och försök igen.');
 async function run(btn, fn) {
@@ -1467,7 +1494,7 @@ async function destroy(t) {
   removeLocal(t.id); go('list', { tab: 'mina' });
   return true;
 }
-function removeLocal(id) { clearTimeout(timers[id]); const t = getMine(id); t?.steps.forEach((s) => { for (const k of ['img', 'aud']) if (s[k]) mediaDel(mediaKey({ id, src: 'own' }, s.id, k)); }); write('my-tours', getAll().filter((a) => a.id !== id)); }
+function removeLocal(id) { offline.remove({ id, src: 'own' }); clearTimeout(timers[id]); const t = getMine(id); t?.steps.forEach((s) => { for (const k of ['img', 'aud']) if (s[k]) mediaDel(mediaKey({ id, src: 'own' }, s.id, k)); }); write('my-tours', getAll().filter((a) => a.id !== id)); }
 const showResa = () => { x.trip.mode = 'turer'; if (x.state.view !== 'resa') x.setView('resa'); };
 
 const actions = {
@@ -1545,6 +1572,10 @@ const actions = {
   'ar-test': () => { const t = getMine(E.id), s = t.steps[E.page]; return openAR({ items: s.ar.items, photo: stepPhoto({ ...t, src: 'own' }, s) }); },
   ch: (b) => change((t, s) => { s.ch = b.dataset.v ? newChallenge(b.dataset.v, s.ch || {}) : null; }),
   pts: (b) => change((t, s) => { s.ch.pts = Number(b.dataset.v); }),
+  // Kör utan internet
+  'off-get': () => offline.download(T.open),
+  'off-map': () => offline.retryMap(T.open),
+  'off-del': async (b) => { if (!x.confirmDelete(b)) return; const t = T.open; await offline.remove(t); if (T.open === t) draw(); },
   // Ladda ner, dela och granska
   keep: (b) => { if (!D?.busy) keep(b.dataset.v === 'part'); },
   'keep-save': async () => { const d = D; if (d?.file && await saveFile(d.file)) { d.saved = true; if (T.screen === 'detail') draw(); } },
@@ -1635,6 +1666,17 @@ export function initTours(ctx) {
   initTourLang(x, textReady); usePrices(() => x.state.lang);
   invites.initInvites({ x, T, store, esc, user, draw, go, run, sendUrl, nameField, cardHtml, clean, measures, saveNow, purge, openTour, showResa, getMine, change: changeAudience });
   initLeave();
+  offline.initOffline({ x, store, user, db: mediaRun, mediaKey, mediaOf, placed, loc, keepText, preloadAR,
+    playing: (key) => !!P && `${P.tour.src}:${P.tour.id}` === key,
+    // Nedladdningen är borttagen: glöm också det som ligger i minnet.
+    forget: (t, lost) => {
+      if (t.src === 'own') return;
+      for (const k of mediaCache.keys()) if (k.startsWith(`${t.src}:${t.id}:`)) mediaCache.delete(k);
+      if (lost && t.price > 0 && P?.tour.id === t.id && P.tour.src === t.src) { const on = T.screen === 'play'; stopPlay(); if (on) go('list'); }
+    },
+    liveText: (t) => t.lang !== x.state.lang && !pickedLang(t) && !!x.gkey() && loc(t).lang === t.lang,
+    localVoice: x.localVoice,
+    redraw: () => { if (['list', 'detail'].includes(T.screen)) draw(); } });
   // Tomma turer som blev kvar när appen stängdes mitt i skapandet.
   const mine = getAll(), full = mine.filter((t) => t.savedAt || !isEmpty(t));
   if (full.length < mine.length) write('my-tours', full);
