@@ -3,10 +3,10 @@
 //   Egna turer sparas i telefonen (localStorage 'my-tours') och, om man är inloggad, i kontot.
 //   Bilder och inspelad röst sparas i IndexedDB 'platsguiden-turer'.
 
-import * as store from './tours-cloud.js?v=12';
+import * as store from './tours-cloud.js?v=13';
 import * as invites from './tour-invite.js?v=1';
 import { usePrices, priceOf, cash, levels, PRICES } from './priser.js?v=1';
-import { START, HOUSE, byUs, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=19';
+import { START, HOUSE, byUs, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=20';
 import { icon, tile } from './icons.js?v=2';
 import { shortList, shortChips, fold } from './lists.js?v=2';
 import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=12';
@@ -17,8 +17,8 @@ import { mordPack } from './innehall/mord.js?v=1';
 import * as offline from './tour-offline.js?v=1';
 import { mapLayer } from './tour-map.js?v=1';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=3';
-import * as net from './room-cloud.js?v=7';
-import * as room from './room.js?v=9';
+import * as net from './room-cloud.js?v=8';
+import * as room from './room.js?v=10';
 import { rolegame } from './rollspel.js?v=1';
 import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=1';
 
@@ -88,8 +88,10 @@ async function getMedia(t, step, kind) {
   if (v) mediaCache.set(k, v);
   return v;
 }
+// Bild och ljud som hör till ett steg. b0 och b1 är bilderna på den riktiga platsen eller personen (pics).
+const kindsOf = (s) => [...['img', 'aud', 'snd'].filter((k) => s[k]), ...(s.pics || []).map((_, i) => `b${i}`)];
 // Allt utom texten som hör till turen (t från loc): det som hämtas i förväg och följer med en nedladdning. Varje rad är det som getMedia vill ha.
-const mediaOf = (t) => t.steps.flatMap((s) => [...['img', 'aud', 'snd'].filter((k) => s[k]).map((k) => [s.id, k]), ...(narrated(t) ? [[narrId(t.lang), s.id]] : [])]);
+const mediaOf = (t) => t.steps.flatMap((s) => [...kindsOf(s).map((k) => [s.id, k]), ...(narrated(t) ? [[narrId(t.lang), s.id]] : [])]);
 // Kopian av bild och ljud för en tur som man inte längre får se.
 function purge(id) {
   offline.gone(id);
@@ -103,8 +105,8 @@ function hydrate() {
   document.querySelectorAll('[data-tmedia]:not([data-ok])').forEach(async (el) => {
     el.dataset.ok = '1';
     const t = E ? { ...getMine(E.id), src: 'own' } : P && T.screen === 'play' ? P.tour : T.open;
-    const v = t && await getMedia(t, el.dataset.tmedia, 'img');
-    if (v && /^data:image\//.test(v) && el.isConnected) { el.src = v; el.hidden = false; }
+    const v = t && await getMedia(t, el.dataset.tmedia, el.dataset.kind || 'img');
+    if (v && /^data:image\//.test(v) && el.isConnected) { el.src = v; (el.closest('figure') || el).hidden = false; }
   });
 }
 const blobToData = (b) => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => fail(r.error); r.readAsDataURL(b); });
@@ -200,14 +202,23 @@ function cleanAr(a) {
     .map((i) => ({ k: i.k, text: str(i.text, 300), dir: Number.isFinite(i.dir) ? i.dir : null, dist: Number.isFinite(i.dist) ? Math.min(7, Math.max(1.5, i.dist)) : null }));
   return items.length ? { cam: a.cam !== false, items } : null;
 }
+// Bilder från Wikimedia Commons på den riktiga platsen eller personen: { k: sort, y: år, n: namn, f: filens namn, by: fotograf, l: licens, lu: länk till licensen }.
+const PIC_KINDS = { now: 'Nyare bild', then: 'Äldre bild', art: 'Konstverk', who: '' };
+const cleanPics = (a) => (Array.isArray(a) ? a : []).slice(0, 2).map((p) => ({ k: Object.hasOwn(PIC_KINDS, p?.k) ? p.k : 'now', y: str(p?.y, 12), n: str(p?.n, 80), f: str(p?.f, 240), by: str(p?.by, 120), l: str(p?.l, 60), lu: /^https:\/\//.test(p?.lu || '') ? str(p.lu, 200) : '' }));
+// Visas först när bilden har hämtats. Saknas den syns varken ruta eller text.
+function picsHtml(s) {
+  if (!s.pics?.length) return '';
+  const a = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+  return `<div class="tur-pics">${s.pics.map((p, i) => `<figure hidden><img data-tmedia="${esc(s.id)}" data-kind="b${i}" alt="${esc(p.n || s.name)}"><figcaption>${PIC_KINDS[p.k] ? `<span>${PIC_KINDS[p.k]}</span>` : ''}<span class="no-i18n">${p.n ? `${PIC_KINDS[p.k] ? ': ' : ''}${esc(p.n)}` : ''}${p.y ? `, ${esc(p.y)}` : ''}</span><small><span class="no-i18n">${p.by ? `${esc(p.by)} · ` : ''}${p.lu ? a(p.lu, p.l) : esc(p.l)} · ${a(`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(p.f.replace(/ /g, '_'))}`, 'Wikimedia Commons')}</span>${p.lu ? ' · <span>Förminskad</span>' : ''}</small></figcaption></figure>`).join('')}</div>`;
+}
 function cleanStep(s) {
   const c = s?.ch, type = CHALLENGES.some(([k]) => k === c?.type) ? c.type : '';
-  return { id: /^[a-z0-9]{1,20}$/.test(s?.id) ? s.id : 'x', name: str(s?.name, 120), story: str(s?.story, 6000), lat: Number.isFinite(s?.lat) ? s.lat : null, lon: Number.isFinite(s?.lon) ? s.lon : null, free: s?.free === true, img: s?.img === true, aud: s?.aud === true, snd: str(s?.snd, 200), ar: cleanAr(s?.ar), clues: room.cleanClues(s?.clues),
+  return { id: /^[a-z0-9]{1,20}$/.test(s?.id) ? s.id : 'x', name: str(s?.name, 120), story: str(s?.story, 6000), lat: Number.isFinite(s?.lat) ? s.lat : null, lon: Number.isFinite(s?.lon) ? s.lon : null, free: s?.free === true, img: s?.img === true, aud: s?.aud === true, snd: str(s?.snd, 200), pics: cleanPics(s?.pics), ar: cleanAr(s?.ar), clues: room.cleanClues(s?.clues),
     ch: type ? { type, q: str(c.q, 500), hint: str(c.hint, 200), answer: str(c.answer, 200), pts: num(c.pts), correct: num(c.correct), tol: num(c.tol), secs: Math.min(3600, Math.max(0, num(c.secs))), photo: c.photo === true, options: (Array.isArray(c.options) ? c.options : []).slice(0, MAX_ORDER).map((o) => str(o, 120)) } : null };
 }
 function clean(t) {
   const n = {};
-  for (const k of ['lat', 'lon', 'km', 'mins', 'stops', 'free', 'games', 'ar', 'ratingSum', 'ratingCount', 'price', 'updatedAt']) n[k] = num(t[k]);
+  for (const k of ['lat', 'lon', 'km', 'mins', 'stops', 'free', 'games', 'ar', 'ratingSum', 'ratingCount', 'price', 'pics', 'updatedAt']) n[k] = num(t[k]);
   return { ...t, ...n, title: str(t.title, 120), desc: str(t.desc, 3000), city: str(t.city, 100), country: str(t.country, 100), lang: str(t.lang, 5) || 'sv', mode: t.mode === 'drive' ? 'drive' : 'walk', secret: t.secret === true, ownerName: str(t.ownerName, 60), about: str(t.about, 60), narr: /^[A-Za-z]{2,30}$/.test(t.narr || '') ? t.narr : '', thumb: str(t.thumb, 60000),
     tr: Object.fromEntries(Object.entries(t.tr || {}).filter(([l]) => Object.hasOwn(x.langs, l)).map(([l, v]) => [l, str(v, 200)])),
     types: typesOf(t), themes: themesOf(t), roles: room.cleanRoles(t.roles), players: room.cleanPlayers(t.players), mole: str(t.mole, 600),
@@ -399,7 +410,7 @@ async function openTour(id, { inspect = false } = {}) {
     if (t.src === 'tours') Object.assign(t, measures(t));
     else if (!t.steps) {
       let no = false;
-      const st = await store.marketSteps(id).catch((e) => { no = e.code === 'permission-denied'; return null; });
+      const st = await store.marketSteps(id, t.pics).catch((e) => { no = e.code === 'permission-denied'; return null; });
       if (st) t.steps = st.map(cleanStep); else if (t.price && no) { t.locked = true; await offline.gone(id); } else if (saved) { T.open.stale = true; return draw(); } else t.offline = true;
     }
     if (saved?.kept && saved.updatedAt === t.updatedAt) t.kept = saved.kept;
@@ -548,7 +559,7 @@ function whoPanel(t) {
 }
 function inspectPanel(t) {
   return `<div class="card"><h2>Innehåll att granska</h2><p class="meta">Stoppa det som är olämpligt eller farligt, och den som utger sig för att vara någon annan. Att andra uppgifter inte går att bekräfta är inget skäl att neka.</p>${whoPanel(t)}${t.steps.map((s, i) => `<div class="tur-step"><h3><span>${i + 1}.</span> <span class="no-i18n">${esc(s.name)}</span></h3>
-      ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<p class="no-i18n tur-pre">${esc(s.story)}</p>${s.aud ? listen(s.id) : ''}${room.inspectClues(t, s)}${s.ar ? s.ar.items.map(clueHtml).join('') : ''}
+      ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}${picsHtml(s)}<p class="no-i18n tur-pre">${esc(s.story)}</p>${s.aud ? listen(s.id) : ''}${room.inspectClues(t, s)}${s.ar ? s.ar.items.map(clueHtml).join('') : ''}
       ${s.ch ? `<p class="meta"><b>Utmaning:</b> <span class="no-i18n">${esc(s.ch.q)}${s.ch.type === 'quiz' ? ` (${s.ch.options.map((o, j) => (j === s.ch.correct ? `✓ ${esc(o)}` : esc(o))).join(' / ')})` : s.ch.type === 'order' ? ` (${orderItems(s.ch).map((j) => esc(s.ch.options[j])).join(' → ')})` : s.ch.answer ? ` (${esc(s.ch.answer)})` : ''}</span></p>` : ''}</div>`).join('')}${t.mole ? `<p class="meta"><b>Hemlig förrädare:</b> <span class="no-i18n">${esc(t.mole)}</span></p>` : ''}
     ${T.reject ? noteForm('reject', 'Vad behöver ändras? Skaparen ser texten.', 'Skicka tillbaka') : '<div class="tur-row"><button type="button" class="link inline" data-tur="ask-reject">Skicka tillbaka</button><button type="button" class="primary small" data-tur="approve">Godkänn och publicera</button></div>'}</div>`;
 }
@@ -1236,7 +1247,7 @@ function viewPlay() {
   // Bilden är själv en ledtråd om den ska hittas i kameran.
   const cover = s.img && !(hunt && s.ar.items.some((a) => a.k === 'photo'));
   const told = s.name || s.story || cover || s.aud, later = waits(t, s);
-  return `<div class="tur-play">${bar}${!told ? '' : `<div class="card">${cover ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<h1 class="no-i18n">${esc(tr?.[0] || s.name)}</h1>
+  return `<div class="tur-play">${bar}${!told ? '' : `<div class="card">${cover ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}${picsHtml(s)}<h1 class="no-i18n">${esc(tr?.[0] || s.name)}</h1>
       ${s.story || s.aud ? listen(s.id) : ''}${s.story ? narrNote(t) : ''}<p class="no-i18n tur-pre tur-story">${esc(tr?.[1] || s.story)}</p></div>`}
       ${s.snd ? soundCard(s) : ''}
       ${(t.from && t.owner !== HOUSE) || tr ? autoNote(t.from || t.lang) : ''}
@@ -1525,7 +1536,7 @@ async function hostRoom(raw, name) {
   const t = hostText(raw), from = t.owner === HOUSE ? '' : t.from || '';
   const steps = t.steps.filter((s) => s.free || placed(s)).map(cleanStep), media = [];
   if (!steps.length) { R.busy = false; draw(); return x.toast('Det finns inget att starta än. Lägg till en del först.'); }
-  for (const s of steps) for (const k of ['img', 'aud', 'snd']) if (s[k]) { const data = await getMedia(t, s.id, k); if (data) media.push({ id: store.mediaId(s.id, k), data }); }
+  for (const s of steps) for (const k of kindsOf(s)) { const data = await getMedia(t, s.id, k); if (data) media.push({ id: store.mediaId(s.id, k), data }); }
   const code = newId(20), pid = newId(10), at = Date.now();
   const r = { tour: t.id, src: t.src, owner: t.owner || '', title: t.title, lang: t.lang, mode: t.mode, secret: !!t.secret, size: R.size, steps: steps.length, players: { [pid]: { name, want: '', at, host: true } } };
   const mole = R.mole && R.size >= room.MOLE_MIN ? t.mole || '' : '';
