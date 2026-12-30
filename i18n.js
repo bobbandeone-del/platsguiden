@@ -40,6 +40,28 @@ const ROWS = [
   ['Kolla parkens regler och om det är eldningsförbud', 'Check the park rules and whether there is a fire ban', 'Prüft die Parkregeln und ob Feuer verboten ist'],
   ['Ladda ner upplevelsen hemma, för mottagningen är dålig', 'Download the experience at home, because reception is poor', 'Ladet das Erlebnis zu Hause herunter, denn der Empfang ist schlecht'],
   ['Säg till någon hemma var ni ska och när ni kommer tillbaka', 'Tell someone at home where you are going and when you will be back', 'Sagt jemandem zu Hause, wohin ihr geht und wann ihr zurückkommt'],
+  ['Säg hur lång tid ni har, så föreslår jag en runda med sevärdheter, och mat om ni har minst tre timmar. Den börjar och slutar där du är nu, eller på en annan plats som du väljer. Du kan spara utflykten och göra den senare.', 'Say how much time you have and I will suggest a round trip with sights, and food if you have at least three hours. It starts and ends where you are now, or at another place you choose. You can save the outing and do it later.', 'Sag, wie viel Zeit ihr habt, und ich schlage eine Runde mit Sehenswürdigkeiten vor, ab drei Stunden auch mit Essen. Sie beginnt und endet dort, wo du gerade bist, oder an einem anderen Ort deiner Wahl. Du kannst den Ausflug speichern und später machen.'],
+  ['Vad som har hänt på platsen och i trakten. Tryck på en rad för att läsa eller höra mer.', 'What has happened here and in the area. Tap a row to read or hear more.', 'Was hier und in der Gegend passiert ist. Tippe auf eine Zeile, um mehr zu lesen oder zu hören.'],
+  ['Det som är värt att se i närheten, det närmaste först. Tryck på en rad för att läsa eller höra mer.', 'What is worth seeing nearby, closest first. Tap a row to read or hear more.', 'Was in der Nähe sehenswert ist, das Nächste zuerst. Tippe auf eine Zeile, um mehr zu lesen oder zu hören.'],
+  ['Skriv eller säg din fråga, så svarar jag utifrån det jag vet om platsen.', 'Type or say your question and I will answer from what I know about the place.', 'Schreib oder sag deine Frage, und ich antworte mit dem, was ich über den Ort weiß.'],
+  ['Var ska utflykten börja?', 'Where should the outing start?', 'Wo soll der Ausflug beginnen?'],
+  ['Där jag är nu', 'Where I am now', 'Wo ich jetzt bin'],
+  ['En annan plats', 'Another place', 'Ein anderer Ort'],
+  ['T.ex. Visby eller Gamla stan', 'E.g. Visby or Gamla stan', 'Z. B. Visby oder Gamla stan'],
+  ['Var utflykten ska börja', 'Where the outing should start', 'Wo der Ausflug beginnen soll'],
+  ['Utgår från där du är nu.', 'Starts from where you are now.', 'Beginnt dort, wo du gerade bist.'],
+  ['Vad vill ni göra?', 'What would you like to do?', 'Was möchtet ihr machen?'],
+  ['Skriv var utflykten ska börja, till exempel Visby.', 'Enter where the outing should start, for example Visby.', 'Gib ein, wo der Ausflug beginnen soll, zum Beispiel Visby.'],
+  ['Jag hittar inte din position. Välj en annan plats att utgå från.', 'I cannot find your location. Choose another place to start from.', 'Ich finde deinen Standort nicht. Wähle einen anderen Ort als Start.'],
+  ['Din position', 'Your location', 'Dein Standort'],
+  ['Spara utflykten', 'Save the outing', 'Ausflug speichern'],
+  ['Sparad i din telefon, under Sparade utflykter. Logga in om du vill ha den på fler enheter.', 'Saved on your phone, under Saved outings. Sign in if you want it on more devices.', 'Auf deinem Handy gespeichert, unter Gespeicherte Ausflüge. Melde dich an, wenn du ihn auf mehreren Geräten haben willst.'],
+  ['Sparad i telefonen och i ditt konto, under Sparade utflykter.', 'Saved on your phone and in your account, under Saved outings.', 'Auf dem Handy und in deinem Konto gespeichert, unter Gespeicherte Ausflüge.'],
+  ['Sparad i telefonen, under Sparade utflykter. Den läggs i ditt konto när appen får kontakt.', 'Saved on your phone, under Saved outings. It is added to your account when the app gets a connection.', 'Auf dem Handy gespeichert, unter Gespeicherte Ausflüge. Er kommt in dein Konto, sobald die App Verbindung hat.'],
+  ['Sparade utflykter', 'Saved outings', 'Gespeicherte Ausflüge'],
+  ['Alla är gjorda', 'All done', 'Alle erledigt'],
+  ['Gjord', 'Done', 'Erledigt'],
+  ['Listan är full. Ta bort en sparad utflykt först.', 'The list is full. Remove a saved outing first.', 'Die Liste ist voll. Entferne zuerst einen gespeicherten Ausflug.'],
   ['Potten är slut, så telefonens röst används.', 'Your allowance is used up, so the phone\'s voice is used.', 'Dein Guthaben ist aufgebraucht, daher wird die Stimme des Telefons verwendet.'],
   ['Månadens del är slut, så telefonens röst används till månadsskiftet.', 'This month\'s share is used up, so the phone\'s voice is used until next month.', 'Der Anteil für diesen Monat ist aufgebraucht, daher wird bis zum Monatswechsel die Stimme des Telefons verwendet.'],
   ['Naturlig röst och AI vilar just nu. Telefonens röst används.', 'Natural voice and AI are resting right now. The phone\'s voice is used.', 'Natürliche Stimme und KI pausieren gerade. Die Stimme des Telefons wird verwendet.'],
@@ -1551,8 +1573,6 @@ const ROWS = [
   ['Stäng', 'Close', 'Schließen'],
   ['Stäng körläget', 'Close car mode', 'Fahrmodus schließen'],
   ['Svara med rösten', 'Answer by voice', 'Per Stimme antworten'],
-  ['Säg hur mycket tid ni har, så gör appen en runda med sevärt och mat som slutar där ni började.', 'Say how much time you have and the app plans a round trip with sights and food that ends where you started.', 'Sag, wie viel Zeit ihr habt, und die App plant eine Runde mit Sehenswertem und Essen, die am Ausgangspunkt endet.'],
-  ['Säg hur mycket tid ni har, så gör appen en runda med sevärt som slutar där ni började.', 'Say how much time you have and the app plans a round trip with sights that ends where you started.', 'Sag, wie viel Zeit ihr habt, und die App plant eine Runde mit Sehenswertem, die am Ausgangspunkt endet.'],
   ['Säg till med', 'Alert by', 'Melden per'],
   ['Säg till om', 'Alert about', 'Melden bei'],
   ['Säger till om sevärt', 'Alerts you to sights', 'Meldet Sehenswertes'],
@@ -1580,7 +1600,6 @@ const ROWS = [
   ['Under resan berättar appen själv om sevärt på vägen. Ett tryck på "Åk dit" så navigerar Google Maps dit.', 'During the trip the app tells you about sights on the way. Tap "Go there" and Google Maps navigates there.', 'Unterwegs erzählt die App von Sehenswertem. Ein Tipp auf „Hinfahren“, und Google Maps navigiert dorthin.'],
   ['Uppläsningen fungerade inte på den här telefonen.', 'Reading aloud did not work on this phone.', 'Vorlesen hat auf diesem Telefon nicht funktioniert.'],
   ['Utflykt', 'Outing', 'Ausflug'],
-  ['Utflykt härifrån', 'Outing from here', 'Ausflug von hier'],
   ['Utforska en annan plats', 'Explore another place', 'Einen anderen Ort erkunden'],
   ['Vad finns att se?', 'What is there to see?', 'Was gibt es zu sehen?'],
   ['Vad gillar du?', 'What do you like?', 'Was magst du?'],
@@ -2060,6 +2079,9 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^Utgår från där du är nu: (.+)\.$/, 'Starts from where you are now: $1.', 'Beginnt dort, wo du gerade bist: $1.'],
+  [/^Hela utflykten tar ca (.+)$/, 'The whole outing takes about $1', 'Der ganze Ausflug dauert ca. $1'],
+  [/^(\d+) kvar att göra$/, '$1 left to do', '$1 noch offen'],
   [/^Naturlig röst och AI ingår till (.+)\.$/, 'Natural voice and AI are included until $1.', 'Natürliche Stimme und KI sind bis $1 enthalten.'],
   [/^(\d+) % av potten är kvar\.$/, '$1% of your allowance is left.', '$1 % deines Guthabens sind übrig.'],
   [/^Du har (\d+) minuter kvar av provtimmen, utan gräns\.$/, 'Minutes left of your unlimited trial hour: $1.', 'Verbleibende Minuten deiner unbegrenzten Probestunde: $1.'],
@@ -2193,6 +2215,7 @@ const PATTERNS = [
 
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
 const SPOKEN = [
+  [/Hela utflykten tar ungefär ([^.]+)\./g, 'The whole outing takes about $1.', 'Der ganze Ausflug dauert etwa $1.'],
   [/Leta efter ledtrådar med kameran\./g, 'Search for clues with the camera.', 'Suche mit der Kamera nach Hinweisen.'],
   [/Resan tar ungefär (\d+) minuter, kortare än tiden du valde\. Därför visas ställen längs hela vägen\./g, 'The trip takes about $1 minutes, less than the time you chose. So these are places along the whole route.', 'Die Fahrt dauert etwa $1 Minuten, kürzer als die gewählte Zeit. Deshalb siehst du Orte entlang der ganzen Strecke.'],
   [/Nu är du i mål\. Bra jobbat!/g, 'You have finished. Well done!', 'Du bist am Ziel. Gut gemacht!'],
@@ -2375,7 +2398,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 71; // höj när en fil i lang/ ändras
+const PACK_VERSION = 72; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
