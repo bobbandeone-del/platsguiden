@@ -12,8 +12,8 @@ import pathlib
 # Teman, se THEMES i tours.js
 THEMES = {'startgarbo': ['fotspar', 'musik'], 'startpiaf': ['fotspar', 'musik'], 'startdietrich': ['fotspar', 'musik'], 'startgardel': ['fotspar', 'musik'], 'startandersen': ['fotspar', 'historia'], 'startgustav': ['fotspar', 'historia'], 'startengelbrekt': ['fotspar', 'historia'], 'starthenrik': ['fotspar', 'historia'], 'startshakespeare': ['fotspar', 'historia'], 'startvictoria': ['fotspar', 'historia'], 'startnapoleon': ['fotspar', 'historia'], 'startantoinette': ['fotspar', 'historia'], 'startjeanne': ['fotspar', 'historia'], 'startcaesar': ['fotspar', 'historia'], 'startmichelangelo': ['fotspar', 'konst'], 'startdante': ['fotspar', 'historia'], 'startvivaldi': ['fotspar', 'musik'], 'startgaudi': ['fotspar', 'konst'], 'startgoya': ['fotspar', 'konst'], 'startmozart': ['fotspar', 'musik'], 'startsisi': ['fotspar', 'historia'], 'startkafka': ['fotspar', 'historia'], 'startrembrandt': ['fotspar', 'konst'], 'startsuleiman': ['fotspar', 'historia'], 'startsokrates': ['fotspar', 'historia'], 'startmaria': ['fotspar', 'historia'], 'starthamilton': ['fotspar', 'historia'], 'startshahjahan': ['fotspar', 'historia'], 'startryoma': ['fotspar', 'historia'], 'startgamlastan': ['historia'], 'startdrottning': ['historia', 'konst'], 'startgdansk': ['historia'], 'startgoteborg': ['historia'], 'startpubsthlm': ['mat', 'historia'], 'startmatgbg': ['mat'], 'startmatgdansk': ['mat']}
 
-# Påhittad berättarröst (Google Chirp 3: HD) per tur. Den härmar aldrig personens riktiga röst. Ljudet görs med rost.js.
-NARR = {'startgustav': 'Algieba', 'startengelbrekt': 'Orus', 'starthenrik': 'Alnilam', 'startshakespeare': 'Sadachbia', 'startvictoria': 'Gacrux', 'startnapoleon': 'Fenrir', 'startantoinette': 'Despina', 'startjeanne': 'Zephyr', 'startcaesar': 'Charon', 'startmichelangelo': 'Algenib', 'startdante': 'Enceladus', 'startvivaldi': 'Zubenelgenubi', 'startgaudi': 'Umbriel', 'startgoya': 'Rasalgethi', 'startmozart': 'Puck', 'startsisi': 'Vindemiatrix', 'startkafka': 'Iapetus', 'startrembrandt': 'Schedar', 'startsuleiman': 'Sadaltager', 'startsokrates': 'Achird', 'startmaria': 'Sulafat', 'starthamilton': 'Fenrir', 'startshahjahan': 'Algieba', 'startryoma': 'Orus'}
+# Påhittad berättarröst (Google Gemini TTS), samma till allt (Robert, 30 dec 2026). Den härmar aldrig någon riktig person. Ljudet görs med rost.js.
+NARR = 'Enceladus'
 
 
 def quiz(q, options, correct, hint='', pts=10):
@@ -452,7 +452,7 @@ def build():
     for tid, title, city, country, types, desc, stops in TOURS:
         steps = [{'id': f's{i}', 'name': n, 'lat': lat, 'lon': lon, 'story': story, 'img': False, 'aud': False, 'ch': ch}
                  for i, (n, lat, lon, story, ch) in enumerate(stops, 1)]
-        out.append({'id': tid, 'title': title, 'desc': desc, 'types': types, 'themes': THEMES[tid], 'city': city, 'country': country, **({'narr': NARR[tid]} if tid in NARR else {}), 'steps': steps})
+        out.append({'id': tid, 'title': title, 'desc': desc, 'types': types, 'themes': THEMES[tid], 'city': city, 'country': country, 'narr': NARR, 'steps': steps})
     return out
 
 

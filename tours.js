@@ -446,7 +446,7 @@ function viewList() {
   if (user() && (!T.mineAt || synced !== user().uid) && !T.mineBusy) setTimeout(loadMineTab);
   const intro = `<div class="card"><h2>Vad vill du skapa?</h2><p>Du bestämmer vad det handlar om. Välj en start, så kan du ändra och blanda allt sedan.</p>${createList()}</div>`;
   h += `${mine.length ? '' : intro}<div class="card"><h2>Mina upplevelser</h2>
-    ${mine.length ? shortList('mina', mine.map((t) => cardHtml({ ...t, ...measures(t) }, null, stateBadge(t))), 5) : '<p class="meta">Det du skapar hamnar här. Bara du ser det tills du väljer att dela.</p>'}
+    ${mine.length ? shortList('mina', mine.map((t) => { const c = cardHtml({ ...t, ...measures(t) }, null, stateBadge(t)); return onlyMine(t) ? `<div class="tur-mine">${c}<button type="button" class="link inline tur-del" data-tur="draft-del" data-id="${esc(t.id)}">Ta bort utkastet</button></div>` : c; }), 5) : '<p class="meta">Det du skapar hamnar här. Bara du ser det tills du väljer att dela.</p>'}
     <p class="meta">${SAVED[x.cloud.savedIn()]}</p>
     ${x.cloud.savedIn() !== 'phone' ? '' : '<button type="button" class="link" data-acct="open">Logga in</button>'}</div>${mine.length ? intro : ''}`;
   if (user() && salesOn()) { if (T.sellerFor !== user().uid) setTimeout(loadSeller); else h += earningsCard(); }
@@ -473,6 +473,8 @@ async function openTour(id, { inspect = false } = {}) {
     let t = got;
     if (T.open?.id !== id) return;
     if (!t) { await offline.gone(id); invites.lost(id); T.open = { id, missing: true }; return draw(); }
+    // Mitt eget utkast, öppnat från kontosidan på storiway.com: visa det som mitt, så att det går att ändra och ta bort.
+    if (t.src === 'tours' && !inspect && user() && t.owner === user().uid) { await syncMine(); if (T.open?.id !== id) return; if (getMine(id)) { T.tab = 'mina'; return openTour(id); } }
     t = { ...clean(t), inspect };
     if (t.src === 'tours') Object.assign(t, measures(t));
     else if (!t.steps) {
@@ -528,7 +530,7 @@ function byline(t, closed) {
 }
 function viewDetail() {
   const t = loc(T.open);
-  if (!t || t.missing) return `${back('list')}<div class="card"><h2>Upplevelsen finns inte</h2><p class="meta">Den kan vara borttagen, eller så har skaparen slutat dela den.</p></div>`;
+  if (!t || t.missing) return `${back('list')}<div class="card"><h2>Upplevelsen finns inte</h2><p class="meta">Den kan vara borttagen, eller så har skaparen slutat dela den.</p>${user() ? '' : '<p>Är den din? Logga in i appen med samma konto som på hemsidan, så öppnas den.</p><button type="button" class="primary" data-acct="open">Logga in</button>'}</div>`;
   if (t.loading || t.waiting) return `${back('list')}<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>`;
   if (t.offline && !t.title) return `${back('list')}<div class="card"><p>Kunde inte hämta upplevelsen. Kontrollera nätet.</p><button type="button" class="link" data-tur="open" data-id="${esc(t.id)}">Försök igen</button></div>`;
   const closed = t.src === 'tours' && t.audience === 'invited' && !t.inspect; // delad med mig personligen
@@ -974,7 +976,7 @@ export function stopClip() {
   clip.pause(); clipKey = '';
 }
 // Måste köras i ett tryck, så att telefonen tillåter ljud när man kommer fram till nästa stopp.
-const narrated = (t) => t.src === 'market' && t.owner === START && !!t.narr;
+const narrated = (t) => t.src === 'market' && (t.owner === START || t.owner === HOUSE) && !!t.narr;
 const narrId = (lang) => `n_${lang}`; // dokumentet heter n_{språk}_{stopp}
 const narrNote = (t) => (narrated(t) ? '<p class="meta">🎙️ <span>Berättarrösten är en påhittad AI-röst.</span></p>' : '');
 function unlockClip() { x.unlockSpeech(); if (!clip.dataset.ok) { clip.dataset.ok = '1'; clip.src = x.silentWav(); clip.play().catch(() => { delete clip.dataset.ok; }); } }
@@ -1015,7 +1017,7 @@ async function hear(t, s, after = '') {
     if (story.text) x.speakIn(story.text, s.name || 'Tur', story.lang);
     if (after) { if (story.text) x.speakMore(after); else x.speak(after, 'Tur'); }
   };
-  // Gratisturernas påhittade AI-berättare. Ljudet finns färdigt för varje språk (firebase/startturer/rost.js), annars läser appen upp.
+  // Den påhittade AI-berättaren i gratisturerna och Storiways egna upplevelser. Ljudet finns färdigt för varje språk (firebase/startturer/rost.js), annars läser appen upp.
   const told = narrated(t) ? await getMedia(t, narrId(t.lang), s.id) : null;
   if (token !== clipToken) return;
   if (told && /^data:audio\//.test(told)) return playClip(told, mediaKey(t, narrId(t.lang), s.id));
@@ -1033,7 +1035,7 @@ async function hear(t, s, after = '') {
     forgetSpot(); clipKey = key;
     clip.onended = () => { x.hidePlayer(); if (after && token === clipToken) x.speak(after, 'Tur'); };
     clip.onerror = () => { if (token === clipToken) { x.hidePlayer(); say(); } };
-    try { await clip.play(); if (token === clipToken) x.showPlayer(s.name || 'Tur'); } catch { /* onerror tar hand om det */ if (token === clipToken && !clip.error) say(); }
+    try { await clip.play(); if (token === clipToken) x.showPlayer(s.name || 'Tur', true); } catch { /* onerror tar hand om det */ if (token === clipToken && !clip.error) say(); }
   }
 }
 // Ett riktigt ljud som hör till berättelsen, med uppgift om var det kommer ifrån.
@@ -1444,7 +1446,7 @@ export async function forSale() {
 }
 export function show(id) { T.tab = 'hitta'; showResa(); openTour(id); }
 export const reportInfo = () => (T.open?.title ? { what: `Tur: ${T.open.title}`.slice(0, 190), place: `?tur=${T.open.id}` } : null);
-export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') { if (T.open?.locked && (T.buyFor !== user()?.uid || x.cloud.account.admin)) openTour(T.open.id); else draw(); } if (T.screen === 'gift') draw(); invites.onAccount(); offline.check(); }
+export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') { if ((T.open?.missing && user()) || (T.open?.locked && (T.buyFor !== user()?.uid || x.cloud.account.admin))) openTour(T.open.id); else draw(); } if (T.screen === 'gift') draw(); invites.onAccount(); offline.check(); }
 
 const REASONS = { bought: 'Du har redan köpt turen.', seller: 'Turen går inte att köpa just nu.', closed: 'Turen går inte att köpa just nu.', cap: 'Turen går inte att köpa just nu.', land: 'Försäljningen är inte öppen i ditt land än.', terms: 'Villkoren har ändrats. Uppdatera sidan och försök igen.', started: 'Turen är redan öppnad, så köpet går inte att ångra.', late: 'Ångertiden på 14 dagar har gått ut.', stopped: 'Turen är stoppad och går inte att öppna. Du kan få tillbaka pengarna.', gift: 'Presenten går inte att använda.', redeemed: 'Presenten är redan inlöst av någon annan.', have: 'Du har redan det här. Ge presenten till någon annan.', giftown: 'Du har skapat turen, så du behöver inte presenten.', state: 'Det går inte just nu. Försök igen senare.', consent: 'Kryssa i rutan först.' };
 const errText = (e) => REASONS[e?.reason] || (e?.code === 'permission-denied' ? 'Du har inte behörighet till det.' : 'Det gick inte. Kontrollera nätet och försök igen.');
@@ -1736,6 +1738,12 @@ const actions = {
   hide: (b) => run(b, async () => { await store.setMarketStatus(T.open.id, 'hidden'); T.loadedAt = 0; x.toast('Turen är dold för andra.'); }),
   unhide: (b) => run(b, async () => { await store.setMarketStatus(T.open.id, 'live'); T.loadedAt = 0; x.toast('Turen syns för alla igen.'); }),
   delete: (b) => { if (!x.confirmDelete(b)) return; const t = T.open; return run(b, () => destroy(t)); },
+  // Direkt i listan. Bara utkast: finns det en publicerad version öppnas upplevelsen i stället, så att man ser vad man tar bort.
+  'draft-del': (b) => {
+    if (!x.confirmDelete(b)) return;
+    const t = getMine(b.dataset.id);
+    if (t) return run(b, async () => { if (t.savedAt && user() && await store.marketStatus(t.id)) return openTour(t.id); if (await destroy(t)) x.toast('Utkastet är borttaget.'); });
+  },
   'ask-reject': () => { T.reject = true; draw(); }, 'ask-block': () => { T.reject = true; draw(); }, 'no-reject': () => { T.reject = false; draw(); },
   approve: (b) => run(b, async () => { const t = T.open; try { await store.approveTour(t, { ...cardOf(t), about: (T.about ?? T.market.find((m) => m.id === t.id)?.about ?? '').trim().slice(0, 60) }); } catch (e) { if (e.code !== 'changed') throw e; T.pending = null; x.toast('Skaparen har ändrat turen. Öppna den igen.'); return go('list', { tab: 'mina', mineAt: 0 }); } T.loadedAt = 0; T.pending = null; x.toast('Turen är publicerad.'); go('list', { tab: 'mina', mineAt: 0 }); }),
   translate: async (b) => {
@@ -1764,7 +1772,10 @@ const actions = {
   // Gå turen
   start: () => { const t = T.open; if (!P || P.phase === 'end') return startTour(t); if (P.tour.id === t.id && P.tour.src === t.src && P.tour.updatedAt === t.updatedAt) { unlockClip(); P.tour.to = pickedLang(t); return P.phase === 'setup' ? go('play') : resumePlay(); } endRoom(); stopPlay(); return startTour(t); },
   resume: () => { if (!P) return x.render(); unlockClip(); showResa(); if (P.room) { go('play'); connectRoom().catch((e) => x.toast(errText(e))); return P.phase === 'go' || P.phase === 'here' ? resumePlay() : undefined; } return ['setup', 'end'].includes(P.phase) ? go('play') : resumePlay(); },
-  quit: (b) => { if (P && P.phase !== 'setup' && !x.confirmDelete(b, 'Tryck igen för att avsluta')) return; endRoom(); stopPlay(); go('list'); if (x.state.view === 'har') x.render(); },
+  quit: () => {
+    const at = P?.at, end = () => { if (P?.at !== at) return; endRoom(); stopPlay(); go('list'); if (x.state.view === 'har') x.render(); };
+    return !P || ['setup', 'end'].includes(P.phase) ? end() : x.askQuit(end);
+  },
   'ar-look': lookAround,
   'ar-show': () => { findAll(P.tour.steps[P.i]); draw(); },
   arrived: () => { unlockClip(); arrive(); },
@@ -1866,6 +1877,8 @@ export function initTours(ctx) {
     if (k === 'correct') change((t, s) => { s.ch.correct = Number(el.value); }, false);
   });
   $('#player-stop').addEventListener('click', stopClip);
+  // Paus i en berättelse: rutan ligger kvar, så att frågan väntar och ingen annan röst börjar prata.
+  $('#player-pause').addEventListener('click', (e) => { const go = clip.paused; if (go) clip.play().catch(() => {}); else clip.pause(); e.currentTarget.textContent = go ? 'Paus' : 'Fortsätt'; });
   // Skärmlåset släpps när appen göms; ta tillbaka det när man kommer tillbaka mitt i en tur.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && tick) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); });
 }

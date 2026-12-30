@@ -220,6 +220,11 @@ const ROWS = [
   ['Fortsätt redigera', 'Keep editing', 'Weiter bearbeiten'],
   ['Kasta utkastet', 'Discard the draft', 'Entwurf verwerfen'],
   ['Utkastet är sparat under Mina upplevelser.', 'The draft is saved under My experiences.', 'Der Entwurf ist unter Meine Erlebnisse gespeichert.'],
+  ['Ta bort utkastet', 'Delete the draft', 'Entwurf löschen'],
+  ['Är den din? Logga in i appen med samma konto som på hemsidan, så öppnas den.', 'Is it yours? Sign in to the app with the same account as on the website, and it will open.', 'Ist es deins? Melde dich in der App mit demselben Konto wie auf der Website an, dann öffnet es sich.'],
+  ['Du är i appen nu', 'You are in the app now', 'Du bist jetzt in der App'],
+  ['Till hemsidan', 'To the website', 'Zur Website'],
+  ['Det här är appen. På hemsidan storiway.com ser du också det du har skapat.', 'This is the app. You can also see what you have created on the website, storiway.com.', 'Das hier ist die App. Auf der Website storiway.com siehst du auch, was du erstellt hast.'],
   ['Utkastet är borttaget.', 'The draft has been deleted.', 'Der Entwurf wurde gelöscht.'],
   ['Inget var ifyllt, så inget sparades.', 'Nothing was filled in, so nothing was saved.', 'Es war nichts ausgefüllt, deshalb wurde nichts gespeichert.'],
   ['Upplevelsen är sparad. Bara du ser den tills du delar den.', 'The experience is saved. Only you can see it until you share it.', 'Das Erlebnis ist gespeichert. Nur du siehst es, bis du es teilst.'],
@@ -1070,7 +1075,8 @@ const ROWS = [
   ['med bil', 'by car', 'mit dem Auto'],
   ['till fots', 'on foot', 'zu Fuß'],
   ['Fortsätt', 'Continue', 'Fortsetzen'],
-  ['Tryck igen för att avsluta', 'Tap again to end', 'Zum Beenden erneut tippen'],
+  ['Vill du avsluta?', 'Do you want to end it?', 'Möchtest du beenden?'],
+  ['Då försvinner det du har gjort hittills.', 'What you have done so far will be lost.', 'Was du bisher gemacht hast, geht dann verloren.'],
   ['Mina turer', 'My tours', 'Meine Touren'],
   ['Försök igen', 'Try again', 'Noch einmal versuchen'],
   ['Granskas', 'In review', 'Wird geprüft'],
@@ -1623,6 +1629,7 @@ const ROWS = [
   ['Reseguiden är på · tryck för att stänga av', 'Travel guide is on · tap to turn off', 'Reiseführer ist an · tippen zum Ausschalten'],
   ['Startsidan. Den stora knappen', 'The home screen. The big button', 'Die Startseite. Die große Taste'],
   ['Stopp', 'Stop', 'Stopp'],
+  ['Paus', 'Pause', 'Pause'],
   ['Stopp på vägen, t.ex. Gränna', 'Stop on the way, e.g. Gränna', 'Zwischenstopp, z. B. Gränna'],
   ['Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.', 'Ask a question about the place, typed or spoken. There is also the car quiz with themes for children and adults.', 'Stell eine Frage zum Ort, geschrieben oder gesprochen. Dort gibt es auch das Autoquiz mit Themen für Kinder und Erwachsene.'],
   ['Stäng', 'Close', 'Schließen'],
@@ -2301,7 +2308,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 62; // höj när en fil i lang/ ändras
+const PACK_VERSION = 65; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

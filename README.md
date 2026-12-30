@@ -57,7 +57,7 @@ Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förr
 Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).
 Idolers fotspår: temat `fotspar` lyfts fram med `idolCard` i `blocks.js` (startsidan och överst bland upplevelserna) och har mallen `idol`. På hemsidan ligger det i avsnittet `#idol` på `index.html` och `create.html` (texterna börjar på `id` i `web/lang/`). Skriv aldrig att en levande känd person är med förrän det stämmer. Turen `startgarbo` handlar om Greta Garbo och är Storiways egen, med fakta från Wikipedia. `startpiaf`, `startdietrich`, `startgardel` och `startandersen` är byggda på samma sätt. Turer om döda personer är gratis, bygger på fakta och har varken deras bilder, sångtexter eller röst. Kontrollera landets regler innan en ny person läggs till, och hoppa över den vars dödsbo är känt för att stämma.
 Svaret på varje fråga ska ha berättats på samma stopp eller tidigare. I gratisturerna visas frågan först när berättelsen är uppläst (`waits` och `askAfter` i `tours.js`).
-Berättarröster: fältet `narr` på en tur (`NARR` i `bygg.py`) är en påhittad röst från Google. `firebase/startturer/rost.js` gör ljudet en gång per språk och sparar det i `market/{tur}/media/n_{språk}_{stopp}`. Finns inget ljud läser appen upp texten som vanligt. Appen skriver alltid ut att rösten är en påhittad AI-röst. Ändras en text ska ljudet göras om med `force`.
+Berättarröster: fältet `narr` på en gratistur eller en av Storiways egna upplevelser betyder att det finns färdigt ljud, läst med inlevelse av en påhittad AI-röst (Gemini TTS, rösten Enceladus). `firebase/startturer/rost.js` skriver regi, gör ljudet en gång per språk, kontrollerar det mot texten och sparar det i `market/{tur}/media/n_{språk}_{stopp}`. Finns inget ljud läser appen upp texten som vanligt. Appen skriver alltid ut att rösten är en påhittad AI-röst. Har en text ändrats: kör `rost.js` igen för turen, bara det som är ändrat görs om. Betalda texter och deras ljud får aldrig läggas i repot. `tools/lamejs` (LGPL) gör mp3-filerna och används inte av appen.
 När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
 
 ## Vad ska vi göra?
@@ -141,7 +141,7 @@ Egna platser kan visas för alla. De granskas automatiskt på servern, se `fireb
 
 ## Sällskapsspel
 
-Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem sa det?, Förfesten, Dejten och Vem ljuger?. De spelas i helskärm ovanpå appen. Länken `?sallskap=<id>` öppnar ett spel.
+Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem sa det?, Förfesten, Dejten och Vem ljuger?. Listan fälls ut i kortet "Spela tillsammans" på sidan Upplevelser, och spelen ritas i appens vanliga yta (vyn `spel` i `app.js`) med samma bakgrund, sidhuvud och meny. Lägg dem inte i en egen helskärm (Roberts önskan 30 dec 2026). Länken `?sallskap=<id>` öppnar ett spel.
 
 - Gratiskorten ligger i `games/`. **De betalda korten får inte läggas i repot**, som är publikt. Källan `kort.txt` finns i projektets filer. `firebase/spel/bygg.js` delar upp den och `firebase/spel/publicera.js` lägger de betalda korten och priserna i Firestore (`products`).
 - Köpen använder servern för turer (`buyTour` med `product`). Allt om köp är dolt tills `config/sales` finns.
@@ -156,7 +156,7 @@ Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k`
 
 ## Storiway-ikonen leder hem
 
-Allt med attributet `data-home` går till startsidan (`goHome` i `app.js`). Nya helskärmslägen ska ha en sådan ikon. En tur eller ett sällskapsspel som pågår visas överst på startsidan med Fortsätt (`resumeCard` i `tours.js`, `parkedCard` i `games.js`). Spelet finns bara kvar tills appen stängs eller laddas om.
+Allt med attributet `data-home` går till startsidan (`goHome` i `app.js`). Nya helskärmslägen ska ha en sådan ikon. En tur eller ett sällskapsspel som pågår visas överst på startsidan med Fortsätt (`resumeCard` i `tours.js`, `parkedCard` i `games.js`, som också ligger överst på Upplevelser). Spelet finns bara kvar tills appen stängs eller laddas om.
 
 När man lämnar en tur, med ikonen eller en flik, pausas den helt (`pausePlay` i `tours.js`): uppläsning, klocka, positionsbevakning och kopplingen till ett gruppspel stannar tills man trycker Fortsätt.
 
