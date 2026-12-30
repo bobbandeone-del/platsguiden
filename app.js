@@ -5,10 +5,10 @@
 
 import * as cloud from './cloud.js?v=24';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=31';
+import * as tours from './tours.js?v=32';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
-import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=4';
-import * as i18n from './i18n.js?v=56';
+import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, resumeGame, dropGame, parkedCard } from './games.js?v=5';
+import * as i18n from './i18n.js?v=57';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -5085,7 +5085,7 @@ function factsHtml() {
 }
 
 function renderHome() {
-  return `<section class="hero">
+  return `<div id="home-resume">${resumeCards()}</div><section class="hero">
       <div id="home-hero">${renderHeroInfo()}</div>
       <div class="where-wrap">
         <button id="btn-where" class="where" aria-label="Var är jag? Läs upp om platsen">${ICON.pin}<span class="label">Var är jag?</span></button>
@@ -5108,6 +5108,8 @@ function renderHeroInfo() {
   return `${newReports}<p class="eyebrow">Du är nära</p><h1>${esc(s?.name || 'Okänd plats')}</h1><p class="belongs">${esc(state.place ? belongsSentence() : '')}</p>${factsHtml()}${state.place ? '<button type="button" class="hero-report" data-report="place">Något fel här? Rapportera</button>' : ''}`;
 }
 
+// Det man är mitt i ligger överst på startsidan, så att man ser att det finns kvar.
+const resumeCards = () => tours.resumeCard() + parkedCard();
 function renderHomeContent() {
   let html = '';
   if (!state.lat) return tours.homeCard() + renderMine() + feedbackCard();
@@ -5532,7 +5534,7 @@ function render() {
   if (state.view === 'fraga') return; // frågevyn ritas bara om när man byter till den
   // På startsidan ritas bara innehållet om, så att knappen inte byts ut mitt i ett tryck.
   const dyn = $('#home-dyn');
-  if (state.view === 'har' && dyn) { if (diaryForm && dyn.querySelector('#diary-form')) return; if (document.activeElement && dyn.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; dyn.innerHTML = renderHomeContent(); $('#home-hero').innerHTML = renderHeroInfo(); $('#guide-wrap').innerHTML = guideToggle(); hydratePhotos(dyn); restoreOpen(dyn); return; }
+  if (state.view === 'har' && dyn) { $('#home-resume').innerHTML = resumeCards(); if (diaryForm && dyn.querySelector('#diary-form')) return; if (document.activeElement && dyn.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; dyn.innerHTML = renderHomeContent(); $('#home-hero').innerHTML = renderHeroInfo(); $('#guide-wrap').innerHTML = guideToggle(); hydratePhotos(dyn); restoreOpen(dyn); return; }
   // Rita inte om medan användaren skriver i ett fält.
   if (document.activeElement && $('#view').contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   $('#view').innerHTML = VIEWS[state.view]();
@@ -5644,6 +5646,19 @@ function setView(v, { read = false } = {}) {
     if (v === 'sevart') speak(sightsOverview(), 'Sevärt');
   }
 }
+
+// Storiway-ikonen leder alltid till startsidan, även från helskärm (körläge, spel, kamera).
+// En tur eller ett spel som pågår väntar på startsidan. Ett utkast sparas (tours.leaving i setView).
+function goHome() {
+  const driving = drive.on;
+  if (driving) closeDrive();
+  parkGame();
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  if (state.view === 'har') render();
+  else { if (!driving) stopSpeaking(); setView('har'); } // i bilen får reseguiden berätta klart
+  $('#view').scrollTop = 0;
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-home]')) goHome(); });
 
 // ---------- Språk ----------
 
@@ -5916,7 +5931,10 @@ function init() {
     }
     if (e.target.closest('[data-earn]')) return openCreate();
     const mk = e.target.closest('[data-create]'); if (mk) return startCreate(mk.dataset.create);
-    if (e.target.closest('[data-games="open"]')) return openGames();
+    const gm = e.target.closest('[data-games]');
+    if (gm?.dataset.games === 'open') return openGames();
+    if (gm?.dataset.games === 'resume') return resumeGame();
+    if (gm) { if (confirmDelete(gm, 'Tryck igen för att avsluta')) { dropGame(); render(); } return; }
     const ow = e.target.closest('[data-own]');
     if (ow) {
       const a = ow.dataset.own;

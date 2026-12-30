@@ -145,6 +145,10 @@ Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem 
 
 Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k` är sorten (listan `AR_ITEMS` i `ar.js`), `dir` riktningen i grader från norr och `dist` avståndet i meter. `cam: false` visar dem som kort i stället. `ar.js` sköter kameran, gyrot och 3D-föremålen, som är ritade i kod. `mystery.js` är det färdiga detektivspelet. Texterna översätts med turen i `tour-lang.js` (fältet `extra`). Nytt föremål: en rad i `AR_ITEMS`, en funktion i `BUILD` och namnet i `i18n.js` och `lang/`. three.js ligger i `vendor/three` och hämtas först när ett kameraspel öppnas.
 
+## Storiway-ikonen leder hem
+
+Allt med attributet `data-home` går till startsidan (`goHome` i `app.js`). Nya helskärmslägen ska ha en sådan ikon. En tur eller ett sällskapsspel som pågår visas överst på startsidan med Fortsätt (`resumeCard` i `tours.js`, `parkedCard` i `games.js`). Spelet finns bara kvar tills appen stängs eller laddas om.
+
 ## Integritet och borttagning av konto
 
 - `integritet.html` är integritetspolicyn, på svenska och engelska. Den ska ändras när appen börjar spara något nytt eller använder en ny tjänst.

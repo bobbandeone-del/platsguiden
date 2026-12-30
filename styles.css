@@ -50,7 +50,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 
 /* Toppen */
 .bar { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 18px 6px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 17px; letter-spacing: -0.01em; }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; color: inherit; font-weight: 750; font-size: 17px; letter-spacing: -0.01em; }
 .brand img { border-radius: 9px; }
 .icon { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; color: var(--ink); background: var(--surface); box-shadow: var(--shadow); }
 .icon:active { transform: scale(.95); }
@@ -454,10 +454,12 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .dsc-map { position: absolute; inset: 0; z-index: -2; background: none; }
 .dsc-map .leaflet-tile-pane { filter: saturate(.75); }
 .drive::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(150px + env(safe-area-inset-top)); z-index: -1; pointer-events: none; background: linear-gradient(#0b1518 25%, rgba(11, 21, 24, 0)); }
-.drive-head { display: flex; align-items: center; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 16px 12px; }
-.drive-where { flex: 1; min-width: 0; }
-.drive-eyebrow { margin: 0; font-size: 14px; font-weight: 600; color: #a9c6cd; }
-.drive-head h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.drive-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: calc(14px + env(safe-area-inset-top)) 16px 12px; }
+.drive-home { flex: 0 0 auto; width: 48px; height: 56px; padding: 0; display: grid; place-items: center; }
+.drive-home img { border-radius: 13px; }
+.drive-where { display: contents; } /* ikonen och knapparna på en rad, ortens namn på hela raden under */
+.drive-eyebrow { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 600; color: #a9c6cd; }
+.drive-head h1 { order: 1; flex: 0 0 100%; min-width: 0; margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .drive-x { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; color: #f4f8f9; background: rgba(20, 36, 42, .82); border: 1px solid rgba(255, 255, 255, .14); }
 .dsc-photo { flex: 1.35 1 0; min-height: 0; margin: 0 14px; position: relative; border-radius: 28px; overflow: hidden; background: #1b2a2f; box-shadow: 0 16px 40px rgba(0, 0, 0, .38); animation: dsc-in .45s ease-out; }
 .dsc-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

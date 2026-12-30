@@ -16,14 +16,14 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=50">
-  <link rel="stylesheet" href="tours.css?v=19">
-  <link rel="stylesheet" href="games.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=51">
+  <link rel="stylesheet" href="tours.css?v=20">
+  <link rel="stylesheet" href="games.css?v=2">
 </head>
 <body>
   <div class="app">
     <header class="bar">
-      <div class="brand"><img src="icons/storiway.svg" alt="" width="30" height="30"><span>Storiway</span></div>
+      <button type="button" class="brand" data-home aria-label="Storiway, till startsidan"><img src="icons/storiway.svg" alt="" width="30" height="30"><span>Storiway</span></button>
       <div class="bar-btns"><label class="lang-pick icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><b class="lang-code no-i18n" aria-hidden="true"></b><select data-lang-pick aria-label="Innehållsspråk"></select></label><button id="btn-create" class="icon" aria-label="Skapa eget"><b aria-hidden="true">+</b></button><button id="btn-help" class="icon" aria-label="Så fungerar appen"><b aria-hidden="true">?</b></button>
       <button id="btn-settings" class="icon" aria-label="Inställningar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     </header>
@@ -39,6 +39,7 @@
     <section id="drive" class="drive" hidden aria-label="Körläge">
       <div id="dsc-map" class="dsc-map" aria-hidden="true"></div>
       <header class="drive-head">
+        <button type="button" class="drive-home" data-home aria-label="Storiway, till startsidan"><img src="icons/storiway.svg" alt="" width="44" height="44"></button>
         <div class="drive-where"><p class="drive-eyebrow">Du är nära</p><h1 id="drive-place">…</h1></div>
         <button id="drive-mic" class="drive-x mic" data-drive="mic" aria-label="Prata med appen" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button class="drive-x" data-drive="close" aria-label="Stäng körläget"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -297,6 +298,7 @@
     </div></details>
     <details class="fold in-sheet"><summary><i data-ic="car"></i><span class="fold-t"><b>Knappar och lägen</b></span></summary><div class="fold-body">
     <dl>
+      <dt>Storiway-ikonen</dt><dd>Tar dig alltid tillbaka till startsidan. Är du mitt i en upplevelse eller ett spel kan du fortsätta därifrån.</dd>
       <dt>+ Skapa eget</dt><dd>Högst upp i appen. Välj en mall eller börja tomt. Appen leder dig steg för steg.</dd>
       <dt>Tjäna pengar</dt><dd>Det är gratis att skapa. När försäljningen öppnar kan du sätta ett pris på det du har publicerat, och hälften av det som är kvar efter moms och kortavgift går till dig.</dd>
       <dt>Reseguiden</dt><dd>Slå på den när du kör. Appen säger då själv till när du närmar dig något intressant och frågar om du vill åka dit. Skärmen behöver vara tänd.</dd>
@@ -340,6 +342,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=111" type="module"></script>
+  <script src="app.js?v=112" type="module"></script>
 </body>
 </html>
