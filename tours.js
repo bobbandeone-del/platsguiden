@@ -360,7 +360,7 @@ function viewList() {
   if (user() && (!T.mineAt || synced !== user().uid) && !T.mineBusy) setTimeout(loadMineTab);
   const intro = `<div class="card"><h2>Vad vill du skapa?</h2><p>Du bestämmer vad det handlar om. Välj en start, så kan du ändra och blanda allt sedan.</p>${createList()}</div>`;
   h += `${mine.length ? '' : intro}<div class="card"><h2>Mina upplevelser</h2>
-    ${mine.length ? shortList('mina', mine.map((t) => cardHtml({ ...t, ...measures(t) }, null, stateBadge(t))), 5) : '<p class="meta">Det du skapar hamnar här. Bara du ser det tills du väljer att dela.</p>'}
+    ${mine.length ? shortList('mina', mine.map((t) => { const c = cardHtml({ ...t, ...measures(t) }, null, stateBadge(t)); return onlyMine(t) ? `<div class="tur-mine">${c}<button type="button" class="link inline tur-del" data-tur="draft-del" data-id="${esc(t.id)}">Ta bort utkastet</button></div>` : c; }), 5) : '<p class="meta">Det du skapar hamnar här. Bara du ser det tills du väljer att dela.</p>'}
     <p class="meta">${SAVED[x.cloud.savedIn()]}</p>
     ${x.cloud.savedIn() !== 'phone' ? '' : '<button type="button" class="link" data-acct="open">Logga in</button>'}</div>${mine.length ? intro : ''}`;
   if (x.cloud.account.admin) {
@@ -386,6 +386,8 @@ async function openTour(id, { inspect = false } = {}) {
     let t = got;
     if (T.open?.id !== id) return;
     if (!t) { await offline.gone(id); invites.lost(id); T.open = { id, missing: true }; return draw(); }
+    // Mitt eget utkast, öppnat från kontosidan på storiway.com: visa det som mitt, så att det går att ändra och ta bort.
+    if (t.src === 'tours' && !inspect && user() && t.owner === user().uid) { await syncMine(); if (T.open?.id !== id) return; if (getMine(id)) { T.tab = 'mina'; return openTour(id); } }
     t = { ...clean(t), inspect };
     if (t.src === 'tours') Object.assign(t, measures(t));
     else if (!t.steps) {
@@ -437,7 +439,7 @@ function byline(t, closed) {
 }
 function viewDetail() {
   const t = loc(T.open);
-  if (!t || t.missing) return `${back('list')}<div class="card"><h2>Upplevelsen finns inte</h2><p class="meta">Den kan vara borttagen, eller så har skaparen slutat dela den.</p></div>`;
+  if (!t || t.missing) return `${back('list')}<div class="card"><h2>Upplevelsen finns inte</h2><p class="meta">Den kan vara borttagen, eller så har skaparen slutat dela den.</p>${user() ? '' : '<p>Är den din? Logga in i appen med samma konto som på hemsidan, så öppnas den.</p><button type="button" class="primary" data-acct="open">Logga in</button>'}</div>`;
   if (t.loading || t.waiting) return `${back('list')}<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>`;
   if (t.offline && !t.title) return `${back('list')}<div class="card"><p>Kunde inte hämta upplevelsen. Kontrollera nätet.</p><button type="button" class="link" data-tur="open" data-id="${esc(t.id)}">Försök igen</button></div>`;
   const closed = t.src === 'tours' && t.audience === 'invited' && !t.inspect; // delad med mig personligen
@@ -1339,7 +1341,7 @@ export async function forSale() {
 }
 export function show(id) { T.tab = 'hitta'; showResa(); openTour(id); }
 export const reportInfo = () => (T.open?.title ? { what: `Tur: ${T.open.title}`.slice(0, 190), place: `?tur=${T.open.id}` } : null);
-export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') draw(); invites.onAccount(); offline.check(); }
+export function onAccount() { if (user() && synced !== user().uid) { T.mineAt = 0; if (T.screen === 'list' && T.tab === 'mina') loadMineTab(); } if (T.screen === 'detail') { if (T.open?.missing && user()) openTour(T.open.id); else draw(); } invites.onAccount(); offline.check(); }
 
 const errText = (e) => (e?.code === 'permission-denied' ? 'Du har inte behörighet till det.' : 'Det gick inte. Kontrollera nätet och försök igen.');
 async function run(btn, fn) {
@@ -1623,6 +1625,12 @@ const actions = {
   hide: (b) => run(b, async () => { await store.setMarketStatus(T.open.id, 'hidden'); T.loadedAt = 0; x.toast('Turen är dold för andra.'); }),
   unhide: (b) => run(b, async () => { await store.setMarketStatus(T.open.id, 'live'); T.loadedAt = 0; x.toast('Turen syns för alla igen.'); }),
   delete: (b) => { if (!x.confirmDelete(b)) return; const t = T.open; return run(b, () => destroy(t)); },
+  // Direkt i listan. Bara utkast: finns det en publicerad version öppnas upplevelsen i stället, så att man ser vad man tar bort.
+  'draft-del': (b) => {
+    if (!x.confirmDelete(b)) return;
+    const t = getMine(b.dataset.id);
+    if (t) return run(b, async () => { if (t.savedAt && user() && await store.marketStatus(t.id)) return openTour(t.id); if (await destroy(t)) x.toast('Utkastet är borttaget.'); });
+  },
   'ask-reject': () => { T.reject = true; draw(); }, 'ask-block': () => { T.reject = true; draw(); }, 'no-reject': () => { T.reject = false; draw(); },
   approve: (b) => run(b, async () => { const t = T.open; try { await store.approveTour(t, { ...cardOf(t), about: (T.about ?? T.market.find((m) => m.id === t.id)?.about ?? '').trim().slice(0, 60) }); } catch (e) { if (e.code !== 'changed') throw e; T.pending = null; x.toast('Skaparen har ändrat turen. Öppna den igen.'); return go('list', { tab: 'mina', mineAt: 0 }); } T.loadedAt = 0; T.pending = null; x.toast('Turen är publicerad.'); go('list', { tab: 'mina', mineAt: 0 }); }),
   translate: async (b) => {
