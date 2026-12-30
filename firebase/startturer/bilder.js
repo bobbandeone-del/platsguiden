@@ -5,7 +5,7 @@
 //   k: now (nyare bild), then (äldre), who (person), art (konstverk). y: år. n: namn. f: filens namn på Commons. by: fotograf. l och lu: licensen.
 // Listan för de betalda avslöjar innehåll och får ALDRIG ligga i repot. Den finns i projektets mapp och skickas in: pictures(lista).
 // Går att köra igen: bilder som redan är inlagda hoppas över. En tur som inte finns i listan rörs inte.
-import * as cloud from '../../cloud.js?v=27';
+import * as cloud from '../../cloud.js?v=28';
 
 const API = 'https://commons.wikimedia.org/w/api.php?origin=*&action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url|mime&iiurlwidth=960&titles=';
 const SIDE = 960, MAX = 260000; // tecken i databasen, ungefär 190 kB

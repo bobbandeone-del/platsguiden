@@ -138,15 +138,16 @@ function msg(e) {
   return 'Det gick inte. Försök igen.';
 }
 
-export async function signInGoogle() {
+// stay: byt aldrig sida om fönstret stoppas, för då försvinner det man håller på med (login.js).
+export async function signInGoogle(stay = false) {
   account.error = '';
   try {
     const { auth, a } = await load(); await watch();
     const p = new a.GoogleAuthProvider();
     p.setCustomParameters({ prompt: 'select_account' });
     try { await a.signInWithPopup(auth, p); }
-    catch (e) { if (String(e?.code).includes('popup-blocked')) await a.signInWithRedirect(auth, p); else throw e; }
-  } catch (e) { account.error = msg(e); onChange(); }
+    catch (e) { if (!stay && String(e?.code).includes('popup-blocked')) await a.signInWithRedirect(auth, p); else throw e; }
+  } catch (e) { account.error = stay && String(e?.code).includes('popup-blocked') ? 'Webbläsaren stoppade inloggningsfönstret. Tillåt popup-fönster och försök igen.' : msg(e); onChange(); }
 }
 export async function signInEmail(email, pass, create) {
   account.error = '';

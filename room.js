@@ -66,12 +66,13 @@ export function viewJoin(R, name) {
     ${full ? '<p>Spelet är fullt. Be den som bjöd in dig att skapa ett nytt spel för fler.</p>' : `<p>Skriv ditt namn och gå med. Du behöver inget konto.</p><form data-turform="room-join"><label>Ditt namn<input class="tur-in" name="name" maxlength="30" required autocomplete="nickname" value="${esc(name)}"></label><button class="primary">Gå med</button></form>`}</div>`;
 }
 // me = { code, pid, host }, r = rummet
-export function viewLobby(me, r, tour) {
+// prep: listan över det som ska förberedas (prep.js)
+export function viewLobby(me, r, tour, prep = '') {
   const list = Object.entries(r.players).sort((a, b) => a[1].at - b[1].at), roles = tour.roles;
   const want = r.players[me.pid]?.want;
   const taken = (id) => list.filter(([, p]) => p.want === id), allTaken = roles.every((o) => taken(o.id).length);
   const left = r.size - list.length;
-  return `${me.host && left > 0 ? `<div class="card tur-invite"><h2>Bjud in de andra</h2><div class="tur-qr" id="tur-qr" role="img" aria-label="QR-kod med inbjudan"></div><p class="meta">Låt de andra rikta kameran mot koden, eller skicka länken.</p><button type="button" class="primary" data-tur="room-link">Skicka länken</button></div>` : ''}
+  return `${me.host && left > 0 ? `<div class="card tur-invite"><h2>Bjud in de andra</h2><div class="tur-qr" id="tur-qr" role="img" aria-label="QR-kod med inbjudan"></div><p class="meta">Låt de andra rikta kameran mot koden, eller skicka länken.</p><button type="button" class="primary" data-tur="room-link">Skicka länken</button></div>` : ''}${prep}
     <div class="card"><p class="eyebrow">Väntrum</p><h1 class="no-i18n">${esc(tour.title)}</h1><p><b><span>${list.length} av ${r.size} är med</span></b></p>
       <ul class="tur-players">${list.map(([pid, p]) => { const role = roles.find((o) => o.id === p.want); return `<li><span class="no-i18n">${esc(p.name)}</span>${pid === me.pid ? '<span class="badge">Du</span>' : ''}${role ? `<span class="meta">${roleTag(role)}</span>` : ''}${me.host && pid !== me.pid ? `<button type="button" class="link inline" data-tur="room-kick" data-v="${esc(pid)}">Ta bort</button>` : ''}</li>`; }).join('')}</ul>
       ${me.host ? `<button type="button" class="primary" data-tur="room-start" ${list.length < 2 ? 'disabled' : ''}>Starta spelet</button><p class="meta">${list.length < 2 ? 'Du kan starta när minst en till har gått med.' : left > 0 ? 'Alla har inte kommit än. Den som kommer senare kan gå med ändå.' : 'Alla är här.'}</p>` : '<p class="meta" role="status">Spelet börjar när värden trycker på start.</p>'}</div>

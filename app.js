@@ -3,18 +3,20 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=27';
+import * as cloud from './cloud.js?v=28';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=52';
-import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
-import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=14';
-import * as i18n from './i18n.js?v=76';
+import * as tours from './tours.js?v=54';
+import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=4';
+import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=16';
+import * as i18n from './i18n.js?v=78';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
 import { icon, iconChip, kindIcon, tile } from './icons.js?v=2';
 import { shortList, shortText, shortChips, resetLists, fold, reveal } from './lists.js?v=2';
 import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=1';
+import { gate, askLogin, initLogin, loginChanged, loginDone } from './login.js?v=1';
+import { initCount, countAnswer, setCount } from './rakna.js?v=1';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
 const aiLang = () => L().ai;
@@ -1181,47 +1183,77 @@ function deviceSpeak(text, label = 'Läser upp') {
   }
   const lang = speechLang();
   const voice = pickVoice(lang);
+  const d = device = { list: chunks.map((c) => ({ c, lang, voice })), i: 0, at: 0, pos: 0, run: 0, wait: false };
   showPlayer(label);
-  const queue = () => deviceQueue(chunks.map((c, i) => {
-    const u = new SpeechSynthesisUtterance(c);
-    u.lang = lang;
-    if (voice) u.voice = voice;
-    u.rate = 1;
-    u.onstart = u.onboundary = voiceAlive;
-    if (i === chunks.length - 1) u.onend = hidePlayer;
-    u.onerror = (e) => {
-      if (e.error === 'interrupted' || e.error === 'canceled') return;
-      hidePlayer();
-      setStatus(e.error === 'not-allowed' ? 'Telefonen stoppade uppläsningen. Tryck på knappen igen.' : 'Uppläsningen fungerade inte på den här telefonen.');
-    };
-    keepUtterance(u);
-    return u;
-  }));
+  devicePlay(d, 0, wasBusy);
+}
+// Det telefonens röst läser: bitarna, vilken som läses (i), när den började (at) och hur långt den har kommit om telefonen säger det (pos).
+let device = null;
+function devicePlay(d, from, wasBusy) {
+  d.at = 0; d.wait = true;
+  const run = ++d.run;
+  const queue = () => { if (device !== d || d.run !== run) return; d.wait = false; deviceQueue(d.list.slice(from).map((_, k) => deviceLine(d, from + k))); };
   // iPhone tappar ibland det som läggs i kö direkt efter cancel().
   if (wasBusy && IOS) setTimeout(queue, 150); else queue();
+}
+function deviceLine(d, i) {
+  const { c, lang, voice } = d.list[i], run = d.run, live = () => device === d && d.run === run;
+  const u = new SpeechSynthesisUtterance(c);
+  u.lang = lang;
+  if (voice) u.voice = voice;
+  u.rate = 1;
+  u.onstart = () => { voiceAlive(); if (live()) Object.assign(d, { i, at: Date.now(), pos: 0 }); };
+  u.onboundary = (e) => { voiceAlive(); if (live() && e?.charIndex) d.pos = e.charIndex; };
+  u.onend = () => { if (live() && i === d.list.length - 1) hidePlayer(); };
+  u.onerror = (e) => {
+    if (e.error === 'interrupted' || e.error === 'canceled' || !live()) return;
+    hidePlayer();
+    setStatus(e.error === 'not-allowed' ? 'Telefonen stoppade uppläsningen. Tryck på knappen igen.' : 'Uppläsningen fungerade inte på den här telefonen.');
+  };
+  keepUtterance(u);
+  return u;
+}
+// Telefonens röst går inte att spola. Vi räknar ut ungefär var den är och börjar om från meningen som lästes då.
+function deviceBack(secs) {
+  const d = device;
+  if (!d?.at || d.wait || deviceHeld) return;
+  const perSec = d.list[d.i].lang.startsWith('zh') ? 4.5 : 14; // tecken i sekunden
+  let i = d.i, at = (d.pos || Math.min(d.list[i].c.length, (Date.now() - d.at) / 1000 * perSec)) - secs * perSec;
+  while (at < 0 && i > 0) at += d.list[--i].c.length;
+  const part = d.list[i];
+  let cut = 0;
+  for (const m of part.c.matchAll(SPOKEN_SENTENCES)) if (m.index <= at) cut = m.index;
+  if (cut) d.list.splice(i++, 1, { ...part, c: part.c.slice(0, cut) }, { ...part, c: part.c.slice(cut) });
+  voiceAlive();
+  d.run++; synth.cancel();
+  devicePlay(d, i, true);
 }
 // Safari kan slänga uppläsningar som inget pekar på, och då kommer aldrig onend.
 const liveUtterances = [];
 function keepUtterance(u) { liveUtterances.push(u); if (liveUtterances.length > 30) liveUtterances.shift(); }
 
 let narrationId = 0; // ökar när användaren trycker Stopp, så att sena tillägg inte läses upp
-function stopSpeaking() { narrationId++; tours.stopClip(); voice.pending = null; deviceHeld = null; synth?.cancel(); cloudStop(); hidePlayer(); }
+function stopSpeaking() { narrationId++; tours.stopClip(); voice.pending = null; deviceHeld = device = null; synth?.cancel(); cloudStop(); hidePlayer(); }
 
 // Lägg till text efter det som redan läses upp (utan att avbryta).
 function deviceSpeakMore(text) {
   if (!synth || !text) return;
-  const lang = speechLang();
-  const voice = pickVoice(lang);
-  const u = new SpeechSynthesisUtterance(cleanForSpeech(text));
-  u.lang = lang;
-  if (voice) u.voice = voice;
-  u.onstart = u.onboundary = voiceAlive;
-  u.onend = hidePlayer;
+  const c = cleanForSpeech(text), lang = speechLang();
+  if (!c) return;
+  const line = { c, lang, voice: pickVoice(lang) };
+  const going = device && !$('#player').hidden;
   voiceAlive();
   $('#player').hidden = false;
-  keepUtterance(u);
-  deviceQueue([u]);
+  if (!going) { device = { list: [line], i: 0, at: 0, pos: 0, run: 0, wait: false }; devicePlay(device, 0); return; }
+  device.list.push(line);
+  if (!device.wait) deviceQueue([deviceLine(device, device.list.length - 1)]);
 }
+
+// Knappen i spelaren. Inspelat ljud spolas exakt, telefonens röst börjar om från en mening ungefär så långt bak.
+const BACK_S = 10;
+function speechBack() { if (!tours.clipBack(BACK_S)) { if (cloudPlaying) cloudBack(BACK_S); else deviceBack(BACK_S); } }
+// Tystar appens egen röst men låter ett inspelat ljud vara.
+function hushVoice() { narrationId++; deviceHeld = device = null; synth?.cancel(); cloudStop(); }
 
 function eventsSentence(max = 2) {
   const ev = (state.events || []).filter((e) => e.date).sort((a, b) => a.dist - b.dist).slice(0, max);
@@ -1237,7 +1269,7 @@ function voiceStuck() {
   const quiet = Date.now() - voiceAt;
   return isSpeaking() && !tours.busy() && quiet > (synth?.speaking ? 150000 : 45000);
 }
-function showPlayer(label, pause = false) { voiceAlive(); $('#player-label').textContent = label; const p = $('#player-pause'); p.hidden = !pause; p.textContent = 'Paus'; $('#player').hidden = false; updateDrive(); }
+function showPlayer(label, pause = false, back = true) { voiceAlive(); $('#player-back').hidden = !back; $('#player-label').textContent = label; const p = $('#player-pause'); p.hidden = !pause; p.textContent = 'Paus'; $('#player').hidden = false; updateDrive(); }
 function hidePlayer() { $('#player').hidden = true; updateDrive(); if (voice.pending) { const k = voice.pending; voice.pending = null; setTimeout(() => listenCommand(k), 350); } }
 
 // ---------- Röst och AI via appens server ----------
@@ -1303,6 +1335,7 @@ audio.preload = 'auto';
 audio.addEventListener('timeupdate', () => voiceAlive());
 let cloudQueue = [];   // [{ promise: Promise<url> }]
 let cloudPlaying = false;
+let cloudNow = null, cloudPast = []; // biten som läses och de som är lästa, så att det går att hoppa tillbaka
 let cloudGen = 0;
 let audioUnlocked = false;
 
@@ -1419,19 +1452,20 @@ function cloudEnqueue(text) {
   if (!cloudPlaying) cloudPlayNext();
 }
 
-async function cloudPlayNext() {
-  const item = cloudQueue.shift();
+async function cloudPlayNext(from = 0) {
+  const item = cloudNow = cloudQueue.shift();
   if (!item) { cloudPlaying = false; hidePlayer(); return; }
   cloudPlaying = true;
   try {
-    const url = await item.promise;
+    const url = item.url = await item.promise;
     if (item.gen !== cloudGen) return;
     if (micBusy()) { await micQuiet(); if (item.gen !== cloudGen) return; }
     audio.src = url;
-    audio.onended = () => { URL.revokeObjectURL(url); cloudPlayNext(); };
+    audio.onloadedmetadata = () => { audio.onloadedmetadata = null; item.dur = audio.duration || 0; if (from) audio.currentTime = from; };
+    audio.onended = () => { cloudPast.push(item); cloudPlayNext(); };
     await audio.play();
   } catch (e) {
-    if (item.gen !== cloudGen) return;
+    if (item.gen !== cloudGen || cloudNow !== item) return;
     // Reserv: läs resten med telefonens röst och berätta varför.
     console.warn('Molnröst', e);
     setStatus(e?.reason && server.reason ? 'Naturlig röst är slut för tillfället, så telefonens röst används.' : /not allowed|user didn|NotAllowed/i.test(String(e?.message || e?.name)) ? 'Tryck på knappen igen för att starta ljudet.' : `Molnrösten svarade inte (${String(e.message).slice(0, 60)}), så telefonens röst används.`);
@@ -1442,9 +1476,17 @@ async function cloudPlayNext() {
   }
 }
 
+function cloudBack(secs) {
+  if (!cloudNow?.dur) return; // hämtas fortfarande
+  let item = cloudNow, at = audio.currentTime - secs;
+  if (at >= 0 || !cloudPast.length) { audio.currentTime = Math.max(0, at); return; }
+  while (at < 0 && cloudPast.length) { cloudQueue.unshift(item); item = cloudPast.pop(); at += item.dur; }
+  cloudQueue.unshift(item);
+  cloudPlayNext(Math.max(0, at));
+}
 function cloudSpeak(text, label) {
   cloudStop();
-  deviceHeld = null;
+  deviceHeld = device = null;
   if (synth?.speaking) synth.cancel();
   showPlayer(label);
   cloudEnqueue(text);
@@ -1455,6 +1497,8 @@ function cloudSpeakMore(text) {
 }
 function cloudStop() {
   cloudGen++;
+  for (const q of [...cloudPast, cloudNow]) if (q?.url) URL.revokeObjectURL(q.url);
+  cloudPast = []; cloudNow = null;
   cloudQueue = [];
   cloudPlaying = false;
   audio.pause();
@@ -3956,7 +4000,13 @@ function toggleFav(k) {
   const x = favData.get(k);
   let f = getFavs();
   if (f.some((y) => pickKey(y) === k)) f = f.filter((y) => pickKey(y) !== k);
-  else if (x) f.unshift({ name: x.name || x.title || x.label, lat: x.lat, lon: x.lon, kind: x.kind || x.description || '', wiki: x.wiki || x.url || null, at: Date.now() });
+  else if (x) return gate('save', () => addFav(x));
+  localStorage.setItem('favs', JSON.stringify(f));
+  render();
+}
+function addFav(x) {
+  const f = getFavs().filter((y) => pickKey(y) !== pickKey(x)); // kan ha kommit från kontot under inloggningen
+  f.unshift({ name: x.name || x.title || x.label, lat: x.lat, lon: x.lon, kind: x.kind || x.description || '', wiki: x.wiki || x.url || null, at: Date.now() });
   localStorage.setItem('favs', JSON.stringify(f.slice(0, 200)));
   render();
 }
@@ -4127,6 +4177,9 @@ async function saveDiaryForm() {
   const note = $('#diary-note').value.trim();
   const files = [...($('#diary-photos').files || [])].slice(0, 12);
   if (!note && !files.length) return;
+  gate('save', () => putDiary(note, files));
+}
+async function putDiary(note, files) {
   const btn = $('#diary-form button[type=submit]'); if (btn) { btn.disabled = true; btn.textContent = 'Sparar…'; }
   const photos = [];
   for (const f of files) {
@@ -4169,7 +4222,7 @@ async function shareDiary() {
 // ---------- Egna platser (i telefonen, och i kontot om man är inloggad) ----------
 
 const OWN_SAVED = {
-  phone: 'Platserna sparas bara i din telefon.',
+  phone: 'Du loggar in när du sparar, så följer platserna med om du byter telefon.',
   account: 'Platserna sparas i telefonen och i ditt konto, och bara du ser dem tills du delar dem.',
   waiting: 'Kontot går inte att nå just nu. Platserna sparas i telefonen och läggs i ditt konto nästa gång det går.',
 };
@@ -4283,6 +4336,9 @@ async function groupAction(a, gid) {
 async function saveOwnForm() {
   const name = $('#own-name').value.trim(), desc = $('#own-desc').value.trim(), where = $('#own-where').value.trim(), how = $('#own-how').value.trim(), all = !!$('#own-all')?.checked;
   if (!name) return;
+  gate('save', () => putOwn({ name, desc, where, how, all }));
+}
+async function putOwn({ name, desc, where, how, all }) {
   let pos;
   try {
     if (where) pos = await geocode(where);
@@ -4377,7 +4433,7 @@ function renderAccount() {
     return;
   }
   const invite = sessionStorage.getItem('join-group') ? '<p class="meta err">Du har fått en inbjudan till en grupp. Logga in för att gå med.</p>' : '';
-  el.innerHTML = `${invite}<p class="meta">Logga in så sparas dina nycklar och inställningar, och du kan dela platser med vänner. Utan konto fungerar allt annat som vanligt.</p>${err}
+  el.innerHTML = `${invite}<p class="meta">Du kan prova allt utan konto. Logga in när du vill spara, skapa, köpa, dela eller starta ett gruppspel. Kontot är gratis.</p>${err}
     <button type="button" class="primary small" id="acct-google">Logga in med Google</button>
     <details class="howto" id="acct-mail"><summary>Logga in med e-post i stället</summary>
       <div id="acct-mail-box"></div>
@@ -4446,6 +4502,7 @@ function initAccount() {
   } catch { /* vissa webbläsare tillåter inte detta; då synkas det vid nästa ändring */ }
   let wasUser = null;
   cloud.initCloud(() => {
+    if (loginChanged()) return renderAccount();
     const uid = cloud.account.user?.uid || null;
     if (uid !== wasUser) {
       wasUser = uid;
@@ -4459,6 +4516,7 @@ function initAccount() {
     tours.onAccount();
     gamesAccount();
     render();
+    loginDone();
   });
   renderAccount();
   const g = new URLSearchParams(location.search).get('grupp');
@@ -5229,7 +5287,7 @@ function renderHeroInfo() {
 const resumeCards = () => tours.resumeCard() + parkedCard();
 function renderHomeContent() {
   let html = '';
-  if (!state.lat) return tours.homeCard() + renderMine() + feedbackCard();
+  if (!state.lat) return countCard() + tours.homeCard() + renderMine() + feedbackCard();
   // Nycklar när de behövs: tips om mänsklig röst först när man har använt uppläsningen några gånger.
   if (!cloudEnabled() && Number(localStorage.getItem('reads') || 0) >= 2 && !localStorage.getItem('hint-voice-off')) {
     html += `<div class="card hint"><h2>Vill du ha en mer mänsklig röst?</h2><p>Telefonens röst kan låta robotaktig. Med en egen gratis Google-nyckel läser appen upp med en naturlig röst. Det tar ungefär 10 minuter att ordna, enklast på en dator.</p>
@@ -5237,6 +5295,7 @@ function renderHomeContent() {
   }
   const spot = closest(), here = spot?.name ? spot : nearbyList()[0];
   if (here && here.dist != null && here.dist < 1) html += card('Precis här', here.name ? sightItem(here) : articleItem(here), 'pin');
+  html += countCard();
   html += tours.hereCard();
   const ca = state.cityArticle;
   if (ca) html += card(`Om ${ca.title}`, `${ca.intro ? `<p>${esc(firstSentences(ca.intro, 4))}</p>` : ''}${sourceLink(ca)}${foreignArticle(ca) ? `<p class="meta">${foreignArticle(ca)}</p>` : ''}`, 'book');
@@ -5251,6 +5310,9 @@ function renderHomeContent() {
   if (sights.length) html += card('Nära dig', sights.slice(0, 3).map(sightItem).join('') + `<button class="link" data-view="sevart">Visa alla sevärdheter</button>`, 'eye');
   return html + renderMine() + feedbackCard();
 }
+// Frågan om att räknas (rakna.js). Båda svaren är lika lätta att välja, och utan svar räknas bara öppningen.
+const countCard = () => (countAnswer() || !localStorage.getItem('welcomed') ? '' : `<div class="card"><h2>Får vi räkna dig?</h2><p>Vi vill veta hur många som använder Storiway. Säger du ja sparar telefonen när du senast räknades. Vi får bara veta att någon har använt appen, inte vem, var eller till vad.</p>
+  <div class="yes-no"><button type="button" class="pick" data-count="ja">Ja, räkna mig</button><button type="button" class="pick" data-count="nej">Nej tack</button></div></div>`);
 const feedbackCard = () => card('Saknar du något?', '<p>Berätta vad du saknar eller vad som kan bli bättre. Du behöver inget konto.</p><button type="button" class="primary small" data-report="general">Tyck till</button>', 'msg');
 
 // Namn på s, x och z får inget extra s på svenska (Västerås historia). Övriga språk känner igen mönstret med s.
@@ -6045,6 +6107,7 @@ function init() {
   });
   $('#settings-close').addEventListener('click', () => $('#settings').close());
   $('#player-stop').addEventListener('click', stopSpeaking);
+  $('#player-back').addEventListener('click', speechBack);
   // 'Upplev' är redan en rubrik (Upplev landet) med andra översättningar.
   $('#tab-upplev').textContent = state.lang === 'sv' ? 'Upplev' : i18n.t('Upplev andras');
   $('#tabs').addEventListener('click', (e) => {
@@ -6062,6 +6125,8 @@ function init() {
     if (e.target.closest('#btn-where')) return whereAmI();
     const it = e.target.closest('.item');
     if (foldable(it) && !e.target.closest('a, button, input, select, textarea, label, .item-actions, .more-box')) return toggleItem(it);
+    const cn = e.target.closest('[data-count]');
+    if (cn) { setCount(cn.dataset.count === 'ja'); $('#count-me').checked = countAnswer() === 'ja'; toast('Tack! Du kan ändra dig under ⚙.'); return render(); }
     const fv = e.target.closest('[data-fav]');
     if (fv) return toggleFav(fv.dataset.fav);
     if (e.target.closest('[data-guide]')) return toggleGuide();
@@ -6120,7 +6185,7 @@ function init() {
       cloud.decidePlace(sub, act, note).then(loadReviews).catch(() => { reviews.error = 'Det gick inte att spara beslutet.'; render(); });
       return;
     }
-    if (e.target.closest('[data-acct="open"]')) { $('#btn-settings').click(); reveal($('#account'))?.scrollIntoView({ block: 'start' }); return; }
+    if (e.target.closest('[data-acct="open"]')) return askLogin();
     const dy = e.target.closest('[data-diary]');
     if (dy) {
       const a = dy.dataset.diary;
@@ -6160,7 +6225,7 @@ function init() {
     const ob = e.target.closest('[data-out]');
     if (ob) {
       const k = ob.dataset.out;
-      if (k === 'save') { saveOuting(); return render(); }
+      if (k === 'save') return gate('save', () => { saveOuting(); render(); });
       readOutPlace();
       if (k === 'h') outing.hours = Number(ob.dataset.v);
       else if (k === 'theme') setOutTheme(ob.dataset.v);
@@ -6267,6 +6332,9 @@ function init() {
   $('#btn-help').addEventListener('click', () => $('#help').showModal());
   $('#help-close').addEventListener('click', () => $('#help').close());
   initReports();
+  initLogin({ cloud, esc });
+  $('#count-me').checked = countAnswer() === 'ja';
+  $('#count-me').addEventListener('change', (e) => { setCount(e.target.checked); render(); });
   initSheets();
   $('#manual-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -6288,13 +6356,14 @@ function init() {
 
   places.initPlaces({ esc, mapsUrl });
   initGoda({ state, esc, card, setView, distKm, bookBtn, partnerOn, city: () => cityName() || state.settlement?.name || '', games: guideGames, loadGames: loadGameShop, openGame, render, paidTours: tours.forSale, hasPaidTours: tours.hasPaid, openTour: tours.show });
-  tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
-    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, askQuit, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz });
+  tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer, hushVoice,
+    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, askQuit, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz, gate, askLogin });
   initOwnQuiz({ esc, heading, tr: (s) => i18n.t(s, true), confirmDelete, play: playOwnQuiz, mine: tours.ownQuiz, changed: () => { if (!quiz.qs && !quiz.loading) drawQuiz(); } });
   initGames({ state, cloud, esc, render, setView, isSpeaking, stopSpeaking, showList: () => { tours.leaveMake(); trip.mode = 'turer'; trip.exp = 'spel'; setView('resa'); } });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
   $('#account').addEventListener('toggle', (e) => { if (e.target.id === 'acct-mail') $('#acct-mail-box').innerHTML = e.target.open ? MAIL_FORM : ''; }, true);
+  initCount();
   setView('har');
   if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;
   if (tours.openFromLink() || gamesFromLink()) $('#welcome').hidden = true;

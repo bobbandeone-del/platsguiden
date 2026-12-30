@@ -1,7 +1,7 @@
 // Lägger in Storiways eget bibliotek från en fil. Körs i appen av en granskare (Mina, "Storiways bibliotek att granska").
 // Filen innehåller betalda texter och får ALDRIG ligga i den här mappen eller någon annanstans i repot. Den finns i projektets mapp.
 // Nya upplevelser läggs in dolda. Körs filen igen byts texterna ut, men status, betyg och datum behålls.
-import * as cloud from '../../cloud.js?v=27';
+import * as cloud from '../../cloud.js?v=28';
 
 const OWNER = 'storiway'; // inget riktigt konto: servern räknar köpen som Storiways egna
 const ID = /^[a-z0-9]{6,20}$/;
