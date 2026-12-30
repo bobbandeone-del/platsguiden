@@ -9,7 +9,7 @@
 import { tile } from './icons.js?v=2';
 import { shortList } from './lists.js?v=2';
 import { FUN, isFun, initFun, loadFun, funStart, funStop, funPause, funAct, funDown, funClick, funMounted, viewFun } from './games-fun.js?v=1';
-import { SAGOR, isSaga, initSagor, loadSaga, sagaStart, sagaStop, sagaPause, sagaBack, sagaAct, sagaMounted, viewSagaPage, viewSaga } from './sagor.js?v=7';
+import { SAGOR, isSaga, initSagor, loadSaga, sagaStart, sagaStop, sagaPause, sagaBack, sagaAct, sagaMounted, viewSagaPage, viewSaga } from './sagor.js?v=6';
 import { initQuiz, quizView, quizAction, quizForm, quizStart, quizBack, quizLeave, quizInvite, quizStored, quizAccount, quizOngoing, quizFront, quizWasOpen } from './games-quiz.js?v=3';
 
 let x = null; // { state, cloud, esc, render, setView, showList } från app.js

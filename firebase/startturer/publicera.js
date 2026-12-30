@@ -26,7 +26,7 @@ export async function publish(ownerName, only) {
     const ref = f.doc(db, 'market', t.id);
     await f.runTransaction(db, async (tx) => {
       const old = (await tx.get(ref)).data() || {};
-      tx.set(ref, { ...card(t), owner: OWNER, ownerName, status: old.status || 'live', at: old.at || Date.now(), updatedAt: Date.now(), ratingSum: old.ratingSum || 0, ratingCount: old.ratingCount || 0, ...(old.pics ? { pics: old.pics } : {}) });
+      tx.set(ref, { ...card(t), owner: OWNER, ownerName, status: old.status || 'live', at: old.at || Date.now(), updatedAt: Date.now(), ratingSum: old.ratingSum || 0, ratingCount: old.ratingCount || 0 });
       tx.set(f.doc(db, 'market', t.id, 'content', 'main'), { steps: t.steps });
     });
   }

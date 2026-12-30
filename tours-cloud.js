@@ -188,12 +188,10 @@ export async function fetchTour(id) {
   if (m && m.status === 'live') return m;
   return await get('tours') || m;
 }
-// pics: turens antal bilder på riktiga platser och personer. Bildtexterna ligger för sig, så att de blir kvar när texterna läggs in på nytt.
-export async function marketSteps(id, pics = 0) {
+export async function marketSteps(id) {
   const { db: d, f } = await db();
-  const [s, p] = await Promise.all([f.getDoc(f.doc(d, 'market', id, 'content', 'main')), pics ? f.getDoc(f.doc(d, 'market', id, 'content', 'bilder')).catch(() => null) : null]);
-  const of = p?.data()?.steps || {};
-  return s.exists() ? s.data().steps.map((a) => (Object.hasOwn(of, a.id) ? { ...a, pics: of[a.id] } : a)) : [];
+  const s = await f.getDoc(f.doc(d, 'market', id, 'content', 'main'));
+  return s.exists() ? s.data().steps : [];
 }
 export async function marketText(id, lang) {
   const { db: d, f } = await db();

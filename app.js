@@ -7,7 +7,7 @@ import * as cloud from './cloud.js?v=28';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=55';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=4';
-import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=17';
+import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=16';
 import * as i18n from './i18n.js?v=79';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
@@ -15,7 +15,8 @@ import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
 import { icon, iconChip, kindIcon, tile } from './icons.js?v=2';
 import { shortList, shortText, shortChips, resetLists, fold, reveal } from './lists.js?v=2';
 import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=1';
-import { gate, askLogin, initLogin, loginChanged, loginDone } from './login.js?v=1';
+import { gate, askLogin, initLogin, loginChanged, loginDone } from './login.js?v=2';
+import { initTesta, testChanged, testForm } from './testa.js?v=1';
 import { initCount, countAnswer, setCount } from './rakna.js?v=1';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
@@ -4428,7 +4429,7 @@ function renderAccount() {
   const err = a.error ? `<p class="meta err">${esc(a.error)}</p>` : '';
   if (!a.ready) { el.innerHTML = '<p class="meta">Ansluter till ditt konto…</p>'; return; }
   if (a.user) {
-    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.admin ? ' Du är granskare.' : ''}</p>${accessHtml()}${vaultHtml(a)}${err}
+    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.admin ? ' Du är granskare.' : ''}</p>${accessHtml()}${a.owner || a.tester ? '' : testForm()}${vaultHtml(a)}${err}
       <button type="button" class="link inline" id="acct-out">Logga ut</button> · <a class="link inline" href="ta-bort-konto.html">Ta bort mitt konto</a>`;
     return;
   }
@@ -4437,7 +4438,7 @@ function renderAccount() {
     <button type="button" class="primary small" id="acct-google">Logga in med Google</button>
     <details class="howto" id="acct-mail"><summary>Logga in med e-post i stället</summary>
       <div id="acct-mail-box"></div>
-    </details>`;
+    </details>${testForm()}`;
 }
 // Hur mycket som är kvar av betald röst och AI. Syns bara när den är påslagen för kontot.
 function accessHtml() {
@@ -4491,7 +4492,7 @@ function initAccount() {
       if (await cloud.setVaultCode($('#vault-code').value)) refreshSettingsFields();
       renderAccount(); return;
     }
-    await cloud.signInEmail($('#acct-email').value.trim(), $('#acct-pass').value, false);
+    if (e.target.id === 'acct-form') await cloud.signInEmail($('#acct-email').value.trim(), $('#acct-pass').value, false);
   });
   // Allt som ska följa med kontot skickas upp en stund efter att det ändrats.
   const set = localStorage.setItem.bind(localStorage), del = localStorage.removeItem.bind(localStorage);
@@ -4509,7 +4510,7 @@ function initAccount() {
       // Nycklar och inställningar kan ha kommit från kontot: visa dem.
       if (uid) refreshSettingsFields();
       server.access = { on: false };
-      loadAccess().then(() => { renderAccount(); render(); });
+      loadAccess().then(() => { renderAccount(); render(); testChanged(); });
     }
     renderAccount();
     syncReportWatch();
@@ -4517,6 +4518,7 @@ function initAccount() {
     gamesAccount();
     render();
     loginDone();
+    if (!uid) testChanged();
   });
   renderAccount();
   const g = new URLSearchParams(location.search).get('grupp');
@@ -6333,6 +6335,7 @@ function init() {
   $('#help-close').addEventListener('click', () => $('#help').close());
   initReports();
   initLogin({ cloud, esc });
+  initTesta({ cloud, esc, askLogin, day: fmtDay, opened: () => loadAccess().then(() => { renderAccount(); render(); }) });
   $('#count-me').checked = countAnswer() === 'ja';
   $('#count-me').addEventListener('change', (e) => { setCount(e.target.checked); render(); });
   initSheets();
@@ -6357,7 +6360,7 @@ function init() {
   places.initPlaces({ esc, mapsUrl });
   initGoda({ state, esc, card, setView, distKm, bookBtn, partnerOn, city: () => cityName() || state.settlement?.name || '', games: guideGames, loadGames: loadGameShop, openGame, render, paidTours: tours.forSale, hasPaidTours: tours.hasPaid, openTour: tours.show });
   tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer, hushVoice,
-    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, askQuit, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz, gate, askLogin });
+    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, askQuit, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, canTranslate, openQuiz: openOwnQuiz, gate, askLogin });
   initOwnQuiz({ esc, heading, tr: (s) => i18n.t(s, true), confirmDelete, play: playOwnQuiz, mine: tours.ownQuiz, changed: () => { if (!quiz.qs && !quiz.loading) drawQuiz(); } });
   initGames({ state, cloud, esc, render, setView, isSpeaking, stopSpeaking, showList: () => { tours.leaveMake(); trip.mode = 'turer'; trip.exp = 'spel'; setView('resa'); } });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
