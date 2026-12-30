@@ -8,7 +8,7 @@
 import { tile } from './icons.js?v=2';
 import { shortList } from './lists.js?v=2';
 import { FUN, isFun, initFun, loadFun, funStart, funStop, funPause, funAct, funDown, funClick, funMounted, viewFun } from './games-fun.js?v=1';
-import { initQuiz, quizView, quizAction, quizForm, quizStart, quizBack, quizLeave, quizInvite, quizStored, quizAccount, quizOngoing } from './games-quiz.js?v=2';
+import { initQuiz, quizView, quizAction, quizForm, quizStart, quizBack, quizLeave, quizInvite, quizStored, quizAccount, quizOngoing, quizFront, quizWasOpen } from './games-quiz.js?v=3';
 
 let x = null; // { state, cloud, esc, render, setView, showList } från app.js
 const esc = (s) => x.esc(s);
@@ -473,7 +473,7 @@ export function initGames(ctx) {
 export function openGame(id) { if (game(id)) openPage(id); else toList(); }
 // Körs när man går till en annan flik eller startsidan. Ett pågående spel väntar tills man trycker Fortsätt, eller tills appen stängs.
 export function parkGame() {
-  if (S.screen === 'play' || (S.screen === 'quiz' && quizOngoing())) { parked = { id: S.screen === 'quiz' ? 'vemsade' : S.id, screen: S.screen }; sleep(); if (S.play?.fun) funPause(); }
+  if (S.screen === 'play' || (S.screen === 'quiz' && quizOngoing())) { parked = { id: S.screen === 'quiz' ? 'vemsade' : S.id, screen: S.screen }; quizFront(false); sleep(); if (S.play?.fun) funPause(); }
   else if (!parked) dropGame();
   S.screen = 'list';
   document.querySelector('#view').classList.remove('spel-on');
@@ -481,6 +481,7 @@ export function parkGame() {
 export function resumeGame() {
   if (!parked) return toList();
   S.id = parked.id; S.screen = parked.screen; S.msg = ''; parked = null;
+  quizFront(true);
   show();
   if (S.play) awake();
 }
@@ -506,7 +507,7 @@ export function gamesAccount() { if (!showing()) return; if (S.screen === 'game'
 // ?sallskap=<spel> öppnar ett spel (även efter köp), ?quiz=<kod> är en inbjudan till Vem sa det?
 export function gamesFromLink() {
   const q = new URLSearchParams(location.search), id = q.get('sallskap'), code = q.get('quiz');
-  if (!id && !code) return false;
+  if (!id && !code) { if (!quizWasOpen()) return false; S.id = 'vemsade'; S.screen = 'quiz'; quizInvite(); show(); return true; }
   history.replaceState(null, '', location.pathname);
   if (code) { S.id = 'vemsade'; S.screen = 'quiz'; quizInvite(code.toUpperCase()); show(); return true; }
   openGame(id === BUNDLE ? CARDS[0].id : id);

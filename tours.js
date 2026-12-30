@@ -1061,7 +1061,11 @@ function nextStop() {
   if (P.room) return push({ i: P.i + 1, ...(P.tour.steps[P.i + 1]?.free ? { here: P.i + 1 } : {}) });
   enterStep(P.i + 1);
 }
+// Ett dubbeltryck, eller två som trycker nästan samtidigt i ett gruppspel, ska inte hoppa över en del.
+let enteredAt = 0;
+function nextTap() { if (Date.now() - enteredAt > (P.room ? 1500 : 600)) nextStop(); }
 function enterStep(i) {
+  enteredAt = Date.now();
   x.stopSpeaking(); stopClip(); stopClock();
   P.i = i; P.pick = null; P.wrong = ''; P.show = false; P.hint = false; P.picked = []; P.mix = null;
   const { secret } = P.tour, { steps } = loc(P.tour), s = steps[P.i];
@@ -1390,7 +1394,12 @@ async function sendUrl(url, title) {
 const roomUrl = (code) => `${location.origin}${location.pathname}?spel=${code}`;
 const playName = () => localStorage.getItem('play-name') || store.publicName();
 // Värdens telefon läser upp. Annars pratar alla telefoner i mun på varandra.
-const leads = () => !P.room || P.room.host;
+// Har värden gått hem tar den som har varit med längst över. host på en spelare i rummet säger vem värden är.
+const leads = () => {
+  if (!P.room || P.room.host) return true;
+  if (!P.room.led || !G || Object.values(G.players).some((p) => p.host)) return false;
+  return Object.entries(G.players).sort(([a, p], [b, q]) => p.at - q.at || (a < b ? -1 : 1))[0]?.[0] === P.room.pid;
+};
 async function push(patch) {
   try { await net.patchRoom(P.room.code, patch); } catch (e) {
     // Nekas ändringen har någon annan redan svarat eller gått vidare. Då visar rummet redan det rätta.
@@ -1411,6 +1420,7 @@ function followRoom(r) {
   }
   const seen = JSON.stringify([G, P.phase]);
   G = r;
+  if (Object.values(r.players).some((p) => p.host)) P.room.led = true; // rum från före 30 dec 2026 saknar uppgiften
   const { steps } = P.tour, was = P.phase, i = Math.min(r.i, steps.length);
   P.done = Object.fromEntries(Object.entries(r.done).map(([k, d]) => [k, { pts: num(d?.pts), ok: d?.ok === true, winners: null }]));
   P.hint = r.hint === i;
@@ -1447,7 +1457,7 @@ async function hostRoom(raw, name) {
   if (!steps.length) { R.busy = false; draw(); return x.toast('Det finns inget att starta än. Lägg till en del först.'); }
   for (const s of steps) for (const k of ['img', 'aud', 'snd']) if (s[k]) { const data = await getMedia(t, s.id, k); if (data) media.push({ id: store.mediaId(s.id, k), data }); }
   const code = newId(20), pid = newId(10), at = Date.now();
-  const r = { tour: t.id, src: t.src, owner: t.owner || '', title: t.title, lang: t.lang, mode: t.mode, secret: !!t.secret, size: R.size, steps: steps.length, players: { [pid]: { name, want: '', at } } };
+  const r = { tour: t.id, src: t.src, owner: t.owner || '', title: t.title, lang: t.lang, mode: t.mode, secret: !!t.secret, size: R.size, steps: steps.length, players: { [pid]: { name, want: '', at, host: true } } };
   const mole = R.mole && R.size >= room.MOLE_MIN ? t.mole || '' : '';
   await net.createRoom(code, r, { roles: room.cleanRoles(t.roles), mole, steps, from }, media);
   await playRoom(code, pid, true, { ...r, at }, { roles: t.roles, mole, steps, from });
@@ -1471,12 +1481,19 @@ async function joinRoom(name) {
   await playRoom(code, pid, false, r, content);
 }
 const freshCast = (gone) => (G.phase === 'lobby' ? null : net.handOver(G.cast, gone));
+// Värden går mitt i spelet: berättarens ljud till resten av delarna läggs i rummet, så att nästa telefon kan spela upp det.
+function leaveClips() {
+  const t = P.tour, from = teller(t), code = P.room.code, rest = t.steps.slice(P.i).filter((s) => s.story.trim());
+  if (!from) return;
+  (async () => { for (const s of rest) { const id = narrId(t.lang), data = await getMedia(from, id, s.id); if (data) await net.addMedia(code, { id: store.mediaId(id, s.id), data }).catch(() => {}); } })().catch(() => {});
+}
 // Värden stänger rummet när alla är klara eller om spelet inte har börjat. Annars spelar de andra vidare.
 async function endRoom() {
   if (!P?.room) return;
   const { room: { code, pid, host }, phase } = P;
   try {
     if (host && (phase === 'lobby' || phase === 'end')) return await net.dropRoom(code);
+    if (host && phase !== 'end') leaveClips();
     const r = G || await net.getRoom(code);
     if (phase !== 'end' && r?.players[pid]) await net.removePlayer(code, pid, r.phase === 'lobby' ? null : net.handOver(r.cast, pid));
   } catch (e) { console.warn('Spelrum', e); } // rummet går ut av sig självt
@@ -1685,7 +1702,7 @@ const actions = {
   arrived: () => { unlockClip(); arrive(); },
   'quiz-off': () => { setNoq(true); draw(); }, 'quiz-on': () => { setNoq(false); draw(); },
   ask: () => ask(P.tour.steps[P.i].id),
-  skip: () => { unlockClip(); nextStop(); }, step: () => { unlockClip(); nextStop(); },
+  skip: () => { unlockClip(); nextTap(); }, step: () => { unlockClip(); nextTap(); },
   hear: (b) => { unlockClip(); const t = loc(T.screen === 'play' ? P.tour : T.open); const s = t.steps.find((a) => a.id === b.dataset.s); if (s) hear(t, s); },
   hint: () => { if (P.room) return push({ hint: P.i }); P.hint = true; savePlay(); draw(); }, reveal: () => { P.show = true; savePlay(); draw(); },
   // I grupp väljer man först och svarar sedan, så att ingen råkar svara åt alla.
