@@ -632,6 +632,7 @@ export default {
     "Ingen källa har bekräftat uppgifterna än.": "अभी तक किसी स्रोत ने जानकारी की पुष्टि नहीं की है।",
     "Klart! Nu ser alla din plats.": "हो गया! अब सभी आपकी जगह देख सकते हैं।",
     "En granskare tittar på din plats innan alla ser den.": "सभी को दिखने से पहले एक समीक्षक आपकी जगह देखेगा।",
+    "Frågan kommer när berättelsen är slut.": "सवाल कहानी ख़त्म होने पर आएगा।",
     "Frågan kommer när berättelsen är slut. Svaret finns i berättelsen.": "सवाल कहानी ख़त्म होने पर आएगा। जवाब कहानी में है।",
     "Visa frågan nu": "सवाल अभी दिखाएँ",
     "Nu kommer en fråga. Svaret fanns i berättelsen.": "अब एक सवाल। जवाब कहानी में था।",

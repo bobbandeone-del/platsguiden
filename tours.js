@@ -804,8 +804,8 @@ const narrated = (t) => t.src === 'market' && t.owner === START && !!t.narr;
 const narrId = (lang) => `n_${lang}`; // dokumentet heter n_{språk}_{stopp}
 const narrNote = (t) => (narrated(t) ? '<p class="meta">🎙️ <span>Berättarrösten är en påhittad AI-röst.</span></p>' : '');
 function unlockClip() { x.unlockSpeech(); if (!clip.dataset.ok) { clip.dataset.ok = '1'; clip.src = x.silentWav(); clip.play().catch(() => { delete clip.dataset.ok; }); } }
-// I gratisturerna kommer frågan först när berättelsen är slut, så att man hinner höra svaret (Robert, 30 dec 2026).
-const waits = (t, s) => !P?.room && t.owner === START && !!s.story && !!s.ch && s.ch.type !== 'mission' && P?.asked !== s.id && !P?.done[s.id];
+// I gratisturerna och i Storiways egna upplevelser, utom där man får ledtrådar, kommer frågan först när berättelsen är slut, så att man hinner höra svaret (Robert, 30 dec 2026).
+const waits = (t, s) => !P?.room && (t.owner === START || (t.owner === HOUSE && !s.ar && !Object.keys(s.clues || {}).length)) && !!s.story && !!s.ch && s.ch.type !== 'mission' && P?.asked !== s.id && !P?.done[s.id];
 let asking = 0;
 function ask(id) { clearInterval(asking); if (!P || P.asked === id) return; P.asked = id; savePlay(); if (T.screen === 'play') draw(); }
 function askAfter(s) {
@@ -948,7 +948,7 @@ async function enterHere() {
   savePlay();
   if (T.screen === 'play') draw(true);
   if (waits(tour, s)) askAfter(s);
-  if (leads()) hear(now, s, waits(tour, s) ? 'Nu kommer en fråga. Svaret fanns i berättelsen.' : s.ar?.cam ? 'Leta efter ledtrådar med kameran.' : s.ch && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
+  if (leads()) hear(now, s, waits(tour, s) && tour.owner === START ? 'Nu kommer en fråga. Svaret fanns i berättelsen.' : s.ar?.cam ? 'Leta efter ledtrådar med kameran.' : s.ch && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
   if (now.lang !== x.state.lang && x.gkey() && !tour.to) {
     const tx = [s.story, s.ch?.q || '', s.ch?.hint || '', ...(s.ch?.options || [])], clues = room.cluesOf(s, tour.roles || []), found = s.ar?.items.map((a) => a.text) || [];
     const r = await translated(tour, [...tx, ...clues.map((c) => c.text), ...found]);
@@ -1074,7 +1074,7 @@ function viewPlay() {
       ${s.story || s.aud ? listen(s.id) : ''}${s.story ? narrNote(t) : ''}<p class="no-i18n tur-pre tur-story">${esc(tr?.[1] || s.story)}</p></div>`}
       ${s.snd ? soundCard(s) : ''}
       ${(t.from && t.owner !== HOUSE) || tr ? autoNote(t.from || t.lang) : ''}
-      ${room.cluePanel(t, s, P.room && G, P.room, P.trClues?.[s.id])}${s.ar ? cluesHtml(s) : ''}${bookHtml()}${s.ch && !hunt ? (later ? `<div class="card tur-ch"><p>Frågan kommer när berättelsen är slut. Svaret finns i berättelsen.</p><button type="button" class="link" data-tur="ask">Visa frågan nu</button></div>` : challengeHtml(s, tr)) : ''}
+      ${room.cluePanel(t, s, P.room && G, P.room, P.trClues?.[s.id])}${s.ar ? cluesHtml(s) : ''}${bookHtml()}${s.ch && !hunt ? (later ? `<div class="card tur-ch"><p>${t.owner === START ? 'Frågan kommer när berättelsen är slut. Svaret finns i berättelsen.' : 'Frågan kommer när berättelsen är slut.'}</p><button type="button" class="link" data-tur="ask">Visa frågan nu</button></div>` : challengeHtml(s, tr)) : ''}
       <button type="button" class="${waiting ? 'link' : 'primary'}" data-tur="step">${hunt ? 'Hoppa över stoppet' : waiting ? 'Hoppa över utmaningen' : next}</button>${group}${quit}</div>`;
 }
 function challengeHtml(s, tr) {
