@@ -805,17 +805,31 @@ const narrId = (lang) => `n_${lang}`; // dokumentet heter n_{språk}_{stopp}
 const narrNote = (t) => (narrated(t) ? '<p class="meta">🎙️ <span>Berättarrösten är en påhittad AI-röst.</span></p>' : '');
 function unlockClip() { x.unlockSpeech(); if (!clip.dataset.ok) { clip.dataset.ok = '1'; clip.src = x.silentWav(); clip.play().catch(() => { delete clip.dataset.ok; }); } }
 // I gratisturerna och i Storiways egna upplevelser, utom där man får ledtrådar, kommer frågan först när berättelsen är slut, så att man hinner höra svaret (Robert, 30 dec 2026).
-const waits = (t, s) => !P?.room && (t.owner === START || (t.owner === HOUSE && !s.ar && !Object.keys(s.clues || {}).length)) && !!s.story && !!s.ch && s.ch.type !== 'mission' && P?.asked !== s.id && !P?.done[s.id];
+const asks = (t, s) => !P?.room && (t.owner === START || (t.owner === HOUSE && !s.ar && !Object.keys(s.clues || {}).length)) && !!s.story && !!s.ch && s.ch.type !== 'mission' && !P?.done[s.id];
+const waits = (t, s) => asks(t, s) && !P?.noq && P?.asked !== s.id;
+// Frågorna går att stänga av (Robert, 30 dec 2026). Uppdragen står kvar. Valet gäller hela turen och följer med till nästa guidade tur,
+// men inte till spel och quiz, där frågorna är själva upplevelsen.
+const muted = (t, s) => !!P?.noq && asks(t, s);
+const calm = (t) => t.owner === START || !(t.types || []).some((k) => ['spel', 'quiz', 'skattjakt'].includes(k));
+function setNoq(off) {
+  P.noq = off; clearInterval(asking);
+  if (calm(P.tour)) { if (off) write('tour-noq', 1); else localStorage.removeItem('tour-noq'); }
+  if (!off && P.phase === 'here') P.asked = P.tour.steps[P.i].id;
+  savePlay();
+}
 let asking = 0;
 function ask(id) { clearInterval(asking); if (!P || P.asked === id) return; P.asked = id; savePlay(); if (T.screen === 'play') draw(); }
 function askAfter(s) {
   clearInterval(asking);
-  let heard = false, quiet = 0, n = 0;
+  let heard = false, quiet = 0, n = 0, token = 0;
   asking = setInterval(() => {
     if (P?.phase !== 'here' || P.tour.steps[P.i]?.id !== s.id) return clearInterval(asking);
     n++;
-    if (x.isSpeaking()) { heard = true; quiet = 0; } else quiet++;
-    if (heard ? quiet > 2 : n > 30) ask(s.id); // 15 sekunder utan ljud: uppläsningen kom aldrig igång
+    if (x.isSpeaking()) { heard = true; quiet = 0; token = clipToken; } else quiet++;
+    if (!(heard ? quiet > 2 : n > 30)) return; // 15 sekunder utan ljud: uppläsningen kom aldrig igång
+    ask(s.id);
+    // Sägs först nu, så att det inte hörs om man har stängt av frågorna eller stoppat rösten under berättelsen.
+    if (heard && token === clipToken) x.speak(P.tour.owner === START ? 'Nu kommer en fråga. Svaret fanns i berättelsen.' : 'Nu kommer en utmaning. Titta på skärmen.', 'Tur');
   }, 500);
 }
 async function hear(t, s, after = '') {
@@ -874,7 +888,8 @@ async function startTour(t) {
   if (!t.steps?.length) return;
   unlisten?.(); unlisten = null; G = null;
   unlockClip();
-  P = { tour: { id: t.id, src: t.src, inspect: !!t.inspect, owner: t.owner || '', narr: t.narr || '', title: t.title, desc: '', city: '', country: '', tr: t.tr || {}, kept: keepText(t), to: pickedLang(t), mode: t.mode, secret: !!t.secret, lang: t.lang, updatedAt: t.updatedAt, roles: room.cleanRoles(t.roles), mole: '', steps: t.steps.filter((s) => s.free || placed(s)) }, i: 0, phase: 'setup', done: {}, teams: [], at: Date.now() };
+  P = { tour: { id: t.id, src: t.src, inspect: !!t.inspect, owner: t.owner || '', narr: t.narr || '', types: typesOf(t), title: t.title, desc: '', city: '', country: '', tr: t.tr || {}, kept: keepText(t), to: pickedLang(t), mode: t.mode, secret: !!t.secret, lang: t.lang, updatedAt: t.updatedAt, roles: room.cleanRoles(t.roles), mole: '', steps: t.steps.filter((s) => s.free || placed(s)) }, i: 0, phase: 'setup', done: {}, teams: [], at: Date.now() };
+  P.noq = calm(P.tour) && !!read('tour-noq', 0);
   if (!P.tour.steps.length) { P = null; return x.toast('Det finns inget att starta än. Lägg till en del först.'); }
   // Bilder och ljud hämtas i förväg, så att turen fungerar även där täckningen är dålig.
   (async () => { for (const s of P?.tour.steps || []) for (const k of ['img', 'aud', 'snd']) if (s[k] && P) await getMedia(P.tour, s.id, k);
@@ -948,7 +963,7 @@ async function enterHere() {
   savePlay();
   if (T.screen === 'play') draw(true);
   if (waits(tour, s)) askAfter(s);
-  if (leads()) hear(now, s, waits(tour, s) && tour.owner === START ? 'Nu kommer en fråga. Svaret fanns i berättelsen.' : s.ar?.cam ? 'Leta efter ledtrådar med kameran.' : s.ch && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
+  if (leads()) hear(now, s, waits(tour, s) ? '' : s.ar?.cam ? 'Leta efter ledtrådar med kameran.' : s.ch && !muted(tour, s) && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
   if (now.lang !== x.state.lang && x.gkey() && !tour.to) {
     const tx = [s.story, s.ch?.q || '', s.ch?.hint || '', ...(s.ch?.options || [])], clues = room.cluesOf(s, tour.roles || []), found = s.ar?.items.map((a) => a.text) || [];
     const r = await translated(tour, [...tx, ...clues.map((c) => c.text), ...found]);
@@ -1054,19 +1069,19 @@ function viewPlay() {
   if (t.waiting) return '<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>';
   const quit = '<button type="button" class="link" data-tur="quit">Avsluta</button>';
   if (P.phase === 'setup') return `${back('quit')}<div class="card"><h1 class="no-i18n">${esc(t.title)}</h1><h2>Spelar ni i lag?</h2><p class="meta">Skriv lagens namn så räknar appen poäng för varje lag. Lämna tomt om ni spelar tillsammans.</p>
-      <form data-turform="teams" class="own-form">${[1, 2, 3, 4].map((i) => `<input name="t" maxlength="30" placeholder="Lag ${i}" aria-label="Lag ${i}">`).join('')}<button class="primary">Börja</button></form></div>`;
+      <form data-turform="teams" class="own-form">${[1, 2, 3, 4].map((i) => `<input name="t" maxlength="30" placeholder="Lag ${i}" aria-label="Lag ${i}">`).join('')}${t.steps.some((s) => asks(t, s)) ? `<label class="tur-check"><input type="checkbox" data-turbox="quizon" ${P.noq ? '' : 'checked'}><span>Ställ frågor om berättelserna</span></label>` : ''}<button class="primary">Börja</button></form></div>`;
   if (P.phase === 'end') return endHtml(t);
   if (P.room && !G) return `<div class="card"><p class="meta" role="status">Ansluter till de andra…</p><button type="button" class="link" data-tur="resume">Försök igen</button>${quit}</div>`;
   if (P.phase === 'lobby') return `${room.viewLobby(P.room, G, t)}${quit}`;
   const s = t.steps[P.i], tr = t.from && !P.room ? null : P.tr?.[s.id], group = P.room ? room.molePanel(t, G, P.room) + room.teamPanel(t, G, P.room) : '';
-  const bar = `<div class="tur-bar"><span>${t.steps.some((a) => a.free) ? 'Del' : 'Stopp'} ${P.i + 1} av ${n}</span>${P.teams.length ? `<span class="no-i18n">${P.teams.map((a) => `${esc(a.name)} ${a.pts}`).join(' · ')}</span>` : t.steps.some((a) => a.ch) ? `<b>${total()} poäng</b>` : ''}</div>`;
+  const bar = `<div class="tur-bar"><span>${t.steps.some((a) => a.free) ? 'Del' : 'Stopp'} ${P.i + 1} av ${n}</span>${P.teams.length ? `<span class="no-i18n">${P.teams.map((a) => `${esc(a.name)} ${a.pts}`).join(' · ')}</span>` : t.steps.some((a) => a.ch && !muted(t, a)) ? `<b>${total()} poäng</b>` : ''}</div>`;
   if (P.phase === 'go') return `<div class="tur-play">${bar}<div class="card"><p class="eyebrow">Nästa stopp</p>${t.secret ? '<h1>Hemligt stopp</h1>' : `<h1 class="no-i18n">${esc(s.name)}</h1>`}
       <p class="tur-dist" id="tur-dist">${distHtml(s)}</p>
       <p class="meta">Berättelsen startar av sig själv när du är framme. Låt appen vara öppen.</p>
       <div class="tur-row">${t.secret ? '' : `<a class="primary small" href="${esc(`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}&travelmode=${t.mode === 'drive' ? 'driving' : 'walking'}`)}" target="_blank" rel="noopener">Visa vägen</a>`}<button type="button" class="link inline" data-tur="arrived">Jag är här</button><button type="button" class="link inline" data-tur="skip">Hoppa över</button></div></div>
       ${bookHtml()}${t.secret ? '' : '<div class="tur-map-slot"></div>'}${group}${quit}</div>`;
   const next = P.i === n - 1 ? 'Avsluta och se resultatet' : t.steps[P.i + 1].free ? 'Fortsätt' : 'Nästa stopp';
-  const hunt = s.ar && missing(s) > 0, waiting = hunt || (s.ch && !P.done[s.id]);
+  const hunt = s.ar && missing(s) > 0, quiet = muted(t, s), waiting = hunt || (s.ch && !P.done[s.id] && !quiet);
   // Bilden är själv en ledtråd om den ska hittas i kameran.
   const cover = s.img && !(hunt && s.ar.items.some((a) => a.k === 'photo'));
   const told = s.name || s.story || cover || s.aud, later = waits(t, s);
@@ -1074,7 +1089,8 @@ function viewPlay() {
       ${s.story || s.aud ? listen(s.id) : ''}${s.story ? narrNote(t) : ''}<p class="no-i18n tur-pre tur-story">${esc(tr?.[1] || s.story)}</p></div>`}
       ${s.snd ? soundCard(s) : ''}
       ${(t.from && t.owner !== HOUSE) || tr ? autoNote(t.from || t.lang) : ''}
-      ${room.cluePanel(t, s, P.room && G, P.room, P.trClues?.[s.id])}${s.ar ? cluesHtml(s) : ''}${bookHtml()}${s.ch && !hunt ? (later ? `<div class="card tur-ch"><p>${t.owner === START ? 'Frågan kommer när berättelsen är slut. Svaret finns i berättelsen.' : 'Frågan kommer när berättelsen är slut.'}</p><button type="button" class="link" data-tur="ask">Visa frågan nu</button></div>` : challengeHtml(s, tr)) : ''}
+      ${room.cluePanel(t, s, P.room && G, P.room, P.trClues?.[s.id])}${s.ar ? cluesHtml(s) : ''}${bookHtml()}${quiet ? `<p class="meta"><span>Frågorna är avstängda.</span> <button type="button" class="link inline" data-tur="quiz-on">Visa frågorna igen</button></p>` : s.ch && !hunt ? (later ? `<div class="card tur-ch"><p>${t.owner === START ? 'Frågan kommer när berättelsen är slut. Svaret finns i berättelsen.' : 'Frågan kommer när berättelsen är slut.'}</p><button type="button" class="link" data-tur="ask">Visa frågan nu</button></div>` : challengeHtml(s, tr)) : ''}
+      ${asks(t, s) && !quiet ? '<button type="button" class="link" data-tur="quiz-off">Inga fler frågor i turen</button>' : ''}
       <button type="button" class="${waiting ? 'link' : 'primary'}" data-tur="step">${hunt ? 'Hoppa över stoppet' : waiting ? 'Hoppa över utmaningen' : next}</button>${group}${quit}</div>`;
 }
 function challengeHtml(s, tr) {
@@ -1104,7 +1120,7 @@ const shotsHtml = (step = '') => (P.shotAt || []).map((id, i) => (!step || id ==
 // I ett gruppspel är P.tour rummets kopia. Betyget gäller den tur som kopian kommer från.
 const rated = () => (P.room ? { ...P.room.from, inspect: false } : P.tour);
 function endHtml(t) {
-  const max = t.steps.reduce((a, s) => a + (s.ch ? s.ch.pts : 0), 0);
+  const max = t.steps.reduce((a, s) => a + (s.ch && !muted(t, s) ? s.ch.pts : 0), 0);
   const teams = P.teams.slice().sort((a, b) => b.pts - a.pts);
   return `<div class="card tur-end"><p class="eyebrow">I mål</p><h1 class="no-i18n">${esc(t.title)}</h1>
       ${teams.length ? `<ol class="no-i18n">${teams.map((a) => `<li><b>${esc(a.name)}</b> ${a.pts}</li>`).join('')}</ol>` : max ? `<p class="tur-total">${total()} av ${max} poäng</p>` : '<p>Du är klar med hela upplevelsen. Bra jobbat!</p>'}
@@ -1512,6 +1528,7 @@ const actions = {
   'ar-look': lookAround,
   'ar-show': () => { findAll(P.tour.steps[P.i]); draw(); },
   arrived: () => { unlockClip(); arrive(); },
+  'quiz-off': () => { setNoq(true); draw(); }, 'quiz-on': () => { setNoq(false); draw(); },
   ask: () => ask(P.tour.steps[P.i].id),
   skip: () => { unlockClip(); nextStop(); }, step: () => { unlockClip(); nextStop(); },
   hear: (b) => { unlockClip(); const t = loc(T.screen === 'play' ? P.tour : T.open); const s = t.steps.find((a) => a.id === b.dataset.s); if (s) hear(t, s); },
@@ -1574,6 +1591,7 @@ export function initTours(ctx) {
   });
   v.addEventListener('change', (e) => {
     const el = e.target, k = el.dataset.turbox;
+    if (k === 'quizon') return P && setNoq(!el.checked);
     if (k === 'fmaker') { T.maker = el.value; redrawList(); }
     if (k === 'ftype' || k === 'ftheme') { const was = T.theme; T[k.slice(1)] = el.value; if (was !== T.theme && [was, T.theme].includes(IDOL)) draw(); else redrawList(); }
     if (k === 'list-lang') { setListLang(el.value); el.blur(); redrawList(); }
