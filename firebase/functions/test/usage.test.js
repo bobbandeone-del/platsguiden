@@ -5,6 +5,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { makeUsage, KR, PLANS } from '../usage.js';
 import { makeAI } from '../ai.js';
+import { makeInvites, MAX_USES, TRIES } from '../invites.js';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Kör bara mot emulatorn: sätt FIRESTORE_EMULATOR_HOST');
 const projectId = 'demo-usage';
@@ -69,6 +70,8 @@ test('kostnaden räknas på det Google faktiskt använde', async () => {
 test('många anrop samtidigt går aldrig över potten', async () => {
   await usage.grant('bo', 'week', 'g1');
   const rs = await Promise.allSettled(Array.from({ length: 15 }, () => usage.spend(bo, { kind: 'other', cost: KR }, run(KR))));
+  const other = rs.filter((r) => r.reason && r.reason.reason !== 'pot').map((r) => r.reason.message);
+  assert.deepEqual(other, []);
   assert.equal(rs.filter((r) => r.status === 'fulfilled').length, 10);
   assert.ok(rs.filter((r) => r.status === 'rejected').every((r) => r.reason.reason === 'pot'));
   assert.equal((await get('access/bo')).paid.spent, 10 * KR);
@@ -241,4 +244,65 @@ test('felaktig indata stoppas före Google', async () => {
   for (const d of [null, { text: '' }, { text: 'å'.repeat(3000), lang: 'sv-SE' }, { text: 'a', lang: 'sv-SE&x=1' }]) await assert.rejects(ai.speak(bo, d), (e) => !!e.reason);
   for (const d of [null, { texts: [] }, { texts: ['a'.repeat(12001)], source: 'en', target: 'sv' }, { texts: [1], source: 'en', target: 'sv' }]) await assert.rejects(ai.translate(bo, d), (e) => !!e.reason);
   assert.equal(calls.length, 0);
+});
+
+// ---------- Inbjudningar ----------
+
+const invites = () => makeInvites({ db, usage, now: () => t });
+
+test('inbjudan: koden ger fri tillgång en gång per konto och tar slut när platserna är fyllda', async () => {
+  await db.doc('config/premium').set({ test: true, rate: 10 });
+  const inv = invites(), code = await inv.create({ days: 7, max: 2, note: 'Kompisar' });
+  assert.match(code, /^[A-HJKMNP-Z2-9]{10}$/);
+  const typed = ` ${code.slice(0, 5).toLowerCase()}-${code.slice(5)} `;
+  assert.deepEqual(await inv.join('bo', typed), { until: T0 + 7 * DAY });
+  assert.deepEqual(await inv.join('bo', code), { until: T0 + 7 * DAY }); // en gång till ändrar inget
+  await ai.generate(bo, story);
+  await inv.join('eva', code);
+  await assert.rejects(inv.join('kim', code), reason('full'));
+  assert.equal(await get('access/kim'), undefined);
+  const [i] = await inv.list();
+  assert.deepEqual([i.uses, i.uids, i.pot, i.note], [2, ['bo', 'eva'], 10, 'Kompisar']);
+  assert.equal((await usage.listTests()).length, 2);
+  t += 7 * DAY + 1;
+  await assert.rejects(inv.join('bo', code), reason('used'));
+  await assert.rejects(ai.generate(bo, story), reason('closed'));
+});
+
+test('inbjudan: många samtidigt går inte över antalet platser', async () => {
+  const inv = invites(), code = await inv.create({ days: 1, max: 3 });
+  const r = await Promise.allSettled(Array.from({ length: 8 }, (_, n) => inv.join(`p${n}`, code)));
+  assert.equal(r.filter((x) => x.status === 'fulfilled').length, 3);
+  assert.equal((await inv.list())[0].uses, 3);
+  assert.equal((await usage.listTests()).length, 3);
+});
+
+test('inbjudan: avstängd, för gammal och avslutad testare', async () => {
+  const inv = invites(), a = await inv.create({ days: 7, max: 5 }), b = await inv.create({ days: 7, max: 5 });
+  await inv.join('bo', a); await inv.close(a);
+  await assert.rejects(inv.join('eva', a), reason('closed'));
+  assert.equal((await usage.listTests()).length, 1); // den som redan är med är kvar
+  await inv.join('bo', b);
+  assert.equal((await get(`invites/${b}`)).uses, 0); // har redan tillgång och tar ingen plats
+  await usage.endTest('bo');
+  await assert.rejects(inv.join('bo', a), reason('used'));
+  t += 31 * DAY;
+  await assert.rejects(inv.join('eva', b), reason('closed'));
+  await assert.rejects(inv.close('FINNSINTE'), reason('code'));
+});
+
+test('inbjudan: gissningar stoppas, och felaktiga val nekas', async () => {
+  const inv = invites(), code = await inv.create({ days: 7, max: 5 });
+  for (let n = 0; n < TRIES; n++) await assert.rejects(inv.join('bo', n ? `FEL${n}` : undefined), reason('code'));
+  await assert.rejects(inv.join('bo', code), reason('tries'));
+  t += DAY; await inv.join('bo', code);
+  for (const d of [0, 61, '7', undefined]) await assert.rejects(inv.create({ days: d, max: 1 }), reason('days'));
+  for (const m of [0, MAX_USES + 1, 1.5, undefined]) await assert.rejects(inv.create({ days: 7, max: m }), reason('max'));
+});
+
+test('inbjudan: borttaget konto lämnar inget efter sig men platsen är använd', async () => {
+  const inv = invites(), code = await inv.create({ days: 7, max: 1 });
+  await inv.join('bo', code); await inv.forget('bo'); await usage.forget('bo');
+  assert.deepEqual([(await get(`invites/${code}`)).uids, (await get(`invites/${code}`)).uses], [[], 1]);
+  await assert.rejects(inv.join('bo2', code), reason('full'));
 });

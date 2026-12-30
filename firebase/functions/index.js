@@ -13,6 +13,7 @@ import Stripe from 'stripe';
 import { makeSales, SalesError } from './sales.js';
 import { makeUsage, UsageError } from './usage.js';
 import { makeAI } from './ai.js';
+import { makeInvites } from './invites.js';
 import { makePasses } from './passes.js';
 
 initializeApp();
@@ -79,13 +80,13 @@ let paid = null;
 function setupPaid() {
   if (paid) return paid;
   const google = new GoogleAuth({ scopes: 'https://www.googleapis.com/auth/cloud-platform' });
-  const usage = makeUsage({ db: getFirestore() });
+  const usage = makeUsage({ db: getFirestore() }), invites = makeInvites({ db: getFirestore(), usage });
   // Bara i test: en låtsas-Google på den egna datorn.
   if (emulated && process.env.GOOGLE_FAKE_PORT) {
     const fake = (url, o) => fetch(`http://127.0.0.1:${process.env.GOOGLE_FAKE_PORT}/${url}`, o);
-    return (paid = { usage, ai: makeAI({ usage, key: () => 'x', token: async () => 'x', project: 'x', fetch: fake }) });
+    return (paid = { usage, invites, ai: makeAI({ usage, key: () => 'x', token: async () => 'x', project: 'x', fetch: fake }) });
   }
-  paid = { usage, ai: makeAI({ usage, key: () => GEMINI.value(), token: () => google.getAccessToken(), project: process.env.GCLOUD_PROJECT }) };
+  paid = { usage, invites, ai: makeAI({ usage, key: () => GEMINI.value(), token: () => google.getAccessToken(), project: process.env.GCLOUD_PROJECT }) };
   return paid;
 }
 const paidCall = (secrets, fn) => onCall({ region, secrets, cors: origins, maxInstances: 5, timeoutSeconds: 60 }, async (r) => {
@@ -110,20 +111,27 @@ function setupPasses() {
 export const buyPass = paidCall([KEY], (s, u, d) => setupPasses().checkout(u, u.email, d));
 export const managePass = paidCall([KEY], (s, u) => setupPasses().manage(u));
 export const regretPass = paidCall([KEY], (s, u) => setupPasses().regret(u));
-export const forgetPass = paidCall([KEY], (s, u) => setupPasses().forget(u));
+export const forgetPass = paidCall([KEY], async (s, u) => { await s.invites.forget(u.uid); return setupPasses().forget(u); });
 
 // När kontot tas bort och köp av respass inte är upplagda (annars forgetPass).
-export const forgetAccess = paidCall([], async (s, u) => { await s.usage.forget(u.uid); return { ok: true }; });
+export const forgetAccess = paidCall([], async (s, u) => { await s.invites.forget(u.uid); await s.usage.forget(u.uid); return { ok: true }; });
 
 // Testare med fri tillgång. Bara ägaren, från adminsidan (web/admin-testare.js):
-// { do: 'list' }, { do: 'give', email, days } eller { do: 'end', uid }. Svarar alltid med listan.
+// { do: 'list' }, { do: 'give', email, days }, { do: 'end', uid }, { do: 'invite', days, max, note } eller { do: 'close', code }.
+// Svarar alltid med listorna över testare och inbjudningar.
 export const testers = paidCall([], async (s, u, d) => {
   if ((await getFirestore().collection('admins').doc(u.uid).get()).data()?.owner !== true) throw new UsageError('permission-denied', 'owner');
   if (d?.do === 'give') {
     const to = await getAuth().getUserByEmail(String(d.email || '').trim()).catch((e) => { if (['auth/user-not-found', 'auth/invalid-email'].includes(e.code)) throw new UsageError('not-found', 'user'); throw e; });
     await s.usage.giveTest(to.uid, d.days);
   } else if (d?.do === 'end') await s.usage.endTest(String(d.uid));
-  const list = await s.usage.listTests();
-  const { users } = list.length ? await getAuth().getUsers(list.slice(0, 100).map(({ uid }) => ({ uid }))) : { users: [] };
-  return { list: list.map((x) => ({ ...x, email: users.find((v) => v.uid === x.uid)?.email || '' })) };
+  else if (d?.do === 'close') await s.invites.close(d.code);
+  const code = d?.do === 'invite' ? await s.invites.create(d) : undefined;
+  const [list, invites] = [await s.usage.listTests(), await s.invites.list()];
+  const uids = [...new Set([...list.map((x) => x.uid), ...invites.flatMap((i) => i.uids)])], email = {};
+  for (let i = 0; i < uids.length; i += 100) for (const v of (await getAuth().getUsers(uids.slice(i, i + 100).map((uid) => ({ uid })))).users) email[v.uid] = v.email || '';
+  return { code, list: list.map((x) => ({ ...x, email: email[x.uid] || '' })), invites: invites.map(({ uids: who, ...i }) => ({ ...i, users: who.map((uid) => ({ uid, email: email[uid] || '' })) })) };
 });
+
+// Den som har fått en inbjudan löser in koden (testa.js i appen).
+export const joinTest = paidCall([], (s, u, d) => s.invites.join(u.uid, d?.code));

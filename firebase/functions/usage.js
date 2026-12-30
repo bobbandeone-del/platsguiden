@@ -182,9 +182,9 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
   // ---------- Testare ----------
 
   // Fri tillgång i ett antal dagar. Ges den igen förlängs den. Den tar slut av sig själv.
-  async function giveTest(uid, days) {
+  async function giveTest(uid, days, id = `test_${uid}_${now()}`) {
     if (!Number.isInteger(days) || days < 1 || days > TEST_DAYS) fail('invalid-argument', 'days');
-    await grant(uid, 'test', `test_${uid}_${now()}`, { test: { days, pot: testPot(days), monthCap: null } });
+    await grant(uid, 'test', id, { test: { days, pot: testPot(days), monthCap: null } });
     await markTest(uid);
   }
   const testGrants = async () => (await db.collection('grants').where('plan', '==', 'test').get()).docs.filter((d) => !d.data().revoked);
