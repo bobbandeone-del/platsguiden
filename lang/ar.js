@@ -1509,6 +1509,7 @@ export default {
     "Startsidan. Den stora knappen": "الشاشة الرئيسية. الزر الكبير",
     "Stopp": "توقف",
     "Paus": "إيقاف مؤقت",
+    "Berättarens inspelade röst gick inte att hämta. Appens vanliga röst läser i stället.": "تعذّر تحميل صوت الراوي المسجّل. يقرأ صوت التطبيق المعتاد بدلاً منه.",
     "Stopp på vägen, t.ex. Gränna": "محطة على الطريق، مثل Gränna",
     "Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.": "اطرح سؤالًا عن المكان، كتابةً أو صوتًا. وهناك أيضًا مسابقة السيارة بمواضيع للأطفال والكبار.",
     "Stäng": "إغلاق",

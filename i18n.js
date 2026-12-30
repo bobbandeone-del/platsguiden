@@ -1507,6 +1507,7 @@ const ROWS = [
   ['Startsidan. Den stora knappen', 'The home screen. The big button', 'Die Startseite. Die große Taste'],
   ['Stopp', 'Stop', 'Stopp'],
   ['Paus', 'Pause', 'Pause'],
+  ['Berättarens inspelade röst gick inte att hämta. Appens vanliga röst läser i stället.', "The narrator's recorded voice could not be loaded. The app's usual voice is reading instead.", 'Die aufgenommene Erzählstimme konnte nicht geladen werden. Stattdessen liest die normale Stimme der App.'],
   ['Stopp på vägen, t.ex. Gränna', 'Stop on the way, e.g. Gränna', 'Zwischenstopp, z. B. Gränna'],
   ['Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.', 'Ask a question about the place, typed or spoken. There is also the car quiz with themes for children and adults.', 'Stell eine Frage zum Ort, geschrieben oder gesprochen. Dort gibt es auch das Autoquiz mit Themen für Kinder und Erwachsene.'],
   ['Stäng', 'Close', 'Schließen'],
@@ -2177,7 +2178,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 66; // höj när en fil i lang/ ändras
+const PACK_VERSION = 67; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

@@ -1501,6 +1501,7 @@ export default {
     "Startsidan. Den stora knappen": "मुख्य स्क्रीन। बड़ा बटन",
     "Stopp": "रोकें",
     "Paus": "विराम",
+    "Berättarens inspelade röst gick inte att hämta. Appens vanliga röst läser i stället.": "कथावाचक की रिकॉर्ड की गई आवाज़ लोड नहीं हो सकी। उसकी जगह ऐप की सामान्य आवाज़ पढ़ रही है।",
     "Stopp på vägen, t.ex. Gränna": "रास्ते का ठहराव, जैसे Gränna",
     "Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.": "जगह के बारे में लिखकर या बोलकर सवाल पूछें। वहाँ बच्चों और बड़ों के लिए विषयों वाला कार क्विज़ भी है।",
     "Stäng": "बंद करें",

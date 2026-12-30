@@ -16,8 +16,8 @@ import { mordPack } from './innehall/mord.js?v=1';
 import * as offline from './tour-offline.js?v=1';
 import { mapLayer } from './tour-map.js?v=1';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=3';
-import * as net from './room-cloud.js?v=5';
-import * as room from './room.js?v=6';
+import * as net from './room-cloud.js?v=6';
+import * as room from './room.js?v=7';
 import { rolegame } from './rollspel.js?v=1';
 import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=1';
 
@@ -873,9 +873,23 @@ export function stopClip() {
   clip.pause(); clipKey = '';
 }
 // Måste köras i ett tryck, så att telefonen tillåter ljud när man kommer fram till nästa stopp.
-const narrated = (t) => t.src === 'market' && (t.owner === START || t.owner === HOUSE) && !!t.narr;
+const ours = (o) => o === START || o === HOUSE;
+const narrated = (t) => t.src === 'market' && ours(t.owner);
+// Var ljudet till en berättelse finns. I ett gruppspel hämtar värden det från upplevelsen och lägger det i rummet, så att de andra också kan lyssna.
+const teller = (t) => {
+  if (narrated(t)) return t;
+  const r = t.src === 'rooms' && P?.room?.code === t.id ? P.room : null;
+  if (!r || r.from.src !== 'market' || !ours(r.from.owner)) return null;
+  return r.host ? { id: r.from.id, src: 'market', updatedAt: t.updatedAt } : t;
+};
+const shared = new Set();
+function shareClip(t, s, data) {
+  const id = store.mediaId(narrId(t.lang), s.id), k = `${t.id}:${id}`;
+  if (t.src !== 'rooms' || !P?.room?.host || shared.has(k)) return;
+  shared.add(k); net.addMedia(t.id, { id, data }).catch(() => {}); // finns det redan i rummet säger databasen nej, och det är bra
+}
 const narrId = (lang) => `n_${lang}`; // dokumentet heter n_{språk}_{stopp}
-const narrNote = (t) => (narrated(t) ? '<p class="meta">🎙️ <span>Berättarrösten är en påhittad AI-röst.</span></p>' : '');
+const narrNote = (t) => (teller(t) ? '<p class="meta">🎙️ <span>Berättarrösten är en påhittad AI-röst.</span></p>' : '');
 function unlockClip() { x.unlockSpeech(); if (!clip.dataset.ok) { clip.dataset.ok = '1'; clip.src = x.silentWav(); clip.play().catch(() => { delete clip.dataset.ok; }); } }
 // I gratisturerna och i Storiways egna upplevelser, utom där man får ledtrådar, kommer frågan först när berättelsen är slut, så att man hinner höra svaret (Robert, 30 dec 2026).
 const asks = (t, s) => !P?.room && (t.owner === START || (t.owner === HOUSE && !s.ar && !Object.keys(s.clues || {}).length)) && !!s.story && !!s.ch && s.ch.type !== 'mission' && !P?.done[s.id];
@@ -915,9 +929,10 @@ async function hear(t, s, after = '') {
     if (after) { if (story.text) x.speakMore(after); else x.speak(after, 'Tur'); }
   };
   // Den påhittade AI-berättaren i gratisturerna och Storiways egna upplevelser. Ljudet finns färdigt för varje språk (firebase/startturer/rost.js), annars läser appen upp.
-  const told = narrated(t) ? await getMedia(t, narrId(t.lang), s.id) : null;
+  const from = teller(t), told = from ? await getMedia(from, narrId(t.lang), s.id) : null;
   if (token !== clipToken) return;
-  if (told && /^data:audio\//.test(told)) return playClip(told, mediaKey(t, narrId(t.lang), s.id));
+  if (told && /^data:audio\//.test(told)) { shareClip(t, s, told); return playClip(told, mediaKey(from, narrId(t.lang), s.id)); }
+  if (from && s.story.trim() && P && !P.noClip) { P.noClip = true; x.toast('Berättarens inspelade röst gick inte att hämta. Appens vanliga röst läser i stället.'); }
   // Är texten översatt läses översättningen upp. Skaparens egen röst hörs när man väljer originalets språk.
   if (!s.aud || (t.from && s.story.trim())) return say();
   const v = await getMedia(t, s.id, 'aud');
@@ -1417,6 +1432,8 @@ function playRoom(code, pid, host, r, content) {
     room: { code, pid, host, from: { id: String(r.tour), src: String(r.src), owner: String(r.owner || '') } }, i: 0, phase: 'lobby', done: {}, teams: [], at: Date.now() };
   G = null; R = null; savePlay(); go('play');
   history.replaceState(null, '', location.pathname);
+  // Värdens telefon läser upp. Ljudet hämtas i förväg, så att det kommer direkt.
+  if (host) (async () => { const now = P.tour, from = teller(now); if (from) for (const s of now.steps) if (P?.tour === now && s.story.trim()) await getMedia(from, narrId(now.lang), s.id); })().catch(() => {});
   return connectRoom();
 }
 // Rummet får texterna på det språk värden ser. Svaret på originalets språk godtas också.
