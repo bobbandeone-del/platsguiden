@@ -1,6 +1,7 @@
 // Rutan "Logga in" (#login i index.html). Man får prova allt utan konto, men för att spara och skapa behövs ett (Roberts val 30 dec 2026).
 // Man loggar in först när man sparar, och det man höll på med görs klart direkt efter inloggningen, så att inget arbete går förlorat.
 // Det som redan ligger i telefonen finns kvar även utan konto, och går att öppna, ändra och ta bort.
+import { used } from './rakna.js?v=2';
 let x = null, why = 'plain', then = null, mail = false, note = '';
 const $ = (s) => document.querySelector(s);
 const WHY = {
@@ -12,11 +13,13 @@ const WHY = {
 };
 
 // Kör fn direkt om man har ett konto, annars efter inloggningen. Utan nät går det inte att logga in, och då sparas det i telefonen så länge.
-export function gate(reason, fn) {
+export function gate(reason, go) {
+  const fn = () => { if (reason === 'save') used('f.sparat'); return go(); };
   if (x.cloud.savedIn() !== 'phone' || navigator.onLine === false) return fn();
   return askLogin(reason, fn);
 }
 export function askLogin(reason = 'plain', fn = null) {
+  used('f.inlogg');
   why = reason; then = fn; mail = false; note = '';
   x.cloud.account.error = '';
   draw();
@@ -48,6 +51,7 @@ export function loginDone() {
   const box = $('#login');
   if (!box?.open || !x.cloud.account.user) return;
   const fn = then;
+  used('f.konto');
   then = null; box.close(); fn?.();
 }
 async function wait(b, fn) {

@@ -5,19 +5,19 @@
 
 import * as cloud from './cloud.js?v=28';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=56';
+import * as tours from './tours.js?v=57';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=4';
-import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=17';
-import * as i18n from './i18n.js?v=80';
+import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=18';
+import * as i18n from './i18n.js?v=81';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
 import { icon, iconChip, kindIcon, tile } from './icons.js?v=2';
 import { shortList, shortText, shortChips, resetLists, fold, reveal } from './lists.js?v=2';
 import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=1';
-import { gate, askLogin, initLogin, loginChanged, loginDone } from './login.js?v=2';
+import { gate, askLogin, initLogin, loginChanged, loginDone } from './login.js?v=3';
 import { initTesta, testChanged, testForm } from './testa.js?v=1';
-import { initCount, countAnswer, setCount } from './rakna.js?v=1';
+import { initCount, countAnswer, setCount, used } from './rakna.js?v=2';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
 const aiLang = () => L().ai;
@@ -1831,6 +1831,7 @@ function aiContext() {
   return out.join('\n\n').slice(0, 14000);
 }
 async function askAI(question) {
+  used('f.ai');
   const context = aiContext();
   const body = {
     systemInstruction: { parts: [{ text: `Du är Storiway, en reseguide som läses upp i bilen. Svara på ${aiLang()} i 2–5 meningar, i talspråk utan listor, rubriker eller markdown. Bygg svaret på underlaget om platsen. Om underlaget inte räcker får du använda allmän kunskap men säg då att du är osäker. Hitta aldrig på årtal eller namn. Står det i underlaget att något inte är verifierat ska du säga det.` }] },
@@ -2909,6 +2910,7 @@ function detourPicker() {
 }
 
 async function planTrip({ quiet = false } = {}) {
+  if (!quiet) used('f.rutt');
   trip.loading = true; trip.error = ''; trip.sights = trip.near = null; food.results = null;
   render();
   try {
@@ -3595,6 +3597,7 @@ async function planOuting(again = false) {
   if (outing.theme === 'eget' && !outing.custom) { outing.error = 'Skriv vad temat ska vara, till exempel glass eller fyrar.'; return render(); }
   // Byter man tema medan appen letar ska den gamla sökningen inte skriva över den nya.
   const run = ++outingRun;
+  used('f.utflykt');
   outing.loading = true; outing.error = ''; outing.plan = null; outing.savedId = ''; render();
   try {
     const later = outWhere() === 'other', start = await outingStart();
@@ -3779,6 +3782,7 @@ function walkStops() {
   return out;
 }
 async function startWalk() {
+  used('f.promenad');
   if (!outing.plan) return;
   unlockSpeech();
   Object.assign(walk, { on: true, stops: walkStops(), i: 0, here: null, told: new Set() });
@@ -4697,6 +4701,7 @@ async function toggleGuide() {
   if (guide.on) return stopGuide();
   if (!navigator.geolocation) { setStatus('Telefonen kan inte ge din position.'); return; }
   guide.on = true;
+  used('f.guide');
   unlockSpeech();
   prepareMic();
   try { guide.lock = await navigator.wakeLock?.request('screen'); } catch { /* inte alla telefoner */ }
@@ -5040,6 +5045,7 @@ function reportsCard() {
 const drive = { on: false, said: '', lock: null, scene: null };
 async function openDrive() {
   drive.on = true;
+  used('f.korlage');
   sessionStorage.setItem('drive', '1');
   unlockSpeech();
   prepareMic();
@@ -5313,8 +5319,8 @@ function renderHomeContent() {
   return html + renderMine() + feedbackCard();
 }
 // Frågan om att räknas (rakna.js). Båda svaren är lika lätta att välja, och utan svar räknas bara öppningen.
-const countCard = () => (countAnswer() || !localStorage.getItem('welcomed') ? '' : `<div class="card"><h2>Får vi räkna dig?</h2><p>Vi vill veta hur många som använder Storiway. Säger du ja sparar telefonen när du senast räknades. Vi får bara veta att någon har använt appen, inte vem, var eller till vad.</p>
-  <div class="yes-no"><button type="button" class="pick" data-count="ja">Ja, räkna mig</button><button type="button" class="pick" data-count="nej">Nej tack</button></div></div>`);
+const countCard = () => (countAnswer() || !localStorage.getItem('welcomed') ? '' : `<div class="card"><h2>Får vi se hur Storiway används?</h2><p>Säger du ja räknar vi dig, hur länge du använder appen, vad du använder i den och om något går fel. Telefonen sparar när du senast räknades. Vi får bara veta antal, aldrig vem du är, din position eller vad du skriver.</p>
+  <div class="yes-no"><button type="button" class="pick" data-count="ja">Ja, det går bra</button><button type="button" class="pick" data-count="nej">Nej tack</button></div></div>`);
 const feedbackCard = () => card('Saknar du något?', '<p>Berätta vad du saknar eller vad som kan bli bättre. Du behöver inget konto.</p><button type="button" class="primary small" data-report="general">Tyck till</button>', 'msg');
 
 // Namn på s, x och z får inget extra s på svenska (Västerås historia). Övriga språk känner igen mönstret med s.
@@ -5557,6 +5563,7 @@ async function lookPhoto(file) {
       ] }],
       generationConfig: { temperature: 0.3, maxOutputTokens: 300 },
     };
+    used('f.foto');
     const text = plainText(await gemini(body, { kind: 'photo', context, image: b64 }, 30000));
     if (!text) throw new Error('tomt');
     lookShow(`<div class="answer"><p>${esc(text)}</p></div>`);
@@ -5679,6 +5686,7 @@ function drawQuiz() { const el = $('#quiz'); if (el) el.innerHTML = renderQuiz()
 async function quizAction(btn) {
   const a = btn.dataset.quiz;
   if (a === 'start') {
+    used('f.quiz');
     quiz.loading = true; quiz.error = ''; drawQuiz();
     let qs = canAI() ? await aiQuiz().catch(() => null) : null;
     if (!qs) { await loadBank(); qs = offlineQuiz(); }
@@ -5715,6 +5723,7 @@ const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, 
 function markTabs() {
   const on = tours.making() ? 'skapa' : state.view === 'resa' && trip.mode === 'turer' ? 'upplev' : { land: 'har', goda: 'upplev', spel: 'upplev' }[state.view] || state.view;
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === on)));
+  return on;
 }
 function openExp() {
   trip.mode = 'turer';
@@ -5829,7 +5838,7 @@ function setView(v, { read = false } = {}) {
   if (changed && state.view === 'spel') parkGame();
   if (changed) resetLists();
   state.view = v;
-  markTabs();
+  used(`v.${markTabs()}`);
   if (v === 'spel') return mountGames($('#view'));
   if (changed || v !== 'fraga') {
     $('#view').innerHTML = VIEWS[v]();
@@ -6366,7 +6375,7 @@ function init() {
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
   $('#account').addEventListener('toggle', (e) => { if (e.target.id === 'acct-mail') $('#acct-mail-box').innerHTML = e.target.open ? MAIL_FORM : ''; }, true);
-  initCount();
+  initCount({ lang: () => state.lang, view: () => state.view || 'har', speaking: () => isSpeaking(), busy: () => isSpeaking() || guide.on || walk.on || drive.on || tours.busy() || gamesBusy() });
   setView('har');
   if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;
   if (tours.openFromLink() || gamesFromLink()) $('#welcome').hidden = true;

@@ -11,6 +11,7 @@ import { icon, tile } from './icons.js?v=2';
 import { shortList, shortChips, fold } from './lists.js?v=2';
 import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=12';
 import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=2';
+import { used } from './rakna.js?v=2';
 import { hasPrep, prepCard, tick as tickPrep } from './prep.js?v=1';
 import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
@@ -137,7 +138,7 @@ function putMine(t, touch = true) {
 const newStep = () => ({ id: newId(6), name: '', lat: null, lon: null, story: '', img: false, aud: false, ch: null, ar: null, free: false });
 // En orörd eller tom upplevelse sparas inte. Det som mallen har fyllt i räknas inte, och inte en utmaning utan innehåll.
 const isEmpty = (t) => (!!t.fresh && t.fresh === t.updatedAt) || (!t.title.trim() && !t.desc.trim() && t.steps.every((s) => !s.name.trim() && !s.story.trim() && !placed(s) && !s.img && !s.aud && !s.ar && !s.ch?.q?.trim() && !s.ch?.answer?.trim() && !s.ch?.options?.some((o) => o.trim())));
-const newTour = (tpl = TEMPLATES[0]) => ({ id: newId(), title: '', desc: '', roles: [], players: { min: 2, max: 8 }, mole: '', types: [...tpl.types], themes: [...tpl.themes || []], mode: 'walk', secret: !!tpl.secret, lang: x.state.lang, city: '', country: '', price: 0, steps: buildSteps(tpl, newStep, x.tr), shared: false, audience: tpl.audience || '', review: 'none', note: '', thumb: '', updatedAt: Date.now(), savedAt: 0, dirty: [] });
+const newTour = (tpl = TEMPLATES[0]) => (used('f.skapat'), { id: newId(), title: '', desc: '', roles: [], players: { min: 2, max: 8 }, mole: '', types: [...tpl.types], themes: [...tpl.themes || []], mode: 'walk', secret: !!tpl.secret, lang: x.state.lang, city: '', country: '', price: 0, steps: buildSteps(tpl, newStep, x.tr), shared: false, audience: tpl.audience || '', review: 'none', note: '', thumb: '', updatedAt: Date.now(), savedAt: 0, dirty: [] });
 
 // Sparar i kontot en stund efter den senaste ändringen.
 const timers = {};
@@ -1035,6 +1036,7 @@ async function startTour(t) {
 }
 function begin() {
   P.phase = 'go'; savePlay();
+  reached('0');
   resumePlay();
   const s = loc(P.tour).steps[0];
   if (s.free) return arrive();
@@ -1132,12 +1134,18 @@ const hinted = (hints, i) => Math.floor(hints / 2 ** i) % 2 === 1;
 let enteredAt = 0;
 const pageTap = (fn) => { if (Date.now() - enteredAt > (P.room ? 1500 : 600)) fn(); };
 // seen: gruppen har redan varit framme vid delen, så vägen dit berättas inte.
+// Hur långt man har kommit, till statistiken (rakna.js). Bara upplevelser som är publika får synas med sitt id.
+function reached(step) {
+  const { id, src, inspect } = P.tour, from = P.room?.from || { id, src };
+  if (!inspect) used(`t.${from.src === 'market' ? from.id : 'egen'}.${step}`);
+}
 function enterStep(i, seen = false) {
   enteredAt = Date.now();
   x.stopSpeaking(); stopClip(); stopClock(); forgetSpot();
   if (P.hint && !P.room) (P.hinted ||= {})[P.tour.steps[P.i]?.id] = true; // går man tillbaka ger frågan fortfarande halva poängen
   P.i = i; P.pick = null; P.wrong = ''; P.show = false; P.asked = ''; P.hint = P.room ? hinted(lookOf(G.hint).hints, i) : !!P.hinted?.[P.tour.steps[i]?.id]; P.picked = []; P.mix = null;
   const { secret } = P.tour, { steps } = loc(P.tour), s = steps[P.i];
+  reached(s ? i : 'slut');
   if (!s) { P.phase = 'end'; savePlay(); if (leads()) x.speak(steps.some((a) => a.free) ? 'Nu är du i mål. Bra jobbat!' : 'Det var sista stoppet. Bra jobbat!', 'Tur'); return go('play'); }
   P.phase = 'go'; savePlay(); go('play');
   if (!P.room && (s.free || P.was?.[s.id])) return arrive();
@@ -1811,7 +1819,7 @@ async function afterReview(p) {
   T.rating = null; T.reviews = await store.listReviews(id); draw();
 }
 const forms = {
-  'room-new': (f) => { const name = f.name.value.trim(); if (!name || R.busy) return; localStorage.setItem('play-name', name); unlockClip(); if (P) { endRoom(); stopPlay(); } R.busy = true; draw(); const mine = R; return hostRoom(R.t, name).catch((e) => { console.warn('Spelrum', e); mine.busy = false; x.toast(errText(e)); if (R === mine) draw(); }); },
+  'room-new': (f) => { const name = f.name.value.trim(); if (!name || R.busy) return; localStorage.setItem('play-name', name); unlockClip(); if (P) { endRoom(); stopPlay(); } used('f.gruppspel'); R.busy = true; draw(); const mine = R; return hostRoom(R.t, name).catch((e) => { console.warn('Spelrum', e); mine.busy = false; x.toast(errText(e)); if (R === mine) draw(); }); },
   'room-join': (f) => { const name = f.name.value.trim(); if (!name) return; localStorage.setItem('play-name', name); unlockClip(); return run(f.querySelector('.primary'), () => joinRoom(name)); },
   ...invites.forms,
   place: () => searchPlace($('#tur-place').value.trim()),

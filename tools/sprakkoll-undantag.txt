@@ -221,3 +221,4 @@ Hitta {}
 [sv en de] Lägger in upplevelserna…
 [sv en de] Upplevelserna ligger nu här och väntar på dig.
 [sv en de] Filen gick inte att läsa.
+f.sparat
