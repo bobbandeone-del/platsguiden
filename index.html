@@ -16,7 +16,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=57">
+  <link rel="stylesheet" href="styles.css?v=58">
   <link rel="stylesheet" href="tours.css?v=24">
   <link rel="stylesheet" href="games.css?v=6">
 </head>
@@ -119,7 +119,7 @@
     <label class="row"><span>Namn när du delar</span><input id="own-name-set" type="text" autocomplete="off" placeholder="Valfritt" aria-label="Ditt namn när du delar platser"></label>
     <details class="howto beta">
       <summary>Ny betatestare? Börja här</summary>
-      <p>Storiway fungerar direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:</p>
+      <p>Du kan prova Storiway direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:</p>
       <ul>
         <li><b>Google-nyckel</b>: naturlig röst, betyg på matställen och översättning av engelska texter. Gratiskvoten räcker för de flesta, så det kostar oftast 0 kr.</li>
         <li><b>AI-nyckel</b>: svar på frågor du ställer med rösten. Ungefär 1–2 öre per fråga.</li>
@@ -255,6 +255,8 @@
     <p class="meta sources">Källor: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bidragsgivare</a>,
       <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) och
       <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>. Kartan visas med <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>.</p>
+    <label class="row"><span>Räkna mig i statistiken</span><input id="count-me" type="checkbox"></label>
+    <p class="meta">Då sparar telefonen när du senast räknades. Vi ser bara hur många som använder appen, inte vem du är.</p>
     <a class="link" href="integritet.html">Integritetspolicy</a><br>
     <button id="btn-intro" class="link">Visa introduktionen igen</button>
     <a class="link" href="voices.html">🔊 Jämför röster (test för betatestare)</a>
@@ -292,6 +294,12 @@
     <button type="button" class="primary" data-leave="save">Spara utkast och avsluta</button>
     <div class="tur-row"><button type="button" class="link inline" data-leave="stay">Fortsätt redigera</button>
       <button type="button" class="link inline tur-del" data-leave="drop">Kasta utkastet</button></div>
+  </dialog>
+
+  <dialog id="login" class="sheet" aria-labelledby="login-title">
+    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
+    <h2 id="login-title">Logga in</h2>
+    <div id="login-body"></div>
   </dialog>
 
   <dialog id="help" class="sheet help" aria-label="Så fungerar appen">
@@ -355,6 +363,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=137" type="module"></script>
+  <script src="app.js?v=138" type="module"></script>
 </body>
 </html>

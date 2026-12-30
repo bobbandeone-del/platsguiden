@@ -66,6 +66,10 @@ Svaret på varje fråga ska ha berättats på samma stopp eller tidigare. I grat
 Berättarröster: fältet `narr` på en gratistur eller en av Storiways egna upplevelser betyder att det finns färdigt ljud, läst med inlevelse av en påhittad AI-röst (Gemini TTS, rösten Enceladus). `firebase/startturer/rost.js` skriver regi, gör ljudet en gång per språk, kontrollerar det mot texten och sparar det i `market/{tur}/media/n_{språk}_{stopp}`. Finns inget ljud läser appen upp texten som vanligt. I ett gruppspel läser värdens telefon. Går värden hem tar den som har varit med längst över (`leads` i `tours.js`), och värdens telefon lägger resten av ljudet i rummet (`leaveClips`). Appen skriver alltid ut att rösten är en påhittad AI-röst. Har en text ändrats: kör `rost.js` igen för turen, bara det som är ändrat görs om. Betalda texter och deras ljud får aldrig läggas i repot. `tools/lamejs` (LGPL) gör mp3-filerna och används inte av appen.
 När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
 
+## Prova fritt, logga in för mer
+Allt går att prova utan konto. Konto krävs för att spara (favoriter, dagbok, egna platser, utflykter), skapa mer än en upplevelse, köpa, dela, betygsätta och starta gruppspel. Den som bjuds in till ett gruppspel behöver inget konto. `login.js` visar rutan och gör klart det man höll på med efter inloggningen: `gate('save', fn)`. Det som redan finns i telefonen ska alltid gå att öppna, ändra och ta bort. Utan nät sparas det i telefonen så länge. Nya saker som sparas ska gå genom `gate`.
+`rakna.js` räknar hur många som använder appen, se `firebase/ADMIN.md`.
+
 ## Vad ska vi göra?
 `goda.js` ställer tre frågor och ger tre förslag (dejt, vänner, familj, ensam). Där visas bara sådant som ger intäkter: Viator, Stay22,
 turer till försäljning och sällskapsspelen. Det står alltid vid förslagen. Raden syns överst bland turerna först när Viator, spelen eller
