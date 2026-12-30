@@ -153,6 +153,8 @@
 .ar.nocam { background: linear-gradient(#0d1726 0 34%, #33465a 50%, #55585a 50.2%, #2f3233 100%); }
 .ar.nocam video { display: none; }
 .ar-top { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.ar-home { pointer-events: auto; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; }
+.ar-home img { border-radius: 12px; }
 .ar-count { background: rgba(8, 18, 24, .72); border-radius: 999px; padding: 9px 16px; font-weight: 750; }
 .ar-count:empty { visibility: hidden; }
 .ar-x { pointer-events: auto; width: 48px; height: 48px; border-radius: 50%; background: rgba(8, 18, 24, .72); color: #fff; font-size: 20px; }
