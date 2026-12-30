@@ -928,14 +928,23 @@ async function hear(t, s, after = '') {
     if (story.text) x.speakIn(story.text, s.name || 'Tur', story.lang);
     if (after) { if (story.text) x.speakMore(after); else x.speak(after, 'Tur'); }
   };
+  // På ett långsamt nät syns det att rösten hämtas, och frågan väntar (askAfter ser att något pågår). Dröjer det längre än 12 sekunder läser appen upp i stället.
+  const fetched = async (...media) => {
+    const show = setTimeout(() => { if (token === clipToken) x.showPlayer(x.tr('Hämtar…')); }, 1500);
+    let late;
+    const v = await Promise.race([getMedia(...media), new Promise((ok) => { late = setTimeout(ok, 12000, null); })]);
+    clearTimeout(show); clearTimeout(late);
+    if (!v && token === clipToken) x.hidePlayer();
+    return v;
+  };
   // Den påhittade AI-berättaren i gratisturerna och Storiways egna upplevelser. Ljudet finns färdigt för varje språk (firebase/startturer/rost.js), annars läser appen upp.
-  const from = teller(t), told = from ? await getMedia(from, narrId(t.lang), s.id) : null;
+  const from = teller(t), told = from ? await fetched(from, narrId(t.lang), s.id) : null;
   if (token !== clipToken) return;
   if (told && /^data:audio\//.test(told)) { shareClip(t, s, told); return playClip(told, mediaKey(from, narrId(t.lang), s.id)); }
   if (from && s.story.trim() && P && !P.noClip) { P.noClip = true; x.toast('Berättarens inspelade röst gick inte att hämta. Appens vanliga röst läser i stället.'); }
   // Är texten översatt läses översättningen upp. Skaparens egen röst hörs när man väljer originalets språk.
   if (!s.aud || (t.from && s.story.trim())) return say();
-  const v = await getMedia(t, s.id, 'aud');
+  const v = await fetched(t, s.id, 'aud');
   if (token !== clipToken) return;
   if (!v || !/^data:audio\//.test(v)) return say();
   return playClip(v, mediaKey(t, s.id, 'aud'));
