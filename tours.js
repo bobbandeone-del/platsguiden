@@ -6,7 +6,7 @@
 import * as store from './tours-cloud.js?v=11';
 import * as invites from './tour-invite.js?v=1';
 import { usePrices, priceOf, cash, levels, PRICES } from './priser.js?v=1';
-import { START, HOUSE, byUs, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=16';
+import { START, HOUSE, byUs, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=17';
 import { icon, tile } from './icons.js?v=2';
 import { shortList, shortChips } from './lists.js?v=2';
 import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=10';
@@ -805,6 +805,20 @@ const narrated = (t) => t.src === 'market' && t.owner === START && !!t.narr;
 const narrId = (lang) => `n_${lang}`; // dokumentet heter n_{språk}_{stopp}
 const narrNote = (t) => (narrated(t) ? '<p class="meta">🎙️ <span>Berättarrösten är en påhittad AI-röst.</span></p>' : '');
 function unlockClip() { x.unlockSpeech(); if (!clip.dataset.ok) { clip.dataset.ok = '1'; clip.src = x.silentWav(); clip.play().catch(() => { delete clip.dataset.ok; }); } }
+// I gratisturerna kommer frågan först när berättelsen är slut, så att man hinner höra svaret (Robert, 30 dec 2026).
+const waits = (t, s) => !P?.room && t.owner === START && !!s.story && !!s.ch && s.ch.type !== 'mission' && P?.asked !== s.id && !P?.done[s.id];
+let asking = 0;
+function ask(id) { clearInterval(asking); if (!P || P.asked === id) return; P.asked = id; savePlay(); if (T.screen === 'play') draw(); }
+function askAfter(s) {
+  clearInterval(asking);
+  let heard = false, quiet = 0, n = 0;
+  asking = setInterval(() => {
+    if (P?.phase !== 'here' || P.tour.steps[P.i]?.id !== s.id) return clearInterval(asking);
+    n++;
+    if (x.isSpeaking()) { heard = true; quiet = 0; } else quiet++;
+    if (heard ? quiet > 2 : n > 30) ask(s.id); // 15 sekunder utan ljud: uppläsningen kom aldrig igång
+  }, 500);
+}
 async function hear(t, s, after = '') {
   x.stopSpeaking(); stopClip();
   const token = clipToken;
@@ -921,7 +935,8 @@ async function enterHere() {
   if (s.ar && !s.ar.cam) findAll(s);
   savePlay();
   if (T.screen === 'play') draw(true);
-  if (leads()) hear(now, s, s.ar?.cam ? 'Leta efter ledtrådar med kameran.' : s.ch && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
+  if (waits(tour, s)) askAfter(s);
+  if (leads()) hear(now, s, waits(tour, s) ? 'Nu kommer en fråga. Svaret fanns i berättelsen.' : s.ar?.cam ? 'Leta efter ledtrådar med kameran.' : s.ch && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
   if (now.lang !== x.state.lang && x.gkey() && !tour.to) {
     const tx = [s.story, s.ch?.q || '', s.ch?.hint || '', ...(s.ch?.options || [])], clues = room.cluesOf(s, tour.roles || []), found = s.ar?.items.map((a) => a.text) || [];
     const r = await translated(tour, [...tx, ...clues.map((c) => c.text), ...found]);
@@ -1042,12 +1057,12 @@ function viewPlay() {
   const hunt = s.ar && missing(s) > 0, waiting = hunt || (s.ch && !P.done[s.id]);
   // Bilden är själv en ledtråd om den ska hittas i kameran.
   const cover = s.img && !(hunt && s.ar.items.some((a) => a.k === 'photo'));
-  const told = s.name || s.story || cover || s.aud;
+  const told = s.name || s.story || cover || s.aud, later = waits(t, s);
   return `<div class="tur-play">${bar}${!told ? '' : `<div class="card">${cover ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}<h1 class="no-i18n">${esc(tr?.[0] || s.name)}</h1>
       ${s.story || s.aud ? listen(s.id) : ''}${s.story ? narrNote(t) : ''}<p class="no-i18n tur-pre tur-story">${esc(tr?.[1] || s.story)}</p></div>`}
       ${s.snd ? soundCard(s) : ''}
       ${(t.from && t.owner !== HOUSE) || tr ? autoNote(t.from || t.lang) : ''}
-      ${room.cluePanel(t, s, P.room && G, P.room, P.trClues?.[s.id])}${s.ar ? cluesHtml(s) : ''}${bookHtml()}${s.ch && !hunt ? challengeHtml(s, tr) : ''}
+      ${room.cluePanel(t, s, P.room && G, P.room, P.trClues?.[s.id])}${s.ar ? cluesHtml(s) : ''}${bookHtml()}${s.ch && !hunt ? (later ? `<div class="card tur-ch"><p>Frågan kommer när berättelsen är slut. Svaret finns i berättelsen.</p><button type="button" class="link" data-tur="ask">Visa frågan nu</button></div>` : challengeHtml(s, tr)) : ''}
       <button type="button" class="${waiting ? 'link' : 'primary'}" data-tur="step">${hunt ? 'Hoppa över stoppet' : waiting ? 'Hoppa över utmaningen' : next}</button>${group}${quit}</div>`;
 }
 function challengeHtml(s, tr) {
@@ -1480,6 +1495,7 @@ const actions = {
   'ar-look': lookAround,
   'ar-show': () => { findAll(P.tour.steps[P.i]); draw(); },
   arrived: () => { unlockClip(); arrive(); },
+  ask: () => ask(P.tour.steps[P.i].id),
   skip: () => { unlockClip(); nextStop(); }, step: () => { unlockClip(); nextStop(); },
   hear: (b) => { unlockClip(); const t = loc(T.screen === 'play' ? P.tour : T.open); const s = t.steps.find((a) => a.id === b.dataset.s); if (s) hear(t, s); },
   hint: () => { if (P.room) return push({ hint: P.i }); P.hint = true; savePlay(); draw(); }, reveal: () => { P.show = true; savePlay(); draw(); },

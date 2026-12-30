@@ -2,7 +2,7 @@
 // Körs i webbläsaren på appens sida, inloggad som granskare och med Google-nyckeln inlagd i appens inställningar, EFTER publicera.js:
 //   const { voices } = await import('./firebase/startturer/rost.js'); await voices(['startgustav'], ['sv', 'en']);
 // Ljudet sparas en gång i market/{tur}/media/n_{språk}_{stopp}, så det kostar inget när någon lyssnar.
-// Går att köra igen: det som redan finns hoppas över, om inte force är satt. Kör med force när en text har ändrats.
+// Går att köra igen: det som redan finns hoppas över, om inte force är satt. Kör med force (och steps, till exempel ['s4']) när en text har ändrats.
 // Google har 1 miljon tecken gratis i månaden, sedan 30 dollar per miljon (december 2026). Alla turer på tio språk är ungefär 200 000 tecken.
 import * as cloud from '../../cloud.js?v=24';
 import { splitMedia } from '../../tours-cloud.js?v=10';
@@ -22,14 +22,14 @@ async function speak(text, lang, voice) {
   }
 }
 
-export async function voices(ids, langs = LANGS, { force = false, progress = () => {} } = {}) {
+export async function voices(ids, langs = LANGS, { force = false, steps = null, progress = () => {} } = {}) {
   const all = await (await fetch(new URL('start.json', import.meta.url), { cache: 'no-store' })).json();
   const { db, f } = await cloud.connect();
   const out = { made: 0, kept: 0, chars: 0, errors: [] };
   const jobs = [];
   for (const l of langs) {
     const pack = l === 'sv' ? null : (await import(`../../innehall/turer-${l}.js?rost=${Date.now()}`)).default;
-    for (const t of all.filter((a) => a.narr && ids.includes(a.id))) t.steps.forEach((s, i) => jobs.push({ t, l, id: `n_${l}_${s.id}`, text: pack ? pack[t.id][4][i][1] : s.story }));
+    for (const t of all.filter((a) => a.narr && ids.includes(a.id))) t.steps.forEach((s, i) => (!steps || steps.includes(s.id)) && jobs.push({ t, l, id: `n_${l}_${s.id}`, text: pack ? pack[t.id][4][i][1] : s.story }));
   }
   const work = async () => {
     for (let j; (j = jobs.shift());) {

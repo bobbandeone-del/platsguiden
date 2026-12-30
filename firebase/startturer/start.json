@@ -841,7 +841,7 @@
     "name": "Tower of London",
     "lat": 51.50806,
     "lon": -0.07611,
-    "story": "Anne Boleyn, fru nummer två, bodde här i Towern före sin kröning 1533. Tre år senare kom hon tillbaka som fånge. Den 19 maj 1536 halshöggs hon med svärd.\n\nÄven Catherine Howard, fru nummer fem, avrättades här. Bara den sjätte, Catherine Parr, var fortfarande gift med Henrik när han dog 1547.",
+    "story": "Anne Boleyn, fru nummer två, bodde här i Towern före sin kröning 1533. Tre år senare kom hon tillbaka som fånge. Den 19 maj 1536 halshöggs hon med svärd.\n\nÄven Catherine Howard, fru nummer fem, avrättades här. Bara den sjätte, Catherine Parr, var fortfarande gift med Henrik när han dog 1547. Henrik hade alltså sex fruar.",
     "img": false,
     "aud": false,
     "ch": {
@@ -2190,7 +2190,7 @@
     "name": "Kaisergruft",
     "lat": 48.20556,
     "lon": 16.36972,
-    "story": "I september 1898 gick Sisi vid sjön i Genève. En italiensk anarkist, Luigi Lucheni, stack henne i hjärtat med en slipad fil. Hon reste sig och gick ombord på båten innan hon föll ihop.\n\nHon ligger här bland Habsburgs kejsare, bredvid sin man och sin son Rudolf. Det finns nästan alltid blommor på hennes kista.",
+    "story": "I september 1898 gick Sisi vid sjön i Genève. En italiensk anarkist, Luigi Lucheni, stack henne i hjärtat med en slipad fil. Hon reste sig och gick ombord på båten innan hon föll ihop. Hon dog i Genève samma dag.\n\nHon ligger här bland Habsburgs kejsare, bredvid sin man och sin son Rudolf. Det finns nästan alltid blommor på hennes kista.",
     "img": false,
     "aud": false,
     "ch": {
@@ -2659,7 +2659,7 @@
     "name": "St Giles' Cathedral",
     "lat": 55.94948,
     "lon": -3.19087,
-    "story": "Här predikade John Knox, ledaren för den nya protestantiska kyrkan i Skottland. Maria var katolik, och Knox talade hårt mot henne från predikstolen.\n\nHon kallade honom till sig flera gånger för att prata. Det sägs att hon grät av ilska. Ingen av dem gav sig.",
+    "story": "Här predikade John Knox, ledaren för den nya protestantiska kyrkan i Skottland. Maria var katolik, och Knox talade hårt mot henne från predikstolen.\n\nHon kallade honom till sig flera gånger för att prata. Det sägs att hon grät av ilska. Ingen av dem gav sig. Det var religionen de var oense om.",
     "img": false,
     "aud": false,
     "ch": {
@@ -3691,15 +3691,15 @@
     "aud": false,
     "ch": {
      "type": "quiz",
-     "q": "Vilken av de här verksamheterna har inte legat i huset?",
-     "hint": "Berättelsen nämner två av dem.",
+     "q": "Vad har det funnits i huset?",
+     "hint": "Man har den på huvudet.",
      "answer": "",
      "pts": 10,
-     "correct": 2,
+     "correct": 0,
      "options": [
       "Hattaffär",
-      "Apotek",
-      "Biograf"
+      "Fängelse",
+      "Simhall"
      ]
     }
    }
