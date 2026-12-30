@@ -1499,6 +1499,7 @@ export default {
     "Startsidan. Den stora knappen": "首页。大按钮",
     "Stopp": "停止",
     "Paus": "暂停",
+    "Berättarens inspelade röst gick inte att hämta. Appens vanliga röst läser i stället.": "无法加载讲述者的录音。现在由应用的普通语音朗读。",
     "Stopp på vägen, t.ex. Gränna": "途中停靠点，例如 Gränna",
     "Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.": "提出关于这个地方的问题，输入或说出都可以。这里还有车上问答，有适合儿童和成人的主题。",
     "Stäng": "关闭",

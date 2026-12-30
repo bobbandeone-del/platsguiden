@@ -1498,6 +1498,7 @@ export default {
     "Startsidan. Den stora knappen": "La pantalla de inicio. El botón grande",
     "Stopp": "Parar",
     "Paus": "Pausa",
+    "Berättarens inspelade röst gick inte att hämta. Appens vanliga röst läser i stället.": "No se pudo cargar la voz grabada del narrador. En su lugar lee la voz normal de la aplicación.",
     "Stopp på vägen, t.ex. Gränna": "Parada en el camino, p. ej. Gränna",
     "Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.": "Haz una pregunta sobre el lugar, por escrito o con la voz. También está el quiz para el coche, con temas para niños y adultos.",
     "Stäng": "Cerrar",
