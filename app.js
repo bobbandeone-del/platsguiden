@@ -3,18 +3,20 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=27';
+import * as cloud from './cloud.js?v=29';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=45';
-import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
-import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=8';
-import * as i18n from './i18n.js?v=69';
+import * as tours from './tours.js?v=55';
+import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=4';
+import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=17';
+import * as i18n from './i18n.js?v=79';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
 import { icon, iconChip, kindIcon, tile } from './icons.js?v=2';
 import { shortList, shortText, shortChips, resetLists, fold, reveal } from './lists.js?v=2';
 import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=2';
+import { gate, askLogin, initLogin, loginChanged, loginDone } from './login.js?v=1';
+import { initCount, countAnswer, setCount } from './rakna.js?v=1';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
 const aiLang = () => L().ai;
@@ -1181,47 +1183,77 @@ function deviceSpeak(text, label = 'Läser upp') {
   }
   const lang = speechLang();
   const voice = pickVoice(lang);
+  const d = device = { list: chunks.map((c) => ({ c, lang, voice })), i: 0, at: 0, pos: 0, run: 0, wait: false };
   showPlayer(label);
-  const queue = () => deviceQueue(chunks.map((c, i) => {
-    const u = new SpeechSynthesisUtterance(c);
-    u.lang = lang;
-    if (voice) u.voice = voice;
-    u.rate = 1;
-    u.onstart = u.onboundary = voiceAlive;
-    if (i === chunks.length - 1) u.onend = hidePlayer;
-    u.onerror = (e) => {
-      if (e.error === 'interrupted' || e.error === 'canceled') return;
-      hidePlayer();
-      setStatus(e.error === 'not-allowed' ? 'Telefonen stoppade uppläsningen. Tryck på knappen igen.' : 'Uppläsningen fungerade inte på den här telefonen.');
-    };
-    keepUtterance(u);
-    return u;
-  }));
+  devicePlay(d, 0, wasBusy);
+}
+// Det telefonens röst läser: bitarna, vilken som läses (i), när den började (at) och hur långt den har kommit om telefonen säger det (pos).
+let device = null;
+function devicePlay(d, from, wasBusy) {
+  d.at = 0; d.wait = true;
+  const run = ++d.run;
+  const queue = () => { if (device !== d || d.run !== run) return; d.wait = false; deviceQueue(d.list.slice(from).map((_, k) => deviceLine(d, from + k))); };
   // iPhone tappar ibland det som läggs i kö direkt efter cancel().
   if (wasBusy && IOS) setTimeout(queue, 150); else queue();
+}
+function deviceLine(d, i) {
+  const { c, lang, voice } = d.list[i], run = d.run, live = () => device === d && d.run === run;
+  const u = new SpeechSynthesisUtterance(c);
+  u.lang = lang;
+  if (voice) u.voice = voice;
+  u.rate = 1;
+  u.onstart = () => { voiceAlive(); if (live()) Object.assign(d, { i, at: Date.now(), pos: 0 }); };
+  u.onboundary = (e) => { voiceAlive(); if (live() && e?.charIndex) d.pos = e.charIndex; };
+  u.onend = () => { if (live() && i === d.list.length - 1) hidePlayer(); };
+  u.onerror = (e) => {
+    if (e.error === 'interrupted' || e.error === 'canceled' || !live()) return;
+    hidePlayer();
+    setStatus(e.error === 'not-allowed' ? 'Telefonen stoppade uppläsningen. Tryck på knappen igen.' : 'Uppläsningen fungerade inte på den här telefonen.');
+  };
+  keepUtterance(u);
+  return u;
+}
+// Telefonens röst går inte att spola. Vi räknar ut ungefär var den är och börjar om från meningen som lästes då.
+function deviceBack(secs) {
+  const d = device;
+  if (!d?.at || d.wait || deviceHeld) return;
+  const perSec = d.list[d.i].lang.startsWith('zh') ? 4.5 : 14; // tecken i sekunden
+  let i = d.i, at = (d.pos || Math.min(d.list[i].c.length, (Date.now() - d.at) / 1000 * perSec)) - secs * perSec;
+  while (at < 0 && i > 0) at += d.list[--i].c.length;
+  const part = d.list[i];
+  let cut = 0;
+  for (const m of part.c.matchAll(SPOKEN_SENTENCES)) if (m.index <= at) cut = m.index;
+  if (cut) d.list.splice(i++, 1, { ...part, c: part.c.slice(0, cut) }, { ...part, c: part.c.slice(cut) });
+  voiceAlive();
+  d.run++; synth.cancel();
+  devicePlay(d, i, true);
 }
 // Safari kan slänga uppläsningar som inget pekar på, och då kommer aldrig onend.
 const liveUtterances = [];
 function keepUtterance(u) { liveUtterances.push(u); if (liveUtterances.length > 30) liveUtterances.shift(); }
 
 let narrationId = 0; // ökar när användaren trycker Stopp, så att sena tillägg inte läses upp
-function stopSpeaking() { narrationId++; tours.stopClip(); voice.pending = null; deviceHeld = null; synth?.cancel(); cloudStop(); hidePlayer(); }
+function stopSpeaking() { narrationId++; tours.stopClip(); voice.pending = null; deviceHeld = device = null; synth?.cancel(); cloudStop(); hidePlayer(); }
 
 // Lägg till text efter det som redan läses upp (utan att avbryta).
 function deviceSpeakMore(text) {
   if (!synth || !text) return;
-  const lang = speechLang();
-  const voice = pickVoice(lang);
-  const u = new SpeechSynthesisUtterance(cleanForSpeech(text));
-  u.lang = lang;
-  if (voice) u.voice = voice;
-  u.onstart = u.onboundary = voiceAlive;
-  u.onend = hidePlayer;
+  const c = cleanForSpeech(text), lang = speechLang();
+  if (!c) return;
+  const line = { c, lang, voice: pickVoice(lang) };
+  const going = device && !$('#player').hidden;
   voiceAlive();
   $('#player').hidden = false;
-  keepUtterance(u);
-  deviceQueue([u]);
+  if (!going) { device = { list: [line], i: 0, at: 0, pos: 0, run: 0, wait: false }; devicePlay(device, 0); return; }
+  device.list.push(line);
+  if (!device.wait) deviceQueue([deviceLine(device, device.list.length - 1)]);
 }
+
+// Knappen i spelaren. Inspelat ljud spolas exakt, telefonens röst börjar om från en mening ungefär så långt bak.
+const BACK_S = 10;
+function speechBack() { if (!tours.clipBack(BACK_S)) { if (cloudPlaying) cloudBack(BACK_S); else deviceBack(BACK_S); } }
+// Tystar appens egen röst men låter ett inspelat ljud vara.
+function hushVoice() { narrationId++; deviceHeld = device = null; synth?.cancel(); cloudStop(); }
 
 function eventsSentence(max = 2) {
   const ev = (state.events || []).filter((e) => e.date).sort((a, b) => a.dist - b.dist).slice(0, max);
@@ -1237,7 +1269,7 @@ function voiceStuck() {
   const quiet = Date.now() - voiceAt;
   return isSpeaking() && !tours.busy() && quiet > (synth?.speaking ? 150000 : 45000);
 }
-function showPlayer(label, pause = false) { voiceAlive(); $('#player-label').textContent = label; const p = $('#player-pause'); p.hidden = !pause; p.textContent = 'Paus'; $('#player').hidden = false; updateDrive(); }
+function showPlayer(label, pause = false, back = true) { voiceAlive(); $('#player-back').hidden = !back; $('#player-label').textContent = label; const p = $('#player-pause'); p.hidden = !pause; p.textContent = 'Paus'; $('#player').hidden = false; updateDrive(); }
 function hidePlayer() { $('#player').hidden = true; updateDrive(); if (voice.pending) { const k = voice.pending; voice.pending = null; setTimeout(() => listenCommand(k), 350); } }
 
 // ---------- Röst och AI via appens server ----------
@@ -1303,6 +1335,7 @@ audio.preload = 'auto';
 audio.addEventListener('timeupdate', () => voiceAlive());
 let cloudQueue = [];   // [{ promise: Promise<url> }]
 let cloudPlaying = false;
+let cloudNow = null, cloudPast = []; // biten som läses och de som är lästa, så att det går att hoppa tillbaka
 let cloudGen = 0;
 let audioUnlocked = false;
 
@@ -1419,19 +1452,20 @@ function cloudEnqueue(text) {
   if (!cloudPlaying) cloudPlayNext();
 }
 
-async function cloudPlayNext() {
-  const item = cloudQueue.shift();
+async function cloudPlayNext(from = 0) {
+  const item = cloudNow = cloudQueue.shift();
   if (!item) { cloudPlaying = false; hidePlayer(); return; }
   cloudPlaying = true;
   try {
-    const url = await item.promise;
+    const url = item.url = await item.promise;
     if (item.gen !== cloudGen) return;
     if (micBusy()) { await micQuiet(); if (item.gen !== cloudGen) return; }
     audio.src = url;
-    audio.onended = () => { URL.revokeObjectURL(url); cloudPlayNext(); };
+    audio.onloadedmetadata = () => { audio.onloadedmetadata = null; item.dur = audio.duration || 0; if (from) audio.currentTime = from; };
+    audio.onended = () => { cloudPast.push(item); cloudPlayNext(); };
     await audio.play();
   } catch (e) {
-    if (item.gen !== cloudGen) return;
+    if (item.gen !== cloudGen || cloudNow !== item) return;
     // Reserv: läs resten med telefonens röst och berätta varför.
     console.warn('Molnröst', e);
     setStatus(e?.reason && server.reason ? 'Naturlig röst är slut för tillfället, så telefonens röst används.' : /not allowed|user didn|NotAllowed/i.test(String(e?.message || e?.name)) ? 'Tryck på knappen igen för att starta ljudet.' : `Molnrösten svarade inte (${String(e.message).slice(0, 60)}), så telefonens röst används.`);
@@ -1442,9 +1476,17 @@ async function cloudPlayNext() {
   }
 }
 
+function cloudBack(secs) {
+  if (!cloudNow?.dur) return; // hämtas fortfarande
+  let item = cloudNow, at = audio.currentTime - secs;
+  if (at >= 0 || !cloudPast.length) { audio.currentTime = Math.max(0, at); return; }
+  while (at < 0 && cloudPast.length) { cloudQueue.unshift(item); item = cloudPast.pop(); at += item.dur; }
+  cloudQueue.unshift(item);
+  cloudPlayNext(Math.max(0, at));
+}
 function cloudSpeak(text, label) {
   cloudStop();
-  deviceHeld = null;
+  deviceHeld = device = null;
   if (synth?.speaking) synth.cancel();
   showPlayer(label);
   cloudEnqueue(text);
@@ -1455,6 +1497,8 @@ function cloudSpeakMore(text) {
 }
 function cloudStop() {
   cloudGen++;
+  for (const q of [...cloudPast, cloudNow]) if (q?.url) URL.revokeObjectURL(q.url);
+  cloudPast = []; cloudNow = null;
   cloudQueue = [];
   cloudPlaying = false;
   audio.pause();
@@ -1591,6 +1635,7 @@ function handleCommand(alts, kind) {
   if (any(/(vad händer|på gång|evenemang|what's on|events)/i)) return speak(happeningsNarration(), 'På gång');
   if (any(LAND_RE)) return speakableLand(heard.find((a) => LAND_RE.test(a))).then((txt) => speak(txt, 'Typiskt för landet'));
   if (any(/(utflykt|förslag på tur|vad kan vi göra|outing|day trip)/i)) {
+    outing.where = ''; outing.placeText = null; // sagt i bilen gäller platsen där man är, om man inte säger en ort
     parseOuting(t);
     trip.mode = 'utflykt';
     const back = drive.on;
@@ -2645,8 +2690,10 @@ function togglePick(k) {
 async function geocode(q) {
   const r = await nominatim(`search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`);
   if (!r.length) throw new Error(`Hittade ingen plats som heter ${q}.`);
-  return { name: r[0].name || q.split(',')[0], lat: Number(r[0].lat), lon: Number(r[0].lon), type: r[0].type || '' };
+  return { name: r[0].name || q.split(',')[0], lat: Number(r[0].lat), lon: Number(r[0].lon), type: r[0].type || '', area: areaOf(r[0].display_name) };
 }
+// "Visby, Region Gotland, Gotlands län, 621 57, Sverige" → "Gotlands län, Sverige", så att man ser att det blev rätt ort.
+const areaOf = (full) => String(full || '').split(', ').slice(1).filter((x) => !/^[\d\s-]+$/.test(x)).slice(-2).join(', ');
 
 // Rutten från start via egna stopp till mål. Sparas så att den inte räknas om i onödan.
 async function tripRoute(here) {
@@ -3252,7 +3299,8 @@ function tripSightItem(x) {
 }
 
 // ---------- Utflyktsförslag: "vi har tre timmar och två barn" blir en färdig tur ----------
-const outing = { hours: 3, kids: false, walk: false, loading: false, error: '', plan: null, skip: new Set(), theme: '', custom: '' };
+const outing = { hours: 3, kids: false, walk: false, loading: false, error: '', plan: null, skip: new Set(), theme: '', custom: '',
+  where: '', placeText: null, place: null, savedId: '' }; // where: here | other | '' (inte valt). Se outWhere.
 // Temaresor: samma runda som en utflykt, men bara platser som hör till temat.
 // kind = typer från Wikidata, name = ord i namnet på Wikipedia-artiklar som saknar typ.
 const OUT_THEMES = {
@@ -3408,6 +3456,9 @@ function parseOuting(t) {
   const th = [['ol', /ölprov|ölresa|ölrunda|brygg|beer|(^|\s)öl(\s|$)/], ['vin', /vinprov|vinresa|vingård|wine|\bvin\b/], ['sprit', /whisk|destilleri|distiller/], ['lokalmat', /lokal mat|gårdsbutik|mattur|matresa|local food|saluhall/], ['slott', /slott|borg|castle/], ['forntid', /viking|forntid|runsten|fornlämning/], ['kyrkor', /kyrk|kloster|church/], ['natur', /natur|utsikt|vattenfall|nature/], ['museer', /museum|museer|museet/], ['film', /film|inspelning|movie/]].find(([, re]) => re.test(s));
   if (th) { const car = /bil|köra|drive|car/.test(s); setOutTheme(th[0]); if (car) outing.walk = false; }
   else { const own = t.match(/(?:temaresa|tema|theme|thema)\s+(?:om |med |about |über )?(.{3,40})$/i); if (own) { outing.theme = 'eget'; outing.custom = own[1].trim(); if ($('#outing-custom')) $('#outing-custom').value = outing.custom; } }
+  // "slott i Visby, tre timmar": orten i texten blir startplats, annars skulle den tyst ignoreras.
+  const at = t.match(/(?:^|\s)(?:[Ii]|[Ff]rån|[Rr]unt|[Kk]ring|[Nn]ära|[Ii]n|[Ff]rom|[Aa]round|[Nn]ear|[Aa]b|[Àà]|[Dd]epuis)\s+(\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+)*)/u);
+  if (at) { outing.where = 'other'; outing.placeText = at[1]; }
   return !!(h || /utflykt|tur|outing|trip/.test(s));
 }
 async function outingCandidates(lat, lon, km) {
@@ -3515,17 +3566,39 @@ async function outingFood(near) {
     .filter((x) => x.name && x.lat != null).sort((a, b) => distKm(near.lat, near.lon, a.lat, a.lon) - distKm(near.lat, near.lon, b.lat, b.lon));
   return list.find((x) => x.kind === 'Restaurang' || x.kind === 'Kafé') || list[0] || null;
 }
+// Var utflykten börjar: där man är, eller på en plats man skriver. Har man sökt fram en plats i appen föreslås den.
+const outWhere = () => outing.where || (state.manual ? 'other' : 'here');
+const outPlace = () => outing.placeText ?? (state.manual ? state.settlement?.name || '' : '');
+function readOutPlace() { const v = $('#outing-place')?.value.trim(); if (v != null && v !== outPlace()) outing.placeText = v.slice(0, 80); }
+const HERE_NAME = 'Din position';
+async function outingStart() {
+  if (outWhere() === 'other') {
+    const q = outPlace();
+    if (outing.placeText == null && state.manual && state.lat != null) return { lat: state.lat, lon: state.lon, name: q || 'Start' };
+    if (!q) throw new Error('Skriv var utflykten ska börja, till exempel Visby.');
+    if (outing.place?.name !== q) { const p = await geocode(q); outing.place = { name: p.name, lat: p.lat, lon: p.lon, area: p.area }; }
+    return outing.place;
+  }
+  // En färsk position, men den senast kända duger om det dröjer.
+  const known = state.lat != null && !state.manual ? { lat: state.lat, lon: state.lon } : null;
+  const fresh = getPosition(30000).catch(() => null);
+  const p = await (known ? Promise.race([fresh, new Promise((ok) => { setTimeout(ok, 6000); })]) : fresh) || known;
+  if (!p) throw new Error('Jag hittar inte din position. Välj en annan plats att utgå från.');
+  const near = state.settlement?.name && distKm(p.lat, p.lon, state.lat, state.lon) < 3;
+  return { lat: p.lat, lon: p.lon, name: near ? state.settlement.name : HERE_NAME };
+}
 let outingRun = 0;
 async function planOuting(again = false) {
-  if (state.lat == null) { outing.error = 'Jag vet inte var du är än. Tryck på Var är jag? först.'; return render(); }
   if (again && outing.plan) outing.plan.stops.forEach((x) => outing.skip.add(x.name));
   if (!again) outing.skip.clear();
   if (outing.theme === 'eget' && !outing.custom) { outing.error = 'Skriv vad temat ska vara, till exempel glass eller fyrar.'; return render(); }
   // Byter man tema medan appen letar ska den gamla sökningen inte skriva över den nya.
   const run = ++outingRun;
-  outing.loading = true; outing.error = ''; outing.plan = null; render();
+  outing.loading = true; outing.error = ''; outing.plan = null; outing.savedId = ''; render();
   try {
-    const start = { lat: state.lat, lon: state.lon, name: state.settlement?.name || 'Start' };
+    const later = outWhere() === 'other', start = await outingStart();
+    if (run !== outingRun) return;
+    if (later && outing.placeText != null) outing.placeText = start.name;
     const km = outRadius(outing.hours, outing.walk) * (outing.theme ? 1.3 : 1);
     const cands = (await outingCandidates(start.lat, start.lon, km)).filter((x) => !outing.skip.has(x.name));
     if (!cands.length) throw new Error(isAlcoholTour() && outing.walk ? 'Jag hittade ingen provning på gångavstånd. Prova Bil om någon i sällskapet kör och inte dricker.' : outing.theme ? `Jag hittade inget om ${themeTitle()} inom räckhåll. Prova längre tid eller ett annat tema.` : 'Jag hittade inga sevärdheter inom räckhåll. Prova längre tid eller bil i stället för promenad.');
@@ -3556,21 +3629,22 @@ async function planOuting(again = false) {
       food = await outingFood(mid);
     }
     if (run !== outingRun) return;
-    outing.plan = { start, stops, legs, food, foodAfter: Math.floor((stops.length - 1) / 2), at: Date.now() };
+    outing.plan = { start, stops, legs, food, foodAfter: Math.floor((stops.length - 1) / 2), at: Date.now(), later };
   } catch (e) { if (run !== outingRun) return; outing.error = e.message || 'Det gick inte att göra ett förslag just nu.'; }
   outing.loading = false; render();
 }
 // Efter en provning: boenden nära sista stoppet, med samma lista som i Resa.
 function tourStays() {
   const x = outing.plan.stops[outing.plan.stops.length - 1];
-  const place = { name: state.settlement?.name || x.name, lat: x.lat, lon: x.lon };
+  const place = { name: outing.plan.start.name === HERE_NAME ? x.name : outing.plan.start.name, lat: x.lat, lon: x.lon };
   return `<div class="tour-stays">${staysBtn(place)}${stayList(place)}</div>`;
 }
 function outingTimeline() {
   const p = outing.plan;
   if (!p) return [];
   const rows = [];
-  let t = Date.now();
+  const begin = Date.now();
+  let t = begin;
   const clock = (ms) => new Date(ms).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
   p.stops.forEach((x, i) => {
     t += (p.legs[i] || 0) * 1000;
@@ -3583,7 +3657,7 @@ function outingTimeline() {
     }
   });
   t += (p.legs[p.stops.length] || 0) * 1000;
-  rows.push({ type: 'home', at: clock(t), travel: Math.round((p.legs[p.stops.length] || 0) / 60) });
+  rows.push({ type: 'home', at: clock(t), total: Math.round((t - begin) / 300000) * 5, travel: Math.round((p.legs[p.stops.length] || 0) / 60) });
   return rows;
 }
 function outingUrl() {
@@ -3600,12 +3674,16 @@ function outingNarration() {
   const parts = rows.filter((r) => r.type !== 'home').map((r, i) => r.type === 'food' ? `Sedan äter ni på ${r.x.name}` : `${i === 0 ? 'Först' : 'Sedan'} ${r.x.name}${r.x.kind && !/sevärdhet|egen plats/i.test(r.x.kind) ? `, ${r.x.kind.split('/')[0].toLowerCase()}` : ''}`);
   const home = rows[rows.length - 1];
   const film = rows.filter((r) => r.type === 'stop' && r.x.films).map((r) => `Vid ${r.x.name} spelades ${joinList(r.x.films.slice(0, 2).map((f) => f))} in.`).join(' ');
-  return `Här är ${outing.theme ? `en temaresa om ${themeTitle()}` : `ett förslag på en ${how}`}${outing.kids ? ' för hela familjen' : ''}. ${parts.join('. ')}.${film ? ` ${film}` : ''} Ni är tillbaka ungefär klockan ${home.at}. ${isAlcoholTour() ? 'Kom ihåg att den som kör inte dricker.' : 'Tryck på Öppna i Google Maps för att köra.'}`;
+  return `Här är ${outing.theme ? `en temaresa om ${themeTitle()}` : `ett förslag på en ${how}`}${outing.kids ? ' för hela familjen' : ''}. ${parts.join('. ')}.${film ? ` ${film}` : ''} ${outing.plan.later ? `Hela utflykten tar ungefär ${spokenMin(home.total)}` : `Ni är tillbaka ungefär klockan ${home.at}`}. ${isAlcoholTour() ? 'Kom ihåg att den som kör inte dricker.' : 'Tryck på Öppna i Google Maps för att köra.'}`;
 }
 function renderOuting() {
   const chip = (on, attrs, label) => `<button type="button" class="chip ${on ? 'on' : ''}" ${attrs} aria-pressed="${on}">${label}</button>`;
-  let html = `<div class="card outing">${heading('Utflykt härifrån', 'route')}
-    <p class="meta">Säg hur mycket tid ni har, så gör appen en runda med sevärt${outing.hours >= 3 ? ' och mat' : ''} som slutar där ni började.</p>
+  const other = outWhere() === 'other', here = !state.manual && state.settlement?.name;
+  let html = `<div class="card outing">${heading('Var ska utflykten börja?', 'pin')}
+    <div class="chips">${iconChip('go', 'Där jag är nu', !other, 'data-out="where" data-v="here"')}${iconChip('search', 'En annan plats', other, 'data-out="where" data-v="other"')}</div>
+    ${other ? `<form id="outing-place-form" class="ask" autocomplete="off"><input id="outing-place" type="search" maxlength="80" enterkeyhint="go" value="${esc(outPlace())}" placeholder="T.ex. Visby eller Gamla stan" aria-label="Var utflykten ska börja"></form>`
+    : `<p class="meta">${here ? `Utgår från där du är nu: ${esc(here)}.` : 'Utgår från där du är nu.'}</p>`}
+    ${heading('Vad vill ni göra?', 'route')}
     <form id="outing-form" class="ask" autocomplete="off"><input id="outing-text" type="search" placeholder="T.ex. vi har tre timmar och två barn" aria-label="Beskriv utflykten"><button type="submit" class="send" aria-label="Gör förslag">➤</button></form>
     <div class="chips">${OUT_HOURS.map(([h, l]) => chip(outing.hours === h, `data-out="h" data-v="${h}"`, l)).join('')}</div>
     <p class="chips-label">Tema</p><div class="chips">${shortChips('tema', [[iconChip('lay', 'Allt', !outing.theme, 'data-out="theme" data-v=""'), !outing.theme], ...Object.entries(OUT_THEMES).map(([k, t]) => [iconChip(t.ic, t.label, outing.theme === k, `data-out="theme" data-v="${k}"`), outing.theme === k])])}</div>
@@ -3617,18 +3695,77 @@ function renderOuting() {
   const rows = outingTimeline();
   if (rows.length) {
     html += `<div class="card outing-plan"><div class="card-head"><h2>Förslag</h2>${listenBtn(outingNarration(), 'Läs upp')}</div><ol class="timeline">
-      <li class="tl-start"><b>${esc(outing.plan.start.name)}</b><span class="meta">Start nu</span></li>
-      ${rows.map((r) => r.type === 'home' ? `<li class="tl-home"><span class="tl-travel">${r.travel} min ${outing.walk ? 'promenad' : 'bilväg'}</span><b>Tillbaka</b><span class="meta">ca ${r.at}</span></li>`
+      <li class="tl-start"><b>${esc(outing.plan.start.name)}</b><span class="meta">${outing.plan.later ? `Start${outing.plan.start.area ? ` · ${esc(outing.plan.start.area)}` : ''}` : 'Start nu'}</span></li>
+      ${rows.map((r) => r.type === 'home' ? `<li class="tl-home"><span class="tl-travel">${r.travel} min ${outing.walk ? 'promenad' : 'bilväg'}</span><b>Tillbaka</b><span class="meta">${outing.plan.later ? `Hela utflykten tar ca ${fmtMin(r.total)}` : `ca ${r.at}`}</span></li>`
         : `<li class="${r.type === 'food' ? 'tl-food' : ''}">${r.travel != null ? `<span class="tl-travel">${r.travel} min ${outing.walk ? 'promenad' : 'bilväg'}</span>` : ''}
           <b>${r.x.wiki ? `<a href="${esc(readUrl(r.x.wiki))}" target="_blank" rel="noopener">${esc(r.x.name)}</a>` : esc(r.x.name)}</b>
-          <span class="meta">${r.type === 'food' ? icon('food') : icon(kindIcon(r.x.kind, r.x.name))}<span>${esc(r.x.kind || '')} · ca ${r.at} · stanna ${r.stay} min</span></span>${r.x.films ? `<span class="meta">${icon('film')}<span>${esc(r.x.films.slice(0, 3).join(', '))}</span></span>` : ''}${r.type === 'stop' && isAlcoholTour() ? `<a class="meta" href="https://www.google.com/maps/dir/?api=1&destination=${r.x.lat.toFixed(5)},${r.x.lon.toFixed(5)}&travelmode=transit" target="_blank" rel="noopener">Kollektivt hit</a>` : ''}${r.type === 'stop' ? ticketBtn(r.x, 'utflykt') : ''}</li>`).join('')}
+          <span class="meta">${r.type === 'food' ? icon('food') : icon(kindIcon(r.x.kind, r.x.name))}<span>${esc(r.x.kind || '')}${outing.plan.later ? '' : ` · ca ${r.at}`} · stanna ${r.stay} min</span></span>${r.x.films ? `<span class="meta">${icon('film')}<span>${esc(r.x.films.slice(0, 3).join(', '))}</span></span>` : ''}${r.type === 'stop' && isAlcoholTour() ? `<a class="meta" href="https://www.google.com/maps/dir/?api=1&destination=${r.x.lat.toFixed(5)},${r.x.lon.toFixed(5)}&travelmode=transit" target="_blank" rel="noopener">Kollektivt hit</a>` : ''}${r.type === 'stop' ? ticketBtn(r.x, 'utflykt') : ''}</li>`).join('')}
     </ol>
     ${outing.walk ? `<button type="button" class="primary go-wide" data-walk="start">${icon('play')}<span>Starta ljudguiden</span></button><p class="meta">Ljudguiden berättar om varje stopp när du kommer fram och säger sedan vart du ska gå. Låt appen vara öppen.</p>` : ''}
     <a class="${outing.walk ? 'link' : 'primary go-wide'}" href="${esc(outingUrl())}" target="_blank" rel="noopener">Öppna i Google Maps</a>
+    ${saveOutingBtn()}
     ${isAlcoholTour() ? tourStays() : ''}
     <button type="button" class="link" data-out="again">Visa ett annat förslag</button></div>`;
   }
-  return html;
+  return html + savedOutingsCard();
+}
+
+// ---------- Sparade utflykter: en att göra-lista som man kan öppna igen och bocka av ----------
+// Hela förslaget sparas, så att det går att öppna utan att söka på nytt. Listan följer med kontot (SYNC_KEYS i cloud.js).
+const MAX_OUTINGS = 100;
+const getOutings = () => { try { return JSON.parse(localStorage.getItem('outings') || '[]'); } catch { return []; } };
+const setOutings = (l) => localStorage.setItem('outings', JSON.stringify(l));
+const OUTING_SAVED = {
+  phone: 'Sparad i din telefon, under Sparade utflykter. Logga in om du vill ha den på fler enheter.',
+  account: 'Sparad i telefonen och i ditt konto, under Sparade utflykter.',
+  waiting: 'Sparad i telefonen, under Sparade utflykter. Den läggs i ditt konto när appen får kontakt.',
+};
+const slimStop = (x) => x && ({ name: x.name, kind: x.kind || '', lat: Number(x.lat.toFixed(5)), lon: Number(x.lon.toFixed(5)), ...(x.wiki && { wiki: x.wiki }), ...(x.intl && { intl: x.intl }), ...(x.own && { own: true }), ...(x.films && { films: x.films.slice(0, 3) }), ...(x.desc && { desc: x.desc.slice(0, 300) }) });
+function saveOuting() {
+  const p = outing.plan, l = getOutings();
+  if (!p || l.some((o) => o.id === outing.savedId)) return;
+  if (l.length >= MAX_OUTINGS) return toast('Listan är full. Ta bort en sparad utflykt först.');
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const { hours, kids, walk: onFoot, theme, custom } = outing;
+  setOutings([{ id, at: Date.now(), hours, kids, walk: onFoot, theme, custom: theme === 'eget' ? custom : '',
+    plan: { start: { name: p.start.name, area: p.start.area || '', lat: p.start.lat, lon: p.start.lon }, stops: p.stops.map(slimStop), legs: p.legs.map(Math.round), food: slimStop(p.food), foodAfter: p.foodAfter } }, ...l]);
+  outing.savedId = id;
+}
+function openOuting(id) {
+  const o = getOutings().find((x) => x.id === id);
+  if (!o) return;
+  outingRun++; // en sökning som pågår ska inte skriva över den man öppnar
+  const web = (x) => x && ({ ...x, wiki: safeUrl(x.wiki || '') });
+  Object.assign(outing, { hours: o.hours, kids: !!o.kids, walk: !!o.walk, theme: o.theme || '', custom: o.custom || '', loading: false, error: '', savedId: id,
+    where: 'other', placeText: o.plan.start.name, place: o.plan.start, plan: { ...o.plan, stops: o.plan.stops.map(web), food: web(o.plan.food), later: true } });
+  outing.skip.clear();
+  trip.mode = trip.last = 'utflykt';
+  setView('resa');
+  $('.outing-plan')?.scrollIntoView({ block: 'start' });
+}
+function outingsClick(b) {
+  const { saved, id } = b.dataset;
+  if (saved === 'open') return openOuting(id);
+  if (saved === 'rm') { if (!confirmDelete(b)) return; setOutings(getOutings().filter((o) => o.id !== id)); }
+  if (saved === 'done') setOutings(getOutings().map((o) => (o.id === id ? { ...o, done: o.done ? 0 : Date.now() } : o)));
+  render();
+}
+const saveOutingBtn = () => (getOutings().some((o) => o.id === outing.savedId)
+  ? `<p class="meta out-saved">${icon('check')}<span>${OUTING_SAVED[cloud.savedIn()]}</span></p>`
+  : `<button type="button" class="pick go-wide" data-out="save">Spara utflykten</button>`);
+function outingRow(o) {
+  const title = o.theme === 'eget' ? `<h3 class="no-i18n">${esc(capFirst(o.custom))}</h3>` : `<h3>${OUT_THEMES[o.theme]?.label || (o.walk ? 'Promenad' : 'Utflykt')}</h3>`;
+  const time = OUT_HOURS.find(([h]) => h === o.hours)?.[1];
+  return `<div class="item nofold out-row ${o.done ? 'done' : ''}"><button type="button" class="out-check" role="checkbox" aria-checked="${!!o.done}" aria-label="Gjord" data-saved="done" data-id="${esc(o.id)}">${o.done ? '✓' : ''}</button>
+    <div class="item-main">${title}<div class="meta">${[esc(o.plan.start.name), time, o.walk ? 'Promenad' : 'Bil', `${o.plan.stops.length} stopp`].filter(Boolean).join(' · ')}</div><div class="meta no-i18n">${esc(o.plan.stops.map((x) => x.name).join(', '))}</div></div>
+    <div class="item-actions"><button type="button" class="go" data-saved="open" data-id="${esc(o.id)}">Öppna</button><button type="button" class="link inline" data-saved="rm" data-id="${esc(o.id)}">Ta bort</button></div></div>`;
+}
+// De som är kvar att göra först, de avbockade sist.
+function savedOutingsCard(start = true) {
+  const l = getOutings();
+  if (!l.length) return '';
+  const left = l.filter((o) => !o.done);
+  return fold('utflykter', 'check', 'Sparade utflykter', shortList('utflykter', [...left, ...l.filter((o) => o.done)].map(outingRow), 5), { start, note: left.length ? `${left.length} kvar att göra` : 'Alla är gjorda' });
 }
 
 // ---------- Ljudguide till fots: nästa berättelse startar när du kommer fram ----------
@@ -3705,14 +3842,18 @@ function walkCard() {
 
 // Tiden räknas från starten, så den visas bara när rutten är uträknad.
 const pickedCard = () => (trip.to && trip.picked.length ? card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${trip.route && p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join('')) : '');
+// Fliken Upplev längst ner: upplevelserna och sällskapsspelen. Den delar vy med Resa (trip.mode 'turer'), trip.exp är vad som visas.
+const expTabs = () => `<div class="segmented two ic-tabs" role="tablist">${[['turer', 'Upplevelser', 'play'], ['spel', 'Spel & Berättelser', 'game']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.exp || 'turer') === k}" data-exp="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
+// Vad sidan gör, direkt under rubriken.
+const lead = (text) => `<p class="view-lead">${text}</p>`;
 function renderTrip() {
   const r = trip.route;
-  const modeTabs = `<div class="segmented three ic-tabs" role="tablist">${[['resa', 'Resa till', 'car'], ['utflykt', 'Utflykt', 'route'], ['turer', 'Upplevelser', 'play']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
+  const modeTabs = `<div class="segmented two ic-tabs" role="tablist">${[['resa', 'Resa till', 'car'], ['utflykt', 'Utflykt', 'route']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
   if (tours.making() && !tours.fullScreen()) return `<div class="view-head"><div><h1>Skapa eget</h1></div></div>${tours.render()}`;
-  if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Upplevelser</h1></div></div>${modeTabs}${parkedCard()}${tours.render()}${gamesCard()}`;
-  if (trip.mode === 'utflykt') return `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Utflykt</h1></div></div>${modeTabs}${walkCard()}${renderOuting()}`;
+  if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Upplevelser</h1></div></div>${expTabs()}${parkedCard()}${trip.exp === 'spel' ? gamesCard() : tours.render()}`;
+  if (trip.mode === 'utflykt') return `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Utflykt</h1></div></div>${lead('Säg hur lång tid ni har, så föreslår jag en runda med sevärdheter, och mat om ni har minst tre timmar. Den börjar och slutar där du är nu, eller på en annan plats som du väljer. Du kan spara utflykten och göra den senare.')}${modeTabs}${walkCard()}${renderOuting()}`;
   const stopRows = trip.stops.map((st, i) => `<div class="trip-row"><span class="dot stop${st.sleep ? ' sleep' : ''}"></span><span class="trip-name">${esc(st.name)}${st.sleep ? ' <span class="badge">Övernattning</span>' : ''}</span><button type="button" class="link inline" data-trip="rmstop" data-i="${i}">Ta bort</button></div>`).join('');
-  let html = `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Resan</h1></div>${r && trip.sights ? listenBtn(tripNarration(), 'Läs upp') : ''}</div>${modeTabs}
+  let html = `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Resan</h1></div>${r && trip.sights ? listenBtn(tripNarration(), 'Läs upp') : ''}</div>${r && trip.to ? '' : lead('Skriv in vart du ska, och gärna stopp på vägen. Då visar jag sevärdheter och matställen längs rutten, och du kan öppna hela resan i Google Maps.')}${modeTabs}
     <div class="card form trip">
       <form id="trip-form" autocomplete="off">
         <label class="trip-row"><span class="dot"></span><input id="trip-from" type="search" placeholder="Min position" value="${esc(trip.from?.name || '')}" aria-label="Start"></label>
@@ -3750,7 +3891,6 @@ function renderTrip() {
     else html += renderFood();
   } else if (!trip.loading) {
     html += pickedCard(); // även innan rutten är uträknad, så att gamla stopp inte följer med osynligt
-    html += card('', '<p class="meta">Skriv in vart du ska, och gärna stopp på vägen. Då visar jag sevärdheter och matställen längs rutten, och du kan öppna hela resan i Google Maps.</p>');
     html += fold('mat', 'food', 'Mat nära dig', renderFood());
     html += fold('paus', 'cup', 'Pauser nära dig', renderPauses());
   }
@@ -3860,7 +4000,13 @@ function toggleFav(k) {
   const x = favData.get(k);
   let f = getFavs();
   if (f.some((y) => pickKey(y) === k)) f = f.filter((y) => pickKey(y) !== k);
-  else if (x) f.unshift({ name: x.name || x.title || x.label, lat: x.lat, lon: x.lon, kind: x.kind || x.description || '', wiki: x.wiki || x.url || null, at: Date.now() });
+  else if (x) return gate('save', () => addFav(x));
+  localStorage.setItem('favs', JSON.stringify(f));
+  render();
+}
+function addFav(x) {
+  const f = getFavs().filter((y) => pickKey(y) !== pickKey(x)); // kan ha kommit från kontot under inloggningen
+  f.unshift({ name: x.name || x.title || x.label, lat: x.lat, lon: x.lon, kind: x.kind || x.description || '', wiki: x.wiki || x.url || null, at: Date.now() });
   localStorage.setItem('favs', JSON.stringify(f.slice(0, 200)));
   render();
 }
@@ -3965,6 +4111,7 @@ function renderMine() {
   html += renderGroups();
   const favs = getFavs();
   if (favs.length) html += fold('favs', 'star', 'Favoriter', shortList('favs', favs.map((f) => `<div class="item">${tile(kindIcon(f.kind, f.name))}<div class="item-main"><h3>${f.wiki ? `<a href="${esc(readUrl(safeUrl(f.wiki)))}" target="_blank" rel="noopener">${esc(f.name)}</a>` : esc(f.name)}</h3><div class="meta">${esc(f.kind || '')}${state.lat != null ? ` · ${fmtDist(distKm(state.lat, state.lon, f.lat, f.lon))}` : ''}</div></div><div class="item-actions">${favBtn(f)}<a class="go" href="${esc(mapsUrl(f.lat, f.lon))}" target="_blank" rel="noopener">Hitta hit</a></div></div>`), 5), { note: `<span class="no-i18n">${favs.length}</span>` });
+  html += savedOutingsCard(false);
   html += renderDiary();
   return html;
 }
@@ -4030,6 +4177,9 @@ async function saveDiaryForm() {
   const note = $('#diary-note').value.trim();
   const files = [...($('#diary-photos').files || [])].slice(0, 12);
   if (!note && !files.length) return;
+  gate('save', () => putDiary(note, files));
+}
+async function putDiary(note, files) {
   const btn = $('#diary-form button[type=submit]'); if (btn) { btn.disabled = true; btn.textContent = 'Sparar…'; }
   const photos = [];
   for (const f of files) {
@@ -4072,7 +4222,7 @@ async function shareDiary() {
 // ---------- Egna platser (i telefonen, och i kontot om man är inloggad) ----------
 
 const OWN_SAVED = {
-  phone: 'Platserna sparas bara i din telefon.',
+  phone: 'Du loggar in när du sparar, så följer platserna med om du byter telefon.',
   account: 'Platserna sparas i telefonen och i ditt konto, och bara du ser dem tills du delar dem.',
   waiting: 'Kontot går inte att nå just nu. Platserna sparas i telefonen och läggs i ditt konto nästa gång det går.',
 };
@@ -4186,6 +4336,9 @@ async function groupAction(a, gid) {
 async function saveOwnForm() {
   const name = $('#own-name').value.trim(), desc = $('#own-desc').value.trim(), where = $('#own-where').value.trim(), how = $('#own-how').value.trim(), all = !!$('#own-all')?.checked;
   if (!name) return;
+  gate('save', () => putOwn({ name, desc, where, how, all }));
+}
+async function putOwn({ name, desc, where, how, all }) {
   let pos;
   try {
     if (where) pos = await geocode(where);
@@ -4258,18 +4411,17 @@ async function shareOwn(a, id, gid) {
 
 // ---------- Konto (Firebase): sparar nycklar och inställningar, delning ----------
 
-// Kommer man från storiway.com syns en rad överst: man är i appen nu, och här är vägen tillbaka. Appen har en egen inloggning.
-const fromSite = /^https:\/\/(www\.)?storiway\.com\//.test(document.referrer);
-if (fromSite) try { sessionStorage.setItem('from-site', '1'); } catch { /* lagringen är avstängd */ }
-let siteBar = fromSite;
-try { siteBar = sessionStorage.getItem('from-site') === '1'; } catch { /* bara den här sidvisningen */ }
-function renderSiteBar() {
-  document.querySelectorAll('[data-site]').forEach((a) => { a.href = `https://storiway.com/${a.dataset.site}?sprak=${state.lang}`; });
-  $('#site-bar').hidden = !siteBar;
-  $('#site-login').hidden = !cloud.account.ready || !!cloud.account.user;
-}
+// Vägen till hemsidan, på samma språk som appen.
+const siteLinks = () => document.querySelectorAll('[data-site]').forEach((a) => { a.href = `https://storiway.com/${a.dataset.site}?sprak=${state.lang}`; });
+// Lösenordsfältet finns bara när man har öppnat inloggningen, annars vill webbläsaren spara lösenord när man byter sida.
+const MAIL_FORM = `<form id="acct-form" autocomplete="on">
+        <input id="acct-email" type="email" autocomplete="username" placeholder="E-post" aria-label="E-post" required>
+        <input id="acct-pass" type="password" autocomplete="current-password" placeholder="Lösenord (minst 6 tecken)" aria-label="Lösenord" required minlength="6">
+        <div class="trip-buttons"><button type="submit" class="primary small">Logga in</button><button type="button" class="link inline" id="acct-create">Skapa konto</button></div>
+        <button type="button" class="link inline" id="acct-reset">Glömt lösenordet?</button>
+      </form>`;
 function renderAccount() {
-  renderSiteBar();
+  siteLinks();
   const el = $('#account');
   if (!el) return;
   const a = cloud.account;
@@ -4281,15 +4433,10 @@ function renderAccount() {
     return;
   }
   const invite = sessionStorage.getItem('join-group') ? '<p class="meta err">Du har fått en inbjudan till en grupp. Logga in för att gå med.</p>' : '';
-  el.innerHTML = `${invite}<p class="meta">Logga in så sparas dina nycklar och inställningar, och du kan dela platser med vänner. Utan konto fungerar allt annat som vanligt.</p>${err}
+  el.innerHTML = `${invite}<p class="meta">Du kan prova allt utan konto. Logga in när du vill spara, skapa, köpa, dela eller starta ett gruppspel. Kontot är gratis.</p>${err}
     <button type="button" class="primary small" id="acct-google">Logga in med Google</button>
     <details class="howto" id="acct-mail"><summary>Logga in med e-post i stället</summary>
-      <form id="acct-form" autocomplete="on">
-        <input id="acct-email" type="email" autocomplete="username" placeholder="E-post" aria-label="E-post" required>
-        <input id="acct-pass" type="password" autocomplete="current-password" placeholder="Lösenord (minst 6 tecken)" aria-label="Lösenord" required minlength="6">
-        <div class="trip-buttons"><button type="submit" class="primary small">Logga in</button><button type="button" class="link inline" id="acct-create">Skapa konto</button></div>
-        <button type="button" class="link inline" id="acct-reset">Glömt lösenordet?</button>
-      </form>
+      <div id="acct-mail-box"></div>
     </details>`;
 }
 // Hur mycket som är kvar av betald röst och AI. Syns bara när den är påslagen för kontot.
@@ -4310,7 +4457,7 @@ function accessHtml() {
 }
 // Nyckelkoden: API-nycklarna krypteras i telefonen innan de sparas i kontot.
 function vaultHtml(a) {
-  const form = (btn, ph) => `<form id="vault-form" class="vault-form"><input id="vault-code" type="password" autocomplete="off" minlength="6" placeholder="${ph}" aria-label="Nyckelkod" required><button type="submit" class="primary small">${btn}</button></form>`;
+  const form = (btn, ph) => `<form id="vault-form" class="vault-form"><input id="vault-code" type="text" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false" minlength="6" placeholder="${ph}" aria-label="Nyckelkod" required><button type="submit" class="primary small">${btn}</button></form>`;
   if (a.vault === 'open') return `<div class="vault ok"><p class="meta"><b>🔒 Nycklarna är krypterade.</b> De sparas i kontot låsta med din nyckelkod. Ingen annan kan läsa dem, inte heller den som driver appen. På en ny telefon loggar du in och skriver koden en gång.</p><button type="button" class="link inline" id="vault-reset">Byt eller glömt koden</button></div>`;
   if (a.vault === 'locked') return `<div class="vault"><p class="meta"><b>🔒 Dina nycklar finns krypterade i kontot.</b> Skriv din nyckelkod för att hämta dem till den här telefonen.</p>${form('Hämta nycklar', 'Din nyckelkod')}<button type="button" class="link inline" id="vault-reset">Glömt koden?</button></div>`;
   return `<div class="vault"><p class="meta"><b>Spara nycklarna krypterat.</b> Välj en nyckelkod (minst 6 tecken) som du kommer ihåg. API-nycklarna låses med koden i telefonen innan de sparas, så ingen annan kan läsa dem, inte heller den som driver appen. Utan kod sparas nycklarna bara i den här telefonen.</p>${form('Spara med kod', 'Välj en nyckelkod')}</div>`;
@@ -4355,6 +4502,7 @@ function initAccount() {
   } catch { /* vissa webbläsare tillåter inte detta; då synkas det vid nästa ändring */ }
   let wasUser = null;
   cloud.initCloud(() => {
+    if (loginChanged()) return renderAccount();
     const uid = cloud.account.user?.uid || null;
     if (uid !== wasUser) {
       wasUser = uid;
@@ -4368,6 +4516,7 @@ function initAccount() {
     tours.onAccount();
     gamesAccount();
     render();
+    loginDone();
   });
   renderAccount();
   const g = new URLSearchParams(location.search).get('grupp');
@@ -4865,7 +5014,7 @@ async function notifyReports(fresh) {
   try { (await navigator.serviceWorker?.ready)?.showNotification(title, { body, tag: 'platsguiden-report', icon: 'icons/storiway-192.png', badge: 'icons/storiway-192.png', data: { report: true } }); }
   catch { try { new Notification(title, { body }); } catch { /* ingen notis */ } }
 }
-const REPORT_VIEWS = { har: 'Här', historia: 'Historia', sevart: 'Sevärt', resa: 'Resa', fraga: 'Fråga', land: 'Upplev landet', spel: 'Spela tillsammans', hemsida: 'Hemsidan' };
+const REPORT_VIEWS = { har: 'Här', historia: 'Historia', sevart: 'Sevärt', resa: 'Resa', fraga: 'Fråga', land: 'Upplev landet', spel: 'Spel & Berättelser', hemsida: 'Hemsidan' };
 // Rubriken sparas på svenska: typen först och sedan det som rapporten gäller, t.ex. en titel som någon har skrivit.
 function reportHead(x) {
   const kind = Object.values(REPORT_KINDS).find((k) => (x.what || '').startsWith(k)), rest = kind ? x.what.slice(kind.length).replace(/^: /, '') : x.what;
@@ -5138,7 +5287,7 @@ function renderHeroInfo() {
 const resumeCards = () => tours.resumeCard() + parkedCard();
 function renderHomeContent() {
   let html = '';
-  if (!state.lat) return tours.homeCard() + renderMine() + feedbackCard();
+  if (!state.lat) return countCard() + tours.homeCard() + renderMine() + feedbackCard();
   // Nycklar när de behövs: tips om mänsklig röst först när man har använt uppläsningen några gånger.
   if (!cloudEnabled() && Number(localStorage.getItem('reads') || 0) >= 2 && !localStorage.getItem('hint-voice-off')) {
     html += `<div class="card hint"><h2>Vill du ha en mer mänsklig röst?</h2><p>Telefonens röst kan låta robotaktig. Med en egen gratis Google-nyckel läser appen upp med en naturlig röst. Det tar ungefär 10 minuter att ordna, enklast på en dator.</p>
@@ -5146,6 +5295,7 @@ function renderHomeContent() {
   }
   const spot = closest(), here = spot?.name ? spot : nearbyList()[0];
   if (here && here.dist != null && here.dist < 1) html += card('Precis här', here.name ? sightItem(here) : articleItem(here), 'pin');
+  html += countCard();
   html += tours.hereCard();
   const ca = state.cityArticle;
   if (ca) html += card(`Om ${ca.title}`, `${ca.intro ? `<p>${esc(firstSentences(ca.intro, 4))}</p>` : ''}${sourceLink(ca)}${foreignArticle(ca) ? `<p class="meta">${foreignArticle(ca)}</p>` : ''}`, 'book');
@@ -5160,6 +5310,9 @@ function renderHomeContent() {
   if (sights.length) html += card('Nära dig', sights.slice(0, 3).map(sightItem).join('') + `<button class="link" data-view="sevart">Visa alla sevärdheter</button>`, 'eye');
   return html + renderMine() + feedbackCard();
 }
+// Frågan om att räknas (rakna.js). Båda svaren är lika lätta att välja, och utan svar räknas bara öppningen.
+const countCard = () => (countAnswer() || !localStorage.getItem('welcomed') ? '' : `<div class="card"><h2>Får vi räkna dig?</h2><p>Vi vill veta hur många som använder Storiway. Säger du ja sparar telefonen när du senast räknades. Vi får bara veta att någon har använt appen, inte vem, var eller till vad.</p>
+  <div class="yes-no"><button type="button" class="pick" data-count="ja">Ja, räkna mig</button><button type="button" class="pick" data-count="nej">Nej tack</button></div></div>`);
 const feedbackCard = () => card('Saknar du något?', '<p>Berätta vad du saknar eller vad som kan bli bättre. Du behöver inget konto.</p><button type="button" class="primary small" data-report="general">Tyck till</button>', 'msg');
 
 // Namn på s, x och z får inget extra s på svenska (Västerås historia). Övriga språk känner igen mönstret med s.
@@ -5167,7 +5320,7 @@ const historyTitle = (t) => `${t}${state.lang === 'sv' && /[sxz]$/i.test(t) ? ''
 const eventIcon = (e) => { const k = kindIcon(`${e.label} ${e.desc}`); return ['shield', 'ship', 'church', 'castle'].includes(k) ? k : 'clock'; };
 function renderHistory() {
   if (!state.lat) return emptyState();
-  let html = `<div class="view-head"><div><p class="eyebrow">${esc(state.settlement?.name || '')}</p><h1>Historia</h1></div>${listenBtn(historyNarration(), 'Läs upp allt')}</div>`;
+  let html = `<div class="view-head"><div><p class="eyebrow">${esc(state.settlement?.name || '')}</p><h1>Historia</h1></div>${listenBtn(historyNarration(), 'Läs upp allt')}</div>${lead('Vad som har hänt på platsen och i trakten. Tryck på en rad för att läsa eller höra mer.')}`;
   const sec = findSection(HISTORY_HEADS);
   if (sec) html += card(historyTitle(state.cityArticle.title), shortText('historia', paragraphs(sec.text, 10).split(/(?<=<\/p>)/)) + sourceLink(state.cityArticle) + (foreignArticle(state.cityArticle) ? `<p class="meta">${foreignArticle(state.cityArticle)}</p>` : ''), 'book');
   else if (state.loading) html += skeleton('Historia');
@@ -5281,7 +5434,7 @@ function showThen(i) {
 function renderSights() {
   if (!state.lat) return emptyState();
   const list = sightsForView();
-  let html = `<div class="view-head"><div><p class="eyebrow">I närheten</p><h1>Sevärt</h1></div>${list.length ? listenBtn(sightsNarration(), 'Läs upp allt') : ''}</div>`;
+  let html = `<div class="view-head"><div><p class="eyebrow">I närheten</p><h1>Sevärt</h1></div>${list.length ? listenBtn(sightsNarration(), 'Läs upp allt') : ''}</div>${lead('Det som är värt att se i närheten, det närmaste först. Tryck på en rad för att läsa eller höra mer.')}`;
   html += '<div class="map-slot" data-map="sevart"></div>';
   if (list.length) {
     const note = state.sights.length ? '' : '<p class="meta">Kartdatabasen svarade inte just nu, så listan bygger på Wikipedia.</p>';
@@ -5300,7 +5453,7 @@ function renderSights() {
 
 function renderAsk() {
   const ex = ['Hur många bor här?', 'Vilken kommun hör jag till?', 'Vad har hänt här?', 'När grundades staden?', 'Vad finns att se?'];
-  return `<div class="view-head"><div><p class="eyebrow">Fråga om platsen</p><h1>Vad undrar du?</h1></div></div>
+  return `<div class="view-head"><div><p class="eyebrow">Fråga om platsen</p><h1>Vad undrar du?</h1></div></div>${lead('Skriv eller säg din fråga, så svarar jag utifrån det jag vet om platsen.')}
     <form id="ask-form" class="ask" autocomplete="off">
       <input id="ask-input" type="text" enterkeyhint="send" placeholder="Fråga något om platsen…" aria-label="Din fråga">
       <button type="button" id="btn-mic" class="mic" aria-label="Fråga med rösten">${ICON.mic}</button>
@@ -5558,8 +5711,14 @@ const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, 
 
 // Fliken som lyser längst ner. Skapa är ingen egen vy, se making() i tours.js.
 function markTabs() {
-  const on = tours.making() ? 'skapa' : { land: 'har', goda: 'resa', spel: 'resa' }[state.view] || state.view;
+  const on = tours.making() ? 'skapa' : state.view === 'resa' && trip.mode === 'turer' ? 'upplev' : { land: 'har', goda: 'upplev', spel: 'upplev' }[state.view] || state.view;
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === on)));
+}
+function openExp() {
+  trip.mode = 'turer';
+  if (tours.wasMaking()) tours.leaveMake();
+  if (state.view === 'spel') trip.exp = 'spel';
+  setView('resa');
 }
 function render() {
   updateDrive();
@@ -5948,19 +6107,26 @@ function init() {
   });
   $('#settings-close').addEventListener('click', () => $('#settings').close());
   $('#player-stop').addEventListener('click', stopSpeaking);
+  $('#player-back').addEventListener('click', speechBack);
+  // 'Upplev' är redan en rubrik (Upplev landet) med andra översättningar.
+  $('#tab-upplev').textContent = state.lang === 'sv' ? 'Upplev' : i18n.t('Upplev andras');
   $('#tabs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-view]');
     if (!b) return;
     unlockSpeech();
     stopSpeaking();
     if (b.dataset.view === 'skapa') return tours.openMake();
-    if (b.dataset.view === 'resa' && (tours.making() || (state.view !== 'resa' && tours.wasMaking()))) { tours.leaveMake(); trip.mode = 'resa'; }
+    if (b.dataset.view === 'upplev') return openExp();
+    // Upplev och Skapa ligger i samma vy som Resa. En tur som pågår pausas, som när man byter till en annan flik.
+    if (b.dataset.view === 'resa' && trip.mode === 'turer') { if (tours.wasMaking()) tours.leaveMake(); else if (state.view === 'resa') tours.leaving(); trip.mode = trip.last || 'resa'; }
     setView(b.dataset.view, { read: true });
   });
   $('#view').addEventListener('click', (e) => {
     if (e.target.closest('#btn-where')) return whereAmI();
     const it = e.target.closest('.item');
     if (foldable(it) && !e.target.closest('a, button, input, select, textarea, label, .item-actions, .more-box')) return toggleItem(it);
+    const cn = e.target.closest('[data-count]');
+    if (cn) { setCount(cn.dataset.count === 'ja'); $('#count-me').checked = countAnswer() === 'ja'; toast('Tack! Du kan ändra dig under ⚙.'); return render(); }
     const fv = e.target.closest('[data-fav]');
     if (fv) return toggleFav(fv.dataset.fav);
     if (e.target.closest('[data-guide]')) return toggleGuide();
@@ -6019,7 +6185,7 @@ function init() {
       cloud.decidePlace(sub, act, note).then(loadReviews).catch(() => { reviews.error = 'Det gick inte att spara beslutet.'; render(); });
       return;
     }
-    if (e.target.closest('[data-acct="open"]')) { $('#btn-settings').click(); reveal($('#account'))?.scrollIntoView({ block: 'start' }); return; }
+    if (e.target.closest('[data-acct="open"]')) return askLogin();
     const dy = e.target.closest('[data-diary]');
     if (dy) {
       const a = dy.dataset.diary;
@@ -6042,7 +6208,9 @@ function init() {
     const sec = e.target.closest('[data-section]');
     if (sec) { trip.section = sec.dataset.section; return render(); }
     const tm = e.target.closest('[data-tripmode]');
-    if (tm) { trip.mode = tm.dataset.tripmode; return render(); }
+    if (tm) { trip.mode = trip.last = tm.dataset.tripmode; return render(); }
+    const ex = e.target.closest('[data-exp]');
+    if (ex) { trip.exp = ex.dataset.exp; return render(); }
     const gd = e.target.closest('[data-goda]');
     if (gd) return godaClick(gd);
     const ld = e.target.closest('[data-land]');
@@ -6057,17 +6225,24 @@ function init() {
     const ob = e.target.closest('[data-out]');
     if (ob) {
       const k = ob.dataset.out;
+      if (k === 'save') return gate('save', () => { saveOuting(); render(); });
+      readOutPlace();
       if (k === 'h') outing.hours = Number(ob.dataset.v);
       else if (k === 'theme') setOutTheme(ob.dataset.v);
       else if (k === 'kids') outing.kids = !outing.kids;
       else if (k === 'car') outing.walk = false;
       else if (k === 'walk') outing.walk = true;
       else if (k === 'plan') { unlockSpeech(); parseOuting($('#outing-text')?.value || ''); readCustomTheme(); return planOuting(); }
+      else if (k === 'where') outing.where = ob.dataset.v;
       else if (k === 'again') return planOuting(true);
       if (outing.loading) { outingRun++; outing.loading = false; }
       if (outing.plan && k !== 'plan') outing.plan = null;
-      return render();
+      render();
+      if (k === 'where' && outWhere() === 'other') $('#outing-place')?.focus();
+      return;
     }
+    const so = e.target.closest('[data-saved]');
+    if (so) return outingsClick(so);
     const tb = e.target.closest('[data-trip]');
     if (tb) {
       const a = tb.dataset.trip, i = Number(tb.dataset.i);
@@ -6113,6 +6288,7 @@ function init() {
   });
   $('#view').addEventListener('change', (e) => {
     if (e.target.id === 'outing-custom') { readCustomTheme(); return; }
+    if (e.target.id === 'outing-place') { readOutPlace(); return; }
     if (e.target.id === 'land-select') { land.chosen = e.target.value; e.target.blur(); return render(); }
     if (e.target.id === 'look-file' && e.target.files?.[0]) { lookPhoto(e.target.files[0]); e.target.value = ''; return; }
     if (e.target.id === 'diary-photos') { const n = e.target.files?.length || 0; $('#diary-photo-count').textContent = n ? `${n} ${n === 1 ? 'bild vald' : 'bilder valda'}` : ''; }
@@ -6129,7 +6305,7 @@ function init() {
       cloud.createGroup(n).then((id) => { groupForm = false; render(); groupAction('invite', id); }).catch(() => speak('Gruppen kunde inte skapas just nu.', 'Fel'));
       return;
     }
-    if (e.target.id === 'outing-form') { e.preventDefault(); document.activeElement?.blur(); unlockSpeech(); parseOuting($('#outing-text').value); readCustomTheme(); return planOuting(); }
+    if (e.target.id === 'outing-form' || e.target.id === 'outing-place-form') { e.preventDefault(); document.activeElement?.blur(); unlockSpeech(); readOutPlace(); parseOuting($('#outing-text').value); readCustomTheme(); return planOuting(); }
     if (e.target.id === 'trip-form') { e.preventDefault(); document.activeElement?.blur(); unlockSpeech(); return submitTrip(); }
     if (e.target.id !== 'ask-form') return;
     e.preventDefault();
@@ -6156,6 +6332,9 @@ function init() {
   $('#btn-help').addEventListener('click', () => $('#help').showModal());
   $('#help-close').addEventListener('click', () => $('#help').close());
   initReports();
+  initLogin({ cloud, esc });
+  $('#count-me').checked = countAnswer() === 'ja';
+  $('#count-me').addEventListener('change', (e) => { setCount(e.target.checked); render(); });
   initSheets();
   $('#manual-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -6177,13 +6356,14 @@ function init() {
 
   places.initPlaces({ esc, mapsUrl });
   initGoda({ state, esc, card, setView, distKm, bookBtn, partnerOn, city: () => cityName() || state.settlement?.name || '', games: guideGames, loadGames: loadGameShop, openGame, render, paidTours: tours.forSale, hasPaidTours: tours.hasPaid, openTour: tours.show });
-  tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
-    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, askQuit, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz });
+  tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer, hushVoice,
+    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, askQuit, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz, gate, askLogin });
   initOwnQuiz({ esc, heading, tr: (s) => i18n.t(s, true), confirmDelete, play: playOwnQuiz, mine: tours.ownQuiz, changed: () => { if (!quiz.qs && !quiz.loading) drawQuiz(); } });
-  initGames({ state, cloud, esc, render, setView, showList: () => { tours.leaveMake(); trip.mode = 'turer'; setView('resa'); $('#spel-kort')?.scrollIntoView({ block: 'start' }); } });
+  initGames({ state, cloud, esc, render, setView, isSpeaking, stopSpeaking, showList: () => { tours.leaveMake(); trip.mode = 'turer'; trip.exp = 'spel'; setView('resa'); } });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
-  $('#site-x').addEventListener('click', () => { siteBar = false; try { sessionStorage.removeItem('from-site'); } catch { /* ok */ } renderSiteBar(); });
+  $('#account').addEventListener('toggle', (e) => { if (e.target.id === 'acct-mail') $('#acct-mail-box').innerHTML = e.target.open ? MAIL_FORM : ''; }, true);
+  initCount();
   setView('har');
   if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;
   if (tours.openFromLink() || gamesFromLink()) $('#welcome').hidden = true;

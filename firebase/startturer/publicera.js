@@ -2,7 +2,7 @@
 //   const { publish } = await import('./firebase/startturer/publicera.js'); await publish('Namnet som visas som skapare');
 // Bara några av turerna: await publish('Namnet', ['startpiaf', 'startdietrich']); De andra rörs då inte.
 // Går att köra igen: betyg och status behålls, texterna byts ut.
-import * as cloud from '../../cloud.js?v=27';
+import * as cloud from '../../cloud.js?v=29';
 
 const OWNER = 'startturer'; // inget riktigt konto, så att alla kan sätta betyg
 const rad = (g) => (g * Math.PI) / 180;

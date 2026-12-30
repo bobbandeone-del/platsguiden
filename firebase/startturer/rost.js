@@ -4,13 +4,15 @@
 //   const { voices } = await import('./firebase/startturer/rost.js'); await voices(['startgustav', 'swseansen'], ['sv', 'en']);
 // Först skriver en textmodell regi till varje stycke (viskande, allvarligt, paus), sedan läses texten upp ordagrant och kontrolleras mot texten.
 // Ljudet sparas en gång i market/{tur}/media/n_{språk}_{stopp}, så det kostar inget när någon lyssnar.
+// Spökberättelserna i sagor.js: voices(SAGOR, ['sv', 'en']). Texterna ligger i berattelser/{språk}.js och är öppna, men rösten sparas på samma sätt.
 // Går att köra igen: ljud som redan är gjort av samma text hoppas över, en ändrad text görs om av sig själv.
 // Kostnad: ungefär 2,7 ljudtoken per tecken, 9 dollar per miljon token till och med 2026, sedan 18. maxTokens är en spärr per körning.
-import * as cloud from '../../cloud.js?v=27';
-import { splitMedia } from '../../tours-cloud.js?v=12';
+import * as cloud from '../../cloud.js?v=29';
+import { splitMedia } from '../../tours-cloud.js?v=13';
 
 export const LANGS = ['sv', 'en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];
 export const VOICE = 'Enceladus';
+export const SAGOR = ['sagapim', 'sagamuseet', 'sagatrappan', 'saganattbussen', 'sagafyren'];
 const API = 'https://generativelanguage.googleapis.com/v1beta/models/', TTS = 'gemini-3.8-flash-tts', HEAR = 'gemini-3.5-flash-lite', DIRECT = 'gemini-3.8-flash';
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -156,7 +158,9 @@ async function piece(text, title) {
     tokens += j.usageMetadata?.candidatesTokenCount || 0;
     const a = (j.candidates?.[0]?.content?.parts || []).filter((p) => p.inlineData);
     if (a.length !== 1) continue;
-    const pcm = wav(a[0].inlineData.data), like = await check((await mp3(pcm)).split(',')[1], text);
+    const pcm = wav(a[0].inlineData.data), heard = await check((await mp3(pcm)).split(',')[1], text);
+    // Ett enda ord går inte att höra säkert utan sammanhang. Då räcker det att längden är rimlig.
+    const like = norm(text).length < 12 && pcm.length < 4 * RATE ? Math.max(heard, 0.95) : heard;
     if (!best || like > best.like) best = { pcm, like, segs };
   }
   if (!best) throw new Error('Inget ljud');
@@ -181,8 +185,17 @@ export async function voices(ids, langs = LANGS, { force = false, steps = null, 
   const out = { made: 0, kept: 0, tokens: 0, secs: 0, weak: [], errors: [], stopped: '' }, jobs = [], touched = new Set();
   for (const l of langs) {
     const pack = l === 'sv' ? null : (await import(`../../innehall/turer-${l}.js?rost=${Date.now()}`)).default;
+    const sagor = ids.some((id) => SAGOR.includes(id)) ? (await import(`../../berattelser/${l}.js?rost=${Date.now()}`).catch(() => ({}))).default : null;
     for (const id of ids) {
       const add = (title, sid, text, sv) => text?.trim() && (!steps || steps.includes(sid)) && jobs.push({ t: id, sid, id: `n_${l}_${sid}`, title, text: text.trim(), sv: (sv || text).trim(), marks: PAUSES[id]?.[sid] });
+      if (SAGOR.includes(id)) {
+        if (!sagor) { out.errors.push(`${id} saknas på ${l}`); continue; }
+        // Kortet behövs för att alla ska få läsa ljudet. kind 'saga' gör att det inte visas bland turerna.
+        const card = f.doc(db, 'market', id);
+        if (!(await f.getDoc(card)).exists()) await f.setDoc(card, { kind: 'saga', title: id, desc: '', steps: 0, owner: 'sagor', ownerName: 'Storiway', status: 'live', price: 0, lang: 'sv', at: Date.now(), updatedAt: Date.now(), ratingSum: 0, ratingCount: 0 });
+        for (const [sid, text] of Object.entries(sagor[id].t)) add('A ghost story', sid, text);
+        continue;
+      }
       const t = all.find((a) => a.id === id);
       if (t) { t.steps.forEach((s, i) => add(t.title, s.id, pack ? pack[id]?.[4][i][1] : s.story)); continue; }
       // Storiways egna: texterna finns bara i databasen, aldrig i repot

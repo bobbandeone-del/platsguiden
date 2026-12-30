@@ -15,7 +15,7 @@
 @keyframes flow { to { background-position: 100% 0; } }
 .city .lead { margin: 20px 0 26px; }
 .stage { position: relative; margin-top: auto; padding-top: 126px; }
-.stage svg { display: block; width: 100%; max-width: none; height: clamp(270px, 22vw, 380px); touch-action: pan-y; }
+.stage svg:where(:not(.out)) { display: block; width: 100%; max-width: none; height: clamp(270px, 22vw, 380px); touch-action: pan-y; }
 .b { cursor: pointer; transform-box: fill-box; transform-origin: bottom; scale: 1 var(--p, 1); transition: scale .28s ease-out; animation: speak 3.4s ease-in-out calc(var(--i) * -.41s) infinite alternate; }
 @keyframes speak { from { transform: scaleY(.9); } to { transform: scaleY(1.07); } }
 .b > path:first-child, .b > g { transition: fill .25s, opacity .25s; }
