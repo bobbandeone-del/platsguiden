@@ -164,19 +164,21 @@ const value = (v) => {
   return k === 'integerValue' ? Number(x) : k === 'arrayValue' ? (x.values || []).map(value) : k === 'mapValue' ? fields(x) : k === 'nullValue' ? null : x;
 };
 const fields = (d) => Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, value(v)]));
+// Spökberättelsernas röster ligger också i market, men de är inga turer (sagor.js).
+const isTour = (t) => t.kind !== 'saga';
 async function openMarket() {
   const r = await fetch('https://firestore.googleapis.com/v1/projects/platsguiden/databases/(default)/documents:runQuery', {
     method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'market' }], where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'live' } } }, limit: 500 } }),
   });
   if (!r.ok) throw new Error(`Firestore ${r.status}`);
-  return (await r.json()).filter((x) => x.document).map((x) => ({ ...fields(x.document), id: x.document.name.split('/').pop(), src: 'market' }));
+  return (await r.json()).filter((x) => x.document).map((x) => ({ ...fields(x.document), id: x.document.name.split('/').pop(), src: 'market' })).filter(isTour);
 }
 export async function listMarket() {
   if (!localStorage.getItem('fb-emu')) { try { return await openMarket(); } catch { /* försök med Firebase i stället */ } }
   const { db: d, f } = await db();
   const s = await f.getDocs(f.query(f.collection(d, 'market'), f.where('status', '==', 'live'), f.limit(500)));
-  return s.docs.map((x) => ({ ...x.data(), id: x.id, src: 'market' }));
+  return s.docs.map((x) => ({ ...x.data(), id: x.id, src: 'market' })).filter(isTour);
 }
 // Öppna en tur från en länk: först den granskade, annars skaparens delade version.
 export async function fetchTour(id) {

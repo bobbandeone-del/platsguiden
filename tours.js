@@ -932,7 +932,7 @@ async function hear(t, s, after = '') {
   const from = teller(t), told = from ? await getMedia(from, narrId(t.lang), s.id) : null;
   if (token !== clipToken) return;
   if (told && /^data:audio\//.test(told)) { shareClip(t, s, told); return playClip(told, mediaKey(from, narrId(t.lang), s.id)); }
-  if (from && s.story.trim() && P && !P.noClip) { P.noClip = true; x.toast('Berättarens inspelade röst gick inte att hämta. Appens vanliga röst läser i stället.'); }
+  if (from && s.story.trim() && P && !P.noClip && !t.saga) { P.noClip = true; x.toast('Berättarens inspelade röst gick inte att hämta. Appens vanliga röst läser i stället.'); }
   // Är texten översatt läses översättningen upp. Skaparens egen röst hörs när man väljer originalets språk.
   if (!s.aud || (t.from && s.story.trim())) return say();
   const v = await getMedia(t, s.id, 'aud');
@@ -950,6 +950,10 @@ async function hear(t, s, after = '') {
     try { await clip.play(); if (token === clipToken) x.showPlayer(s.name || 'Tur', true); } catch { /* onerror tar hand om det */ if (token === clipToken && !clip.error) say(); }
   }
 }
+// Till spökberättelserna (sagor.js), som har sin röst på samma ställe och spelar den i samma spelare.
+export const tellStory = (t, s) => hear(t, s);
+export const storyVoice = (t, step) => getMedia(t, narrId(t.lang), step);
+export const unlockVoice = unlockClip;
 // Ett riktigt ljud som hör till berättelsen, med uppgift om var det kommer ifrån.
 const soundCard = (s) => `<div class="card tur-snd"><button type="button" class="primary" data-tur="snd" data-s="${esc(s.id)}">${icon('speaker')}<span>Hör ljudet</span></button><p class="meta no-i18n">${esc(s.snd)}</p></div>`;
 async function playSound(t, id) {

@@ -3,11 +3,13 @@
 //   products/{id}                  { title, price, total, status } i Firestore. Paketet heter allaspel
 //   products/{id}/content/{språk}  { cards } de betalda korten, JSON. Läses av den som har öppnat sitt köp
 // De betalda korten finns på svenska och engelska. Den betalda delen får aldrig läggas i repot (se firebase/spel/bygg.js).
-// Vem sa det? ligger i games-quiz.js. Gratisspelen där man gör något med telefonen ligger i games-fun.js.
+// Vem sa det? ligger i games-quiz.js. Gratisspelen där man gör något med telefonen ligger i games-fun.js,
+// och spökberättelserna i sagor.js.
 
 import { tile } from './icons.js?v=2';
 import { shortList } from './lists.js?v=2';
 import { FUN, isFun, initFun, loadFun, funStart, funStop, funPause, funAct, funDown, funClick, funMounted, viewFun } from './games-fun.js?v=1';
+import { SAGOR, isSaga, initSagor, loadSaga, sagaStart, sagaStop, sagaPause, sagaAct, sagaMounted, viewSagaPage, viewSaga } from './sagor.js?v=1';
 import { initQuiz, quizView, quizAction, quizForm, quizStart, quizBack, quizLeave, quizInvite, quizStored, quizAccount, quizOngoing } from './games-quiz.js?v=2';
 
 let x = null; // { state, cloud, esc, render, setView, showList } från app.js
@@ -36,10 +38,10 @@ const CARDS = [
 ];
 // Ordningen i listan: gammalt och nytt blandat, så att det finns något för alla överst.
 const ORDER = ['stoppdansen', 'vadarjag', 'flaskan', 'ritaordet', 'djurkoren', 'vemsade', 'fingret', 'hetpotatis', 'paren', 'blixten', 'bubblor', 'forfesten', 'vemljuger', 'kanntiden', 'dejten'];
-export const GAMES = [...CARDS, ...FUN].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+export const GAMES = [...[...CARDS, ...FUN].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)), ...SAGOR];
 // Filtret på ålder. 0 = alla.
 const AGES = [[0, 'Alla åldrar'], [3, '3–6 år'], [7, '7–12 år'], [13, '13–17 år'], [18, 'Vuxna']];
-const FROM = { 3: 'från 3 år', 7: 'från 7 år', 13: 'från 13 år', 18: 'för vuxna' };
+const FROM = { 3: 'från 3 år', 7: 'från 7 år', 10: 'från 10 år', 13: 'från 13 år', 18: 'för vuxna' };
 const game = (id) => GAMES.find((g) => g.id === id);
 
 const S = { screen: 'list', id: '', names: read('spel-namn', []), pair: read('spel-par', []), levels: {}, picks: {}, age: read('spel-alder', 0), adult: false, askAdult: '', len: 1, msg: '', play: null, free: {}, paid: {}, sales: null, products: {}, buys: {}, agree: false, sure: false, waiting: '' };
@@ -164,15 +166,15 @@ function shopPanel(id) {
 // Rubriken med Tillbaka, som på en tur. Appens sidhuvud och meny finns kvar runt om.
 const head = (title, no = false) => `<div class="spel-head"><button type="button" class="link tur-back" data-g="back">‹ Tillbaka</button>${title ? `<b ${no ? 'class="no-i18n"' : ''}>${title}</b>` : ''}</div>`;
 const people = (g) => (g.min === g.max ? g.min : `${g.min}–${g.max}`);
-const facts = (g) => `<span class="no-i18n">${people(g)}</span> <span>personer</span> · <span>ungefär</span> <span class="no-i18n">${g.mins} min</span> · <span>${FROM[g.from]}</span>`;
+const facts = (g) => `${isSaga(g.id) ? '' : `<span class="no-i18n">${people(g)}</span> <span>personer</span> · `}<span>ungefär</span> <span class="no-i18n">${g.mins} min</span> · <span>${FROM[g.from]}</span>`;
 const langNote = (id) => (['sv', 'en'].includes(x.state.lang) || !(owned(id) || (salesOn() && S.products[id])) ? '' : '<p class="meta">De betalda korten finns på svenska och engelska.</p>');
 const msg = () => (S.msg ? `<p class="spel-err" role="alert">${S.msg}</p>` : '');
 
 // Listan över spelen, se gamesCard.
 function rows() {
   const st = quizStored(), row = (attrs, ic, name, text, more = '') => `<button type="button" class="item nofold spel-row1" ${attrs}>${tile(ic)}<span class="item-main"><b>${name}</b><span class="meta">${text}</span>${more ? `<span class="meta spel-facts">${more}</span>` : ''}</span></button>`;
-  return (st ? row('data-games="quiz"', 'msg', 'Fortsätt quizet', 'Ni är mitt i Vem sa det?') : '')
-    + shortList(`spel-${S.age}`, GAMES.filter((g) => !S.age || g.ages.includes(S.age)).map((g) => row(`data-games="play" data-id="${g.id}"`, g.icon, g.name, g.desc, facts(g))));
+  const list = (saga) => GAMES.filter((g) => isSaga(g.id) === saga && (!S.age || g.ages.includes(S.age))).map((g) => row(`data-games="play" data-id="${g.id}"`, g.icon, g.name, g.desc, facts(g)));
+  return `<h3 class="spel-part">Spökberättelser</h3>${shortList(`saga-${S.age}`, list(true), 5)}<h3 class="spel-part">Spel</h3>${st ? row('data-games="quiz"', 'msg', 'Fortsätt quizet', 'Ni är mitt i Vem sa det?') : ''}${shortList(`spel-${S.age}`, list(false), 5)}`;
 }
 function namesForm(g) {
   const full = named().length >= g.max;
@@ -197,6 +199,7 @@ const LENS = [['En halvtimme', [3, 3, 2, 1]], ['En timme', [5, 6, 5, 3]], ['Hela
 function viewGame() {
   const g = game(S.id), quiz = g.id === 'vemsade';
   if (isFun(g.id)) return viewFunGame(g);
+  if (isSaga(g.id)) return viewSagaPage(g, head, tile, facts, msg);
   // Det man har köpt men inte öppnat visas först.
   const first = S.waiting || (purchase(g.id) && !purchase(g.id).started);
   const n = named().length, few = !g.optional && !quiz && n < g.min;
@@ -340,6 +343,11 @@ function start() {
     awake();
     return funStart(g.id);
   }
+  if (isSaga(g.id)) {
+    parked = null; quizLeave(); S.play = { names: [] }; S.screen = 'play'; S.msg = '';
+    awake();
+    return sagaStart(g.id);
+  }
   if (!g.optional && names.length < g.min) return;
   if (g.levels && !chosen(g).length) { S.msg = 'Välj minst en sorts kort.'; return draw(); }
   parked = null; quizLeave();
@@ -353,20 +361,21 @@ function start() {
 }
 function end() { S.screen = 'end'; draw(true); }
 const sleep = () => { wake?.release?.().catch(() => {}); wake = null; };
-function quit() { funStop(); S.play = null; parked = null; sleep(); }
+function quit() { funStop(); if (S.play?.saga) sagaStop(); S.play = null; parked = null; sleep(); }
 const PLAY = { flaskan: viewBottle, forfesten: viewParty, dejten: viewDate, vemljuger: viewLiar };
 
 // Spelen ritas i appens vanliga yta (#view), med samma bakgrund, sidhuvud och meny som resten. Vyn heter 'spel'.
 const showing = () => !!root?.isConnected && x.state.view === 'spel';
 export function draw(top = false) {
   if (!showing()) return;
-  const html = S.screen === 'game' ? viewGame() : S.screen === 'end' ? viewEnd() : S.screen === 'quiz' ? quizView(head) : S.screen === 'play' ? (isFun(S.id) ? `${head(game(S.id).name)}<div class="spel-body spel-play fun-${S.id}">${viewFun(S.id)}</div>` : PLAY[S.id]()) : '';
+  const html = S.screen === 'game' ? viewGame() : S.screen === 'end' ? viewEnd() : S.screen === 'quiz' ? quizView(head) : S.screen === 'play' ? (isFun(S.id) ? `${head(game(S.id).name)}<div class="spel-body spel-play fun-${S.id}">${viewFun(S.id)}</div>` : isSaga(S.id) ? `${head(game(S.id).name)}<div class="spel-body spel-play">${viewSaga()}</div>` : PLAY[S.id]()) : '';
   // Det man håller på att skriva får inte försvinna när något ändras i bakgrunden.
   const typed = [...root.querySelectorAll('input[name],textarea[name]')].map((el) => ({ name: el.name, value: el.value, on: el === document.activeElement, a: el.selectionStart, b: el.selectionEnd }));
   const page = root.parentElement, y = page.scrollTop;
   root.innerHTML = html;
   page.scrollTop = top ? 0 : y;
   if (S.screen === 'play' && isFun(S.id)) funMounted();
+  if (S.screen === 'play' && isSaga(S.id)) sagaMounted();
   for (const t of typed) {
     const el = root.querySelector(`[name="${t.name}"]`);
     if (!el) continue;
@@ -408,14 +417,14 @@ function show() { if (showing()) draw(true); else x.setView('spel'); }
 async function openPage(id) {
   S.id = id; S.screen = 'game'; S.msg = ''; S.agree = S.sure = false; S.askAdult = '';
   show();
-  await (isFun(id) ? loadFun(x.state.lang) : loadFree()).catch(() => { S.msg = 'Kunde inte hämta korten. Kontrollera nätet och försök igen.'; });
+  await (isSaga(id) ? loadSaga(id) : isFun(id) ? loadFun(x.state.lang) : loadFree()).catch(() => { S.msg = isSaga(id) ? 'Kunde inte hämta berättelsen. Kontrollera nätet och försök igen.' : 'Kunde inte hämta korten. Kontrollera nätet och försök igen.'; });
   draw();
-  if (isFun(id)) return;
+  if (isFun(id) || isSaga(id)) return;
   if (!S.sales) loadShop();
   if (user()) loadBuy(id);
 }
 
-// Tillbaka till Spela tillsammans i fliken Upplev.
+// Tillbaka till Spel & Berättelser i fliken Upplev.
 function toList() { S.screen = 'list'; x.showList(); }
 
 const ACTS = {
@@ -460,20 +469,21 @@ function quizGo(mode) {
   S.screen = 'quiz'; S.msg = '';
   quizStart(mode, chosen(game('vemsade')).flatMap((k) => d[k] || []));
 }
-function act(k, v, b) { if (k.startsWith('f-')) { if (S.play?.fun) funAct(k, v, b); return; } if (ACTS[k]) return ACTS[k](v, b); if (S.screen === 'quiz') quizAction(k, v, b); }
+function act(k, v, b) { if (k.startsWith('s-')) return sagaAct(k, v); if (k.startsWith('f-')) { if (S.play?.fun) funAct(k, v, b); return; } if (ACTS[k]) return ACTS[k](v, b); if (S.screen === 'quiz') quizAction(k, v, b); }
 
 // ---------- För resten av appen ----------
 
 export function initGames(ctx) {
   x = ctx;
   initFun({ P: () => S.play, el: () => root, draw, esc, shuffle, showing, lang: () => x.state.lang });
+  initSagor({ P: () => S.play, el: () => root, draw, esc, showing, lang: () => x.state.lang, isSpeaking: ctx.isSpeaking, stopSpeaking: ctx.stopSpeaking });
   initQuiz({ ...ctx, draw, shuffle, names: () => S.names, setNames: (l) => { S.names = l; write('spel-namn', l); }, cardLang,
     leave: (screen) => { S.id = 'vemsade'; if (screen === 'list') return toList(); S.screen = screen; draw(true); }, login: ACTS.login });
 }
 export function openGame(id) { if (game(id)) openPage(id); else toList(); }
 // Körs när man går till en annan flik eller startsidan. Ett pågående spel väntar tills man trycker Fortsätt, eller tills appen stängs.
 export function parkGame() {
-  if (S.screen === 'play' || (S.screen === 'quiz' && quizOngoing())) { parked = { id: S.screen === 'quiz' ? 'vemsade' : S.id, screen: S.screen }; sleep(); if (S.play?.fun) funPause(); }
+  if (S.screen === 'play' || (S.screen === 'quiz' && quizOngoing())) { parked = { id: S.screen === 'quiz' ? 'vemsade' : S.id, screen: S.screen }; sleep(); if (S.play?.fun) funPause(); if (S.play?.saga) sagaPause(); }
   else if (!parked) dropGame();
   S.screen = 'list';
   document.querySelector('#view').classList.remove('spel-on');
@@ -488,8 +498,8 @@ export const parkedCard = () => (parked ? `<div class="card tur-resume"><h2>${ga
 export function dropGame() { quit(); quizLeave(); }
 // Ett spel pågår: då laddas appen inte om för en ny version.
 export const gamesBusy = () => showing() || !!parked;
-// Listan under Spela tillsammans i fliken Upplev.
-export const gamesCard = () => `<div class="card" id="spel-kort"><h2>Spela tillsammans</h2><p class="meta">Spel för barn och vuxna som fungerar var som helst.</p><h3 class="spel-age" id="spel-age">Hur gamla är ni?</h3><div class="chips" role="group" aria-labelledby="spel-age">${AGES.map(([k, l]) => `<button type="button" class="chip ${S.age === k ? 'on' : ''}" aria-pressed="${S.age === k}" data-games="age" data-id="${k}">${l}</button>`).join('')}</div>${rows()}</div>`;
+// Listan under Spel & Berättelser i fliken Upplev.
+export const gamesCard = () => `<div class="card" id="spel-kort"><h2>Spel & Berättelser</h2><p class="meta">Spel och spökberättelser för barn och vuxna, var ni än är.</p><h3 class="spel-age" id="spel-age">Hur gamla är ni?</h3><div class="chips" role="group" aria-labelledby="spel-age">${AGES.map(([k, l]) => `<button type="button" class="chip ${S.age === k ? 'on' : ''}" aria-pressed="${S.age === k}" data-games="age" data-id="${k}">${l}</button>`).join('')}</div>${rows()}</div>`;
 // Tryck på något med data-games någonstans i appen
 export function gamesTap(b, askQuit) {
   const a = b.dataset.games;
@@ -502,7 +512,7 @@ export function gamesTap(b, askQuit) {
 // Till guiden "Vad ska vi göra?": bara det som går att köpa just nu.
 export const guideGames = () => (salesOn() ? CARDS.filter((g) => S.products[g.id]).map((g) => ({ id: g.id, name: g.name, desc: g.desc, price: S.products[g.id].price, mins: g.mins, who: g.who, mood: g.mood, adult: false })) : []);
 export const loadGameShop = loadShop;
-export function gamesAccount() { if (!showing()) return; if (S.screen === 'game') { if (isFun(S.id)) return; loadShop(); loadBuy(S.id); } else if (S.screen === 'quiz') quizAccount(); }
+export function gamesAccount() { if (!showing()) return; if (S.screen === 'game') { if (isFun(S.id) || isSaga(S.id)) return; loadShop(); loadBuy(S.id); } else if (S.screen === 'quiz') quizAccount(); }
 // ?sallskap=<spel> öppnar ett spel (även efter köp), ?quiz=<kod> är en inbjudan till Vem sa det?
 export function gamesFromLink() {
   const q = new URLSearchParams(location.search), id = q.get('sallskap'), code = q.get('quiz');

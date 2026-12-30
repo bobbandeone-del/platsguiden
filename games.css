@@ -142,3 +142,41 @@
 .spel .fun-time { font-size: clamp(64px, 22vw, 110px); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .spel .fun-stop { min-height: 120px; font-size: 30px; border-radius: 28px; background: #c93328; color: #fff; touch-action: none; }
 @media (prefers-reduced-motion: reduce) { .fun-dance, .fun-shake { animation: none; } }
+.spel-part { margin: 20px 0 4px; font-size: 18px; }
+
+/* Spökberättelserna (sagor.js) */
+.saga { flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px; }
+.saga-scare i { font-style: normal; opacity: .22; }
+.saga-pic { border-radius: 26px; overflow: hidden; aspect-ratio: 9 / 5; max-height: 44dvh; box-shadow: var(--shadow); flex: 0 0 auto; background: #0a0d16; }
+.saga-pic svg { display: block; width: 100%; height: 100%; }
+.saga-text { font-size: 18.5px; line-height: 1.55; user-select: text; -webkit-user-select: text; }
+.spel .saga-text p { margin: 0 0 12px; }
+.spel .saga-do { font-size: 20px; font-weight: 750; text-align: center; margin: 4px 0; text-wrap: balance; }
+.saga-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; margin-top: 6px; }
+.saga-val { display: grid; gap: 10px; } .spel .saga-val .primary { margin: 0; min-height: 60px; font-size: 18px; }
+.saga-end { text-align: center; } .spel .saga-end h2 { font-size: 28px; margin: 0; }
+.saga-tap { display: grid; place-items: center; width: 132px; height: 132px; margin: 10px auto; border-radius: 50%; background: var(--ton); color: var(--ton-ink); touch-action: manipulation; transition: transform .08s; }
+.saga-tap:active { transform: scale(.93); } .saga-tap svg.i { width: 56px; height: 56px; } .saga-tap b { font-size: 56px; font-variant-numeric: tabular-nums; }
+.saga-dots { display: flex; justify-content: center; gap: 8px; } .saga-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent-soft); } .saga-dots i.on { background: var(--ton); }
+.saga-dark, .saga-sky, .saga-hold { position: relative; direction: ltr; overflow: hidden; border-radius: 26px; flex: 1 1 auto; min-height: 300px; max-height: 480px; touch-action: none; }
+.saga-dark { background: #3a3f5c; }
+.saga-dark span, .saga-goal { position: absolute; font-size: 46px; line-height: 1; } .saga-goal { width: 56px; height: 56px; padding: 0; } .saga-goal svg { width: 100%; height: 100%; display: block; }
+.saga-night { position: absolute; inset: 0; pointer-events: none; background: #05060c; transition: opacity .5s; }
+.saga-dark.lit .saga-night { background: radial-gradient(circle at var(--x) var(--y), #ffe9a022 0, #ffe9a010 46px, #05060cf5 84px, #05060c 110px); }
+.saga-dark.all .saga-night { opacity: 0; }
+@keyframes saga-won { 40% { transform: scale(1.9) rotate(-8deg); } } .saga-goal.won { animation: saga-won .9s; z-index: 1; transform: scale(1.5); }
+.saga-sky { background: linear-gradient(#0c1535, #27407f); }
+.saga-star { position: absolute; width: 64px; height: 64px; margin: -32px; padding: 8px; } .saga-star svg { width: 100%; height: 100%; fill: #ffffff2b; transition: fill .3s, transform .3s; } .saga-star.on svg { fill: #ffe08a; transform: scale(1.25) rotate(20deg); filter: drop-shadow(0 0 10px #ffe08a); }
+.saga-hold { display: grid; place-items: center; background: #0b0c14; color: #e9edf6; cursor: pointer; transition: background .4s; }
+.saga-hold > svg { grid-area: 1 / 1; width: 170px; height: 170px; } .saga-hold > svg.i { width: 60px; height: 60px; }
+.saga-hold circle { fill: none; } .saga-hold > svg:not(.i) circle { stroke: #ffffff26; stroke-width: 7; } .saga-hold > svg:not(.i) .saga-ring { stroke: #ff5a47; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-origin: center; }
+.saga-hold > i { grid-area: 1 / 1; width: 150px; height: 150px; border-radius: 50%; background: #ff5a47; opacity: 0; }
+@keyframes saga-beat { 0%, 60%, 100% { transform: scale(1); opacity: .16; } 15% { transform: scale(1.5); opacity: .34; } 32% { transform: scale(1.1); } 42% { transform: scale(1.3); } }
+.saga-hold.on { background: #1d0b10; } .saga-hold.on > i { animation: saga-beat .85s infinite; }
+@keyframes saga-tw { 50% { opacity: .15; } } .saga .tw { animation: saga-tw 2.4s infinite; }
+@keyframes saga-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.05); } } .saga .blink { animation: saga-blink 4.2s infinite; animation-delay: var(--d, 0s); }
+@keyframes saga-float { 50% { transform: translateY(-7px); } } .saga .float { animation: saga-float 3.4s ease-in-out infinite; }
+@keyframes saga-glow { 50% { opacity: .1; } } .saga .glow { animation: saga-glow 1.7s ease-in-out infinite; }
+@keyframes saga-sway { 50% { transform: translateX(9px) rotate(1.2deg); } } .saga .sway { animation: saga-sway 6s ease-in-out infinite; transform-origin: 50% 0; }
+@keyframes saga-beam { 0%, 100% { opacity: .1; } 50% { opacity: 1; } } .saga .beam { animation: saga-beam 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .saga *, .saga-hold.on > i { animation: none !important; } }
