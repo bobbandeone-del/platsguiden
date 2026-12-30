@@ -1499,6 +1499,7 @@ export default {
     "Reseguiden är på · tryck för att stänga av": "ट्रैवल गाइड चालू है · बंद करने के लिए दबाएँ",
     "Startsidan. Den stora knappen": "मुख्य स्क्रीन। बड़ा बटन",
     "Stopp": "रोकें",
+    "Paus": "विराम",
     "Stopp på vägen, t.ex. Gränna": "रास्ते का ठहराव, जैसे Gränna",
     "Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.": "जगह के बारे में लिखकर या बोलकर सवाल पूछें। वहाँ बच्चों और बड़ों के लिए विषयों वाला कार क्विज़ भी है।",
     "Stäng": "बंद करें",

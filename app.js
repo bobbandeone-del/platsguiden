@@ -5,10 +5,10 @@
 
 import * as cloud from './cloud.js?v=26';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=43';
+import * as tours from './tours.js?v=44';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
 import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=7';
-import * as i18n from './i18n.js?v=67';
+import * as i18n from './i18n.js?v=68';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -1237,7 +1237,7 @@ function voiceStuck() {
   const quiet = Date.now() - voiceAt;
   return isSpeaking() && !tours.busy() && quiet > (synth?.speaking ? 150000 : 45000);
 }
-function showPlayer(label) { voiceAlive(); $('#player-label').textContent = label; $('#player').hidden = false; updateDrive(); }
+function showPlayer(label, pause = false) { voiceAlive(); $('#player-label').textContent = label; const p = $('#player-pause'); p.hidden = !pause; p.textContent = 'Paus'; $('#player').hidden = false; updateDrive(); }
 function hidePlayer() { $('#player').hidden = true; updateDrive(); if (voice.pending) { const k = voice.pending; voice.pending = null; setTimeout(() => listenCommand(k), 350); } }
 
 // ---------- Röst och AI via appens server ----------

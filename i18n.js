@@ -1505,6 +1505,7 @@ const ROWS = [
   ['Reseguiden är på · tryck för att stänga av', 'Travel guide is on · tap to turn off', 'Reiseführer ist an · tippen zum Ausschalten'],
   ['Startsidan. Den stora knappen', 'The home screen. The big button', 'Die Startseite. Die große Taste'],
   ['Stopp', 'Stop', 'Stopp'],
+  ['Paus', 'Pause', 'Pause'],
   ['Stopp på vägen, t.ex. Gränna', 'Stop on the way, e.g. Gränna', 'Zwischenstopp, z. B. Gränna'],
   ['Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.', 'Ask a question about the place, typed or spoken. There is also the car quiz with themes for children and adults.', 'Stell eine Frage zum Ort, geschrieben oder gesprochen. Dort gibt es auch das Autoquiz mit Themen für Kinder und Erwachsene.'],
   ['Stäng', 'Close', 'Schließen'],
@@ -2175,7 +2176,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 62; // höj när en fil i lang/ ändras
+const PACK_VERSION = 64; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
