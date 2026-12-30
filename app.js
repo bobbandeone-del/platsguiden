@@ -5,10 +5,10 @@
 
 import * as cloud from './cloud.js?v=26';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=42';
+import * as tours from './tours.js?v=43';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, resumeGame, dropGame, parkedCard } from './games.js?v=6';
-import * as i18n from './i18n.js?v=66';
+import * as i18n from './i18n.js?v=67';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -4258,7 +4258,18 @@ async function shareOwn(a, id, gid) {
 
 // ---------- Konto (Firebase): sparar nycklar och inställningar, delning ----------
 
+// Kommer man från storiway.com syns en rad överst: man är i appen nu, och här är vägen tillbaka. Appen har en egen inloggning.
+const fromSite = /^https:\/\/(www\.)?storiway\.com\//.test(document.referrer);
+if (fromSite) try { sessionStorage.setItem('from-site', '1'); } catch { /* lagringen är avstängd */ }
+let siteBar = fromSite;
+try { siteBar = sessionStorage.getItem('from-site') === '1'; } catch { /* bara den här sidvisningen */ }
+function renderSiteBar() {
+  document.querySelectorAll('[data-site]').forEach((a) => { a.href = `https://storiway.com/${a.dataset.site}?sprak=${state.lang}`; });
+  $('#site-bar').hidden = !siteBar;
+  $('#site-login').hidden = !cloud.account.ready || !!cloud.account.user;
+}
 function renderAccount() {
+  renderSiteBar();
   const el = $('#account');
   if (!el) return;
   const a = cloud.account;
@@ -6172,6 +6183,7 @@ function init() {
   initGames({ state, cloud, esc });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
+  $('#site-x').addEventListener('click', () => { siteBar = false; try { sessionStorage.removeItem('from-site'); } catch { /* ok */ } renderSiteBar(); });
   setView('har');
   if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;
   if (tours.openFromLink() || gamesFromLink()) $('#welcome').hidden = true;
