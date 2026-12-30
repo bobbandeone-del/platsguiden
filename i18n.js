@@ -6,6 +6,9 @@ const ROWS = [
   ['Månadens del är slut, så telefonens röst används till månadsskiftet.', 'This month\'s share is used up, so the phone\'s voice is used until next month.', 'Der Anteil für diesen Monat ist aufgebraucht, daher wird bis zum Monatswechsel die Stimme des Telefons verwendet.'],
   ['Naturlig röst och AI vilar just nu. Telefonens röst används.', 'Natural voice and AI are resting right now. The phone\'s voice is used.', 'Natürliche Stimme und KI pausieren gerade. Die Stimme des Telefons wird verwendet.'],
   ['Logga in med Google för att prova AI-berättelser med naturlig röst.', 'Sign in with Google to try AI stories with a natural voice.', 'Melde dich mit Google an, um KI-Geschichten mit natürlicher Stimme zu testen.'],
+  ['Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.', 'You are the owner, so natural voice and AI are included with no purchase and no allowance limit.', 'Du bist Inhaber, daher sind natürliche Stimme und KI ohne Kauf und ohne Guthabengrenze enthalten.'],
+  ['Dagens tak för hela appen är nått, så telefonens röst används.', 'Today\'s limit for the whole app has been reached, so the phone\'s voice is used.', 'Das Tageslimit für die ganze App ist erreicht, deshalb wird die Stimme des Telefons verwendet.'],
+  ['Du är testare, så Storiways betalda upplevelser är öppna utan att du betalar.', 'You are a tester, so Storiway\'s paid experiences are open to you at no cost.', 'Du bist Tester, daher sind die kostenpflichtigen Erlebnisse von Storiway für dich kostenlos geöffnet.'],
   ['Provtimmen är slut, så telefonens röst används.', 'The trial hour is over, so the phone\'s voice is used.', 'Die Probestunde ist vorbei, deshalb wird die Stimme des Telefons verwendet.'],
   ['Naturlig röst är slut för tillfället, så telefonens röst används.', 'The natural voice is used up for now, so the phone\'s voice is used.', 'Die natürliche Stimme ist vorerst aufgebraucht, daher wird die Stimme des Telefons verwendet.'],
   // Idolers fotspår (idolCard i blocks.js)
@@ -754,6 +757,11 @@ const ROWS = [
   ['Spara eller dela bilderna', 'Save or share the photos', 'Fotos speichern oder teilen'],
   ['Bilderna finns bara i den här telefonen och tas bort när du trycker Klar.', 'The photos are only on this phone and are deleted when you tap Done.', 'Die Fotos sind nur auf diesem Handy und werden gelöscht, wenn du auf Fertig tippst.'],
   ['Upplevelser', 'Experiences', 'Erlebnisse'],
+  ['Gratis', 'Free', 'Gratis'],
+  ['Upplevelser här', 'Experiences here', 'Erlebnisse hier'],
+  ['Upplevelser i närheten', 'Experiences nearby', 'Erlebnisse in der Nähe'],
+  ['Gör något där du är', 'Something to do where you are', 'Etwas für hier und jetzt'],
+  ['Det finns ingen upplevelse på plats i närheten än. De här går att göra var som helst.', 'There is no experience set in this area yet. You can do these anywhere.', 'In dieser Gegend gibt es noch kein Erlebnis vor Ort. Diese kannst du überall machen.'],
   ['Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.', 'Guided tours, games, quizzes and stories. Try what others have made, or create your own about anything you like.', 'Geführte Touren, Spiele, Quiz und Geschichten. Mach mit bei anderen oder erstelle etwas Eigenes zu jedem Thema.'],
   ['Upplev det andra har skapat', 'Experience what others have made', 'Erlebe, was andere erstellt haben'],
   ['Guidade turer, spel, quiz och berättelser.', 'Guided tours, games, quizzes and stories.', 'Geführte Touren, Spiele, Quiz und Geschichten.'],
@@ -2110,6 +2118,7 @@ const SPOKEN = [
   [/Här är sevärdheter i närheten\. /g, 'Here are sights nearby. ', 'Hier sind Sehenswürdigkeiten in der Nähe. '],
   [/, (\S+) kilometer bort\./g, ', $1 kilometres away.', ', $1 Kilometer entfernt.'],
   [/, (\S+) meter bort\./g, ', $1 metres away.', ', $1 Meter entfernt.'],
+  [/Här finns också upplevelsen ”([^”]+)”\. Du hittar den på skärmen\./g, 'There is also an experience here: “$1”. You will find it on the screen.', 'Hier gibt es auch ein Erlebnis: „$1“. Du findest es auf dem Bildschirm.'],
   [/Jag hittade inga sevärdheter i närheten\./g, 'I found no sights nearby.', 'Ich habe keine Sehenswürdigkeiten in der Nähe gefunden.'],
   [/På gång i närheten: /g, 'Happening nearby: ', 'In der Nähe los: '],
   [/(\d+) timm(?:e|ar) och (\d+) minut(?:er)?\b/g, '$1 hours and $2 minutes', '$1 Stunden und $2 Minuten'],
@@ -2138,7 +2147,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 58; // höj när en fil i lang/ ändras
+const PACK_VERSION = 60; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

@@ -151,6 +151,10 @@ Allt med attributet `data-home` går till startsidan (`goHome` i `app.js`). Nya 
 
 När man lämnar en tur, med ikonen eller en flik, pausas den helt (`pausePlay` i `tours.js`): uppläsning, klocka, positionsbevakning och kopplingen till ett gruppspel stannar tills man trycker Fortsätt.
 
+## Förslag på fliken Här
+
+`hereCard` i `tours.js` föreslår publicerade upplevelser där man är, det närmaste först och högst 30 km bort. Finns inget i närheten visas de som går att göra var som helst. Betalda upplevelser visas bara för den som kan öppna dem (`canOpen`), så att förslaget aldrig leder till ett köp som inte går. `hereSentence` nämner den närmaste, högst 2 km bort, sist i det som läses upp efter Var är jag?.
+
 ## Integritet och borttagning av konto
 
 - `integritet.html` är integritetspolicyn, på svenska och engelska. Den ska ändras när appen börjar spara något nytt eller använder en ny tjänst.

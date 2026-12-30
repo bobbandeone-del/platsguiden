@@ -9,11 +9,11 @@ export default async function testers(el, { call, esc, demo, table }) {
   const row = (x) => [`${esc(x.email) || 'Utan e-post'}<br><span class="small" style="color:var(--soft)">till ${day(x.until)}<br>${Math.round(x.spent * 100)} % av kostnadsgränsen använd</span>`,
     `<button class="txtbtn" type="button" data-more="${esc(x.email)}">Förläng 7 dagar</button><br><button class="txtbtn" type="button" data-stop="${esc(x.uid)}">Avsluta</button>`];
   const draw = () => {
-    el.innerHTML = `<h2>Testare</h2><p class="small">Testaren skapar ett konto i appen. Sedan får det fri tillgång här, utan gräns för antal berättelser. Tiden tar slut av sig själv.</p>
+    el.innerHTML = `<h2>Testare</h2><p class="small">Testaren skapar ett konto i appen. Sedan får det fri tillgång här: naturlig röst, AI och alla betalda upplevelser från Storiway. Tiden tar slut av sig själv.</p>
       <form class="card add" id="give"><label>Testarens e-post<input name="email" type="email" required autocomplete="off"></label>
         <label>Antal dagar<input name="days" type="number" min="1" max="60" value="7" required></label><button class="btn dark">Ge tillgång</button>
         <p class="msg err" role="alert" style="margin:0" ${err ? '' : 'hidden'}>${esc(err)}</p><p class="msg" role="status" style="margin:0" ${note ? '' : 'hidden'}>${esc(note)}</p></form>
-      <div class="card">${list.length ? `${table(['Testare', ''], list.map(row))}<p class="small" style="margin-top:14px;color:var(--soft)">Varje testare får kosta ungefär 10 kr i veckan hos Google. Därefter läser telefonens röst.</p>` : '<p style="color:var(--soft)">Ingen har fri tillgång just nu.</p>'}</div>`;
+      <div class="card">${list.length ? `${table(['Testare', ''], list.map(row))}<p class="small" style="margin-top:14px;color:var(--soft)">Varje testare får kosta ungefär 10 kr i veckan hos Google. Därefter läser telefonens röst, men upplevelserna är öppna tills tiden är slut.</p>` : '<p style="color:var(--soft)">Ingen har fri tillgång just nu.</p>'}</div>`;
   };
   const run = async (body, done, btn) => {
     err = ''; note = '';

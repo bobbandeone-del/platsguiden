@@ -3,12 +3,12 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=25';
+import * as cloud from './cloud.js?v=26';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=38';
+import * as tours from './tours.js?v=40';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
-import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, resumeGame, dropGame, parkedCard } from './games.js?v=5';
-import * as i18n from './i18n.js?v=62';
+import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, resumeGame, dropGame, parkedCard } from './games.js?v=6';
+import * as i18n from './i18n.js?v=64';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -4269,14 +4269,14 @@ function renderAccount() {
 }
 // Hur mycket som är kvar av betald röst och AI. Syns bara när den är påslagen för kontot.
 function accessHtml() {
-  const { on, owner, paid, trial } = server.access;
+  const { on, owner, tester, paid, trial } = server.access;
   if (!on) return '';
   const row = (t) => `<p class="meta">${t}</p>`;
   if (owner) return row('Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.') + (server.reason === 'day' ? row('Dagens tak för hela appen är nått, så telefonens röst används.') : '');
   if (paid?.until > Date.now()) {
     const left = Math.max(0, Math.floor((1 - paid.spent / paid.pot) * 100));
     const stop = { pot: 'Potten är slut, så telefonens röst används.', month: 'Månadens del är slut, så telefonens röst används till månadsskiftet.', day: 'Naturlig röst och AI vilar just nu. Telefonens röst används.' }[server.reason];
-    return row(`Naturlig röst och AI ingår till ${esc(fmtDay(paid.until))}.`) + row(`${left} % av potten är kvar.`) + (stop ? row(stop) : '');
+    return (tester ? row('Du är testare, så Storiways betalda upplevelser är öppna utan att du betalar.') : '') + row(`Naturlig röst och AI ingår till ${esc(fmtDay(paid.until))}.`) + row(`${left} % av potten är kvar.`) + (stop ? row(stop) : '');
   }
   const verify = server.reason === 'verify' ? row('Logga in med Google för att prova AI-berättelser med naturlig röst.') : '';
   if (trialOver(trial)) return verify + row('Provtimmen är slut, så telefonens röst används.');
@@ -5121,6 +5121,7 @@ function renderHomeContent() {
   }
   const spot = closest(), here = spot?.name ? spot : nearbyList()[0];
   if (here && here.dist != null && here.dist < 1) html += card('Precis här', here.name ? sightItem(here) : articleItem(here), 'pin');
+  html += tours.hereCard();
   const ca = state.cityArticle;
   if (ca) html += card(`Om ${ca.title}`, `${ca.intro ? `<p>${esc(firstSentences(ca.intro, 4))}</p>` : ''}${sourceLink(ca)}${foreignArticle(ca) ? `<p class="meta">${foreignArticle(ca)}</p>` : ''}`, 'book');
   else if (state.loading) html += skeleton('Om platsen');
@@ -5778,7 +5779,7 @@ async function whereAmI() {
       if (myId !== narrationId) return;
     }
     hereScene();
-    speak(narration, state.settlement?.name || 'Platsen');
+    speak([narration, tours.hereSentence()].filter(Boolean).join(' '), state.settlement?.name || 'Platsen');
     // Historiska händelser kan ta en stund att hämta; läs upp dem efteråt när de kommer.
     if (state.events === undefined) {
       setBusy(false);

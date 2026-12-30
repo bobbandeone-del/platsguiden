@@ -72,6 +72,7 @@
 .tur-end-rate { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
 .tur-end-rate .tur-pick { margin: 4px 0; }
 .tur-txt .meta > span:not(.badge) { margin-inline-end: 8px; }
+.tur-here .meta > span:not(.badge):not(.tur-stars) { margin-inline-end: 0; white-space: nowrap; }
 /* Vem får se det, och personliga inbjudningar (tour-invite.js) */
 .badge.tur-invited { background: var(--accent-soft); }
 .tur-aud { border: 0; padding: 0; margin: 14px 0; min-width: 0; }
