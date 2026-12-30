@@ -47,6 +47,14 @@ for (const l of LANGS) {
     cards.forEach((c, i) => { for (const m of ['{a}', '{b}', ' / ', '|']) if (c.includes(m) !== o[i].includes(m)) bad(`${at} ${i + 1}: ${m}`); if (/^[A-Z]\|/.test(c) && c[0] !== o[i][0]) bad(`${at} ${i + 1}: typ`); });
   }
 }
+// Gratisspelen: samma antal ord, ämnen och uppdrag, inget tomt och inget två gånger i samma lista
+const lists = (o, at = '') => (Array.isArray(o) ? [[at, o]] : Object.entries(o).flatMap(([k, v]) => lists(v, `${at}.${k}`)));
+const fun = lists(await load('games/fun-sv.js'));
+for (const l of ['sv', ...LANGS]) {
+  const p = await load(`games/fun-${l}.js`); if (!p) continue;
+  const o = Object.fromEntries(lists(p));
+  for (const [k, v] of fun) if (o[k]?.length !== v.length || o[k].some((s) => !s) || new Set(o[k]).size !== v.length) bad(`fun-${l}${k}: antal, tomt eller dubblett`);
+}
 // Frågesporten
 const { QUIZ_BANK } = await import(path.join(tmp, 'quizbank.js'));
 for (const l of LANGS) {
