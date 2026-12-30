@@ -313,7 +313,6 @@ export default {
     "Utkastet är sparat under Mina upplevelser.": "حُفظت المسودة ضمن «تجاربي».",
     "Ta bort utkastet": "حذف المسودة",
     "Är den din? Logga in i appen med samma konto som på hemsidan, så öppnas den.": "هل هي لك؟ سجّل الدخول في التطبيق بحساب الموقع نفسه لتفتحها.",
-    "Du är i appen nu": "أنت الآن في التطبيق",
     "Till hemsidan": "إلى الموقع",
     "Det här är appen. På hemsidan storiway.com ser du också det du har skapat.": "هذا هو التطبيق. يمكنك أيضًا رؤية ما أنشأته في الموقع storiway.com.",
     "Utkastet är borttaget.": "حُذفت المسودة.",

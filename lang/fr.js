@@ -305,7 +305,6 @@ export default {
     "Utkastet är sparat under Mina upplevelser.": "Le brouillon est enregistré dans Mes expériences.",
     "Ta bort utkastet": "Supprimer le brouillon",
     "Är den din? Logga in i appen med samma konto som på hemsidan, så öppnas den.": "C’est la tienne ? Connecte-toi à l’appli avec le même compte que sur le site web et elle s’ouvrira.",
-    "Du är i appen nu": "Tu es maintenant dans l’appli",
     "Till hemsidan": "Vers le site web",
     "Det här är appen. På hemsidan storiway.com ser du också det du har skapat.": "Ceci est l’appli. Sur le site storiway.com, tu vois aussi ce que tu as créé.",
     "Utkastet är borttaget.": "Le brouillon a été supprimé.",

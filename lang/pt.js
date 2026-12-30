@@ -305,7 +305,6 @@ export default {
     "Utkastet är sparat under Mina upplevelser.": "O rascunho está salvo em Minhas experiências.",
     "Ta bort utkastet": "Excluir o rascunho",
     "Är den din? Logga in i appen med samma konto som på hemsidan, så öppnas den.": "É sua? Entre no app com a mesma conta do site e ela será aberta.",
-    "Du är i appen nu": "Você está no app agora",
     "Till hemsidan": "Ir para o site",
     "Det här är appen. På hemsidan storiway.com ser du också det du har skapat.": "Este é o app. No site storiway.com você também vê o que criou.",
     "Utkastet är borttaget.": "O rascunho foi excluído.",

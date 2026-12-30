@@ -29,6 +29,7 @@ export const withLang = (href) => {
 for (const a of document.querySelectorAll('a[href]:not([href^="#"], [href^="mailto:"])')) a.href = withLang(a.href);
 if (lang !== 'en') {
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = T(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-label]')) { el.ariaLabel = T(el.dataset.label); el.title = T(el.dataset.label); }
   for (const el of document.querySelectorAll('[data-stops]')) el.textContent = T('stops', { n: el.dataset.stops });
   for (const el of document.querySelectorAll('[data-tour]')) {
     const t = texts.tours?.[el.dataset.tour]; // [namn, stad]
@@ -38,7 +39,7 @@ if (lang !== 'en') {
 }
 // Länkarna till appen får en pil, så att man ser att man lämnar hemsidan.
 export const OUT = '<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L17 7M9.500 7H17v7.500"/></svg>';
-for (const a of document.querySelectorAll(`a[href^="${APP}"]`)) if (!a.href.includes('integritet.html')) a.insertAdjacentHTML('beforeend', OUT);
+for (const a of document.querySelectorAll(`a[href^="${APP}"]`)) if (!a.href.includes('integritet.html') && !a.matches('.hop a, .sign')) a.insertAdjacentHTML('beforeend', OUT);
 
 // Knappen uppe till höger visar om man är inloggad. konto.js sätter web-in. Firebase kan ha glömt inloggningen sedan dess,
 // så dess egen databas i webbläsaren kontrolleras också. Hela Firebase behöver inte hämtas för det.
