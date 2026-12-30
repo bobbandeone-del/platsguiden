@@ -230,15 +230,16 @@ async function pull(first) {
   const cloud = snap.exists() ? snap.data() : null;
   docSeen = !!cloud;
   const at = Number(localStorage.getItem('sync-at') || 0);
-  const known = localStorage.getItem('sync-uid') === uid, unsent = !!localStorage.getItem(UNSENT);
+  const known = localStorage.getItem('sync-uid') === uid, langUnsent = !!localStorage.getItem(LANG_UNSENT), unsent = langUnsent || !!localStorage.getItem(UNSENT);
   if (cloud?.data && (!known || (cloud.at || 0) > at)) {
     const local = snapshot();
     applying = true;
     for (const [k, v] of Object.entries(cloud.data)) {
       if (!SYNC_KEYS.includes(k) || typeof v !== 'string') continue;
+      if (k === 'lang' && langUnsent && local.lang) continue; // valt här men inte sparat i kontot än: det valet gäller
       // Äldre konton hade nycklarna i klartext: de tas in i telefonen och sparas sedan bara krypterat.
       if (k === 'own-pois' || k === 'favs') {
-        const merged = known && !(unsent && k === 'own-pois') ? v : mergeLists(local[k], v);
+        const merged = known && !(localStorage.getItem(UNSENT) && k === 'own-pois') ? v : mergeLists(local[k], v);
         localStorage.setItem(k, merged);
       } else if (LOGS.includes(k)) {
         // Besökta platser tas aldrig bort i appen, så de slås alltid ihop. Dagboken bara första gången, annars kommer borttagna anteckningar tillbaka.
@@ -288,10 +289,12 @@ function mergeLists(a, b) {
 }
 
 const UNSENT = 'own-unsent';
+const LANG_UNSENT = 'lang-unsent'; // språket är valt men inte sparat i kontot än. Appen laddas om direkt efter valet, innan det hinner skickas.
 let pushTimer = 0;
 // key = det som ändrades. Egna platser som ändras innan kontot har svarat läggs i kontot vid nästa kontakt (se pull).
 export function scheduleSync(key) {
   if (applying) return;
+  if (key === 'lang' && !accountOnly) localStorage.setItem(LANG_UNSENT, '1');
   if (!account.user) { if (key === 'own-pois' && !accountOnly) localStorage.setItem(UNSENT, '1'); return; }
   localStorage.setItem('sync-at', String(Date.now()));
   clearTimeout(pushTimer);
@@ -311,6 +314,7 @@ async function push() {
     // Fanns dokumentet förut men inte nu har kontot tagits bort på en annan enhet. Då ska det inte skapas på nytt.
     try { await f.updateDoc(ref, doc); } catch (e) { if (e.code === 'not-found') return signOutCloud(); throw e; }
   } else { await f.setDoc(ref, doc, { mergeFields: fields }); docSeen = true; }
+  if (localStorage.getItem('lang') === (doc.data.lang ?? null)) localStorage.removeItem(LANG_UNSENT);
   localStorage.setItem('sync-at', String(at));
 }
 

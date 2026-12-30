@@ -26,6 +26,8 @@ export function quizStart(mode, pool) {
   Q = mode === 'one' ? { mode, step: 'names', pool, per: 3, names: [...x.names()], msg: '' } : { mode: 'new', pool, per: 3, msg: '' };
   x.draw(true);
 }
+// Ett quiz med namn eller svar, eller ett rum man är med i. Inte bara startsidan för det.
+export const quizOngoing = () => !!Q && !Q.gone && (Q.mode === 'room' || (Q.mode === 'one' && !['names', 'end'].includes(Q.step)));
 export function quizLeave() { stop(); Q = null; }
 export function quizBack() {
   // Mitt i ett quiz på en telefon skulle svaren försvinna, så då krävs två tryck.

@@ -219,6 +219,13 @@ export async function marketStatus(id) {
 
 // ---------- Granskning ----------
 
+// Upplevelser i Storiways eget bibliotek som väntar på granskarens ja.
+export async function waitingTours(owner) {
+  const { db: d, f } = await db();
+  const s = await f.getDocs(f.query(f.collection(d, 'market'), f.where('owner', '==', owner), f.where('status', '==', 'hidden'), f.limit(200)));
+  return s.docs.map((x) => ({ ...x.data(), id: x.id, src: 'market' })).sort((a, b) => a.price - b.price);
+}
+
 export async function pendingTours() {
   const { db: d, f } = await db();
   const s = await f.getDocs(f.query(f.collection(d, 'tours'), f.where('review', '==', 'pending'), f.limit(100)));

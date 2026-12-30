@@ -3,12 +3,12 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=25';
+import * as cloud from './cloud.js?v=26';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=32';
+import * as tours from './tours.js?v=39';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
-import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop } from './games.js?v=7';
-import * as i18n from './i18n.js?v=54';
+import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, resumeGame, dropGame, parkedCard } from './games.js?v=6';
+import * as i18n from './i18n.js?v=63';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -3707,6 +3707,7 @@ const pickedCard = () => (trip.to && trip.picked.length ? card('Dina stopp', tri
 function renderTrip() {
   const r = trip.route;
   const modeTabs = `<div class="segmented three ic-tabs" role="tablist">${[['resa', 'Resa till', 'car'], ['utflykt', 'Utflykt', 'route'], ['turer', 'Upplevelser', 'play']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
+  if (tours.making() && !tours.fullScreen()) return `<div class="view-head"><div><h1>Skapa eget</h1></div></div>${tours.render()}`;
   if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Upplevelser</h1></div></div>${modeTabs}${tours.render()}${gamesCard()}`;
   if (trip.mode === 'utflykt') return `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Utflykt</h1></div></div>${modeTabs}${walkCard()}${renderOuting()}`;
   const stopRows = trip.stops.map((st, i) => `<div class="trip-row"><span class="dot stop${st.sleep ? ' sleep' : ''}"></span><span class="trip-name">${esc(st.name)}${st.sleep ? ' <span class="badge">Övernattning</span>' : ''}</span><button type="button" class="link inline" data-trip="rmstop" data-i="${i}">Ta bort</button></div>`).join('');
@@ -5085,7 +5086,7 @@ function factsHtml() {
 }
 
 function renderHome() {
-  return `<section class="hero">
+  return `<div id="home-resume">${resumeCards()}</div><section class="hero">
       <div id="home-hero">${renderHeroInfo()}</div>
       <div class="where-wrap">
         <button id="btn-where" class="where" aria-label="Var är jag? Läs upp om platsen">${ICON.pin}<span class="label">Var är jag?</span></button>
@@ -5108,6 +5109,8 @@ function renderHeroInfo() {
   return `${newReports}<p class="eyebrow">Du är nära</p><h1>${esc(s?.name || 'Okänd plats')}</h1><p class="belongs">${esc(state.place ? belongsSentence() : '')}</p>${factsHtml()}${state.place ? '<button type="button" class="hero-report" data-report="place">Något fel här? Rapportera</button>' : ''}`;
 }
 
+// Det man är mitt i ligger överst på startsidan, så att man ser att det finns kvar.
+const resumeCards = () => tours.resumeCard() + parkedCard();
 function renderHomeContent() {
   let html = '';
   if (!state.lat) return tours.homeCard() + renderMine() + feedbackCard();
@@ -5527,12 +5530,18 @@ function emptyState() {
 
 const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, resa: renderTrip, mat: renderTrip, fraga: renderAsk, land: renderLand, goda: renderGoda };
 
+// Fliken som lyser längst ner. Skapa är ingen egen vy, se making() i tours.js.
+function markTabs() {
+  const on = tours.making() ? 'skapa' : { land: 'har', goda: 'resa' }[state.view] || state.view;
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === on)));
+}
 function render() {
   updateDrive();
+  markTabs();
   if (state.view === 'fraga') return; // frågevyn ritas bara om när man byter till den
   // På startsidan ritas bara innehållet om, så att knappen inte byts ut mitt i ett tryck.
   const dyn = $('#home-dyn');
-  if (state.view === 'har' && dyn) { if (diaryForm && dyn.querySelector('#diary-form')) return; if (document.activeElement && dyn.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; dyn.innerHTML = renderHomeContent(); $('#home-hero').innerHTML = renderHeroInfo(); $('#guide-wrap').innerHTML = guideToggle(); hydratePhotos(dyn); restoreOpen(dyn); return; }
+  if (state.view === 'har' && dyn) { $('#home-resume').innerHTML = resumeCards(); if (diaryForm && dyn.querySelector('#diary-form')) return; if (document.activeElement && dyn.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; dyn.innerHTML = renderHomeContent(); $('#home-hero').innerHTML = renderHeroInfo(); $('#guide-wrap').innerHTML = guideToggle(); hydratePhotos(dyn); restoreOpen(dyn); return; }
   // Rita inte om medan användaren skriver i ett fält.
   if (document.activeElement && $('#view').contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   $('#view').innerHTML = VIEWS[state.view]();
@@ -5630,7 +5639,7 @@ function setView(v, { read = false } = {}) {
   if (changed && state.view === 'resa') tours.leaving();
   if (changed) resetLists();
   state.view = v;
-  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === ({ land: 'har', goda: 'resa' }[v] || v))));
+  markTabs();
   if (changed || v !== 'fraga') {
     $('#view').innerHTML = VIEWS[v]();
     $('#view').scrollTop = 0;
@@ -5645,6 +5654,19 @@ function setView(v, { read = false } = {}) {
   }
 }
 
+// Storiway-ikonen leder alltid till startsidan, även från helskärm (körläge, spel, kamera).
+// En tur eller ett spel som pågår väntar på startsidan. Ett utkast sparas (tours.leaving i setView).
+function goHome() {
+  const driving = drive.on;
+  if (driving) closeDrive();
+  parkGame();
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  if (state.view === 'har') render();
+  else { if (!driving) stopSpeaking(); setView('har'); } // i bilen får reseguiden berätta klart
+  $('#view').scrollTop = 0;
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-home]')) goHome(); });
+
 // ---------- Språk ----------
 
 // Språket väljs i start.js, som körs innan sidan ritas. Det ändras aldrig medan appen är öppen, annars blandas språken.
@@ -5653,7 +5675,10 @@ const resolveLang = () => window.pickLang();
 // Språket kan bytas högst upp i appen, på välkomstskärmen och under ⚙. Alla tre listorna visar samma val.
 const langPicks = () => document.querySelectorAll('[data-lang-pick]');
 function showLangChoice() {
-  langPicks().forEach((s) => { s.value = localStorage.getItem('lang') || 'auto'; });
+  // Kontot kan ha lagt in ett annat språk medan appen är öppen (se pull i cloud.js). Det gäller först vid nästa start.
+  // Visa då språket som appen har nu. Annars ser det nya redan valt ut, och ett tryck på det gör ingenting.
+  const pick = resolveLang() === state.lang ? localStorage.getItem('lang') || 'auto' : state.lang;
+  langPicks().forEach((s) => { s.value = pick; });
   document.querySelectorAll('.lang-code').forEach((el) => { el.textContent = state.lang.toUpperCase(); });
 }
 function chooseLang(value) {
@@ -5899,6 +5924,8 @@ function init() {
     if (!b) return;
     unlockSpeech();
     stopSpeaking();
+    if (b.dataset.view === 'skapa') return tours.openMake();
+    if (b.dataset.view === 'resa' && (tours.making() || (state.view !== 'resa' && tours.wasMaking()))) { tours.leaveMake(); trip.mode = 'resa'; }
     setView(b.dataset.view, { read: true });
   });
   $('#view').addEventListener('click', (e) => {
@@ -5916,7 +5943,10 @@ function init() {
     }
     if (e.target.closest('[data-earn]')) return openCreate();
     const mk = e.target.closest('[data-create]'); if (mk) return startCreate(mk.dataset.create);
-    if (e.target.closest('[data-games="open"]')) return openGames();
+    const gm = e.target.closest('[data-games]');
+    if (gm?.dataset.games === 'open') return openGames();
+    if (gm?.dataset.games === 'resume') return resumeGame();
+    if (gm) { if (confirmDelete(gm, 'Tryck igen för att avsluta')) { dropGame(); render(); } return; }
     const ow = e.target.closest('[data-own]');
     if (ow) {
       const a = ow.dataset.own;
@@ -6089,7 +6119,6 @@ function init() {
   $('#welcome-interests').addEventListener('click', (e) => { const b = e.target.closest('[data-interest]'); if (b) toggleInterest(b.dataset.interest); });
   renderInterests();
   $('#btn-intro').addEventListener('click', () => { $('#settings').close(); renderInterests(); $('#welcome').hidden = false; });
-  $('#btn-create').addEventListener('click', openCreate);
   $('#create').addEventListener('click', (e) => {
     const k = e.target.closest('[data-create]')?.dataset.create;
     if (!k) return;

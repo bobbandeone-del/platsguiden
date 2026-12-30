@@ -162,6 +162,12 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), se
     return { limit: cap, used, paused: mine.docs.map((d) => d.data()).filter((m) => m.status === 'live' && m.price > 0 && used + split(m.price, cfg.vat ?? 0.25).creator > cap).map((m) => m.title) };
   }
 
+  // Gruppspel ligger i ett rum som alla i gruppen läser från. Tas rummet bort avslutas spelet i allas telefoner.
+  async function closeRooms(tour, host) {
+    const q = col('rooms').where('tour', '==', tour);
+    for (const d of (await (host ? q.where('host', '==', host) : q).get()).docs) await db.recursiveDelete(d.ref);
+  }
+
   const stopRef = (tour) => col('stops').doc(tour);
 
   // ---------- Köparen ----------
@@ -193,7 +199,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), se
       mode: 'payment',
       client_reference_id: uid,
       adaptive_pricing: { enabled: false }, // annars räknar Stripe om våra jämna priser
-      line_items: [{ quantity: 1, price_data: { currency, unit_amount: price * 100, product_data: { name: String(tour.title).slice(0, 120) } } }],
+      line_items: [{ quantity: 1, price_data: { currency, unit_amount: price * 100, product_data: { name: String(tour.title).slice(0, 120), ...(product ? {} : { description: data?.lang === 'sv' ? 'Ett pris för hela gruppen' : 'One price for the whole group' }) } } }],
       // Uppdelningen låses vid köpet, så att den inte ändras om priset eller momsen ändras innan betalningen är klar.
       metadata: { uid, tour: id, ...(product ? { product: '1' } : house ? { house: '1' } : { seller: tour.owner }), title: String(tour.title).slice(0, 120), creator: String(product || house ? 0 : s.creator), vat: String(s.vat), sek: String(s.total), rate: String(rate), land, terms: TERMS, lang: data?.lang === 'sv' ? 'sv' : 'en', ...(gift ? { gift } : {}) },
       payment_intent_data: { capture_method: 'automatic', transfer_group: `tour_${id}`, metadata: { tour: id } },
@@ -406,6 +412,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), se
       return { ok: true };
     }
     await ref.set({ seller, title: m?.title || old?.title || '', refund: data.refund === true || old?.refund === true, by: uid, at: old?.at || now() });
+    await closeRooms(tour);
     const reason = text(data.reason, 500);
     if (seller && !old && reason) await mail(`stop_${tour}_${now()}`, 'stop', seller, (await col('sellers').doc(seller).get()).data()?.lang, { title: m?.title || '', reason, refund: data.refund === true, at: now() });
     // Hinns inte alla återbetalningar med nu tar den dagliga körningen resten.
@@ -491,6 +498,7 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), se
   async function reversed(pi) {
     const ref = await saleOf(pi);
     if (!ref) return;
+    const { product, gift, redeemedBy, buyer, tour } = (await ref.get()).data(), holder = gift ? redeemedBy : buyer;
     await db.runTransaction(async (tx) => {
       const s = (await tx.get(ref)).data(), pr = purchaseRef(s.gift ? s.redeemedBy || '-' : s.buyer, s.tour), p = await tx.get(pr);
       const g = s.gift ? await tx.get(giftRef(s.gift)) : null;
@@ -501,6 +509,8 @@ export function makeSales({ db, stripe, appUrl, live, now = () => Date.now(), se
       if (p.exists && p.data().sale === ref.id) tx.delete(pr);
       if (g?.exists) tx.update(g.ref, { status: 'refunded' });
     });
+    // Körs även när händelsen kommer igen. Den som har köpt på nytt sedan dess får behålla sitt spel.
+    if (holder && !product && !(await purchaseRef(holder, tour).get()).exists) await closeRooms(tour, holder);
   }
   // En bestridd betalning hålls inne tills banken har bestämt sig.
   async function disputed(pi) {

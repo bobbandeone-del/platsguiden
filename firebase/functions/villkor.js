@@ -1,7 +1,7 @@
 // Köpvillkoren (del A) och villkoren för skapare (del B). Samma text visas på villkor.html och skickas i bekräftelsen
 // till köparen. Ändras villkoren: ändra båda språken och höj TERMS. Skaparen godkänner en viss version.
 // Rader: "# " rubrik, "## " underrubrik, "- " punkt, annars ett stycke.
-export const TERMS = '2026-12-29';
+export const TERMS = '2026-12-30';
 
 // Uppgifterna som lagen kräver att köparen får se. Så länge något saknas går det inte att ta betalt med riktiga pengar.
 export const FIRM = { name: 'HolsIT AB', org: '559253-2757', vat: 'SE559253275701', address: 'Småstuguvägen 8, 165 72 Hässelby', email: '', phone: '' };
@@ -20,6 +20,7 @@ Du köper tillgång till digitalt innehåll i Storiway, till exempel en guidad t
 - Utrustning: en telefon med en aktuell version av Chrome, Safari, Edge eller Firefox.
 - Internet krävs vid köp, inloggning och öppning.
 - Vissa delar behöver plats, kamera eller ljud. Säger du nej fungerar inte de delarna.
+- För en tur gäller priset hela gruppen. Du kan bjuda in andra att spela samma omgång. Högst 12 personer kan vara med, dig inräknad, och en del turer har en lägre gräns som visas före köpet. De andra behöver varken köpa eller ha konto. Betalas köpet tillbaka avslutas spelet för alla.
 - Köpet är knutet till ditt konto och kräver inloggning. Köpt innehåll kan inte laddas ner som en egen fil.
 - Du har tillgång i minst 12 månader från att du öppnar innehållet. Det du inte har öppnat kan du öppna i minst 24 månader från köpet. Se punkt 8.
 ## 3. Pris och betalning
@@ -88,6 +89,7 @@ You buy access to digital content in Storiway, such as a guided tour or a game. 
 - Equipment: a phone with a current version of Chrome, Safari, Edge or Firefox.
 - Internet access is needed to buy, sign in and open the content.
 - Some parts need your location, camera or sound. If you say no, those parts will not work.
+- For a tour, the price covers the whole group. You can invite others to play the same round. At most 12 people can take part, including you, and some tours have a lower limit that is shown before purchase. The others need neither to buy nor to have an account. If the purchase is refunded, the game ends for everyone.
 - The purchase belongs to your account and requires you to sign in. Purchased content cannot be downloaded as a separate file.
 - You have access for at least 12 months from when you open the content. Content you have not opened can be opened for at least 24 months after the purchase. See section 8.
 ## 3. Price and payment

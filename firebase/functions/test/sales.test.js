@@ -344,6 +344,26 @@ test('Storiways egen tur: ingen säljare, inget tak och ingen andel, men stopp, 
   assert.equal((await db.collection('mails').where('kind', '==', 'stop').get()).size, 0);
 });
 
+test('gruppspel: rummet försvinner för alla när köpet betalas tillbaka eller turen stoppas, men bara då', async () => {
+  const room = async (id, host, tour = TOUR) => { await db.doc(`rooms/${id}`).set({ host, tour, src: 'market' }); await db.doc(`rooms/${id}/content/main`).set({ steps: [1] }); await db.doc(`rooms/${id}/media/a`).set({ data: 'x' }); };
+  const gone = async (id) => !(await get('rooms', id)) && !(await get(`rooms/${id}/content`, 'main')) && !(await get(`rooms/${id}/media`, 'a'));
+  const s = await buy('bo'); await sales.open('bo', { tour: TOUR, consent: true });
+  await room('r1', 'bo'); await room('r2', 'eva'); await room('r3', 'bo', 'annantur1');
+  await event('charge.refunded', { refunded: true, payment_intent: s.payment_intent });
+  assert.deepEqual([await gone('r1'), await gone('r2'), await gone('r3')], [true, false, false]);
+  // Köpt på nytt: samma händelse igen rör inte det nya spelet
+  await buy('bo'); await room('r4', 'bo');
+  await event('charge.refunded', { refunded: true, payment_intent: s.payment_intent });
+  assert.equal(await gone('r4'), false);
+  // En present: rummet hör till den som löste in den
+  await sales.checkout('bo2', { tour: TOUR, gift: { consent: true } }); const g = stripe.st.sessions.at(-1); await event('checkout.session.completed', g);
+  await sales.redeem('cia', { gift: g.metadata.gift }); await room('r5', 'cia');
+  await event('charge.dispute.closed', { status: 'lost', payment_intent: g.payment_intent });
+  assert.equal(await gone('r5'), true);
+  await db.doc('admins/robert').set({ x: 1 }); await sales.stop('robert', { tour: TOUR, reason: 'Fel' });
+  assert.deepEqual([await gone('r2'), await gone('r4'), await gone('r3')], [true, true, false]);
+});
+
 test('prisnivåerna är lika i appen, på hemsidan och på servern', async () => {
   for (const f of ['../../../priser.js', '../../../web/priser.js']) assert.deepEqual((await import(f)).PRICES, PRICES);
   for (const [, l] of Object.values(PRICES)) assert.equal(l.length, PRICES.sv[1].length);

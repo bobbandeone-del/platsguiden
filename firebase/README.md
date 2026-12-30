@@ -36,6 +36,11 @@ Köpvillkoren och villkoren för skapare finns i `functions/villkor.js` och visa
 - Andra EU-länder får ha svensk moms så länge försäljningen dit är högst 99 680 kr utan moms, i år och förra året. Servern stannar vid 95 000 kr (`EU_LIMIT`). Efter anslutning till OSS: sätt `oss: true` och varje lands egen momssats i `countries`, till exempel `{ se: 0.25, de: 0.19 }`.
 - Gränserna är i lokal valuta och räknas om ungefärligt. Kontrollera kurser och regler minst en gång om året.
 
+## En köper, gruppen spelar med
+
+- Den som har öppnat sitt köp kan starta gruppspel. De andra behöver varken köp eller konto. Reglerna för `rooms` kräver `canPlay` eller `canTest` för en tur från `market`.
+- Betalas köpet tillbaka (återköp, bestridd betalning som förloras, stoppad tur) tar servern bort köpet och gruppens rum. Spelet avslutas då i allas telefoner. Vanlig ångerrätt gäller bara innan turen har öppnats, så då finns inget rum.
+
 ## Slå på försäljningen
 
 Gör allt i Stripes testläge först. Har appen fått en ny adress: byt `appUrl` och lägg till adressen i `origins` i `functions/index.js` innan steg 3. Tillåt bara adresser som är våra.
