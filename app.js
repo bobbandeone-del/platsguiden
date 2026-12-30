@@ -5,10 +5,10 @@
 
 import * as cloud from './cloud.js?v=26';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=49';
+import * as tours from './tours.js?v=50';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
-import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=10';
-import * as i18n from './i18n.js?v=72';
+import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=11';
+import * as i18n from './i18n.js?v=73';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -3706,7 +3706,7 @@ function walkCard() {
 // Tiden räknas från starten, så den visas bara när rutten är uträknad.
 const pickedCard = () => (trip.to && trip.picked.length ? card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${trip.route && p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join('')) : '');
 // Fliken Upplev längst ner: upplevelserna och sällskapsspelen. Den delar vy med Resa (trip.mode 'turer'), trip.exp är vad som visas.
-const expTabs = () => `<div class="segmented two ic-tabs" role="tablist">${[['turer', 'Upplevelser', 'play'], ['spel', 'Spela tillsammans', 'game']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.exp || 'turer') === k}" data-exp="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
+const expTabs = () => `<div class="segmented two ic-tabs" role="tablist">${[['turer', 'Upplevelser', 'play'], ['spel', 'Spel & Berättelser', 'game']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.exp || 'turer') === k}" data-exp="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
 function renderTrip() {
   const r = trip.route;
   const modeTabs = `<div class="segmented two ic-tabs" role="tablist">${[['resa', 'Resa till', 'car'], ['utflykt', 'Utflykt', 'route']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
@@ -4861,7 +4861,7 @@ async function notifyReports(fresh) {
   try { (await navigator.serviceWorker?.ready)?.showNotification(title, { body, tag: 'platsguiden-report', icon: 'icons/storiway-192.png', badge: 'icons/storiway-192.png', data: { report: true } }); }
   catch { try { new Notification(title, { body }); } catch { /* ingen notis */ } }
 }
-const REPORT_VIEWS = { har: 'Här', historia: 'Historia', sevart: 'Sevärt', resa: 'Resa', fraga: 'Fråga', land: 'Upplev landet', spel: 'Spela tillsammans', hemsida: 'Hemsidan' };
+const REPORT_VIEWS = { har: 'Här', historia: 'Historia', sevart: 'Sevärt', resa: 'Resa', fraga: 'Fråga', land: 'Upplev landet', spel: 'Spel & Berättelser', hemsida: 'Hemsidan' };
 // Rubriken sparas på svenska: typen först och sedan det som rapporten gäller, t.ex. en titel som någon har skrivit.
 function reportHead(x) {
   const kind = Object.values(REPORT_KINDS).find((k) => (x.what || '').startsWith(k)), rest = kind ? x.what.slice(kind.length).replace(/^: /, '') : x.what;
@@ -6188,7 +6188,7 @@ function init() {
   tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
     distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, askQuit, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz });
   initOwnQuiz({ esc, heading, tr: (s) => i18n.t(s, true), confirmDelete, play: playOwnQuiz, mine: tours.ownQuiz, changed: () => { if (!quiz.qs && !quiz.loading) drawQuiz(); } });
-  initGames({ state, cloud, esc, render, setView, showList: () => { tours.leaveMake(); trip.mode = 'turer'; trip.exp = 'spel'; setView('resa'); } });
+  initGames({ state, cloud, esc, render, setView, isSpeaking, stopSpeaking, showList: () => { tours.leaveMake(); trip.mode = 'turer'; trip.exp = 'spel'; setView('resa'); } });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
   $('#account').addEventListener('toggle', (e) => { if (e.target.id === 'acct-mail') $('#acct-mail-box').innerHTML = e.target.open ? MAIL_FORM : ''; }, true);

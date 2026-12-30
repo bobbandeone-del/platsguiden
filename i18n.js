@@ -1980,6 +1980,43 @@ const ROWS = [
   ['Starta klockan', 'Start the clock', 'Uhr starten'],
   ['Stopp!', 'Stop!', 'Stopp!'],
   ['Hoppa över', 'Skip', 'Überspringen'],
+  // Spökberättelserna (sagor.js)
+  ['Spel & Berättelser', 'Games & Stories', 'Spiele & Geschichten'],
+  ['från 10 år', 'from age 10', 'ab 10 Jahren'],
+  ['Spökberättelser', 'Ghost stories', 'Geistergeschichten'],
+  ['Kunde inte hämta berättelsen. Kontrollera nätet och försök igen.', 'Could not load the story. Check your connection and try again.', 'Die Geschichte konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.'],
+  ['Spel och spökberättelser för barn och vuxna, var ni än är.', 'Games and ghost stories for children and adults, wherever you are.', 'Spiele und Geistergeschichten für Kinder und Erwachsene, wo immer ihr seid.'],
+  ['Spöket som var mörkrätt', 'The ghost who was afraid of the dark', 'Das Gespenst, das Angst im Dunkeln hatte'],
+  ['Lilla Pim måste hem till vinden, men det är så mörkt. Hjälp Pim att hitta vägen.', 'Little Pim has to get home to the attic, but it is so dark. Help Pim find the way.', 'Der kleine Pim muss nach Hause auf den Dachboden, aber es ist so dunkel. Hilf Pim, den Weg zu finden.'],
+  ['Natten på museet', 'The night at the museum', 'Die Nacht im Museum'],
+  ['Du blir inlåst, och en av tavlorna är tom. Någon har klivit ut.', 'You get locked in, and one of the paintings is empty. Someone has stepped out.', 'Du wirst eingeschlossen, und eines der Gemälde ist leer. Jemand ist herausgestiegen.'],
+  ['Det trettonde trappsteget', 'The thirteenth step', 'Die dreizehnte Stufe'],
+  ['Mormors trappa har tolv steg. Men inte på natten.', 'Grandma’s stairs have twelve steps. But not at night.', 'Omas Treppe hat zwölf Stufen. Aber nicht in der Nacht.'],
+  ['Nattbussen', 'The night bus', 'Der Nachtbus'],
+  ['Sista bussen hem har inget nummer. Och ingen av de andra ska av.', 'The last bus home has no number. And none of the others are getting off.', 'Der letzte Bus nach Hause hat keine Nummer. Und von den anderen steigt niemand aus.'],
+  ['Den som svarar', 'The one who answers', 'Wer antwortet'],
+  ['En natt ensam i en släckt fyr. Klockan tre ropar någon på radion.', 'One night alone in a dark lighthouse. At three o’clock someone calls on the radio.', 'Eine Nacht allein in einem erloschenen Leuchtturm. Um drei Uhr ruft jemand über Funk.'],
+  ['Så läskig är den:', 'How scary it is:', 'So gruselig ist sie:'],
+  ['Läs själv', 'Read it yourself', 'Selbst lesen'],
+  ['Sätt er bekvämt och släck gärna lampan.', 'Get comfortable, and turn off the light if you like.', 'Macht es euch bequem und löscht gern das Licht.'],
+  ['Lyssna på berättelsen.', 'Listen to the story.', 'Hört euch die Geschichte an.'],
+  ['Ibland får ni välja vad som händer, eller göra något på skärmen.', 'Sometimes you choose what happens, or do something on the screen.', 'Manchmal entscheidet ihr, was passiert, oder macht etwas auf dem Bildschirm.'],
+  ['Hur vill ni ha den?', 'How would you like it?', 'Wie möchtet ihr sie?'],
+  ['Börja berättelsen', 'Begin the story', 'Geschichte beginnen'],
+  ['Slut ni har hittat:', 'Endings you have found:', 'Gefundene Enden:'],
+  ['Berättelsen är påhittad.', 'The story is made up.', 'Die Geschichte ist erfunden.'],
+  ['Berättelsen finns på svenska och engelska än så länge.', 'The story is only available in Swedish and English so far.', 'Die Geschichte gibt es bisher auf Schwedisch und Englisch.'],
+  ['Dölj texten', 'Hide the text', 'Text ausblenden'],
+  ['Visa texten', 'Show the text', 'Text anzeigen'],
+  ['Hör igen', 'Hear again', 'Nochmal hören'],
+  ['Stäng av bakgrundsljudet', 'Turn off background sound', 'Hintergrundgeräusche aus'],
+  ['Sätt på bakgrundsljudet', 'Turn on background sound', 'Hintergrundgeräusche an'],
+  ['Fortsätt berättelsen', 'Continue the story', 'Geschichte fortsetzen'],
+  ['Hoppa fram', 'Skip ahead', 'Vorspringen'],
+  ['Slut', 'The end', 'Ende'],
+  ['Det finns ett slut till. Välj annorlunda nästa gång.', 'There is another ending. Choose differently next time.', 'Es gibt noch ein anderes Ende. Entscheidet euch nächstes Mal anders.'],
+  ['Berätta igen', 'Tell it again', 'Nochmal erzählen'],
+  ['Välj en annan berättelse', 'Choose another story', 'Andere Geschichte wählen'],
 ];
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
@@ -2299,7 +2336,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 68; // höj när en fil i lang/ ändras
+const PACK_VERSION = 69; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
