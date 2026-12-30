@@ -4,6 +4,7 @@
 //   tours/{id}/invites/{kod} personlig inbjudan: name (skaparens ord), from, uid och byName (den som tog emot)
 //   tours/{id}/guests/{uid}  den som har tagit emot en inbjudan och får läsa. Se tour-invite.js
 //   market/{id}              granskad tur: det öppna kortet med betyg
+//   purchases/{uid}_{id}    köpt eller fått tur, gifts/{kod} present, receipts/{id} bekräftelse (skrivs bara av servern)
 //   market/{id}/content/{språk} översättning gjord av en granskare (se tour-lang.js). Kortets tr = { språk: titel }
 //   market/{id}/content/main stegen, market/{id}/media/{m} bild och ljud, market/{id}/reviews/{uid} recensioner
 //   verified/{uid}           kontot är kontrollerat och tillhör en känd person: name. Ansökan ligger i verify/{uid} (web/verifiera.js)
@@ -218,13 +219,6 @@ export async function marketStatus(id) {
 
 // ---------- Granskning ----------
 
-// Upplevelser i Storiways eget bibliotek som väntar på granskarens ja.
-export async function waitingTours(owner) {
-  const { db: d, f } = await db();
-  const s = await f.getDocs(f.query(f.collection(d, 'market'), f.where('owner', '==', owner), f.where('status', '==', 'hidden'), f.limit(200)));
-  return s.docs.map((x) => ({ ...x.data(), id: x.id, src: 'market' })).sort((a, b) => a.price - b.price);
-}
-
 export async function pendingTours() {
   const { db: d, f } = await db();
   const s = await f.getDocs(f.query(f.collection(d, 'tours'), f.where('review', '==', 'pending'), f.limit(100)));
@@ -254,10 +248,12 @@ export async function rejectTour(id, note) {
   const { db: d, f } = await db();
   await f.updateDoc(f.doc(d, 'tours', id), { review: 'rejected', note: String(note).slice(0, 500), reviewedAt: Date.now() });
 }
-export async function blockTour(id, note) {
+// money: { refund } när försäljningen finns. Servern håller inne pengarna och betalar tillbaka köpen.
+export async function blockTour(id, note, money) {
   await setMarketStatus(id, 'blocked');
   const { db: d, f } = await db();
   await f.updateDoc(f.doc(d, 'tours', id), { review: 'blocked', note: String(note).slice(0, 500), reviewedAt: Date.now() }).catch(() => {}); // skaparen kan ha tagit bort sin version
+  if (money) await cloud.callServer('stopTour', { tour: id, ...money });
 }
 
 // ---------- Betyg ----------
@@ -288,3 +284,46 @@ export async function saveReview(id, stars, text) {
   return changeReview(id, uid(), { stars, text: String(text).slice(0, 1000), byName: publicName(), at: Date.now() });
 }
 export const deleteReview = (id, who = uid()) => changeReview(id, who, null);
+
+// ---------- Köp (servern i firebase/functions) ----------
+
+// Finns inte dokumentet är försäljningen avstängd.
+export async function salesConfig() {
+  const { db: d, f } = await db();
+  const s = await f.getDoc(f.doc(d, 'config', 'sales'));
+  return s.exists() ? s.data() : {};
+}
+export async function getPurchase(id) {
+  const { db: d, f } = await db();
+  // En läsning av ett köp som inte finns nekas av reglerna, därför en sökning.
+  const s = await f.getDocs(f.query(f.collection(d, 'purchases'), f.where('buyer', '==', uid()), f.where('tour', '==', id)));
+  return s.docs[0]?.data() || null;
+}
+export async function myPurchases() {
+  const { db: d, f } = await db();
+  const s = await f.getDocs(f.query(f.collection(d, 'purchases'), f.where('buyer', '==', uid())));
+  return s.docs.map((x) => x.data()).sort((a, b) => b.at - a.at);
+}
+export async function isSeller() {
+  const { db: d, f } = await db();
+  return (await f.getDoc(f.doc(d, 'sellers', uid()))).exists();
+}
+export const buyTour = (tour, currency, info) => cloud.callServer('buyTour', { ...info, tour, currency: currency.toLowerCase() });
+export const unlockTour = (tour, consent) => cloud.callServer('openTour', { tour, consent: !!consent });
+export const regretTour = (what) => cloud.callServer('regretTour', what); // { tour } eller { gift }
+export const giveTour = (tour, gift, currency, info) => cloud.callServer('buyTour', { ...info, tour, gift, currency: currency.toLowerCase() });
+export const redeemGift = (gift) => cloud.callServer('redeemGift', { gift });
+export async function getGift(code) {
+  const { db: d, f } = await db();
+  try { const s = await f.getDoc(f.doc(d, 'gifts', code)); return s.exists() ? s.data() : null; } catch (e) { if (e.code === 'permission-denied') return null; throw e; }
+}
+const mineOf = async (name) => {
+  const { db: d, f } = await db();
+  const s = await f.getDocs(f.query(f.collection(d, name), f.where('buyer', '==', uid())));
+  return s.docs.map((x) => ({ ...x.data(), id: x.id })).sort((a, b) => b.at - a.at);
+};
+// Tom lista om reglerna för presenter inte är publicerade än, så att resten av Mina turer ändå visas.
+export const myGifts = () => mineOf('gifts').catch(() => []);
+export const myReceipts = () => mineOf('receipts').catch(() => []);
+export const connectSeller = (data) => cloud.callServer('connectSeller', data); // { country, terms, lang }
+export const sellerEarnings = () => cloud.callServer('sellerEarnings');

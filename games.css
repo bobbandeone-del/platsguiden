@@ -7,9 +7,6 @@
 .spel-x { width: 46px; height: 46px; border-radius: 50%; font-size: 22px; line-height: 1; }
 .spel-x[data-g="back"] { font-size: 32px; padding-bottom: 5px; }
 [dir="rtl"] .spel-x[data-g="back"] { transform: scaleX(-1); }
-.spel-head > b { flex: 1; min-width: 0; text-align: center; }
-.spel-home { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; }
-.spel-home img { border-radius: 9px; }
 .spel-body { flex: 1 1 auto; overflow-y: auto; width: 100%; max-width: 680px; margin: 0 auto; padding: 8px 18px calc(28px + env(safe-area-inset-bottom)); }
 .spel h1 { margin: 6px 0; font-size: 30px; line-height: 1.12; }
 .spel h2 { margin: 0 0 8px; font-size: 18px; }

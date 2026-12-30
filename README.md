@@ -55,9 +55,7 @@ Länken `?skapa` (från Börja skapa på storiway.com) öppnar rutan Vad vill du
 `blocks.js` innehåller byggstenarna (berättelse, quizfråga, gåta, gissa siffran, rätt ordning, uppdrag, fotouppdrag) och startmallarna.
 Ett steg med `free: true` behöver ingen plats och kommer direkt efter det förra. Ny byggsten eller mall: en ny rad i listan.
 Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `tours.js`. Nya texter översätts som vanligt (se Språk).
-Idolers fotspår: temat `fotspar` lyfts fram med `idolCard` i `blocks.js` (startsidan och överst bland upplevelserna) och har mallen `idol`. På hemsidan ligger det i avsnittet `#idol` på `index.html` och `create.html` (texterna börjar på `id` i `web/lang/`). Skriv aldrig att en levande känd person är med förrän det stämmer. Turen `startgarbo` handlar om Greta Garbo och är Storiways egen, med fakta från Wikipedia. `startpiaf`, `startdietrich`, `startgardel` och `startandersen` är byggda på samma sätt. Turer om döda personer är gratis, bygger på fakta och har varken deras bilder, sångtexter eller röst. Kontrollera landets regler innan en ny person läggs till, och hoppa över den vars dödsbo är känt för att stämma.
-Svaret på varje fråga ska ha berättats på samma stopp eller tidigare. I gratisturerna visas frågan först när berättelsen är uppläst (`waits` och `askAfter` i `tours.js`).
-Berättarröster: fältet `narr` på en tur (`NARR` i `bygg.py`) är en påhittad röst från Google. `firebase/startturer/rost.js` gör ljudet en gång per språk och sparar det i `market/{tur}/media/n_{språk}_{stopp}`. Finns inget ljud läser appen upp texten som vanligt. Appen skriver alltid ut att rösten är en påhittad AI-röst. Ändras en text ska ljudet göras om med `force`.
+Idolers fotspår: temat `fotspar` lyfts fram med `idolCard` i `blocks.js` (startsidan och överst bland upplevelserna) och har mallen `idol`. På hemsidan ligger det i avsnittet `#idol` på `index.html` och `create.html` (texterna börjar på `id` i `web/lang/`). Skriv aldrig att en levande känd person är med förrän det stämmer. Turen `startgarbo` handlar om Greta Garbo och är Storiways egen, med fakta från Wikipedia.
 När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
 
 ## Vad ska vi göra?
@@ -95,6 +93,7 @@ För att installera på mobilen behöver appen ligga på en https-adress (t.ex. 
 Användare skapar egna turer och spel (Resa › Turer). Koden ligger i `tours.js` (vyer), `tours-cloud.js` (Firestore) och `tours.css`. Datamodellen och behörigheterna beskrivs i `tours-cloud.js` och `firebase/firestore.rules`. Reglerna måste publiceras i Firebase-konsolen när filen ändras.
 
 Gratisturerna från början ligger i `firebase/startturer/`: ändra i `bygg.py`, kör den och lägg upp med `publicera.js` (se kommentaren i filen).
+Turer kan också kosta pengar. Köp och utbetalning sköts av servern i `firebase/functions`, och är avstängt tills det slås på (se `firebase/README.md`).
 
 ### Gruppspel med roller
 
@@ -144,16 +143,6 @@ Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem 
 ### Kameraspel (AR)
 
 Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k` är sorten (listan `AR_ITEMS` i `ar.js`), `dir` riktningen i grader från norr och `dist` avståndet i meter. `cam: false` visar dem som kort i stället. `ar.js` sköter kameran, gyrot och 3D-föremålen, som är ritade i kod. `mystery.js` är det färdiga detektivspelet. Texterna översätts med turen i `tour-lang.js` (fältet `extra`). Nytt föremål: en rad i `AR_ITEMS`, en funktion i `BUILD` och namnet i `i18n.js` och `lang/`. three.js ligger i `vendor/three` och hämtas först när ett kameraspel öppnas.
-
-## Storiway-ikonen leder hem
-
-Allt med attributet `data-home` går till startsidan (`goHome` i `app.js`). Nya helskärmslägen ska ha en sådan ikon. En tur eller ett sällskapsspel som pågår visas överst på startsidan med Fortsätt (`resumeCard` i `tours.js`, `parkedCard` i `games.js`). Spelet finns bara kvar tills appen stängs eller laddas om.
-
-När man lämnar en tur, med ikonen eller en flik, pausas den helt (`pausePlay` i `tours.js`): uppläsning, klocka, positionsbevakning och kopplingen till ett gruppspel stannar tills man trycker Fortsätt.
-
-## Förslag på fliken Här
-
-`hereCard` i `tours.js` föreslår publicerade upplevelser där man är, det närmaste först och högst 30 km bort. Finns inget i närheten visas de som går att göra var som helst. Betalda upplevelser visas bara för den som kan öppna dem (`canOpen`), så att förslaget aldrig leder till ett köp som inte går. `hereSentence` nämner den närmaste, högst 2 km bort, sist i det som läses upp efter Var är jag?.
 
 ## Integritet och borttagning av konto
 
