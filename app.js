@@ -5,10 +5,10 @@
 
 import * as cloud from './cloud.js?v=26';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=45';
+import * as tours from './tours.js?v=46';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
 import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=8';
-import * as i18n from './i18n.js?v=69';
+import * as i18n from './i18n.js?v=70';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -4260,18 +4260,17 @@ async function shareOwn(a, id, gid) {
 
 // ---------- Konto (Firebase): sparar nycklar och inställningar, delning ----------
 
-// Kommer man från storiway.com syns en rad överst: man är i appen nu, och här är vägen tillbaka. Appen har en egen inloggning.
-const fromSite = /^https:\/\/(www\.)?storiway\.com\//.test(document.referrer);
-if (fromSite) try { sessionStorage.setItem('from-site', '1'); } catch { /* lagringen är avstängd */ }
-let siteBar = fromSite;
-try { siteBar = sessionStorage.getItem('from-site') === '1'; } catch { /* bara den här sidvisningen */ }
-function renderSiteBar() {
-  document.querySelectorAll('[data-site]').forEach((a) => { a.href = `https://storiway.com/${a.dataset.site}?sprak=${state.lang}`; });
-  $('#site-bar').hidden = !siteBar;
-  $('#site-login').hidden = !cloud.account.ready || !!cloud.account.user;
-}
+// Vägen till hemsidan, på samma språk som appen.
+const siteLinks = () => document.querySelectorAll('[data-site]').forEach((a) => { a.href = `https://storiway.com/${a.dataset.site}?sprak=${state.lang}`; });
+// Lösenordsfältet finns bara när man har öppnat inloggningen, annars vill webbläsaren spara lösenord när man byter sida.
+const MAIL_FORM = `<form id="acct-form" autocomplete="on">
+        <input id="acct-email" type="email" autocomplete="username" placeholder="E-post" aria-label="E-post" required>
+        <input id="acct-pass" type="password" autocomplete="current-password" placeholder="Lösenord (minst 6 tecken)" aria-label="Lösenord" required minlength="6">
+        <div class="trip-buttons"><button type="submit" class="primary small">Logga in</button><button type="button" class="link inline" id="acct-create">Skapa konto</button></div>
+        <button type="button" class="link inline" id="acct-reset">Glömt lösenordet?</button>
+      </form>`;
 function renderAccount() {
-  renderSiteBar();
+  siteLinks();
   const el = $('#account');
   if (!el) return;
   const a = cloud.account;
@@ -4286,12 +4285,7 @@ function renderAccount() {
   el.innerHTML = `${invite}<p class="meta">Logga in så sparas dina nycklar och inställningar, och du kan dela platser med vänner. Utan konto fungerar allt annat som vanligt.</p>${err}
     <button type="button" class="primary small" id="acct-google">Logga in med Google</button>
     <details class="howto" id="acct-mail"><summary>Logga in med e-post i stället</summary>
-      <form id="acct-form" autocomplete="on">
-        <input id="acct-email" type="email" autocomplete="username" placeholder="E-post" aria-label="E-post" required>
-        <input id="acct-pass" type="password" autocomplete="current-password" placeholder="Lösenord (minst 6 tecken)" aria-label="Lösenord" required minlength="6">
-        <div class="trip-buttons"><button type="submit" class="primary small">Logga in</button><button type="button" class="link inline" id="acct-create">Skapa konto</button></div>
-        <button type="button" class="link inline" id="acct-reset">Glömt lösenordet?</button>
-      </form>
+      <div id="acct-mail-box"></div>
     </details>`;
 }
 // Hur mycket som är kvar av betald röst och AI. Syns bara när den är påslagen för kontot.
@@ -4312,7 +4306,7 @@ function accessHtml() {
 }
 // Nyckelkoden: API-nycklarna krypteras i telefonen innan de sparas i kontot.
 function vaultHtml(a) {
-  const form = (btn, ph) => `<form id="vault-form" class="vault-form"><input id="vault-code" type="password" autocomplete="off" minlength="6" placeholder="${ph}" aria-label="Nyckelkod" required><button type="submit" class="primary small">${btn}</button></form>`;
+  const form = (btn, ph) => `<form id="vault-form" class="vault-form"><input id="vault-code" type="text" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false" minlength="6" placeholder="${ph}" aria-label="Nyckelkod" required><button type="submit" class="primary small">${btn}</button></form>`;
   if (a.vault === 'open') return `<div class="vault ok"><p class="meta"><b>🔒 Nycklarna är krypterade.</b> De sparas i kontot låsta med din nyckelkod. Ingen annan kan läsa dem, inte heller den som driver appen. På en ny telefon loggar du in och skriver koden en gång.</p><button type="button" class="link inline" id="vault-reset">Byt eller glömt koden</button></div>`;
   if (a.vault === 'locked') return `<div class="vault"><p class="meta"><b>🔒 Dina nycklar finns krypterade i kontot.</b> Skriv din nyckelkod för att hämta dem till den här telefonen.</p>${form('Hämta nycklar', 'Din nyckelkod')}<button type="button" class="link inline" id="vault-reset">Glömt koden?</button></div>`;
   return `<div class="vault"><p class="meta"><b>Spara nycklarna krypterat.</b> Välj en nyckelkod (minst 6 tecken) som du kommer ihåg. API-nycklarna låses med koden i telefonen innan de sparas, så ingen annan kan läsa dem, inte heller den som driver appen. Utan kod sparas nycklarna bara i den här telefonen.</p>${form('Spara med kod', 'Välj en nyckelkod')}</div>`;
@@ -6197,7 +6191,7 @@ function init() {
   initGames({ state, cloud, esc, render, setView, showList: () => { tours.leaveMake(); trip.mode = 'turer'; trip.exp = 'spel'; setView('resa'); } });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
-  $('#site-x').addEventListener('click', () => { siteBar = false; try { sessionStorage.removeItem('from-site'); } catch { /* ok */ } renderSiteBar(); });
+  $('#account').addEventListener('toggle', (e) => { if (e.target.id === 'acct-mail') $('#acct-mail-box').innerHTML = e.target.open ? MAIL_FORM : ''; }, true);
   setView('har');
   if (!localStorage.getItem('welcomed')) $('#welcome').hidden = false;
   if (tours.openFromLink() || gamesFromLink()) $('#welcome').hidden = true;

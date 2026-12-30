@@ -305,7 +305,6 @@ export default {
     "Utkastet är sparat under Mina upplevelser.": "Szkic jest zapisany w sekcji Moje przeżycia.",
     "Ta bort utkastet": "Usuń szkic",
     "Är den din? Logga in i appen med samma konto som på hemsidan, så öppnas den.": "To twoje? Zaloguj się w aplikacji na to samo konto co na stronie, a otworzy się.",
-    "Du är i appen nu": "Jesteś teraz w aplikacji",
     "Till hemsidan": "Na stronę",
     "Det här är appen. På hemsidan storiway.com ser du också det du har skapat.": "To jest aplikacja. Na stronie storiway.com też widzisz to, co masz utworzone.",
     "Utkastet är borttaget.": "Szkic został usunięty.",

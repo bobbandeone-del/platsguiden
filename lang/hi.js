@@ -305,7 +305,6 @@ export default {
     "Utkastet är sparat under Mina upplevelser.": "ड्राफ़्ट मेरे अनुभव में सहेजा गया है।",
     "Ta bort utkastet": "ड्राफ़्ट हटाएँ",
     "Är den din? Logga in i appen med samma konto som på hemsidan, så öppnas den.": "क्या यह आपका है? ऐप में उसी खाते से लॉग इन करें जो वेबसाइट पर है, तब यह खुलेगा।",
-    "Du är i appen nu": "अब आप ऐप में हैं",
     "Till hemsidan": "वेबसाइट पर जाएँ",
     "Det här är appen. På hemsidan storiway.com ser du också det du har skapat.": "यह ऐप है। आपने जो बनाया है, वह वेबसाइट storiway.com पर भी दिखता है।",
     "Utkastet är borttaget.": "ड्राफ़्ट हटा दिया गया है।",

@@ -6,7 +6,7 @@ export default {
   nCr: "Criar e ganhar",
   nPa: "Parceiros",
   nLogin: "Entrar",
-  nIn: "Conta conectada",
+  nIn: "Conectado",
   wHere: "Você está no site",
   nApp: "Abrir o app",
   nPriv: "Privacidade",

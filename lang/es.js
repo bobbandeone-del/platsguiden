@@ -304,7 +304,6 @@ export default {
     "Utkastet är sparat under Mina upplevelser.": "El borrador está guardado en Mis experiencias.",
     "Ta bort utkastet": "Eliminar el borrador",
     "Är den din? Logga in i appen med samma konto som på hemsidan, så öppnas den.": "¿Es tuya? Inicia sesión en la app con la misma cuenta que en la web y se abrirá.",
-    "Du är i appen nu": "Ahora estás en la app",
     "Till hemsidan": "Ir a la web",
     "Det här är appen. På hemsidan storiway.com ser du också det du har skapat.": "Esta es la app. En la web storiway.com también ves lo que has creado.",
     "Utkastet är borttaget.": "El borrador se ha eliminado.",

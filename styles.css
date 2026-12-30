@@ -52,9 +52,13 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .bar { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 18px 6px; }
 .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; color: inherit; font-weight: 750; font-size: 17px; letter-spacing: -0.01em; }
 .brand img { border-radius: 9px; }
-.brand-app { padding: 3px 7px 2px; border-radius: 7px; background: var(--accent); color: var(--surface); font-size: 12px; font-weight: 750; letter-spacing: .02em; line-height: 1.3; margin-inline-start: -3px; }
-.site-bar { flex: 0 0 auto; display: flex; align-items: center; margin: 4px 16px 6px; padding-inline: 14px 0; border-radius: 14px; background: var(--accent-soft); font-size: 15px; font-weight: 650; }
-.site-bar[hidden] { display: none; } .site-bar > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; padding: 4px 0; } .site-bar span { margin-inline-end: auto; } .site-bar .link { padding: 8px 0; } .site-x { flex: 0 0 44px; height: 44px; color: inherit; }
+/* App eller hemsida: samma lilla växel som i hemsidans sidhuvud. Den ifyllda delen är där man är. */
+.hop { display: flex; align-items: center; margin-inline: 8px auto; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
+.hop b, .hop a { position: relative; display: grid; place-items: center; height: 28px; padding: 0 8px; border-radius: 9px; font-size: 13px; font-weight: 750; }
+.hop b { background: var(--accent); color: var(--surface); } .hop svg.i { width: 18px; height: 18px; }
+.hop a::after { content: ""; position: absolute; inset: -8px -4px -8px 0; } [dir=rtl] .hop a::after { inset: -8px 0 -8px -4px; }
+/* Nycklar och koder döljs utan type="password", annars vill webbläsaren spara dem som lösenord. */
+.secret { -webkit-text-security: disc; }
 .icon { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; color: var(--ink); background: var(--surface); box-shadow: var(--shadow); }
 .icon:active { transform: scale(.95); }
 
@@ -665,6 +669,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 @media (max-width: 389px) {
   .bar { padding-inline: 14px; }
   .bar-btns { gap: 6px; }
+  .brand { gap: 7px; font-size: 16px; } .hop { margin-inline-start: 6px; } .hop b, .hop a { padding: 0 6px; }
   .lang-pick.icon { padding: 0 6px; }
   .lang-pick.icon .i { display: none; }
 }
