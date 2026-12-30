@@ -16,17 +16,19 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=52">
-  <link rel="stylesheet" href="tours.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=53">
+  <link rel="stylesheet" href="tours.css?v=23">
   <link rel="stylesheet" href="games.css?v=2">
 </head>
 <body>
   <div class="app">
     <header class="bar">
-      <button type="button" class="brand" data-home aria-label="Storiway, till startsidan"><img src="icons/storiway.svg" alt="" width="30" height="30"><span>Storiway</span></button>
+      <button type="button" class="brand" data-home aria-label="Storiway, till startsidan"><img src="icons/storiway.svg" alt="" width="30" height="30"><span>Storiway</span><small class="brand-app no-i18n">App</small></button>
       <div class="bar-btns"><label class="lang-pick icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><b class="lang-code no-i18n" aria-hidden="true"></b><select data-lang-pick aria-label="Innehållsspråk"></select></label><button id="btn-help" class="icon" aria-label="Så fungerar appen"><b aria-hidden="true">?</b></button>
       <button id="btn-settings" class="icon" aria-label="Inställningar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     </header>
+
+    <div id="site-bar" class="site-bar" hidden><div><span>Du är i appen nu</span><button type="button" class="link inline" id="site-login" data-acct="open" hidden>Logga in</button><a class="link inline" data-site="konto.html">Till hemsidan</a></div><button type="button" class="site-x" id="site-x" aria-label="Stäng">✕</button></div>
 
     <main id="view" class="view" aria-live="polite"></main>
 
@@ -111,6 +113,7 @@
     <h2>Inställningar</h2>
     <details class="fold in-sheet" open><summary><i data-ic="me"></i><span class="fold-t"><b>Ditt konto</b></span></summary><div class="fold-body">
     <div id="account"></div>
+    <p class="meta"><span>Det här är appen. På hemsidan storiway.com ser du också det du har skapat.</span> <a class="link inline" data-site="konto.html" target="_blank" rel="noopener">Till hemsidan</a></p>
     <label class="row"><span>Namn när du delar</span><input id="own-name-set" type="text" autocomplete="off" placeholder="Valfritt" aria-label="Ditt namn när du delar platser"></label>
     <details class="howto beta">
       <summary>Ny betatestare? Börja här</summary>
@@ -351,6 +354,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=124" type="module"></script>
+  <script src="app.js?v=125" type="module"></script>
 </body>
 </html>
