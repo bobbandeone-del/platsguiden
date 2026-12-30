@@ -5,7 +5,7 @@
 import { icon } from './icons.js?v=2';
 import { tellStory, storyVoice, unlockVoice } from './tours.js?v=57';
 
-const SAGA_V = 2; // höj när en text eller ett ljud har gjorts om, annars spelas det gamla ur telefonens minne
+const SAGA_V = 3; // höj när en text eller ett ljud har gjorts om, annars spelas det gamla ur telefonens minne
 const LANGS = ['sv', 'en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];
 
 // Varje del: bild, ljud i bakgrunden, ljud när delen börjar, vad man gör sist och vart det leder.
