@@ -109,6 +109,8 @@ const PAUSES = {
   swripper: { s4: [[1, 8]] },
   swsalem: { s5: [[4, 15]] },
   swtiveden: { s4: [[1, 4], [4, 12]], s7: [[0, 10]] },
+  startpiaf: { s1: [[0, 4]] }, starthenrik: { s2: [[0, 4]] }, startdante: { s1: [[1, 6]] }, startgaudi: { s1: [[0, 4]] }, startgoya: { s1: [[2, 10]], s3: [[3, 6]] },
+  startgamlastan: { s1: [[3, 5]], s3: [[0, 10]], s6: [[3, 8]] }, startmatgbg: { s3: [[3, 5]] }, startmatgdansk: { s4: [[0, 6]] },
 };
 export const sentences = (s) => s.match(/[\s\S]+?(?:[.!?…。！？।؟]+["”»“’」』]*(?=\s|$|[\u3400-\u9fff“「])|$)/g)?.filter((a) => a.trim()) || [];
 // Delar texten vid pauserna. En översättning kan ha andra meningar, då får modellen peka ut samma ställe.
