@@ -33,9 +33,9 @@ const textOf = (j) => (j.candidates?.[0]?.content?.parts || []).map((p) => p.tex
 // ---------- Regi ----------
 const TAG = /<(short pause|long pause|breath|sigh)>/g;
 const bare = (s) => s.replace(TAG, ' ').replace(/\s+/g, ' ').trim();
-const RULES = `You are the director of an audiobook with one narrator, a dark, breathy male voice. The narrator reads a story to people who are playing a game, telling stories around a table, driving or standing at a historic place.
+const RULES = `You are the director of an audiobook with one narrator. The narrator reads a story to people who are playing a game, telling stories around a table, driving or standing at a historic place.
 Split the text into 1 to 8 consecutive segments, with a new segment only where the delivery should change. For each segment write "style": 3 to 12 English words about delivery (tone, pace, emotion), for example "whispering, frightened, very slow" or "warm and amused, brisk".
-Follow the content: horror is hushed and slow, jokes and pub games are playful and lively, facts are clear and engaged, practical instructions are clear and calm. Quoted speech may be coloured by the character. Real victims are treated with respect. Never overact, and always stay easy to understand outdoors: use whispering only for short passages.
+Follow the content: horror is hushed and slow, jokes and pub games are playful and lively, facts are clear and engaged, practical instructions are clear and calm. Quoted speech may be coloured by the character. Real victims are treated with respect. Describe only the delivery, never the voice itself (no "dark", "breathy", "deep", "male") and no accent. Never overact, and always stay easy to understand outdoors: use whispering only for short passages.
 Copy the text EXACTLY, every character and in order, into "text". You may only add these tags, sparingly, where they help: <short pause> <long pause> <breath> <sigh>.
 Answer with JSON: [{"text": "...", "style": "..."}]`;
 export async function direct(text, title) {
@@ -93,9 +93,10 @@ async function check(b64, text) {
 }
 
 export async function read(text, title, segs = null) {
-  segs ||= await direct(text, title);
+  const own = !segs; segs ||= await direct(text, title);
   let best = null, tokens = 0;
-  for (let n = 0; n < 2 && !(best?.like >= 0.93); n++) {
+  for (let n = 0; n < 3 && !(best?.like >= (n < 2 ? 0.93 : 0.85)); n++) {
+    if (n === 2 && own) segs = await direct(text, title); // ny regi om det har gått fel två gånger
     const j = await gemini(TTS, { contents: [{ role: 'user', parts: segs.map((s) => ({ text: s.text, ...(s.style ? { speech_metadata: { style: s.style } } : {}) })) }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { voice: VOICE } } } });
     tokens += j.usageMetadata?.candidatesTokenCount || 0;
     const a = (j.candidates?.[0]?.content?.parts || []).filter((p) => p.inlineData);
