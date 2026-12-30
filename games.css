@@ -93,3 +93,52 @@
 .spel-vemsade .spel-board li { min-height: 42px; padding-block: 8px; }
 .spel-vemsade .spel-say:has(+ .spel-board) { min-height: 0; gap: 6px; }
 @media (max-height: 700px) { .spel-table.small { width: min(50%, 24dvh); } }
+.spel-age { margin: 12px 0 8px; font-size: 15px; }
+
+/* Gratisspelen där man gör något (games-fun.js) */
+.spel-play { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.spel .fun-huge { font-size: clamp(72px, 24vw, 130px); line-height: 1.1; margin: 0; }
+.fun-clock { font-size: 30px; font-weight: 800; color: var(--ton); text-align: center; font-variant-numeric: tabular-nums; }
+.fun-choir { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1 1 auto; max-height: 460px; min-height: 280px; }
+.fun-choir button { border-radius: 26px; font-size: clamp(56px, 20vw, 92px); line-height: 1; transition: transform .1s, filter .1s; touch-action: manipulation; }
+.fun-choir .a0 { background: #f6b8a8; } .fun-choir .a1 { background: #b9e2a4; } .fun-choir .a2 { background: #f7c6dc; } .fun-choir .a3 { background: #ffe08a; }
+.fun-choir.wait button { filter: saturate(.55) brightness(.88); }
+.fun-choir button.lit, .fun-choir:not(.wait) button:active { transform: scale(1.06); filter: saturate(1.5) brightness(1.1); box-shadow: 0 0 0 5px var(--ton); }
+.spel .fun-hearts { text-align: center; font-size: 24px; letter-spacing: 4px; }
+.fun-ice { background: #cfe9f7; border-radius: 28px; color: #10303f; padding: 16px; } .spel .fun-ice .spel-who { color: #0d5c85; font-size: 30px; }
+@keyframes fun-hop { 50% { transform: translateY(-14px) rotate(4deg); } }
+.fun-dance { animation: fun-hop .5s ease-in-out infinite; }
+@keyframes fun-tremble { 25% { transform: translateX(-4px) rotate(-3deg); } 75% { transform: translateX(4px) rotate(3deg); } }
+.fun-shake { animation: fun-tremble .35s linear infinite; }
+.spel .fun-top { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 700; margin: 4px 0 8px; }
+.fun-want { font-size: 46px; line-height: 1.15; } @keyframes fun-new { 40% { transform: scale(1.5); } } .fun-want.new { animation: fun-new .5s; }
+.fun-hits { margin-inline-start: auto; font-size: 28px; color: var(--ton); }
+.fun-sea { position: relative; direction: ltr; overflow: hidden; flex: 1 1 auto; min-height: 300px; border-radius: 26px; background: linear-gradient(#bfe6f5, #5fb3d6); touch-action: none; }
+.fun-bubble { position: absolute; left: 0; top: 0; width: 76px; height: 76px; border-radius: 50%; font-size: 42px; line-height: 1; display: grid; place-items: center; background: radial-gradient(circle at 32% 28%, #fff 0 9%, #ffffff8c 26%, #ffffff40 60%, #ffffffa6 100%); will-change: transform; }
+.fun-bubble.pop { opacity: 0; scale: 1.5; transition: opacity .16s, scale .16s; }
+@keyframes fun-no { 30% { rotate: -14deg; } 70% { rotate: 14deg; } } .fun-bubble.no { animation: fun-no .22s 2; }
+.fun-pairs { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); margin: 8px auto 0; width: 100%; max-width: min(100%, calc((var(--app-h) - 270px) * .75)); }
+.fun-pairs.n20 { grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: min(100%, calc((var(--app-h) - 270px) * .8)); }
+.fun-pairs button { aspect-ratio: 1; border-radius: 18px; font-size: clamp(30px, 11vw, 54px); line-height: 1; display: grid; place-items: center; background: var(--ton); box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--ton-ink) 25%, transparent); touch-action: manipulation; }
+.fun-pairs button.up, .fun-pairs button.done { background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); } .fun-pairs button.done { opacity: .5; }
+.spel .fun-word { font-size: clamp(38px, 12vw, 72px); }
+.fun-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fun-two button { min-height: 96px; border-radius: 22px; font-size: 20px; font-weight: 750; touch-action: manipulation; }
+.fun-no { background: var(--accent-soft); } .fun-yes { background: #1e8a4c; color: #fff; }
+.fun-words { list-style: none; padding: 0; margin: 10px 0; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; } .fun-words .ok { color: var(--ink); font-weight: 700; }
+.fun-inks { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; } .fun-inks .fun-clock { min-width: 44px; } .fun-inks .link { margin-inline-start: auto; }
+.fun-inks button:not(.link) { width: 40px; height: 44px; padding: 0; display: grid; place-items: center; } .fun-inks button:not(.link)::before { content: ''; width: 26px; height: 26px; border-radius: 50%; background: var(--ink-c); border: 2px solid #fff; } .fun-inks button.on::before { box-shadow: 0 0 0 3px var(--ton); }
+.fun-paper { flex: 1 1 auto; width: 100%; height: 0; min-height: 280px; border-radius: 22px; background: #fff; box-shadow: var(--shadow); touch-action: none; }
+.fun-zones { flex: 1 1 auto; min-height: 340px; display: grid; gap: 10px; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; } .fun-zones.n2 { grid-template-columns: 1fr; } .fun-zones.n3 .z0 { grid-column: 1 / 3; }
+.fun-zones button { position: relative; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #1b1b1f; touch-action: none; }
+.fun-zones .turned { rotate: 180deg; } .fun-zones .z0 { background: #f6b8a8; } .fun-zones .z1 { background: #a9d5f2; } .fun-zones .z2 { background: #b9e2a4; } .fun-zones .z3 { background: #ffe08a; }
+.fun-zones .out { filter: grayscale(.9) opacity(.6); } .fun-zones .won { box-shadow: 0 0 0 6px #1e8a4c; }
+.fun-sign { font-size: 64px; line-height: 1.1; min-height: 72px; } .fun-zones small { font-weight: 700; font-size: 15px; } .fun-zones b { position: absolute; bottom: 10px; font-size: 26px; }
+.fun-pad { position: relative; direction: ltr; overflow: hidden; flex: 1 1 auto; min-height: 320px; border-radius: 26px; background: var(--surface); border: 2px dashed var(--ton); display: grid; place-items: center; touch-action: none; }
+.fun-pad p { font-weight: 700; font-size: 20px; padding: 24px; text-align: center; pointer-events: none; } .fun-pad.held p { opacity: 0; }
+.fun-pad i { position: absolute; left: -58px; top: -58px; width: 116px; height: 116px; pointer-events: none; } .fun-pad i::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 12px solid var(--f); background: color-mix(in srgb, var(--f) 30%, transparent); transition: scale .5s, opacity .5s; }
+.fun-pad .f0 { --f: #d63a2f; } .fun-pad .f1 { --f: #1f6fd1; } .fun-pad .f2 { --f: #1e8a4c; } .fun-pad .f3 { --f: #e59a12; } .fun-pad .f4 { --f: #8a3fc2; }
+.fun-pad .win::before { scale: 1.7; } .fun-pad .lose::before { scale: .2; opacity: 0; }
+.spel .fun-time { font-size: clamp(64px, 22vw, 110px); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.spel .fun-stop { min-height: 120px; font-size: 30px; border-radius: 28px; background: #c93328; color: #fff; touch-action: none; }
+@media (prefers-reduced-motion: reduce) { .fun-dance, .fun-shake { animation: none; } }
