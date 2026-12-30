@@ -213,6 +213,11 @@ const ROWS = [
   ['Fortsätt redigera', 'Keep editing', 'Weiter bearbeiten'],
   ['Kasta utkastet', 'Discard the draft', 'Entwurf verwerfen'],
   ['Utkastet är sparat under Mina upplevelser.', 'The draft is saved under My experiences.', 'Der Entwurf ist unter Meine Erlebnisse gespeichert.'],
+  ['Ta bort utkastet', 'Delete the draft', 'Entwurf löschen'],
+  ['Är den din? Logga in i appen med samma konto som på hemsidan, så öppnas den.', 'Is it yours? Sign in to the app with the same account as on the website, and it will open.', 'Ist es deins? Melde dich in der App mit demselben Konto wie auf der Website an, dann öffnet es sich.'],
+  ['Du är i appen nu', 'You are in the app now', 'Du bist jetzt in der App'],
+  ['Till hemsidan', 'To the website', 'Zur Website'],
+  ['Det här är appen. På hemsidan storiway.com ser du också det du har skapat.', 'This is the app. You can also see what you have created on the website, storiway.com.', 'Das hier ist die App. Auf der Website storiway.com siehst du auch, was du erstellt hast.'],
   ['Utkastet är borttaget.', 'The draft has been deleted.', 'Der Entwurf wurde gelöscht.'],
   ['Inget var ifyllt, så inget sparades.', 'Nothing was filled in, so nothing was saved.', 'Es war nichts ausgefüllt, deshalb wurde nichts gespeichert.'],
   ['Upplevelsen är sparad. Bara du ser den tills du delar den.', 'The experience is saved. Only you can see it until you share it.', 'Das Erlebnis ist gespeichert. Nur du siehst es, bis du es teilst.'],
@@ -2171,7 +2176,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 63; // höj när en fil i lang/ ändras
+const PACK_VERSION = 64; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

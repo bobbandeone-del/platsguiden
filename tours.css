@@ -31,6 +31,7 @@
 .badge.tur-rejected, .badge.tur-blocked { background: rgba(179, 64, 42, .12); color: #b3402a; }
 .badge.tur-approved { background: rgba(31, 138, 76, .14); color: #1c7a44; }
 .tur-del { color: #b3402a; }
+.tur-mine .tur-card { padding-bottom: 0; } .tur-mine .tur-del { display: block; min-height: 44px; margin-inline-start: 74px; }
 .tur-own { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; }
 .tur-cover { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 16px; margin: 0 0 14px; }
 .tur-cover[hidden] { display: none; }
