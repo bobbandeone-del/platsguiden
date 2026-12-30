@@ -142,9 +142,17 @@ export function likeness(a, b) {
   for (const [g, c] of x) { same += Math.min(c, y.get(g) || 0); n += c; } for (const c of y.values()) n += c;
   return n ? (2 * same) / n : 0;
 }
+// Kinesiska, hindi och arabiska: namn med latinska bokstäver hörs på många sätt och skrivs om, så bara språkets egen skrift jämförs.
+const SCRIPTS = [[/[^\p{Script=Han}]/gu, 'simplified Chinese characters (Mandarin)'], [/[^\p{Script=Devanagari}]/gu, 'Hindi in Devanagari script'], [/[^\p{Script=Arabic}]|\p{M}/gu, 'Arabic in Arabic script']];
 async function check(b64, text) {
-  const j = await gemini(HEAR, { contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/mpeg', data: b64 } }, { text: 'Transcribe the speech verbatim in its own language and script. Only the spoken words, no timestamps or comments.' }] }], generationConfig: { temperature: 0 } });
-  return likeness(text, textOf(j));
+  const [not, script] = SCRIPTS.find(([re]) => text.replace(re, '').length > text.length * 0.3) || [/(?!)/g, 'its own language and script'];
+  let best = 0;
+  for (const model of [HEAR, DIRECT]) { // hör den snabba modellen fel får den bättre lyssna innan ljudet görs om
+    const j = await gemini(model, { contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/mpeg', data: b64 } }, { text: `Transcribe the speech verbatim in ${script}. Only the spoken words, no timestamps or comments.` }] }], generationConfig: { temperature: 0 } });
+    best = Math.max(best, likeness(text.replace(not, ''), textOf(j).replace(not, '')));
+    if (best >= 0.93) break;
+  }
+  return best;
 }
 
 async function piece(text, title) {
