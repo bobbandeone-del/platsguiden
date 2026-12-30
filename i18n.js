@@ -416,6 +416,7 @@ const ROWS = [
   ['Klart! Nu ser alla din plats.', 'Done! Everyone can now see your place.', 'Fertig! Jetzt sehen alle deinen Ort.'],
   ['En granskare tittar på din plats innan alla ser den.', 'A reviewer will look at your place before everyone sees it.', 'Ein Prüfer sieht sich deinen Ort an, bevor ihn alle sehen.'],
   ['Innehållet kommer från skaparen. Storiway har inte verifierat uppgifterna.', 'The content comes from the creator. Storiway has not verified the details.', 'Der Inhalt stammt vom Ersteller. Storiway hat die Angaben nicht verifiziert.'],
+  ['Frågan kommer när berättelsen är slut.', 'The question comes when the story is over.', 'Die Frage kommt, wenn die Geschichte zu Ende ist.'],
   ['Frågan kommer när berättelsen är slut. Svaret finns i berättelsen.', 'The question comes when the story is over. The answer is in the story.', 'Die Frage kommt, wenn die Geschichte zu Ende ist. Die Antwort steckt in der Geschichte.'],
   ['Visa frågan nu', 'Show the question now', 'Frage jetzt zeigen'],
   ['Nu kommer en fråga. Svaret fanns i berättelsen.', 'Now for a question. The answer was in the story.', 'Jetzt kommt eine Frage. Die Antwort war in der Geschichte.'],
@@ -2103,7 +2104,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 52; // höj när en fil i lang/ ändras
+const PACK_VERSION = 53; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

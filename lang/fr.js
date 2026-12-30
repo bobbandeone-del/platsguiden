@@ -632,6 +632,7 @@ export default {
     "Ingen källa har bekräftat uppgifterna än.": "Aucune source n’a encore confirmé les informations.",
     "Klart! Nu ser alla din plats.": "C’est fait ! Tout le monde voit maintenant ton lieu.",
     "En granskare tittar på din plats innan alla ser den.": "Un relecteur regarde ton lieu avant que tout le monde le voie.",
+    "Frågan kommer när berättelsen är slut.": "La question vient à la fin de l’histoire.",
     "Frågan kommer när berättelsen är slut. Svaret finns i berättelsen.": "La question vient à la fin de l’histoire. La réponse est dans l’histoire.",
     "Visa frågan nu": "Afficher la question maintenant",
     "Nu kommer en fråga. Svaret fanns i berättelsen.": "Voici une question. La réponse était dans l’histoire.",

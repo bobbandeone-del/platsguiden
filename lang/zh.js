@@ -632,6 +632,7 @@ export default {
     "Ingen källa har bekräftat uppgifterna än.": "目前还没有来源确认这些信息。",
     "Klart! Nu ser alla din plats.": "完成！现在所有人都能看到你的地点。",
     "En granskare tittar på din plats innan alla ser den.": "审核员会先查看你的地点，然后所有人才能看到。",
+    "Frågan kommer när berättelsen är slut.": "故事讲完后会出现问题。",
     "Frågan kommer när berättelsen är slut. Svaret finns i berättelsen.": "故事讲完后会出现问题。答案就在故事里。",
     "Visa frågan nu": "现在显示问题",
     "Nu kommer en fråga. Svaret fanns i berättelsen.": "现在来回答一个问题。答案就在刚才的故事里。",
