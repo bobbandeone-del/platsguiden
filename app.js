@@ -5,10 +5,10 @@
 
 import * as cloud from './cloud.js?v=26';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=41';
+import * as tours from './tours.js?v=42';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
 import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=7';
-import * as i18n from './i18n.js?v=65';
+import * as i18n from './i18n.js?v=66';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -3788,13 +3788,26 @@ async function submitTrip() {
 }
 
 // Ta bort kräver två tryck, så att man inte råkar radera något.
+// Första trycket byter texten på knappen, det andra gäller. Medan den väntar ritas sidan inte om (render),
+// annars hoppar texten tillbaka när ny information kommer och trycket räknas inte.
+let armed = null; // { btn, before, timer, missed }
+function disarm() {
+  if (!armed) return;
+  const { btn, before, timer, missed } = armed;
+  armed = null; clearTimeout(timer); btn.textContent = before;
+  if (missed) render();
+}
 function confirmDelete(btn, ask = 'Tryck igen för att ta bort') {
-  if (btn.dataset.armed) return true;
-  const before = btn.textContent;
-  btn.dataset.armed = '1'; btn.textContent = ask;
-  setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = before; } }, 4000);
+  if (armed?.btn === btn) { armed.missed = false; disarm(); return true; }
+  disarm();
+  armed = { btn, before: btn.textContent, timer: setTimeout(disarm, 4000), missed: false };
+  btn.textContent = ask;
   return false;
 }
+document.addEventListener('click', (e) => { if (armed && !armed.btn.contains(e.target)) disarm(); }, true);
+// Avsluta en tur eller ett spel: en ruta som ligger kvar tills man har svarat.
+let quitFn = null;
+function askQuit(fn) { quitFn = fn; $('#ask-quit').showModal(); }
 
 // ---------- Dina intressen ----------
 
@@ -5541,6 +5554,7 @@ function render() {
   updateDrive();
   markTabs();
   if (state.view === 'spel') return; // spelen ritar sig själva, se games.js
+  if (armed && $('#view').contains(armed.btn)) { armed.missed = true; return; }
   if (state.view === 'fraga') return; // frågevyn ritas bara om när man byter till den
   // På startsidan ritas bara innehållet om, så att knappen inte byts ut mitt i ett tryck.
   const dyn = $('#home-dyn');
@@ -5948,7 +5962,7 @@ function init() {
     if (e.target.closest('[data-earn]')) return openCreate();
     const mk = e.target.closest('[data-create]'); if (mk) return startCreate(mk.dataset.create);
     const gm = e.target.closest('[data-games]');
-    if (gm) return gamesTap(gm, (b) => confirmDelete(b, 'Tryck igen för att avsluta'));
+    if (gm) return gamesTap(gm, askQuit);
     const ow = e.target.closest('[data-own]');
     if (ow) {
       const a = ow.dataset.own;
@@ -6127,6 +6141,7 @@ function init() {
     $('#create').close();
     startCreate(k);
   });
+  $('#ask-quit-yes').addEventListener('click', () => { $('#ask-quit').close(); quitFn?.(); quitFn = null; });
   $('#btn-help').addEventListener('click', () => $('#help').showModal());
   $('#help-close').addEventListener('click', () => $('#help').close());
   initReports();
@@ -6152,7 +6167,7 @@ function init() {
   places.initPlaces({ esc, mapsUrl });
   initGoda({ state, esc, card, setView, distKm, bookBtn, partnerOn, city: () => cityName() || state.settlement?.name || '', games: guideGames, loadGames: loadGameShop, openGame, render, paidTours: tours.forSale, hasPaidTours: tours.hasPaid, openTour: tours.show });
   tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
-    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz });
+    distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, askQuit, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz });
   initOwnQuiz({ esc, heading, tr: (s) => i18n.t(s, true), confirmDelete, play: playOwnQuiz, mine: tours.ownQuiz, changed: () => { if (!quiz.qs && !quiz.loading) drawQuiz(); } });
   initGames({ state, cloud, esc, render, setView, showList: () => { tours.leaveMake(); trip.mode = 'turer'; setView('resa'); $('#spel-kort')?.scrollIntoView({ block: 'start' }); } });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });

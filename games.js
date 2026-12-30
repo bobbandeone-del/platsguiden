@@ -460,13 +460,13 @@ export const gamesBusy = () => showing() || !!parked;
 // Kortet sist på sidan Upplevelser. Visa spelen fäller ut listan på samma sida.
 export const gamesCard = () => `<div class="card" id="spel-kort"><h2>Spela tillsammans</h2><p class="meta">Sällskapsspel som fungerar var som helst: Snurra flaskan, Vem sa det?, Dejten och fler.</p>${S.open ? rows() : ''}<button type="button" class="${S.open ? 'link' : 'primary small'}" data-games="open" aria-expanded="${!!S.open}">${S.open ? 'Visa färre' : 'Visa spelen'}</button></div>`;
 // Tryck på något med data-games någonstans i appen
-export function gamesTap(b, sure) {
+export function gamesTap(b, askQuit) {
   const a = b.dataset.games;
   if (a === 'open') { S.open = !S.open; x.render(); document.querySelector('#spel-kort')?.scrollIntoView({ block: S.open ? 'start' : 'nearest', behavior: 'smooth' }); }
   else if (a === 'play') openPage(b.dataset.id);
   else if (a === 'quiz') { parked = null; S.id = 'vemsade'; S.screen = 'quiz'; quizInvite(); show(); }
   else if (a === 'resume') resumeGame();
-  else if (a === 'quit' && sure(b)) { dropGame(); x.render(); }
+  else if (a === 'quit') askQuit(() => { dropGame(); x.render(); });
 }
 // Till guiden "Vad ska vi göra?": bara det som går att köpa just nu.
 export const guideGames = () => (salesOn() ? GAMES.filter((g) => S.products[g.id]).map((g) => ({ id: g.id, name: g.name, desc: g.desc, price: S.products[g.id].price, mins: g.mins, who: g.who, mood: g.mood, adult: false })) : []);
