@@ -15,6 +15,8 @@ Siffrorna kommer från servern i `admin/`. Den är en egen del (codebase `admin`
 Funktionen `countOpen` (`admin/count.js`) räknar öppningar och personer i `stats`. Telefonens del är `rakna.js` i appen. Rutan "Så många använder appen" i fliken Användare visar dem.
 
 - Alla öppningar räknas utan att något läses eller sparas i telefonen. Personer räknas bara om de har svarat ja i appen, eftersom 9 kap. 28 § lagen om elektronisk kommunikation kräver samtycke för att spara något i telefonen för statistik.
+- Den som har sagt ja skickar också hur länge appen användes och vad som användes (`used` i `rakna.js`). Servern tar bara emot nycklarna i `KEYS` och `TOUR`, och summerar per månad i `stats/u_ÅÅÅÅ-MM`. En ny sak att mäta kräver ett anrop till `used`, en nyckel på servern och ett namn i `web/admin.js`. Är det mer än frågan i appen täcker måste folk få frågan igen (`YES`). Lägg upp servern före appen.
+- `costs` i `overview.js` visar vad röst och AI har kostat per konto den här månaden, ur `access`. Bara belopp, aldrig vem.
 - Samla aldrig in id, IP-adress eller plats här. Ändras något ska `integritet.html` ändras samtidigt (svenska, engelska, datum).
 - `firestore.rules` behöver ingen ändring: `stats` finns inte där och är därför stängd för alla utom servern.
 

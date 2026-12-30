@@ -72,7 +72,7 @@ När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läg
 
 ## Prova fritt, logga in för mer
 Allt går att prova utan konto. Konto krävs för att spara (favoriter, dagbok, egna platser, utflykter), skapa mer än en upplevelse, köpa, dela, betygsätta och starta gruppspel. Den som bjuds in till ett gruppspel behöver inget konto. `login.js` visar rutan och gör klart det man höll på med efter inloggningen: `gate('save', fn)`. Det som redan finns i telefonen ska alltid gå att öppna, ändra och ta bort. Utan nät sparas det i telefonen så länge. Nya saker som sparas ska gå genom `gate`.
-`rakna.js` räknar hur många som använder appen, se `firebase/ADMIN.md`.
+`rakna.js` räknar hur många som använder appen och vad som används, se `firebase/ADMIN.md`.
 
 ## Vad ska vi göra?
 `goda.js` ställer tre frågor och ger tre förslag (dejt, vänner, familj, ensam). Där visas bara sådant som ger intäkter: Viator, Stay22,

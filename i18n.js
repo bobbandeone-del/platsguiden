@@ -12,12 +12,12 @@ const ROWS = [
   ['Det du redan har skapat ligger kvar och följer med till kontot. Kontot är gratis.', 'What you have already created stays and comes with you to the account. The account is free.', 'Was du schon erstellt hast, bleibt erhalten und kommt mit ins Konto. Das Konto ist kostenlos.'],
   ['Använd e-post i stället', 'Use email instead', 'Stattdessen E-Mail verwenden'],
   ['Webbläsaren stoppade inloggningsfönstret. Tillåt popup-fönster och försök igen.', 'The browser blocked the sign-in window. Allow pop-ups and try again.', 'Der Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups und versuche es noch einmal.'],
-  ['Får vi räkna dig?', 'May we count you?', 'Dürfen wir dich mitzählen?'],
-  ['Vi vill veta hur många som använder Storiway. Säger du ja sparar telefonen när du senast räknades. Vi får bara veta att någon har använt appen, inte vem, var eller till vad.', 'We want to know how many people use Storiway. If you say yes, your phone saves when you were last counted. We only learn that someone has used the app, not who, where or for what.', 'Wir möchten wissen, wie viele Menschen Storiway nutzen. Wenn du Ja sagst, speichert dein Telefon, wann du zuletzt gezählt wurdest. Wir erfahren nur, dass jemand die App genutzt hat, nicht wer, wo oder wofür.'],
-  ['Ja, räkna mig', 'Yes, count me', 'Ja, zählt mich mit'],
+  ['Får vi se hur Storiway används?', 'May we see how Storiway is used?', 'Dürfen wir sehen, wie Storiway genutzt wird?'],
+  ['Säger du ja räknar vi dig, hur länge du använder appen, vad du använder i den och om något går fel. Telefonen sparar när du senast räknades. Vi får bara veta antal, aldrig vem du är, din position eller vad du skriver.', 'If you say yes, we count you, how long you use the app, what you use in it and whether something goes wrong. Your phone saves when you were last counted. We only ever learn totals, never who you are, your location or what you write.', 'Wenn du Ja sagst, zählen wir dich, wie lange du die App nutzt, was du darin nutzt und ob etwas schiefgeht. Dein Telefon speichert, wann du zuletzt gezählt wurdest. Wir erfahren nur Summen, nie wer du bist, deinen Standort oder was du schreibst.'],
+  ['Ja, det går bra', 'Yes, that is fine', 'Ja, das ist in Ordnung'],
   ['Tack! Du kan ändra dig under ⚙.', 'Thank you! You can change your mind under ⚙.', 'Danke! Du kannst es unter ⚙ jederzeit ändern.'],
-  ['Räkna mig i statistiken', 'Count me in the statistics', 'In der Statistik mitzählen'],
-  ['Då sparar telefonen när du senast räknades. Vi ser bara hur många som använder appen, inte vem du är.', 'Your phone then saves when you were last counted. We only see how many people use the app, not who you are.', 'Dein Telefon speichert dann, wann du zuletzt gezählt wurdest. Wir sehen nur, wie viele die App nutzen, nicht wer du bist.'],
+  ['Dela hur jag använder appen', 'Share how I use the app', 'Teilen, wie ich die App nutze'],
+  ['Vi ser hur länge appen används, vad som används och om något går fel. Vi ser bara antal, inte vem du är. Telefonen sparar när du senast räknades.', 'We see how long the app is used, what is used and whether something goes wrong. We only see totals, not who you are. Your phone saves when you were last counted.', 'Wir sehen, wie lange die App genutzt wird, was genutzt wird und ob etwas schiefgeht. Wir sehen nur Summen, nicht wer du bist. Dein Telefon speichert, wann du zuletzt gezählt wurdest.'],
   ['Du kan prova allt utan konto. Logga in när du vill spara, skapa, köpa, dela eller starta ett gruppspel. Kontot är gratis.', 'You can try everything without an account. Sign in when you want to save, create, buy, share or start a group game. The account is free.', 'Du kannst alles ohne Konto ausprobieren. Melde dich an, wenn du etwas speichern, erstellen, kaufen, teilen oder ein Gruppenspiel starten möchtest. Das Konto ist kostenlos.'],
   ['Det du har skapat ligger bara i den här telefonen. Logga in för att spara det i kontot, dela det och skapa mer.', 'What you have created is only on this phone. Sign in to save it to your account, share it and create more.', 'Was du erstellt hast, liegt nur auf diesem Telefon. Melde dich an, um es im Konto zu speichern, zu teilen und mehr zu erstellen.'],
   ['Du loggar in när du sparar, så följer platserna med om du byter telefon.', 'You sign in when you save, so your places come with you if you change phones.', 'Beim Speichern meldest du dich an, damit deine Orte auch auf einem neuen Telefon da sind.'],
@@ -2414,7 +2414,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 73; // höj när en fil i lang/ ändras
+const PACK_VERSION = 74; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

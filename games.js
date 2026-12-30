@@ -7,9 +7,10 @@
 // och spökberättelserna i sagor.js.
 
 import { tile } from './icons.js?v=2';
+import { used } from './rakna.js?v=2';
 import { shortList } from './lists.js?v=2';
 import { FUN, isFun, initFun, loadFun, funStart, funStop, funPause, funAct, funDown, funClick, funMounted, viewFun } from './games-fun.js?v=1';
-import { SAGOR, isSaga, initSagor, loadSaga, sagaStart, sagaStop, sagaPause, sagaBack, sagaAct, sagaMounted, viewSagaPage, viewSaga } from './sagor.js?v=5';
+import { SAGOR, isSaga, initSagor, loadSaga, sagaStart, sagaStop, sagaPause, sagaBack, sagaAct, sagaMounted, viewSagaPage, viewSaga } from './sagor.js?v=6';
 import { initQuiz, quizView, quizAction, quizForm, quizStart, quizBack, quizLeave, quizInvite, quizStored, quizAccount, quizOngoing, quizFront, quizWasOpen } from './games-quiz.js?v=3';
 
 let x = null; // { state, cloud, esc, render, setView, showList } från app.js
@@ -337,6 +338,7 @@ function viewLiar() {
 
 function start() {
   const g = game(S.id), names = named().slice(0, g.max);
+  used(g.from >= 13 ? `g.${g.id}` : 'g.barn');
   if (isFun(g.id)) {
     if (g.names === 'need' && names.length < g.min) return;
     parked = null; quizLeave(); S.play = { names: g.names ? names : [], pick: g.pick ? picked(g) : '' }; S.screen = 'play'; S.msg = '';
@@ -467,6 +469,7 @@ function quizGo(mode) {
   const d = deck('vemsade');
   quit();
   S.screen = 'quiz'; S.msg = '';
+  used('g.vemsade');
   quizStart(mode, chosen(game('vemsade')).flatMap((k) => d[k] || []));
 }
 function act(k, v, b) { if (k.startsWith('s-')) return sagaAct(k, v); if (k.startsWith('f-')) { if (S.play?.fun) funAct(k, v, b); return; } if (ACTS[k]) return ACTS[k](v, b); if (S.screen === 'quiz') quizAction(k, v, b); }

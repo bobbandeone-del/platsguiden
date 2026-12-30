@@ -167,6 +167,63 @@ function visitsHtml() {
       ${bars(v[span].map((r) => ({ ...r, m: r.k })), [{ name: 'Öppningar', color: 'var(--ut)', of: (r) => r.open }, { name: 'Personer som sagt ja', color: 'var(--in)', of: (r) => r.people }], num, ax)}</div></section>`;
 }
 
+// Vad röst och AI har kostat för varje konto den här månaden (firebase/admin/overview.js). Beloppen är i ören med två decimaler.
+const small = (o) => (o > 0 && o < 1 ? 'under 1 öre' : o < 100 ? `${num(Math.round(o))} öre` : `${(o / 100).toFixed(2).replace('.', ',')} kr`);
+const KIND = { test: 'Testare', paid: 'Respass eller Premium', trial: 'Provar gratis' };
+function costsHtml() {
+  const c = data.costs, h = '<h2>Så mycket kostar användarna</h2><p class="small">Röst, AI och översättning hos Google den här månaden, det som Storiway betalar.</p>';
+  if (!c) return `<section>${h}<p class="info">Kostnaden per användare är inte upplagd på servern än.</p></section>`;
+  return `<section>${h}<div class="card">${table(['', 'Den här månaden'], [
+    ['Per användare i snitt', c.users ? small(c.theirs / c.users) : '–'], [`Alla användare, ${num(c.users)} st`, small(c.theirs)], ['Ditt eget konto', small(c.owner)],
+  ], ['Totalt', small(c.all)])}
+    ${c.top.length ? `<details><summary>${c.users > c.top.length ? `De ${c.top.length} som kostar mest` : 'Varje användare för sig'}</summary>${table(['', 'Den här månaden'], c.top.map((r, i) => [`Användare ${i + 1}<br><span class="small" style="color:var(--soft)">${KIND[r.kind]}</span>`, small(r.spent)]))}</details>` : ''}
+    <details><summary>Vad betyder siffrorna?</summary><p class="small" style="margin-top:8px">Bara den som har använt Storiways röst eller AI kostar något, och är med här. Den som har egna nycklar betalar själv, och telefonens egen röst är gratis. <b>Ditt eget konto</b> är det som inte hör till någon annan, även konton som har tagits bort. Databasen och servern kostar också lite, och de beloppen står bara på Googles faktura.</p></details></div></section>`;
+}
+
+// Så används appen, bara från dem som har sagt ja (firebase/admin/count.js). Nycklarna är desamma som i rakna.js.
+const VIEWS = { har: 'Här', historia: 'Historia', sevart: 'Sevärt', resa: 'Resa', mat: 'Mat', upplev: 'Upplev', skapa: 'Skapa', fraga: 'Fråga', land: 'Upplev landet' };
+const FEATURES = { guide: 'Reseguiden', korlage: 'Körläget', ai: 'Fråga till AI:n', foto: 'Vad är det där? (kameran)', rutt: 'Planera en resa', utflykt: 'Utflykt', promenad: 'Ljudguide till fots', quiz: 'Frågesporten', sparat: 'Sparat något', skapat: 'Börjat skapa en upplevelse', gruppspel: 'Startat ett gruppspel', inlogg: 'Fått rutan Logga in', konto: 'Loggat in i rutan' };
+const PLAYS = { barn: 'Spel och sagor för barn', flaskan: 'Snurra flaskan', vemsade: 'Vem sa det?', forfesten: 'Förfesten', dejten: 'Dejten', saganattbussen: 'Nattbussen', sagafyren: 'Den som svarar' };
+const LANGS = { sv: 'Svenska', en: 'Engelska', de: 'Tyska', es: 'Spanska', fr: 'Franska', pl: 'Polska', pt: 'Portugisiska', zh: 'Kinesiska', hi: 'Hindi', ar: 'Arabiska' };
+const clock = (s) => (s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1).replace('.', ',')} h`);
+let useMonth = '';
+// Hur långt folk kommer i varje upplevelse. steps[n] = öppningar där del n nåddes.
+function journeys(k) {
+  const by = {};
+  for (const [key, n] of Object.entries(k)) {
+    const [, id, step] = /^t\.(.+)\.(\d+|slut)$/.exec(key) || [];
+    if (!id) continue;
+    const t = (by[id] ||= { steps: [], end: 0 });
+    if (step === 'slut') t.end = n; else t.steps[step] = n;
+  }
+  return Object.entries(by).map(([id, { steps, end }]) => {
+    let at = -1, most = 0;
+    for (let i = 0; i < steps.length; i++) { const lost = (steps[i] || 0) - (i + 1 < steps.length ? steps[i + 1] || 0 : end); if (lost > most) { most = lost; at = i; } }
+    return { id, n: steps[0] || 0, end, at };
+  }).filter((t) => t.n || t.end).sort((a, b) => b.n - a.n);
+}
+function useHtml() {
+  const list = data.visits?.use, h = '<h2>Så används appen</h2>';
+  if (!list) return `<section>${h}<p class="info">Mätningen är inte upplagd på servern än.</p></section>`;
+  if (!list.length) return `<section>${h}<p class="info">Inget är mätt än. Siffrorna kommer när någon har svarat ja i appen och sedan använder den.</p></section>`;
+  const u = list.find((r) => r.m === useMonth) || list.at(-1), k = u.k, all = k['m.0'], { yes = 0, people = 0 } = data.visits.m.find((r) => r.k === u.m) || {};
+  const share = (n) => `${Math.round(Math.min(1, n / all) * 100)} %`;
+  const pick = (prefix, names) => Object.entries(names).map(([id, name]) => [name, k[`${prefix}.${id}`] || 0]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  const rows = (l) => l.map(([name, n]) => [name, num(n), share(n)]), HEAD = ['', 'Öppningar', 'Andel'];
+  const fold = (title, l, head = HEAD) => (l.length ? `<details><summary>${title}</summary>${table(head, l)}</details>` : '');
+  const m = [0, 1, 5, 15, 60].map((x) => k[`m.${x}`] || 0), long = ['Under 1 minut', '1–5 minuter', '5–15 minuter', '15–60 minuter', 'Över 1 timme'].map((name, i) => [name, Math.max(0, m[i] - (m[i + 1] || 0))]);
+  const title = (id) => (id === 'egen' ? 'Egna och inbjudnas' : esc(data.tours.find((t) => t.id === id)?.title || PLAYS[id] || id));
+  const trips = journeys(k).slice(0, 20), errors = Object.entries(k).filter(([key]) => key.startsWith('e.')).sort((a, b) => b[1] - a[1]).slice(0, 20);
+  const used = [...pick('v', VIEWS), ...pick('f', FEATURES)].sort((a, b) => b[1] - a[1]);
+  return `<section>${h}<p class="small">Bara från dem som har sagt ja i appen.</p>
+    ${list.length > 1 ? `<select id="usemonth" aria-label="Månad">${[...list].reverse().map((r) => `<option value="${r.m}"${r.m === u.m ? ' selected' : ''}>${monthName(r.m)}</option>`).join('')}</select>` : ''}
+    <div class="card">${table(['', monthName(u.m)], [['Tid per person', people ? clock(u.sec / people) : '–'], ['Tid per öppning', clock(u.sec / all)], ['Öppningar per person', people ? (yes / people).toFixed(1).replace('.', ',') : '–']])}
+      ${fold('Hur länge de stannar', rows(long))}</div>
+    <div class="card"><h3>Vad som används mest</h3>${used.length ? table(HEAD, rows(used.slice(0, 10))) : nothing('Inget än.')}${fold(`Visa ${used.length - 10} till`, rows(used.slice(10)))}${fold('Språk', rows(pick('l', LANGS)))}</div>
+    <div class="card"><h3>Upplevelser och spel</h3>${trips.length ? table(['Upplevelse', 'Startade', 'Kom till slutet', 'Flest slutar vid'], trips.map((t) => [title(t.id), num(t.n), t.n ? `${Math.round(Math.min(1, t.end / t.n) * 100)} %` : '–', t.at < 0 ? '–' : `del ${t.at + 1}`])) : nothing('Ingen har startat en upplevelse än.')}${fold('Spel', rows(pick('g', PLAYS)))}</div>
+    <div class="card"><h3>Fel i appen</h3>${errors.length ? `<p class="small">Skicka listan till Claude, så går det att hitta felet.</p>${table(['Var', 'Gånger'], errors.map(([key, n]) => [esc(key.slice(2)), num(n)]))}` : nothing('Inga fel har rapporterats.')}</div></section>`;
+}
+
 const LEVEL = { now: 'Gör nu', soon: 'Snart', idea: 'Idé' };
 function closedNote() {
   const { sales, sell } = data.state;
@@ -225,7 +282,7 @@ const VIEW = {
   users() {
     const u = data.users;
     return `<div class="stats"><div><strong>${num(u.total)}</strong>konton</div><div><strong>${num(u.active7)}</strong>aktiva 7 dagar</div><div><strong>${num(u.active30)}</strong>aktiva 30 dagar</div><div><strong>${num(u.new30)}</strong>nya 30 dagar, ${num(u.prev30)} perioden innan</div></div>
-      ${visitsHtml()}<section id="testers"><p role="status">Hämtar testarna …</p></section>
+      ${visitsHtml()}${useHtml()}${costsHtml()}<section id="testers"><p role="status">Hämtar testarna …</p></section>
       <section><h2>Nya konton per månad</h2><p class="small">Borttagna konton räknas inte.</p><div class="card">${bars(data.months, [{ name: 'Nya konton', color: 'var(--in)', of: (m) => m.users }], num)}</div></section>
       <section><h2>Turer som är publicerade</h2><div class="card">${data.tours.length ? table(['Tur', 'Pris', 'Betyg', 'Sålda'], [...data.tours].sort((a, b) => b.count - a.count).map((t) => [`${esc(t.title)}${t.city ? `<br><span class="small" style="color:var(--soft)">${esc(t.city)}</span>` : ''}`, t.price ? `${num(t.price)} kr` : 'Gratis', t.count ? `${(t.sum / t.count).toFixed(1).replace('.', ',')} ★ (${t.count})` : '–', num(t.sold)])) : nothing('Inga turer är publicerade.')}</div></section>`;
   },
@@ -267,6 +324,7 @@ main.addEventListener('click', async (e) => {
   try { await call('adminLedger', { do: b.dataset.del ? 'remove' : 'end', id }); await load(); } catch { b.disabled = false; b.textContent = 'Gick inte, försök igen'; }
 });
 main.addEventListener('change', (e) => {
+  if (e.target.id === 'usemonth') { useMonth = e.target.value; draw(); document.getElementById('usemonth').focus(); return; }
   if (e.target.id === 'period') { period = e.target.value; draw(); }
   if (e.target.id === 'test') { test = e.target.checked; load(); }
 });
