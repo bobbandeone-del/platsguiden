@@ -524,7 +524,8 @@ function inspectPanel(t) {
     ${T.reject ? noteForm('reject', 'Vad behöver ändras? Skaparen ser texten.', 'Skicka tillbaka') : '<div class="tur-row"><button type="button" class="link inline" data-tur="ask-reject">Skicka tillbaka</button><button type="button" class="primary small" data-tur="approve">Godkänn och publicera</button></div>'}</div>`;
 }
 const nameField = () => `<label class="tur-name">Ditt namn som andra ser<input class="tur-in" data-turbox="name" maxlength="60" autocomplete="nickname" placeholder="T.ex. ett förnamn eller smeknamn" value="${esc(store.publicName())}"></label>`;
-const canRate = (t) => t.src === 'market' && !t.inspect && t.owner !== user()?.uid;
+// Den som testar gratis sätter inte betyg på det som kostar, så att betygen kommer från köpare.
+const canRate = (t) => t.src === 'market' && !t.inspect && t.owner !== user()?.uid && !(t.price && x.cloud.account.tester);
 const starPick = (n) => `<div class="tur-pick" role="radiogroup" aria-label="Betyg">${[1, 2, 3, 4, 5].map((i) => `<button type="button" role="radio" aria-checked="${n === i}" aria-label="${i}" class="${i <= n ? 'on' : ''}" data-tur="star" data-v="${i}">★</button>`).join('')}</div>`;
 function reviewForm(t) {
   if (!canRate(t)) return '';

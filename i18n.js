@@ -6,6 +6,9 @@ const ROWS = [
   ['Månadens del är slut, så telefonens röst används till månadsskiftet.', 'This month\'s share is used up, so the phone\'s voice is used until next month.', 'Der Anteil für diesen Monat ist aufgebraucht, daher wird bis zum Monatswechsel die Stimme des Telefons verwendet.'],
   ['Naturlig röst och AI vilar just nu. Telefonens röst används.', 'Natural voice and AI are resting right now. The phone\'s voice is used.', 'Natürliche Stimme und KI pausieren gerade. Die Stimme des Telefons wird verwendet.'],
   ['Logga in med Google för att prova AI-berättelser med naturlig röst.', 'Sign in with Google to try AI stories with a natural voice.', 'Melde dich mit Google an, um KI-Geschichten mit natürlicher Stimme zu testen.'],
+  ['Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.', 'You are the owner, so natural voice and AI are included with no purchase and no allowance limit.', 'Du bist Inhaber, daher sind natürliche Stimme und KI ohne Kauf und ohne Guthabengrenze enthalten.'],
+  ['Dagens tak för hela appen är nått, så telefonens röst används.', 'Today\'s limit for the whole app has been reached, so the phone\'s voice is used.', 'Das Tageslimit für die ganze App ist erreicht, deshalb wird die Stimme des Telefons verwendet.'],
+  ['Du är testare, så Storiways betalda upplevelser är öppna utan att du betalar.', 'You are a tester, so Storiway\'s paid experiences are open to you at no cost.', 'Du bist Tester, daher sind die kostenpflichtigen Erlebnisse von Storiway für dich kostenlos geöffnet.'],
   ['Provtimmen är slut, så telefonens röst används.', 'The trial hour is over, so the phone\'s voice is used.', 'Die Probestunde ist vorbei, deshalb wird die Stimme des Telefons verwendet.'],
   ['Naturlig röst är slut för tillfället, så telefonens röst används.', 'The natural voice is used up for now, so the phone\'s voice is used.', 'Die natürliche Stimme ist vorerst aufgebraucht, daher wird die Stimme des Telefons verwendet.'],
   // Idolers fotspår (idolCard i blocks.js)
@@ -2144,7 +2147,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 59; // höj när en fil i lang/ ändras
+const PACK_VERSION = 60; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
