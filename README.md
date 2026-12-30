@@ -127,6 +127,14 @@ Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited`
 - OpenStreetMaps kartbilder får inte sparas i förväg. `tour-map.js` hämtar därför kartans data runt stoppen från Overpass och ritar kartan själv, under de vanliga kartbilderna. Källan ska alltid stå på kartan.
 - Gruppspel på var sin telefon kräver nät.
 
+### Bilder på riktiga platser och personer
+
+Storiways egna turer visar högst två bilder per stopp: platsen nu, hur den såg ut förr eller personen som berättelsen handlar om. Bilderna syns först när man är framme.
+- Bilderna kommer från Wikimedia Commons. Bara fria licenser används, och fotograf, licens och källa står alltid under bilden. Hellre ingen bild än fel bild.
+- En bild får inte avslöja svaret på en fråga. Undvik konstverk av nu levande eller nyligen avlidna konstnärer, och privata hem.
+- `firebase/startturer/bilder.js` hämtar, förminskar och sparar bilderna. Listan för gratisturerna är `bilder.json`. Listan för de betalda avslöjar innehåll och får aldrig ligga i repot.
+- Bildtexterna ligger i `market/{tur}/content/bilder` och bilderna i `media/{stopp}_b0` och `_b1`. Turens `pics` är antalet, och utan det läser appen inte bildtexterna. De ligger skilda från texterna, så att de blir kvar när en tur läggs in på nytt.
+
 **Utkast.** En egen tur sparas medan man skriver. Lämnar man skaparen med "Klar" och något saknas (`problems`) får man välja att spara utkastet, fortsätta eller kasta det. En helt tom tur sparas aldrig (`isEmpty`). Utkast som inte är klara märks "Utkast, inte klart".
 
 **Språk.** `tour-lang.js` visar en tur på det språk man har valt, eller appens språk, om det finns en översättning. Översatta turer märks alltid med att det kan bli lite fel, och man kan byta till originalet på turens sida.
