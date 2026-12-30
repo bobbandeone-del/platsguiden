@@ -1102,6 +1102,7 @@ export default {
     "Inget betyg än": "لا توجد تقييمات بعد",
     "Betygsätt": "قيّم",
     "Visa betyg": "عرض التقييمات",
+    "Du kan sätta betyg när du har genomfört upplevelsen.": "يمكنك التقييم بعد إكمال التجربة.",
     "Tryck på en stjärna för att sätta betyg.": "اضغط على نجمة للتقييم.",
     "Tryck på en stjärna. Du loggar in innan betyget sparas.": "اضغط على نجمة. ستسجل الدخول قبل حفظ التقييم.",
     "Logga in och skicka sedan ditt betyg. Det är gratis.": "سجّل الدخول ثم أرسل تقييمك. هذا مجاني.",

@@ -1094,6 +1094,7 @@ export default {
     "Inget betyg än": "Pas encore de note",
     "Betygsätt": "Noter",
     "Visa betyg": "Voir les notes",
+    "Du kan sätta betyg när du har genomfört upplevelsen.": "Tu pourras noter l’expérience une fois que tu l’auras terminée.",
     "Tryck på en stjärna för att sätta betyg.": "Touche une étoile pour noter.",
     "Tryck på en stjärna. Du loggar in innan betyget sparas.": "Touche une étoile. Tu te connectes avant que la note soit enregistrée.",
     "Logga in och skicka sedan ditt betyg. Det är gratis.": "Connecte-toi puis envoie ta note. C’est gratuit.",

@@ -565,13 +565,19 @@ function inspectPanel(t) {
 }
 const nameField = () => `<label class="tur-name">Ditt namn som andra ser<input class="tur-in" data-turbox="name" maxlength="60" autocomplete="nickname" placeholder="T.ex. ett förnamn eller smeknamn" value="${esc(store.publicName())}"></label>`;
 // Den som testar gratis sätter inte betyg på det som kostar, så att betygen kommer från köpare.
-const canRate = (t) => t.src === 'market' && !t.inspect && t.owner !== user()?.uid && !(t.price && x.cloud.account.tester);
+const mayRate = (t) => t.src === 'market' && !t.inspect && !t.locked && t.owner !== user()?.uid && !(t.price && x.cloud.account.tester);
+// Stjärnorna kommer först när man har varit i mål. Det sparas i telefonen, eftersom man kan spela utan konto.
+const finished = (id) => read('tours-done', []).includes(id);
+function markDone(t) { if (t.src === 'market' && !t.inspect && !finished(t.id)) write('tours-done', [t.id, ...read('tours-done', [])].slice(0, 500)); }
+const canRate = (t) => mayRate(t) && finished(t.id);
 const starPick = (n) => `<div class="tur-pick" role="radiogroup" aria-label="Betyg">${[1, 2, 3, 4, 5].map((i) => `<button type="button" role="radio" aria-checked="${n === i}" aria-label="${i}" class="${i <= n ? 'on' : ''}" data-tur="star" data-v="${i}">★</button>`).join('')}</div>`;
 function reviewForm(t) {
-  if (!canRate(t)) return '';
+  if (!mayRate(t)) return '';
+  const old = user() && T.reviews?.find((r) => r.uid === user().uid);
+  // Den som redan har satt ett betyg får ändra eller ta bort det.
+  if (!old && !finished(t.id)) return '<p class="meta">Du kan sätta betyg när du har genomfört upplevelsen.</p>';
   // Stjärnorna syns även utan konto. Valet ligger kvar medan man loggar in.
   if (!user()) return `<p>Vad tyckte du om upplevelsen?</p>${starPick(T.rating?.stars || 0)}<p class="meta">${T.rating?.stars ? 'Logga in och skicka sedan ditt betyg. Det är gratis.' : 'Tryck på en stjärna. Du loggar in innan betyget sparas.'}</p>${T.rating?.stars ? '<button type="button" class="primary" data-acct="open">Logga in</button>' : ''}`;
-  const old = T.reviews?.find((r) => r.uid === user().uid);
   if (T.rating == null && old) return '<button type="button" class="link" data-tur="rate-edit">Ändra ditt betyg</button><button type="button" class="link" data-tur="rate-del">Ta bort ditt betyg</button>';
   const r = T.rating || { stars: 0, text: '' };
   return `<form data-turform="review" class="own-form"><p>Vad tyckte du om upplevelsen?</p>${starPick(r.stars)}<textarea name="text" rows="3" maxlength="1000" placeholder="Hur var det? (valfritt)" data-turbox="rtext">${esc(r.text)}</textarea>${nameField()}<button class="primary small">Skicka betyg</button></form>`;
@@ -1274,8 +1280,18 @@ function challengeHtml(s, tr) {
 // Utan steg visas alla bilder.
 const shotsHtml = (step = '') => (P.shotAt || []).map((id, i) => (!step || id === step ? `<img data-tshot="${i}" alt="">` : '')).join('');
 // I ett gruppspel är P.tour rummets kopia. Betyget gäller den tur som kopian kommer från.
-const rated = () => (P.room ? { ...P.room.from, inspect: false } : P.tour);
+// Rummet säger inte vad turen kostar, så det hämtas från turens kort. Kostar den något är det köparen som sätter betyg (databasen nekar gästerna).
+const cards = {};
+function rated() {
+  if (!P.room) return P.tour;
+  const { id, src } = P.room.from, t = { ...P.room.from, inspect: false };
+  if (src !== 'market') return t;
+  const card = cards[id] || T.market.find((m) => m.id === id) || T.house?.find((m) => m.id === id);
+  if (!card) { cards[id] = { wait: true }; store.fetchTour(id).then((c) => { if (c) { cards[id] = c; if (T.screen === 'play') draw(); } }).catch(() => {}); }
+  return { ...t, price: card?.price || 0, locked: !card || !!card.wait || (!!card.price && !P.room.host) };
+}
 function endHtml(t) {
+  markDone(P.room ? P.room.from : P.tour);
   const max = t.steps.reduce((a, s) => a + (s.ch && !muted(t, s) ? s.ch.pts : 0), 0);
   const teams = P.teams.slice().sort((a, b) => b.pts - a.pts);
   return `<div class="card tur-end"><p class="eyebrow">I mål</p><h1 class="no-i18n">${esc(t.title)}</h1>
