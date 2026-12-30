@@ -1,85 +1,84 @@
-/* Sällskapsspel (games.js, games-quiz.js). Kvällsljus: mörk botten och en varm färg per spel, oavsett telefonens läge. */
-.spel { --ton: #f0a53a; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; color: #fbf3e6; background: #17131f; overflow: hidden; }
-.spel[open] { display: flex; flex-direction: column; }
-.spel::backdrop { background: #17131f; }
-.spel-flaskan { --ton: #58c495; } .spel-vemsade { --ton: #7fb4ff; } .spel-forfesten { --ton: #ff8a5c; } .spel-dejten { --ton: #f7c548; } .spel-vemljuger { --ton: #c79bff; }
-.spel-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top)) 12px 4px; max-width: 680px; width: 100%; margin: 0 auto; }
-.spel-x { width: 46px; height: 46px; border-radius: 50%; font-size: 22px; line-height: 1; }
-.spel-x[data-g="back"] { font-size: 32px; padding-bottom: 5px; }
-[dir="rtl"] .spel-x[data-g="back"] { transform: scaleX(-1); }
-.spel-head > b { flex: 1; min-width: 0; text-align: center; }
-.spel-home { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; }
-.spel-home img { border-radius: 9px; }
-.spel-body { flex: 1 1 auto; overflow-y: auto; width: 100%; max-width: 680px; margin: 0 auto; padding: 8px 18px calc(28px + env(safe-area-inset-bottom)); }
+/* Sällskapsspel (games.js, games-quiz.js). Samma bakgrund, färger och meny som resten av appen, ljust och mörkt. */
+.spel { --ton: var(--accent); --ton-ink: var(--accent-ink); }
+/* Spelet fyller ytan mellan sidhuvudet och menyn, så att knapparna ligger på samma ställe hela tiden. */
+.view.spel-on { display: flex; flex-direction: column; padding-bottom: calc(var(--nav-h) + 32px + env(safe-area-inset-bottom)); }
+.spel-on > .spel { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
+.spel-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.spel .spel-head .link { width: auto; min-height: 44px; }
+.spel-head > b { min-width: 0; text-align: end; }
+.spel-body { flex: 1 0 auto; width: 100%; }
 .spel h1 { margin: 6px 0; font-size: 30px; line-height: 1.12; }
 .spel h2 { margin: 0 0 8px; font-size: 18px; }
 .spel p { margin: 8px 0; }
-.spel .meta, .spel-lead { color: #b9afc2; }
-.spel .primary { display: block; width: 100%; background: var(--ton); color: #17131f; box-shadow: none; margin-top: 14px; }
+.spel .meta { color: var(--muted); font-size: 14.5px; }
+.spel .primary { display: block; width: 100%; margin-top: 14px; }
 .spel .primary:disabled { opacity: .4; }
 .spel .primary.small { width: auto; margin: 0; }
 .spel .link { display: block; width: 100%; min-height: 46px; color: var(--ton); text-align: center; }
 .spel .link.inline { width: auto; }
 .spel :focus-visible { outline: 3px solid var(--ton); outline-offset: 2px; }
 
-.spel-card { display: flex; gap: 16px; align-items: center; width: 100%; text-align: start; padding: 16px; margin-top: 12px; border-radius: 22px; background: #241e30; }
-.spel-card > span:last-child { display: grid; gap: 3px; min-width: 0; }
-.spel-card b { font-size: 19px; }
-.spel-card small { font-size: 14px; line-height: 1.4; color: #d3cadb; }
-.spel .spel-facts { color: var(--ton); font-weight: 650; }
-.spel-ic { font-size: 30px; flex: 0 0 58px; height: 58px; display: grid; place-items: center; border-radius: 18px; background: color-mix(in srgb, var(--ton) 26%, #241e30); }
+/* Listan i kortet på sidan Upplevelser */
+.spel-row1 { width: 100%; text-align: start; }
+.spel-row1 .item-main { display: grid; gap: 2px; }
+.spel-row1 b { font-size: 16px; font-weight: 650; }
+.spel-facts, .spel .spel-facts { color: var(--accent); font-weight: 650; }
+.spel .item-ic { width: 64px; height: 64px; border-radius: 20px; margin-bottom: 12px; }
+.spel .item-ic svg.i { width: 34px; height: 34px; }
+.spel-center .item-ic { margin-inline: auto; }
+#spel-kort { scroll-margin-top: 8px; }
+
 .spel-hero { padding: 4px 0; }
-.spel-hero > span, .spel-big { font-size: 56px; line-height: 1.1; display: block; }
+.spel-big { font-size: 56px; line-height: 1.1; display: block; }
 .spel-how { margin: 12px 0 18px; padding-inline-start: 22px; display: grid; gap: 6px; }
 .spel-how li::marker { color: var(--ton); font-weight: 800; }
-.spel-box { background: #241e30; border-radius: 20px; padding: 16px; margin: 14px 0; }
-.spel .chip { background: #352c45; color: #fbf3e6; border-color: transparent; min-height: 44px; }
-.spel .chip.on { background: var(--ton); color: #17131f; }
+.spel-box { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: var(--radius); padding: 16px; margin: 14px 0; }
+.spel .chip { min-height: 44px; box-shadow: none; }
 .spel-row { display: flex; align-items: center; gap: 14px; }
 .spel-check { display: flex; gap: 12px; align-items: flex-start; }
 .spel-check input { width: 24px; height: 24px; flex: 0 0 auto; margin: 0; accent-color: var(--ton); }
-.spel-err { color: #ffb3a1; font-weight: 650; }
+.spel-err { color: #b3402a; font-weight: 650; }
 .spel-names { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.spel-names li { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; background: #352c45; font-weight: 650; }
-.spel-names li.done { color: #17131f; background: var(--ton); }
-.spel-names button { width: 40px; height: 44px; margin-inline-end: -12px; color: #b9afc2; }
+.spel-names li { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--accent-soft); font-weight: 650; }
+.spel-names li.done { color: var(--ton-ink); background: var(--ton); }
+.spel-names button { width: 40px; height: 44px; margin-inline-end: -12px; color: var(--muted); }
 .spel-add { display: flex; gap: 8px; align-items: center; }
-.spel input:not([type="checkbox"]), .spel textarea { width: 100%; min-width: 0; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 14px; border: 1px solid #55496a; background: #17131f; color: #fbf3e6; resize: none; }
+.spel input:not([type="checkbox"]), .spel textarea { width: 100%; min-width: 0; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); resize: none; }
 .spel-center { text-align: center; }
 
 /* Medan man spelar */
 .spel-play { display: flex; flex-direction: column; }
 .spel-say { text-align: center; padding: 8px 0; }
-.spel-say.big { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 4px; min-height: min(56dvh, 440px); }
+.spel-say.big { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 4px; min-height: min(38dvh, 440px); }
 .spel .spel-who { color: var(--ton); font-weight: 750; font-size: 19px; }
 .spel .spel-text { font-size: clamp(25px, 7vw, 36px); line-height: 1.22; font-weight: 750; letter-spacing: -.015em; text-wrap: balance; overflow-wrap: anywhere; }
-.spel-text small { display: block; font-size: .62em; font-weight: 600; color: #b9afc2; margin-bottom: 4px; }
+.spel-text small { display: block; font-size: .62em; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
 .spel-foot { margin-top: auto; padding-top: 10px; }
 .spel-hint { text-align: center; font-size: 20px; font-weight: 700; }
-.spel-rule { background: #352c45; border-radius: 16px; padding: 12px 14px; font-size: 15px; }
+.spel-rule { background: var(--accent-soft); border-radius: 16px; padding: 12px 14px; font-size: 15px; }
 .spel-or { display: grid; gap: 8px; }
-.spel-or .spel-text { background: #241e30; border-radius: 20px; padding: 20px 14px; margin: 0; font-size: 24px; }
+.spel-or .spel-text { background: var(--surface); border-radius: 20px; padding: 20px 14px; margin: 0; font-size: 24px; }
 .spel-or > span { color: var(--ton); font-weight: 750; }
-.spel-bar { height: 6px; border-radius: 3px; background: #352c45; overflow: hidden; margin: 4px 0 8px; flex: 0 0 auto; }
+.spel-bar { height: 6px; border-radius: 3px; background: var(--accent-soft); overflow: hidden; margin: 4px 0 8px; flex: 0 0 auto; }
 .spel-bar i { display: block; height: 100%; background: var(--ton); border-radius: 3px; }
 
-.spel-table { position: relative; width: min(100%, 58dvh, 480px); aspect-ratio: 1; margin: auto; flex: 0 0 auto; border-radius: 50%; background: radial-gradient(circle, #6b3f26 0 56%, #54301c 57% 61%, transparent 62%); }
+.spel-table { position: relative; width: min(100%, calc(var(--app-h) - 320px), 480px); aspect-ratio: 1; margin: auto; flex: 0 0 auto; border-radius: 50%; background: radial-gradient(circle, #6b3f26 0 56%, #54301c 57% 61%, transparent 62%); }
 .spel-table.small { width: min(76%, 36dvh); margin: 0 auto; }
 .spel-table ul { list-style: none; margin: 0; padding: 0; }
-.spel-table li { position: absolute; transform: translate(-50%, -50%); padding: 5px 11px; border-radius: 999px; background: #352c45; font-weight: 700; font-size: 15px; max-width: 34%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.spel-table li.on { background: var(--ton); color: #17131f; z-index: 1; }
+.spel-table li { color: var(--ink); position: absolute; transform: translate(-50%, -50%); padding: 5px 11px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); font-weight: 700; font-size: 15px; max-width: 34%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spel-table li.on { background: var(--ton); color: var(--ton-ink); z-index: 1; }
 .spel-bottle { position: absolute; left: 50%; top: 50%; height: 50%; aspect-ratio: 1 / 3; padding: 0; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
 .spel-bottle svg { display: block; width: 100%; height: 100%; }
 
-.spel-ask { color: #b9afc2; font-size: 17px; }
+.spel-ask { color: var(--muted); font-size: 17px; }
 .spel-quote::before { content: '”'; color: var(--ton); } .spel-quote::after { content: '”'; color: var(--ton); }
 .spel-q { text-align: center; }
 .spel-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.spel-opts button { min-height: 60px; padding: 8px; border-radius: 16px; background: #352c45; font-weight: 700; font-size: 18px; overflow-wrap: anywhere; }
-.spel-opts button.on { background: var(--ton); color: #17131f; }
+.spel-opts button { min-height: 60px; padding: 8px; border-radius: 16px; background: var(--accent-soft); font-weight: 700; font-size: 18px; overflow-wrap: anywhere; }
+.spel-opts button.on { background: var(--ton); color: var(--ton-ink); }
 .spel-board { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; }
-.spel-board li { display: flex; justify-content: space-between; padding: 12px 16px; border-radius: 14px; background: #241e30; font-size: 18px; }
-.spel-board li.top { background: var(--ton); color: #17131f; font-weight: 750; }
+.spel-board li { display: flex; justify-content: space-between; padding: 12px 16px; border-radius: 14px; background: var(--surface); font-size: 18px; }
+.spel-board li.top { background: var(--ton); color: var(--ton-ink); font-weight: 750; }
 .spel-qr { width: 190px; height: 190px; margin: 0 auto; background: #fff; border-radius: 14px; overflow: hidden; }
 .spel-qr svg { width: 100%; height: 100%; display: block; }
 .spel .spel-code { font-size: 38px; font-weight: 800; letter-spacing: .14em; text-align: center; }
@@ -87,3 +86,10 @@
 .spel summary { font-weight: 700; min-height: 30px; cursor: pointer; }
 .spel .spel-price { font-size: 26px; font-weight: 800; color: var(--ton); }
 .spel-add button { white-space: nowrap; flex: 0 0 auto; }
+@media (prefers-color-scheme: dark) { .spel-err { color: #ffb3a1; } }
+.spel .spel-head .tur-back { display: inline-flex; align-items: center; padding: 0; margin: 0; }
+/* Knappen ska synas ovanför menyn också med många namn eller på en låg skärm. */
+.spel-vemsade .spel-board { gap: 6px; margin-top: 0; }
+.spel-vemsade .spel-board li { min-height: 42px; padding-block: 8px; }
+.spel-vemsade .spel-say:has(+ .spel-board) { min-height: 0; gap: 6px; }
+@media (max-height: 700px) { .spel-table.small { width: min(50%, 24dvh); } }

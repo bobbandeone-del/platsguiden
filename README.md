@@ -140,7 +140,7 @@ Egna platser kan visas för alla. De granskas automatiskt på servern, se `fireb
 
 ## Sällskapsspel
 
-Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem sa det?, Förfesten, Dejten och Vem ljuger?. De spelas i helskärm ovanpå appen. Länken `?sallskap=<id>` öppnar ett spel.
+Fem färdiga spel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem sa det?, Förfesten, Dejten och Vem ljuger?. Listan fälls ut i kortet "Spela tillsammans" på sidan Upplevelser, och spelen ritas i appens vanliga yta (vyn `spel` i `app.js`) med samma bakgrund, sidhuvud och meny. Lägg dem inte i en egen helskärm (Roberts önskan 30 dec 2026). Länken `?sallskap=<id>` öppnar ett spel.
 
 - Gratiskorten ligger i `games/`. **De betalda korten får inte läggas i repot**, som är publikt. Källan `kort.txt` finns i projektets filer. `firebase/spel/bygg.js` delar upp den och `firebase/spel/publicera.js` lägger de betalda korten och priserna i Firestore (`products`).
 - Köpen använder servern för turer (`buyTour` med `product`). Allt om köp är dolt tills `config/sales` finns.
@@ -155,7 +155,7 @@ Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k`
 
 ## Storiway-ikonen leder hem
 
-Allt med attributet `data-home` går till startsidan (`goHome` i `app.js`). Nya helskärmslägen ska ha en sådan ikon. En tur eller ett sällskapsspel som pågår visas överst på startsidan med Fortsätt (`resumeCard` i `tours.js`, `parkedCard` i `games.js`). Spelet finns bara kvar tills appen stängs eller laddas om.
+Allt med attributet `data-home` går till startsidan (`goHome` i `app.js`). Nya helskärmslägen ska ha en sådan ikon. En tur eller ett sällskapsspel som pågår visas överst på startsidan med Fortsätt (`resumeCard` i `tours.js`, `parkedCard` i `games.js`, som också ligger överst på Upplevelser). Spelet finns bara kvar tills appen stängs eller laddas om.
 
 När man lämnar en tur, med ikonen eller en flik, pausas den helt (`pausePlay` i `tours.js`): uppläsning, klocka, positionsbevakning och kopplingen till ett gruppspel stannar tills man trycker Fortsätt.
 

@@ -7,7 +7,7 @@ import * as cloud from './cloud.js?v=26';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=41';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
-import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, resumeGame, dropGame, parkedCard } from './games.js?v=6';
+import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=7';
 import * as i18n from './i18n.js?v=65';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
@@ -3709,7 +3709,7 @@ function renderTrip() {
   const r = trip.route;
   const modeTabs = `<div class="segmented three ic-tabs" role="tablist">${[['resa', 'Resa till', 'car'], ['utflykt', 'Utflykt', 'route'], ['turer', 'Upplevelser', 'play']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
   if (tours.making() && !tours.fullScreen()) return `<div class="view-head"><div><h1>Skapa eget</h1></div></div>${tours.render()}`;
-  if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Upplevelser</h1></div></div>${modeTabs}${tours.render()}${gamesCard()}`;
+  if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Upplevelser</h1></div></div>${modeTabs}${parkedCard()}${tours.render()}${gamesCard()}`;
   if (trip.mode === 'utflykt') return `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Utflykt</h1></div></div>${modeTabs}${walkCard()}${renderOuting()}`;
   const stopRows = trip.stops.map((st, i) => `<div class="trip-row"><span class="dot stop${st.sleep ? ' sleep' : ''}"></span><span class="trip-name">${esc(st.name)}${st.sleep ? ' <span class="badge">Övernattning</span>' : ''}</span><button type="button" class="link inline" data-trip="rmstop" data-i="${i}">Ta bort</button></div>`).join('');
   let html = `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Resan</h1></div>${r && trip.sights ? listenBtn(tripNarration(), 'Läs upp') : ''}</div>${modeTabs}
@@ -4841,7 +4841,7 @@ async function notifyReports(fresh) {
   try { (await navigator.serviceWorker?.ready)?.showNotification(title, { body, tag: 'platsguiden-report', icon: 'icons/storiway-192.png', badge: 'icons/storiway-192.png', data: { report: true } }); }
   catch { try { new Notification(title, { body }); } catch { /* ingen notis */ } }
 }
-const REPORT_VIEWS = { har: 'Här', historia: 'Historia', sevart: 'Sevärt', resa: 'Resa', fraga: 'Fråga', land: 'Upplev landet', hemsida: 'Hemsidan' };
+const REPORT_VIEWS = { har: 'Här', historia: 'Historia', sevart: 'Sevärt', resa: 'Resa', fraga: 'Fråga', land: 'Upplev landet', spel: 'Spela tillsammans', hemsida: 'Hemsidan' };
 // Rubriken sparas på svenska: typen först och sedan det som rapporten gäller, t.ex. en titel som någon har skrivit.
 function reportHead(x) {
   const kind = Object.values(REPORT_KINDS).find((k) => (x.what || '').startsWith(k)), rest = kind ? x.what.slice(kind.length).replace(/^: /, '') : x.what;
@@ -5530,16 +5530,17 @@ function emptyState() {
   return `<div class="hint"><p>Jag vet inte var du är än.</p><button class="link" data-view="har">Gå till Här och tryck på Var är jag?</button></div>`;
 }
 
-const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, resa: renderTrip, mat: renderTrip, fraga: renderAsk, land: renderLand, goda: renderGoda };
+const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, resa: renderTrip, mat: renderTrip, fraga: renderAsk, land: renderLand, goda: renderGoda, spel: () => '' };
 
 // Fliken som lyser längst ner. Skapa är ingen egen vy, se making() i tours.js.
 function markTabs() {
-  const on = tours.making() ? 'skapa' : { land: 'har', goda: 'resa' }[state.view] || state.view;
+  const on = tours.making() ? 'skapa' : { land: 'har', goda: 'resa', spel: 'resa' }[state.view] || state.view;
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === on)));
 }
 function render() {
   updateDrive();
   markTabs();
+  if (state.view === 'spel') return; // spelen ritar sig själva, se games.js
   if (state.view === 'fraga') return; // frågevyn ritas bara om när man byter till den
   // På startsidan ritas bara innehållet om, så att knappen inte byts ut mitt i ett tryck.
   const dyn = $('#home-dyn');
@@ -5639,9 +5640,11 @@ async function mountMap() {
 function setView(v, { read = false } = {}) {
   const changed = state.view !== v;
   if (changed && state.view === 'resa') tours.leaving();
+  if (changed && state.view === 'spel') parkGame();
   if (changed) resetLists();
   state.view = v;
   markTabs();
+  if (v === 'spel') return mountGames($('#view'));
   if (changed || v !== 'fraga') {
     $('#view').innerHTML = VIEWS[v]();
     $('#view').scrollTop = 0;
@@ -5661,7 +5664,6 @@ function setView(v, { read = false } = {}) {
 function goHome() {
   const driving = drive.on;
   if (driving) closeDrive();
-  parkGame();
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
   if (state.view === 'har') render();
   else { if (!driving) stopSpeaking(); setView('har'); } // i bilen får reseguiden berätta klart
@@ -5946,9 +5948,7 @@ function init() {
     if (e.target.closest('[data-earn]')) return openCreate();
     const mk = e.target.closest('[data-create]'); if (mk) return startCreate(mk.dataset.create);
     const gm = e.target.closest('[data-games]');
-    if (gm?.dataset.games === 'open') return openGames();
-    if (gm?.dataset.games === 'resume') return resumeGame();
-    if (gm) { if (confirmDelete(gm, 'Tryck igen för att avsluta')) { dropGame(); render(); } return; }
+    if (gm) return gamesTap(gm, (b) => confirmDelete(b, 'Tryck igen för att avsluta'));
     const ow = e.target.closest('[data-own]');
     if (ow) {
       const a = ow.dataset.own;
@@ -6154,7 +6154,7 @@ function init() {
   tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
     distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz });
   initOwnQuiz({ esc, heading, tr: (s) => i18n.t(s, true), confirmDelete, play: playOwnQuiz, mine: tours.ownQuiz, changed: () => { if (!quiz.qs && !quiz.loading) drawQuiz(); } });
-  initGames({ state, cloud, esc });
+  initGames({ state, cloud, esc, render, setView, showList: () => { tours.leaveMake(); trip.mode = 'turer'; setView('resa'); $('#spel-kort')?.scrollIntoView({ block: 'start' }); } });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
   setView('har');
@@ -6199,7 +6199,7 @@ function watchUpdates(reg) {
 function updateBusy() {
   const dialogOpen = [...document.querySelectorAll('dialog')].some((d) => d.open) || !$('#welcome')?.hidden;
   const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-  return isSpeaking() || guide.on || walk.on || tours.busy() || !!voice.rec || dialogOpen || typing || ($('#go-now') && !$('#go-now').hidden) || outing.loading || whereBusy;
+  return isSpeaking() || guide.on || walk.on || tours.busy() || gamesBusy() || !!voice.rec || dialogOpen || typing || ($('#go-now') && !$('#go-now').hidden) || outing.loading || whereBusy;
 }
 function applyUpdate() {
   if (!updateReady) return;
