@@ -140,10 +140,11 @@ Egna platser kan visas för alla. De granskas automatiskt på servern, se `fireb
 
 ## Sällskapsspel
 
-Fem kortspel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem sa det?, Förfesten, Dejten och Vem ljuger?. Listan fälls ut i kortet "Spela tillsammans" på sidan Upplevelser, och spelen ritas i appens vanliga yta (vyn `spel` i `app.js`) med samma bakgrund, sidhuvud och meny. Lägg dem inte i en egen helskärm (Roberts önskan 30 dec 2026). Länken `?sallskap=<id>` öppnar ett spel.
+Fem kortspel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem sa det?, Förfesten, Dejten och Vem ljuger?. Listan ligger i kortet "Spel & Berättelser" i fliken Upplev, och spelen ritas i appens vanliga yta (vyn `spel` i `app.js`) med samma bakgrund, sidhuvud och meny. Lägg dem inte i en egen helskärm (Roberts önskan 30 dec 2026). Länken `?sallskap=<id>` öppnar ett spel.
 
 - Tio gratisspel där man gör något med telefonen ligger i `games-fun.js`: Djurkören, Stoppdansen, Bubbeljakten, Hitta paren, Vad är jag?, Rita ordet, Het potatis, Blixtfingret, Vem blir det? och Känn tiden. Orden ligger i `games/fun-<språk>.js`, på alla tio språk (kontrolleras av `tools/innehallskoll.mjs`). De kräver inget konto och sparar bara namn som man själv skriver in, i telefonen. Ljudet görs i telefonen.
 - Listan filtreras på ålder med fältet `ages` på varje spel (`GAMES` i `games.js`), och `from` är åldern som visas på raden.
+- Fem interaktiva spökberättelser ligger i `sagor.js`: bilder, bakgrundsljud, vad man gör och vart varje del leder (`NODES`). Texterna ligger i `berattelser/<språk>.js` med samma delar på alla språk (`LANGS` i `sagor.js` säger vilka som finns). Rösten görs med `voices(SAGOR, [språk])` i `firebase/startturer/rost.js`. Ändras en text: gör om rösten och höj `SAGA_V`. Kort i `market` med `kind: 'saga'` bär bara ljudet och visas inte bland turerna.
 - Gratiskorten ligger i `games/`. **De betalda korten får inte läggas i repot**, som är publikt. Källan `kort.txt` finns i projektets filer. `firebase/spel/bygg.js` delar upp den och `firebase/spel/publicera.js` lägger de betalda korten och priserna i Firestore (`products`).
 - Köpen använder servern för turer (`buyTour` med `product`). Allt om köp är dolt tills `config/sales` finns.
 - Ägaren (`admins/{uid}` med fältet `owner: true`, sätts bara i Firebase-konsolen) har alla kort utan köp. Reglerna stänger korten för alla andra, även vanliga granskare.
