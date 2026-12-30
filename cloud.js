@@ -22,7 +22,7 @@ const CONFIG = {
 
 // Det som följer med kontot mellan telefoner.
 export const SYNC_KEYS = ['google-key', 'google-voice', 'ai-key', 'tts-provider', 'azure-key', 'azure-region', 'azure-voice',
-  'interests', 'own-name', 'autoread', 'lang', 'favs', 'outings', 'own-pois', 'guide-mode', 'guide-only', 'guide-km', 'detour', 'story-style', 'story-len', 'diary', 'visits', 'quiz-level', 'quiz-theme', 'voice-reply'];
+  'interests', 'own-name', 'autoread', 'lang', 'favs', 'own-pois', 'guide-mode', 'guide-only', 'guide-km', 'detour', 'story-style', 'story-len', 'diary', 'visits', 'quiz-level', 'quiz-theme', 'voice-reply', 'free-use'];
 
 // API-nycklarna sparas aldrig i klartext i kontot. De krypteras i telefonen med en nyckelkod som bara
 // användaren känner till (PBKDF2 + AES-GCM), så inte ens den som driver databasen kan läsa dem.
@@ -52,15 +52,22 @@ export async function callServer(name, data = {}, ms = 30000) {
   if (!r.ok || j.error) throw Object.assign(new Error(j.error?.message || `HTTP ${r.status}`), { reason: j.error?.message || '' });
   return j.result;
 }
-// Röst och AI via servern: { on, owner, paid, trial } för den inloggade. Finns inte config/premium är det avstängt för alla.
+// Betald röst och AI: { on, owner, paid, trial, sell, company, billing } för den inloggade. Finns inte config/premium är det avstängt för alla.
 export async function premiumAccess() {
-  if (!account.user) { account.tester = false; return { on: false }; }
+  // Utan konto behövs bara veta om gränsen för gratisversionen gäller. Det går utan att hämta hela Firebase.
+  if (!account.user) {
+    const emu = localStorage.getItem('fb-emu') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const c = await (await fetch(`${emu ? 'http://127.0.0.1:8085' : 'https://firestore.googleapis.com'}/v1/projects/platsguiden/databases/(default)/documents/config/premium?key=${CONFIG.apiKey}`)).json();
+    return { on: false, limit: !!(c.fields?.on?.booleanValue && c.fields?.sell?.booleanValue) };
+  }
   const { db, f } = await load();
   const c = (await f.getDoc(f.doc(db, 'config', 'premium'))).data() || {};
   if (c.on !== true && c.test !== true) return { on: false };
-  const a = (await f.getDoc(f.doc(db, 'access', account.user.uid))).data() || {};
-  account.tester = a.test > Date.now(); // betalda upplevelser är öppna, se isTester i firestore.rules
-  return { tester: account.tester, owner: account.owner, on: c.on === true || account.admin || a.paid?.until > Date.now(), paid: a.paid || null, trial: { ms: 0, used: 0, spent: 0, ...a.trial } };
+  const mine = async (col) => (await f.getDoc(f.doc(db, col, account.user.uid))).data() || {};
+  const [a, billing] = await Promise.all([mine('access'), mine('billing')]);
+  // Ägaren behöver inget köp, men kan prova att köpa så länge det bara är öppet för granskare.
+  const open = c.sell === true && (c.on === true || account.admin);
+  return { owner: account.owner, limit: open, sell: c.sell === true && (c.on === true ? !account.owner : account.admin), company: c.company || '', billing, on: c.on === true || account.admin || a.paid?.until > Date.now(), paid: a.paid || null, trial: { ms: 0, used: 0, spent: 0, ...a.trial } };
 }
 async function load() {
   if (fb) return fb;
@@ -138,16 +145,15 @@ function msg(e) {
   return 'Det gick inte. Försök igen.';
 }
 
-// stay: byt aldrig sida om fönstret stoppas, för då försvinner det man håller på med (login.js).
-export async function signInGoogle(stay = false) {
+export async function signInGoogle() {
   account.error = '';
   try {
     const { auth, a } = await load(); await watch();
     const p = new a.GoogleAuthProvider();
     p.setCustomParameters({ prompt: 'select_account' });
     try { await a.signInWithPopup(auth, p); }
-    catch (e) { if (!stay && String(e?.code).includes('popup-blocked')) await a.signInWithRedirect(auth, p); else throw e; }
-  } catch (e) { account.error = stay && String(e?.code).includes('popup-blocked') ? 'Webbläsaren stoppade inloggningsfönstret. Tillåt popup-fönster och försök igen.' : msg(e); onChange(); }
+    catch (e) { if (String(e?.code).includes('popup-blocked')) await a.signInWithRedirect(auth, p); else throw e; }
+  } catch (e) { account.error = msg(e); onChange(); }
 }
 export async function signInEmail(email, pass, create) {
   account.error = '';
@@ -232,16 +238,15 @@ async function pull(first) {
   const cloud = snap.exists() ? snap.data() : null;
   docSeen = !!cloud;
   const at = Number(localStorage.getItem('sync-at') || 0);
-  const known = localStorage.getItem('sync-uid') === uid, langUnsent = !!localStorage.getItem(LANG_UNSENT), unsent = langUnsent || Object.values(UNSENT).some((x) => localStorage.getItem(x));
+  const known = localStorage.getItem('sync-uid') === uid, unsent = !!localStorage.getItem(UNSENT);
   if (cloud?.data && (!known || (cloud.at || 0) > at)) {
     const local = snapshot();
     applying = true;
     for (const [k, v] of Object.entries(cloud.data)) {
       if (!SYNC_KEYS.includes(k) || typeof v !== 'string') continue;
-      if (k === 'lang' && langUnsent && local.lang) continue; // valt här men inte sparat i kontot än: det valet gäller
       // Äldre konton hade nycklarna i klartext: de tas in i telefonen och sparas sedan bara krypterat.
-      if (k === 'own-pois' || k === 'favs' || k === 'outings') {
-        const merged = known && !(UNSENT[k] && localStorage.getItem(UNSENT[k])) ? v : mergeLists(local[k], v);
+      if (k === 'own-pois' || k === 'favs') {
+        const merged = known && !(unsent && k === 'own-pois') ? v : mergeLists(local[k], v);
         localStorage.setItem(k, merged);
       } else if (LOGS.includes(k)) {
         // Besökta platser tas aldrig bort i appen, så de slås alltid ihop. Dagboken bara första gången, annars kommer borttagna anteckningar tillbaka.
@@ -268,7 +273,7 @@ async function pull(first) {
   account.admin = !!adm?.exists();
   account.owner = adm?.data()?.owner === true;
   if (unsent) localStorage.setItem('sync-at', String(Date.now()));
-  if (!cloud || !known || legacy || unsent || at > (cloud.at || 0)) { await push(); Object.values(UNSENT).forEach((x) => localStorage.removeItem(x)); }
+  if (!cloud || !known || legacy || unsent || at > (cloud.at || 0)) { await push(); localStorage.removeItem(UNSENT); }
   else localStorage.setItem('sync-at', String(cloud.at || Date.now()));
 }
 const LOGS = ['visits', 'diary'];
@@ -290,14 +295,12 @@ function mergeLists(a, b) {
   } catch { return b; }
 }
 
-const UNSENT = { 'own-pois': 'own-unsent', outings: 'outings-unsent' }; // listor som har ändrats innan kontot svarade
-const LANG_UNSENT = 'lang-unsent'; // språket är valt men inte sparat i kontot än. Appen laddas om direkt efter valet, innan det hinner skickas.
+const UNSENT = 'own-unsent';
 let pushTimer = 0;
-// key = det som ändrades. Egna platser och sparade utflykter som ändras innan kontot har svarat läggs i kontot vid nästa kontakt (se pull).
+// key = det som ändrades. Egna platser som ändras innan kontot har svarat läggs i kontot vid nästa kontakt (se pull).
 export function scheduleSync(key) {
   if (applying) return;
-  if (key === 'lang' && !accountOnly) localStorage.setItem(LANG_UNSENT, '1');
-  if (!account.user) { if (UNSENT[key] && !accountOnly) localStorage.setItem(UNSENT[key], '1'); return; }
+  if (!account.user) { if (key === 'own-pois' && !accountOnly) localStorage.setItem(UNSENT, '1'); return; }
   localStorage.setItem('sync-at', String(Date.now()));
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => push().catch(() => {}), 1500);
@@ -316,7 +319,6 @@ async function push() {
     // Fanns dokumentet förut men inte nu har kontot tagits bort på en annan enhet. Då ska det inte skapas på nytt.
     try { await f.updateDoc(ref, doc); } catch (e) { if (e.code === 'not-found') return signOutCloud(); throw e; }
   } else { await f.setDoc(ref, doc, { mergeFields: fields }); docSeen = true; }
-  if (localStorage.getItem('lang') === (doc.data.lang ?? null)) localStorage.removeItem(LANG_UNSENT);
   localStorage.setItem('sync-at', String(at));
 }
 
@@ -533,6 +535,11 @@ async function eraseData() {
     await b.commit();
   }));
 
+  // Köp, presenter och bekräftelser kan bara servern ta bort. Den som inte har några behöver inte servern.
+  // Före de egna turerna: servern tar hand om dem som någon har köpt, så att de finns kvar för köparna.
+  const some = async (col) => !(await f.getDocs(f.query(f.collection(db, col), f.where('buyer', '==', uid), f.limit(1)))).empty;
+  if (await some('purchases') || await some('gifts') || await some('receipts') || (await f.getDoc(f.doc(db, 'sellers', uid))).exists()) await callServer('forgetMe');
+
   // Egna turer: den publicerade versionen med andras betyg på den, och skaparens egen version.
   for (const t of await mine(['market'], 'owner')) {
     if (t.data().status !== 'deleted') await f.updateDoc(t.ref, { status: 'deleted' });
@@ -559,10 +566,9 @@ async function eraseData() {
   // Quizrum man har startat (games-quiz.js), med allas svar. Nekas frågan är reglerna för quizrum inte publicerade, och då finns inga.
   const rooms = await mine(['quizrooms'], 'host').catch((e) => { if (e.code === 'permission-denied') return []; throw e; });
   for (const r of rooms) { await drop(await all('quizrooms', r.id, 'secret')); await f.deleteDoc(r.ref); }
-
-  // Har kontot haft fri tillgång som testare ligger det på servern. Nekas frågan är reglerna för det inte publicerade, och då finns inget.
-  const access = await f.getDoc(f.doc(db, 'access', uid)).catch((e) => { if (e.code === 'permission-denied') return null; throw e; });
-  if (access?.exists()) await callServer('forgetAccess');
+  // Avslutar ett abonnemang, så att inget mer dras.
+  const has = async (col) => (await f.getDoc(f.doc(db, col, uid))).exists();
+  if (await has('billing') || await has('access')) await callServer('forgetPass');
 
   await f.deleteDoc(me);
 }

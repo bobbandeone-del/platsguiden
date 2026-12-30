@@ -64,8 +64,7 @@ function form() {
 }
 function draw() { $('#own-quiz-body').innerHTML = form(); }
 
-export function openOwnQuiz(id) { if (id) open(id); else x.mine.gate(() => open()); }
-function open(id) {
+export function openOwnQuiz(id) {
   const old = id && x.mine.get(id);
   cur = old || { ...x.mine.make(), steps: [question()] };
   shown = false; err = '';
@@ -127,7 +126,7 @@ export function initOwnQuiz(ctx) {
   const box = $('#own-quiz');
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-oq]'); if (b) ACTS[b.dataset.oq](b); });
   // Krysset och trycket utanför sköts av initSheets() i app.js.
-  box.addEventListener('close', () => { const ask = cur && !empty(); finish(); if (ask) x.mine.askSave(); });
+  box.addEventListener('close', finish);
   box.addEventListener('input', (e) => {
     const k = e.target.dataset.oqf;
     if (!k || !cur) return;
