@@ -797,6 +797,7 @@ const ROWS = [
   ['Inget betyg än', 'No ratings yet', 'Noch keine Bewertung'],
   ['Betygsätt', 'Rate', 'Bewerten'],
   ['Visa betyg', 'Show ratings', 'Bewertungen zeigen'],
+  ['Du kan sätta betyg när du har genomfört upplevelsen.', 'You can rate it once you have completed the experience.', 'Du kannst das Erlebnis bewerten, wenn du es abgeschlossen hast.'],
   ['Tryck på en stjärna för att sätta betyg.', 'Tap a star to rate.', 'Tippe auf einen Stern, um zu bewerten.'],
   ['Tryck på en stjärna. Du loggar in innan betyget sparas.', 'Tap a star. You sign in before your rating is saved.', 'Tippe auf einen Stern. Du meldest dich an, bevor die Bewertung gespeichert wird.'],
   ['Logga in och skicka sedan ditt betyg. Det är gratis.', 'Sign in and then send your rating. It is free.', 'Melde dich an und sende dann deine Bewertung. Es ist kostenlos.'],
@@ -2414,7 +2415,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 74; // höj när en fil i lang/ ändras
+const PACK_VERSION = 75; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

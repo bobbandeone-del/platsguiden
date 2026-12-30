@@ -1093,6 +1093,7 @@ export default {
     "Inget betyg än": "Sin valoraciones todavía",
     "Betygsätt": "Valorar",
     "Visa betyg": "Ver valoraciones",
+    "Du kan sätta betyg när du har genomfört upplevelsen.": "Podrás valorar la experiencia cuando la hayas completado.",
     "Tryck på en stjärna för att sätta betyg.": "Toca una estrella para valorar.",
     "Tryck på en stjärna. Du loggar in innan betyget sparas.": "Toca una estrella. Inicias sesión antes de que se guarde.",
     "Logga in och skicka sedan ditt betyg. Det är gratis.": "Inicia sesión y envía tu valoración. Es gratis.",

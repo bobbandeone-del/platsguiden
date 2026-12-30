@@ -3,7 +3,7 @@
 // Rösten är inspelad i förväg (firebase/startturer/rost.js) och ligger i market/{id}/media. Saknas den läser telefonen upp.
 // Allt är gratis, kräver inget konto och sparar bara i telefonen vilka slut man har hittat.
 import { icon } from './icons.js?v=2';
-import { tellStory, storyVoice, unlockVoice } from './tours.js?v=54';
+import { tellStory, storyVoice, unlockVoice } from './tours.js?v=55';
 
 const SAGA_V = 2; // höj när en text eller ett ljud har gjorts om, annars spelas det gamla ur telefonens minne
 const LANGS = ['sv', 'en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];

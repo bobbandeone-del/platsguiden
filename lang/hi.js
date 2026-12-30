@@ -1094,6 +1094,7 @@ export default {
     "Inget betyg än": "अभी कोई रेटिंग नहीं",
     "Betygsätt": "रेटिंग दें",
     "Visa betyg": "रेटिंग देखें",
+    "Du kan sätta betyg när du har genomfört upplevelsen.": "अनुभव पूरा करने के बाद आप रेटिंग दे सकते हैं।",
     "Tryck på en stjärna för att sätta betyg.": "रेटिंग देने के लिए एक तारे पर टैप करें।",
     "Tryck på en stjärna. Du loggar in innan betyget sparas.": "एक तारे पर टैप करें। रेटिंग सहेजने से पहले आप साइन इन करते हैं।",
     "Logga in och skicka sedan ditt betyg. Det är gratis.": "साइन इन करें और फिर अपनी रेटिंग भेजें। यह मुफ़्त है।",
