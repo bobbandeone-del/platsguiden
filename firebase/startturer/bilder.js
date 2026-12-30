@@ -38,7 +38,8 @@ export async function pictures(list, only) {
     if (only && !only.includes(id)) continue;
     const ref = f.doc(db, 'market', id), info = f.doc(ref, 'content', 'bilder');
     try {
-      if (!(await f.getDoc(ref)).exists()) throw new Error('Turen finns inte');
+      const card = await f.getDoc(ref);
+      if (!card.exists()) throw new Error('Turen finns inte');
       const main = (await f.getDoc(f.doc(ref, 'content', 'main'))).data().steps, had = (await f.getDoc(info)).data()?.steps || {}, now = {};
       let changed = false;
       for (const [s, pics] of Object.entries(steps)) {
@@ -51,10 +52,12 @@ export async function pictures(list, only) {
         }
       }
       const flat = (o) => Object.keys(o).sort().map((s) => o[s].map((p) => [p.k, p.y, p.n, p.f, p.by, p.l, p.lu].join('|')).join()).join(';');
-      if (changed || flat(had) !== flat(now)) {
+      const count = Object.values(now).flat().length;
+      // Antalet på turen jämförs också, om en tidigare körning avbröts mitt i.
+      if (changed || flat(had) !== flat(now) || card.data().pics !== count) {
         await f.setDoc(info, { steps: now, at: Date.now() });
         // Nytt updatedAt gör att den som har laddat ner turen får veta att det finns en ny version.
-        await f.updateDoc(ref, { pics: Object.values(now).flat().length, updatedAt: Date.now() });
+        await f.updateDoc(ref, { pics: count, updatedAt: Date.now() });
         for (const [s, a] of Object.entries(had)) for (let i = now[s]?.length || 0; i < a.length; i++) await f.deleteDoc(f.doc(ref, 'media', `${s}_b${i}`));
       }
       out.klara.push(id); console.log('Bilder', id, `${out.klara.length}/${Object.keys(all).length}`);
