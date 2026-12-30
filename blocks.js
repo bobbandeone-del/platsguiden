@@ -1,5 +1,5 @@
 // Byggstenar och startmallar för den som skapar en upplevelse.
-// Skaparfliken, plusknappen och "Lägg till" ritas från listorna här. En ny byggsten eller mall är en ny rad.
+// Fliken Skapa och "Lägg till" ritas från listorna här. En ny byggsten eller mall är en ny rad.
 //
 // Ett steg ser likadant ut vilken byggsten det än kommer från:
 //   { id, name, story, img, aud, lat, lon, free, ch, ar }

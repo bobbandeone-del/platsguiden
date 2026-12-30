@@ -1023,6 +1023,32 @@ const ROWS = [
   ['Sök, eller tryck på kartan där stoppet är. Dra nålen för att finjustera.', 'Search, or tap the map where the stop is. Drag the pin to fine-tune.', 'Suche oder tippe auf die Karte, wo der Stopp ist. Zieh die Nadel zum Feinjustieren.'],
   ['Använd platsen där jag är nu', 'Use my current location', 'Meinen aktuellen Standort verwenden'],
   ['Stoppets namn', 'Name of the stop', 'Name des Stopps'],
+  ['Ny plats', 'New place', 'Neuer Ort'],
+  ['+ Lägg till första platsen', '+ Add the first place', '+ Ersten Ort hinzufügen'],
+  ['+ Lägg till nästa plats', '+ Add the next place', '+ Nächsten Ort hinzufügen'],
+  ['+ Lägg till nästa del', '+ Add the next part', '+ Nächsten Teil hinzufügen'],
+  ['Nästa plats', 'Next place', 'Nächster Ort'],
+  ['Nästa del', 'Next part', 'Nächster Teil'],
+  ['Lägg till en plats här emellan', 'Add a place in between', 'Ort dazwischen einfügen'],
+  ['Lägg till en del här emellan', 'Add a part in between', 'Teil dazwischen einfügen'],
+  ['Lägg till något annat, till exempel en fråga', 'Add something else, such as a question', 'Etwas anderes hinzufügen, zum Beispiel eine Frage'],
+  ['Byt plats', 'Change place', 'Ort ändern'],
+  ['Var är platsen?', 'Where is the place?', 'Wo ist der Ort?'],
+  ['Sök, eller tryck på kartan där platsen är.', 'Search, or tap the map where the place is.', 'Suche oder tippe auf der Karte auf den Ort.'],
+  ['Hamnade nålen lite fel? Dra den, eller tryck på kartan.', 'Pin a little off? Drag it, or tap the map.', 'Sitzt die Nadel nicht ganz richtig? Zieh sie oder tippe auf die Karte.'],
+  ['Platsens namn', 'Name of the place', 'Name des Ortes'],
+  ['Behövs ingen plats', 'No place needed', 'Kein Ort nötig'],
+  ['Fråga, uppdrag eller ledtråd', 'Question, mission or clue', 'Frage, Aufgabe oder Hinweis'],
+  ['Platser', 'Places', 'Orte'],
+  ['Lägg till platserna en i taget. Börja med den första.', 'Add the places one at a time. Start with the first one.', 'Füge die Orte einzeln hinzu. Beginne mit dem ersten.'],
+  ['Typ, tema och vem som får se', 'Type, theme and who can see it', 'Art, Thema und wer es sehen darf'],
+  ['Berättelsen saknas', 'The story is missing', 'Die Geschichte fehlt'],
+  ['Inte klar än', 'Not finished yet', 'Noch nicht fertig'],
+  ['✓ Klar', '✓ Done', '✓ Fertig'],
+  ['Ta bort platsen', 'Remove the place', 'Ort entfernen'],
+  ['Välj först var den här platsen är.', 'First choose where this place is.', 'Wähle zuerst, wo dieser Ort ist.'],
+  ['Finns under Resa. Här hittar du turer, spel, quiz och berättelser som andra har gjort.', 'Found under Trip. Here you find tours, games, quizzes and stories made by others.', 'Zu finden unter Reise. Hier findest du Touren, Spiele, Quiz und Geschichten von anderen.'],
+  ['Gör en egen tur, ett spel eller en berättelse. Välj en mall och lägg till platserna en i taget. Dela med vänner via en länk, eller skicka in för granskning så att alla kan hitta det du gjort.', 'Make your own tour, game or story. Choose a template and add the places one at a time. Share with friends through a link, or submit it for review so everyone can find it.', 'Mach eine eigene Tour, ein Spiel oder eine Geschichte. Wähle eine Vorlage und füge die Orte einzeln hinzu. Teile sie per Link mit Freunden oder reiche sie zur Prüfung ein, damit alle sie finden.'],
   ['T.ex. Neptunusfontänen', 'E.g. Neptune\'s Fountain', 'Z. B. Neptunbrunnen'],
   ['Berättelsen', 'The story', 'Die Geschichte'],
   ['Vad hände här? Vad ska man titta efter?', 'What happened here? What should people look for?', 'Was ist hier passiert? Worauf soll man achten?'],
@@ -2112,7 +2138,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 57; // höj när en fil i lang/ ändras
+const PACK_VERSION = 58; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
