@@ -17,6 +17,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // Konto och delning (Firebase) ska alltid gå direkt mot nätet.
   if (/(^|\.)(firestore|identitytoolkit|securetoken)\.googleapis\.com$|firebaseapp\.com$|apis\.google\.com$/.test(url.hostname)) return;
+  if (url.origin !== location.origin && /^(localhost|127\.0\.0\.1)$/.test(url.hostname)) return; // testdatabasen (fb-emu)
   if (req.mode === 'navigate') {
     // Själva sidan: alltid nätet först, så att nya versioner syns direkt. Sparad kopia om du är offline.
     // Bara startsidan sparas som './', annars skulle en annan sida (voices.html) visas i stället för appen utan nät.

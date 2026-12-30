@@ -375,6 +375,7 @@ async function openTour(id, { inspect = false } = {}) {
   if (own) return go('detail', { open: { ...own, ...measures(own), src: 'own' }, reviews: null, consent: false, rating: null });
   const quick = inspect ? T.pending?.find((t) => t.id === id) : T.market.find((t) => t.id === id) || T.house?.find((t) => t.id === id);
   // Nedladdad: visas direkt, och byts mot den senaste om det finns nät.
+  if (offline.ready) await offline.ready;
   const saved = inspect ? null : offline.byId(id);
   go('detail', { open: saved ? { ...saved } : quick ? { ...quick, ...(inspect ? measures(quick) : {}), inspect } : { id, loading: true }, reviews: null, consent: false, rating: null, reject: false, about: null });
   try {

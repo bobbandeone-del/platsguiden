@@ -24,10 +24,14 @@ export const all = () => [...packs.values()].filter((p) => p.tour.src !== 'own' 
 export const has = (t) => { const p = packOf(t); return !!p && p.tour.updatedAt === t.updatedAt; };
 export const mapOf = (t) => (packOf(t)?.map ? c.db('readonly', (s) => s.get(`kar:${keyOf(t)}`)).catch(() => null) : Promise.resolve(null));
 
+export let ready = null; // ett löfte medan listan över nedladdningar läses vid starten, sedan null
 export async function initOffline(ctx) {
   c = ctx;
-  const list = await c.db('readonly', (s) => s.getAll(IDBKeyRange.bound('off:', 'off:\uffff'))).catch(() => []);
+  const reading = c.db('readonly', (s) => s.getAll(IDBKeyRange.bound('off:', 'off:\uffff'))).catch(() => []);
+  ready = Promise.race([reading, new Promise((ok) => { setTimeout(ok, 3000); })]);
+  const list = await reading;
   for (const p of list || []) packs.set(keyOf(p.tour), p);
+  ready = null;
   addEventListener('online', () => { check(); c.redraw(); });
   addEventListener('offline', () => c.redraw());
   if (packs.size) c.redraw();
@@ -141,7 +145,7 @@ export async function retryMap(t) {
   job = null; c.redraw();
 }
 
-const size = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1000))} kB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace('.', ',')} MB`);
+const size = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1000))}\u00a0kB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace('.', ',')}\u00a0MB`);
 // Rutan på turens sida. t = turen på det språk som visas, raw = originalet.
 export function panel(t, raw) {
   const key = keyOf(raw), p = packOf(raw), busy = job?.key === key, old = p && p.tour.updatedAt !== raw.updatedAt, other = p && !old && p.lang !== t.lang;
