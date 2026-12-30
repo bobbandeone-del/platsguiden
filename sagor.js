@@ -3,45 +3,45 @@
 // Rösten är inspelad i förväg (firebase/startturer/rost.js) och ligger i market/{id}/media. Saknas den läser telefonen upp.
 // Allt är gratis, kräver inget konto och sparar bara i telefonen vilka slut man har hittat.
 import { icon } from './icons.js?v=2';
-import { tellStory, storyVoice, unlockVoice } from './tours.js?v=48';
+import { tellStory, storyVoice, unlockVoice } from './tours.js?v=50';
 
 const SAGA_V = 1; // höj när en text eller ett ljud har gjorts om, annars spelas det gamla ur telefonens minne
 const LANGS = ['sv', 'en'];
 
 // Varje del: bild, ljud i bakgrunden, ljud när delen börjar, vad man gör sist och vart det leder.
-//   val: två knappar. vidare: går vidare av sig själv. knack: tryck n gånger. sok: ficklampa. tand: tänd stjärnor.
+//   pick: två knappar. vidare: går vidare av sig själv. knack: tryck n gånger. sok: ficklampa. tand: tänd stjärnor.
 //   hall: håll fingret kvar i s sekunder, släpper man leder det till 'no'. slut: berättelsen är slut.
 const NODES = {
   sagapim: {
-    s1: ['rum', 'natt', '', 'knack', 's2', { n: 3, ic: 'chest' }], s2: ['garderob', 'natt', 'knarr', 'val', ['s3a', 's3b']],
+    s1: ['rum', 'natt', '', 'knack', 's2', { n: 3, ic: 'chest' }], s2: ['garderob', 'natt', 'knarr', 'pick', ['s3a', 's3b']],
     s3a: ['hall', 'natt', 'klick', 'sok', 's4', { of: 'mossa' }], s3b: ['hall', 'natt', '', 'vidare', 's4'],
-    s4: ['ogon', 'natt', '', 'val', ['s5a', 's5b']], s5a: ['katt', 'natt', '', 'vidare', 's6'], s5b: ['katt', 'natt', '', 'vidare', 's6'],
+    s4: ['ogon', 'natt', '', 'pick', ['s5a', 's5b']], s5a: ['katt', 'natt', '', 'vidare', 's6'], s5b: ['katt', 'natt', '', 'vidare', 's6'],
     s6: ['vind', 'natt', '', 'tand', 's7', { n: 6 }], s7: ['stjarnor', 'natt', 'plim', 'slut'],
   },
   sagamuseet: {
-    s1: ['tavla', 'sal', 'small', 'val', ['s2a', 's2b']], s2a: ['val', 'sal', '', 'vidare', 's3'], s2b: ['riddare', 'sal', 'knarr', 'vidare', 's3'],
+    s1: ['tavla', 'sal', 'small', 'pick', ['s2a', 's2b']], s2a: ['skelett', 'sal', '', 'vidare', 's3'], s2b: ['riddare', 'sal', 'knarr', 'vidare', 's3'],
     s3: ['elvira', 'sal', '', 'sok', 's4', { of: 'klocka' }], s4: ['lykta', 'sal', 'plim', 'hall', 's5a', { s: 7, no: 's5b' }],
-    s5a: ['lykta', 'sal', '', 'vidare', 's6'], s5b: ['lykta', 'sal', '', 'vidare', 's6'], s6: ['elvira', 'sal', '', 'val', ['s7a', 's7b']],
-    s7a: ['elvira', 'sal', 'plim', 'slut'], s7b: ['elvira', 'sal', '', 'slut'],
+    s5a: ['lykta', 'sal', '', 'vidare', 's6'], s5b: ['lykta', 'sal', '', 'vidare', 's6'], s6: ['elvira', 'sal', '', 'pick', ['s7a', 's7b']],
+    s7a: ['valp', 'sal', 'plim', 'slut'], s7b: ['valp', 'sal', '', 'slut'],
   },
   sagatrappan: {
-    s1: ['trappa', 'vind', '', 'val', ['steg', 's2b']], steg: ['trappa', 'vind', '', 'knack', 's2a', { n: 13, ic: 'feet', count: true }],
-    s2a: ['tapet', 'klocka', '', 'vidare', 's3'], s2b: ['dorr', 'vind', '', 'vidare', 's3'], s3: ['tapet', 'klocka', '', 'val', ['s4a', 's4b']],
+    s1: ['trappa', 'vind', '', 'pick', ['steg', 's2b']], steg: ['trappa', 'vind', '', 'knack', 's2a', { n: 13, ic: 'feet', count: true }],
+    s2a: ['tapet', 'klocka', '', 'vidare', 's3'], s2b: ['dorr', 'vind', '', 'vidare', 's3'], s3: ['tapet', 'klocka', '', 'pick', ['s4a', 's4b']],
     s4a: ['tapet', 'klocka', '', 'vidare', 's5'], s4b: ['tapet', 'klocka', '', 'vidare', 's5'], s5: ['ogon2', 'vind', 'steg', 'hall', 's6a', { s: 9, no: 's6b' }],
-    s6a: ['trappa', 'vind', '', 'vidare', 's7'], s6b: ['trappa', 'vind', 'small', 'vidare', 's7'], s7: ['trappa', 'vind', '', 'val', ['s8a', 's8b']],
-    s8a: ['morgon', '', '', 'slut'], s8b: ['morgon', '', '', 'slut'],
+    s6a: ['trappa', 'vind', '', 'vidare', 's7'], s6b: ['trappa', 'vind', 'small', 'vidare', 's7'], s7: ['trappa', 'vind', '', 'pick', ['s8a', 's8b']],
+    s8a: ['morgon0', '', '', 'slut'], s8b: ['morgon', '', '', 'slut'],
   },
   saganattbussen: {
-    s1: ['gata', 'regn', 'broms', 'val', ['s2a', 's2b']], s2a: ['buss', 'buss', '', 'vidare', 's3'], s2b: ['buss', 'buss', '', 'vidare', 's3'],
-    s3: ['buss', 'buss', '', 'val', ['s4a', 's4b']], s4a: ['buss', 'buss', '', 'vidare', 's5'], s4b: ['buss', 'buss', '', 'vidare', 's5'],
+    s1: ['gata', 'regn', 'broms', 'pick', ['s2a', 's2b']], s2a: ['buss', 'buss', '', 'vidare', 's3'], s2b: ['buss', 'buss', '', 'vidare', 's3'],
+    s3: ['buss', 'buss', '', 'pick', ['s4a', 's4b']], s4a: ['buss', 'buss', '', 'vidare', 's5'], s4b: ['buss', 'buss', '', 'vidare', 's5'],
     s5: ['buss', 'buss', '', 'hall', 's6a', { s: 10, no: 's6b' }], s6a: ['ogon2', 'buss', '', 'vidare', 's7'], s6b: ['ogon2', 'buss', '', 'vidare', 's7'],
-    s7: ['dorr', 'regn', 'broms', 'val', ['s8a', 's8b']], s8a: ['dorr', 'regn', 'knarr', 'slut'], s8b: ['dorr', 'regn', '', 'slut'],
+    s7: ['dorr', 'regn', 'broms', 'pick', ['s8a', 's8b']], s8a: ['dorr', 'regn', 'knarr', 'slut'], s8b: ['dorr', 'regn', '', 'slut'],
   },
   sagafyren: {
-    s1: ['fyr0', 'hav', '', 'val', ['s2a', 's2b']], s2a: ['radio0', 'hav', '', 'vidare', 's3'], s2b: ['fyr0', 'hav', '', 'vidare', 's3'],
-    s3: ['radio', 'hav', 'radio', 'val', ['s4a', 's4b']], s4a: ['radio', 'hav', 'radio', 'vidare', 's5'], s4b: ['radio', 'hav', 'radio', 'vidare', 's5'],
+    s1: ['fyr0', 'hav', '', 'pick', ['s2a', 's2b']], s2a: ['radio0', 'hav', '', 'vidare', 's3'], s2b: ['fyr0', 'hav', '', 'vidare', 's3'],
+    s3: ['radio', 'hav', 'radio', 'pick', ['s4a', 's4b']], s4a: ['radio', 'hav', 'radio', 'vidare', 's5'], s4b: ['radio', 'hav', 'radio', 'vidare', 's5'],
     s5: ['dorr', 'hav', 'knack', 'hall', 's6a', { s: 12, no: 's6b' }], s6a: ['dorr', 'hav', '', 'vidare', 's7'], s6b: ['dorr', 'hav', 'small', 'vidare', 's7'],
-    s7: ['fyr', 'hav', '', 'val', ['s8a', 's8b']], s8a: ['fyr0', 'hav', 'knarr', 'slut'], s8b: ['radio', 'hav', 'radio', 'slut'],
+    s7: ['fyr', 'hav', '', 'pick', ['s8a', 's8b']], s8a: ['fyr0', 'hav', 'knarr', 'slut'], s8b: ['radio', 'hav', 'radio', 'slut'],
   },
 };
 // scare: hur läskig den är, 1 till 3. ages och from fungerar som för spelen.
@@ -142,7 +142,7 @@ function go(at) { const P = c.P(); P.at = at; P.way++; unlockVoice(); enter(); }
 function enter() {
   clear();
   const P = c.P(), n = node(P), me = seat;
-  Object.assign(P, { ready: !opt.listen || !story(P).t[P.at], paused: false, n: 0, hold: 0 });
+  Object.assign(P, { since: Date.now(), ready: !opt.listen || !story(P).t[P.at], paused: false, n: 0, hold: 0 });
   c.stopSpeaking(); ambience(n[1]); sfx(n[2]);
   if (n[3] === 'slut') { const all = read('saga-slut', {}); all[P.saga] = [...new Set([...found(P.saga), P.at])]; write('saga-slut', all); }
   c.draw(true);
@@ -173,7 +173,8 @@ export function sagaAct(k, v) {
   const P = c.P(), n = P?.saga ? node(P) : null;
   if (k === 's-mode') { opt.listen = v === '1'; write('saga-lyssna', opt.listen); return c.draw(); }
   if (!n) return;
-  if (k === 's-go') return go(n[3] === 'val' ? n[4][Number(v)] : n[4]);
+  if (['s-go', 's-now', 's-again'].includes(k) && Date.now() - P.since < 600) return; // ett dubbeltryck får inte träffa nästa del
+  if (k === 's-go') return go(n[3] === 'pick' ? n[4][Number(v)] : n[4]);
   if (k === 's-again') { P.at = 's1'; P.way = 1; unlockVoice(); return enter(); }
   if (k === 's-hear') { unlockVoice(); P.stopped = false; if (P.paused) return enter(); clear(); return tell(); }
   if (k === 's-now') { P.ready = true; clearInterval(watch); c.stopSpeaking(); return c.draw(); }
@@ -206,16 +207,17 @@ export function viewSaga() {
   const tools = [text && opt.listen && !P.mute ? `<button type="button" class="link inline" data-g="s-text">${opt.text ? 'Dölj texten' : 'Visa texten'}</button>` : '',
     text && opt.listen && P.ready ? '<button type="button" class="link inline" data-g="s-hear">Hör igen</button>' : '',
     `<button type="button" class="link inline" data-g="s-sound">${opt.sound ? 'Stäng av bakgrundsljudet' : 'Sätt på bakgrundsljudet'}</button>`].join('');
-  // Ficklampan och stjärnorna får bildens plats, så att allt ryms på skärmen.
+  // Ficklampan och stjärnorna får bildens plats, så att allt ryms på skärmen. Läser man själv kommer de efter texten.
   const act = P.ready && ['sok', 'tand', 'hall'].includes(n[3]);
-  return `<div class="saga" dir="auto">${act ? `<p class="saga-do no-i18n">${c.esc(v)}</p>${board(n, P)}` : `<div class="saga-pic">${scene(n[0])}</div>`}
-    ${text && show ? `<div class="saga-text no-i18n" lang="${P.lang}">${say(text)}</div>` : ''}
+  const pic = `<div class="saga-pic">${scene(n[0])}</div>`, task = act ? `<p class="saga-do no-i18n">${c.esc(v)}</p>${board(n)}` : '';
+  return `<div class="saga ${P.ready ? '' : 'telling'}" dir="auto">${act && !show ? task : pic}
+    ${text && show ? `<div class="saga-text no-i18n" lang="${P.lang}">${say(text)}</div>${task}` : ''}
     <div class="spel-foot">${P.paused ? '<button type="button" class="primary" data-g="s-hear">Fortsätt berättelsen</button>' : foot(n, P, v)}<div class="saga-tools">${tools}</div></div></div>`;
 }
 function foot(n, P, v) {
   const e = c.esc;
   if (!P.ready) return n[3] === 'knack' && P.n ? tapper(n, P, v) : '<button type="button" class="link" data-g="s-now">Hoppa fram</button>';
-  if (n[3] === 'val') return `<div class="saga-val">${v.map((t, i) => `<button type="button" class="primary no-i18n" data-g="s-go" data-v="${i}">${e(t)}</button>`).join('')}</div>`;
+  if (n[3] === 'pick') return `<div class="saga-val">${v.map((t, i) => `<button type="button" class="primary no-i18n" data-g="s-go" data-v="${i}">${e(t)}</button>`).join('')}</div>`;
   if (n[3] === 'vidare') return '<button type="button" class="primary" data-g="s-go">Fortsätt</button>';
   if (n[3] === 'knack') return tapper(n, P, v);
   if (n[3] === 'slut') { const got = found(P.saga).length, all = ends(P.saga).length; return `<div class="saga-end"><h2>Slut</h2>${all > 1 ? `<p class="meta"><span>Slut ni har hittat:</span> <span class="no-i18n">${got}/${all}</span></p>` : ''}${got < all ? '<p>Det finns ett slut till. Välj annorlunda nästa gång.</p>' : ''}</div><button type="button" class="primary" data-g="s-again">Berätta igen</button><button type="button" class="link" data-g="list">Välj en annan berättelse</button>`; }
@@ -233,7 +235,7 @@ function board(n) {
   if (n[3] === 'sok') {
     const [goal, junk] = THINGS[n[5].of], P = c.P();
     if (spots.key !== `${P.saga}${P.way}`) { spots = [[8, 6], [42, 4], [74, 9], [10, 38], [44, 36], [76, 40], [14, 70], [70, 72]].map((a) => [a, Math.random()]).sort((a, b) => a[1] - b[1]).map(([a]) => a); spots.key = `${P.saga}${P.way}`; }
-    return `<div class="saga-dark no-i18n">${junk.map((j, i) => `<span style="left:${spots[i][0]}%;top:${spots[i][1]}%">${j}</span>`).join('')}<button type="button" class="saga-goal" aria-label="★" style="left:${spots[7][0]}%;top:${spots[7][1]}%">${goal}</button><i class="saga-night"></i></div>`;
+    return `<div class="saga-dark lit no-i18n">${junk.map((j, i) => `<span style="left:${spots[i][0]}%;top:${spots[i][1]}%">${j}</span>`).join('')}<button type="button" class="saga-goal" aria-label="★" style="left:${spots[7][0]}%;top:${spots[7][1]}%">${goal}</button><i class="saga-night"></i></div>`;
   }
   if (n[3] === 'tand') return `<div class="saga-sky">${[[14, 20], [38, 44], [60, 14], [82, 36], [24, 72], [68, 70], [48, 82]].slice(0, n[5].n).map(([a, b], i) => `<button type="button" class="saga-star" aria-label="★ ${i + 1}" style="left:${a}%;top:${b}%"><svg viewBox="0 0 24 24"><path d="M12 1.500l3 7 7.500.700-5.700 5 1.700 7.400L12 17.700l-6.500 3.900 1.700-7.400-5.700-5L9 8.500z"/></svg></button>`).join('')}</div>`;
   return `<div class="saga-hold" role="button" tabindex="0" aria-label="${c.esc(story(c.P()).v[c.P().at])}"><i></i><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="saga-ring" cx="60" cy="60" r="52" pathLength="100"/></svg>${icon('target')}</div>`;
@@ -281,6 +283,7 @@ const house = (lit) => `<rect y="150" width="360" height="50" fill="#0c2a3d"/><p
 const frame = (inner) => `<rect width="360" height="200" fill="#2a2036"/><path d="M0 172h360v28H0z" fill="#1a1322"/><rect x="112" y="16" width="136" height="146" fill="#c99a3c"/><rect x="122" y="26" width="116" height="126" fill="#4b5d52"/><rect x="134" y="38" width="40" height="52" fill="#9fc0c9"/><path d="M174 34q14 30 0 62" stroke="#7b2f3a" stroke-width="10" fill="none"/>${inner}`;
 const girl = '<path d="M176 152c2-36 12-46 26-46s24 12 26 46z" fill="#3a6ec2"/><circle cx="202" cy="86" r="16" fill="#eccdb2"/><path d="M184 90c-4-26 40-28 36 0 0-14-10-16-18-16s-18 2-18 16z" fill="#6b4426"/><path d="M190 122q-18 4-26-4" stroke="#eccdb2" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="196" cy="87" r="2" fill="#222"/><circle cx="208" cy="87" r="2" fill="#222"/>';
 const radio = (on) => `<rect width="360" height="200" fill="#121b26"/><rect x="60" y="14" width="240" height="70" fill="#0c2a3d"/>${on ? '<path class="beam" d="M60 40l240-22v52z" fill="#fff3c4" opacity=".35"/>' : ''}<path d="M180 14v70" stroke="#2c3b4c" stroke-width="6"/><rect y="156" width="360" height="44" fill="#3a2a1e"/><rect x="104" y="98" width="152" height="60" rx="6" fill="#4b5661"/><circle cx="138" cy="128" r="18" fill="#2a323a"/><path d="M126 120h24M124 128h28M126 136h24" stroke="#4b5661" stroke-width="3"/><rect x="170" y="110" width="70" height="16" fill="${on ? '#d7e8c0' : '#2a323a'}"/><path d="M200 110v16" stroke="#c33" stroke-width="2"/><circle cx="182" cy="142" r="7" fill="#2a323a"/><circle cx="206" cy="142" r="7" fill="#2a323a"/><circle class="${on ? 'tw' : ''}" cx="232" cy="142" r="5" fill="${on ? '#58e07a' : '#28402f'}"/>`;
+const morning = (photo) => `<rect width="360" height="200" fill="#f1dcae"/><rect x="36" y="22" width="90" height="82" fill="#cfe7f2"/><circle cx="96" cy="50" r="16" fill="#ffd76a"/><path d="M81 22v82M36 63h90" stroke="#fff" stroke-width="5"/><path d="M0 164h360v36H0z" fill="#b98a5a"/><rect x="210" y="112" width="120" height="60" fill="#8a5f3e"/><path d="M210 132h120M210 152h120" stroke="#6b472d" stroke-width="3"/>${photo}<path d="M300 112V88" stroke="#4d7a45" stroke-width="3"/><circle cx="300" cy="82" r="8" fill="#d8564a"/>`;
 const SCENES = {
   rum: () => `<rect width="360" height="200" fill="#1d2a4d"/>${win(40, 26, 80, 84)}<rect x="236" y="30" width="92" height="140" rx="4" fill="#6a4630"/><path d="M282 30v140" stroke="#3f281a" stroke-width="3"/><circle cx="276" cy="104" r="3" fill="#e5c070"/><circle cx="288" cy="104" r="3" fill="#e5c070"/><path d="M0 170h360v30H0z" fill="#141d38"/><rect x="24" y="142" width="170" height="38" rx="10" fill="#d96b5f"/><rect x="24" y="130" width="50" height="24" rx="10" fill="#f3efe6"/>`,
   garderob: () => `<rect width="360" height="200" fill="#1d2a4d"/><rect x="90" y="12" width="180" height="170" rx="6" fill="#6a4630"/><rect x="104" y="24" width="152" height="148" fill="#22150e"/><path d="M104 40h152" stroke="#a88" stroke-width="3"/><path d="M116 42h26v66h-26zM222 42h24v72h-24z" fill="#4e8a78"/><path d="M146 42h20v58h-20zM198 42h20v50h-20z" fill="#b7793f"/><path d="M90 12L52 34v158l38-10z" fill="#7d5439"/>${ghost(180, 130, 1, SOCK)}<path d="M0 182h360v18H0z" fill="#141d38"/>`,
@@ -291,14 +294,15 @@ const SCENES = {
   stjarnor: () => `<rect width="360" height="200" fill="#182650"/>${stars(46, 170)}${moon()}<path d="M0 200v-40l70-34 70 34v40z" fill="#0c1430"/><rect x="54" y="150" width="30" height="26" fill="#f6d98a"/>${ghost(69, 164, 0.3, RED)}`,
   tavla: () => `${frame('<path d="M184 152v-34h36v34M184 118V92M220 118V92" stroke="#6b4426" stroke-width="6" fill="none"/>')}<path d="M0 0h40L150 200H20z" fill="#cfe0ff" opacity=".07"/>${[[150, 180], [178, 190], [214, 182], [246, 191], [282, 184], [318, 193]].map(([a, b]) => `<ellipse cx="${a}" cy="${b}" rx="8" ry="3.500" fill="#4d8bea"/>`).join('')}`,
   elvira: () => frame(girl),
-  val: () => `<rect width="360" height="200" fill="#1f2536"/><path d="M0 178h360v22H0z" fill="#141826"/><g class="sway"><path d="M60 0v66M290 0v60" stroke="#55607a" stroke-width="2"/><path d="M40 78q130-46 280 0" stroke="#e6e0d0" stroke-width="9" fill="none" stroke-linecap="round"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${110 + i * 17} ${58 + Math.abs(i - 5) * 0.8}q-8 26 4 ${46 - Math.abs(i - 4) * 4}" stroke="#e6e0d0" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}<path d="M44 66q-34 10-34 34 40 14 76-16z" fill="#e6e0d0"/><circle cx="52" cy="84" r="5" fill="#1f2536"/><g transform="translate(116 -36) scale(.62)">${girl}</g></g>`,
+  valp: () => frame(`${girl}<ellipse cx="172" cy="128" rx="15" ry="10" fill="#f6f3ea"/><circle cx="160" cy="116" r="9" fill="#f6f3ea"/><path d="M154 109l-5 11 7 1zM166 109l5 10-6 2z" fill="#b9a58a"/><circle cx="157" cy="115" r="1.500" fill="#222"/><circle cx="163" cy="115" r="1.500" fill="#222"/><circle cx="160" cy="119" r="1.800" fill="#222"/><circle cx="162" cy="127" r="3" fill="#dfe6ee"/>`),
+  skelett: () => `<rect width="360" height="200" fill="#1f2536"/><path d="M0 178h360v22H0z" fill="#141826"/><g class="sway"><path d="M60 0v66M290 0v60" stroke="#55607a" stroke-width="2"/><path d="M40 78q130-46 280 0" stroke="#e6e0d0" stroke-width="9" fill="none" stroke-linecap="round"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${110 + i * 17} ${58 + Math.abs(i - 5) * 0.8}q-8 26 4 ${46 - Math.abs(i - 4) * 4}" stroke="#e6e0d0" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}<path d="M44 66q-34 10-34 34 40 14 76-16z" fill="#e6e0d0"/><circle cx="52" cy="84" r="5" fill="#1f2536"/><g transform="translate(116 -36) scale(.62)">${girl}</g></g>`,
   riddare: () => `<rect width="360" height="200" fill="#2a2036"/><path d="M0 178h360v22H0z" fill="#1a1322"/>${win(30, 20, 60, 96)}<path d="M146 186v-72q0-18 34-18t34 18v72z" fill="#8a93a3"/><path d="M180 98v88M150 130h60" stroke="#5b6474" stroke-width="3"/><path d="M154 60q0-34 26-34t26 34v32h-52z" fill="#a3adbd"/><rect x="156" y="58" width="48" height="10" fill="#12151c"/>${eyes(180, 63, 3, '#bfe3ff', 6)}<path d="M180 28q16-24 34-8-20 0-28 14z" fill="#b34d3c"/><path d="M244 24v160" stroke="#8a93a3" stroke-width="5"/><path d="M244 10l9 24h-18z" fill="#cfd6e2"/>`,
   lykta: () => `<rect width="360" height="200" fill="#17121f"/><circle class="glow" cx="226" cy="118" r="96" fill="#f2b84b" opacity=".2"/><circle cx="226" cy="118" r="46" fill="#f2b84b" opacity=".25"/><path d="M0 178h360v22H0z" fill="#0f0b15"/><g opacity=".82"><path d="M262 178V96q4-20 26-20t26 20v82z" fill="#33405c"/><circle cx="288" cy="56" r="17" fill="#d9c0a5"/><path d="M268 50h40l-4-14h-32z" fill="#33405c"/><path d="M277 64q11 8 22 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M264 104l-36-6" stroke="#33405c" stroke-width="10" stroke-linecap="round"/></g><path d="M216 104h20v28h-20z" fill="#ffe08a"/><path d="M212 100h28M212 134h28M226 100v-8" stroke="#6b5a3a" stroke-width="4"/>`,
   trappa: () => `<rect width="360" height="200" fill="#1c1a24"/>${steps(12, '#5a4a45')}<path d="M70 150L258 0" stroke="#7d5f4a" stroke-width="6"/><path d="M262 0h98v24h-98z" fill="#f2b84b" opacity=".12"/>`,
   tapet: () => `<rect width="360" height="200" fill="#cfd4c4"/>${flowers}<rect width="360" height="200" fill="#1a1420" opacity=".5"/><circle class="glow" cx="120" cy="136" r="84" fill="#f2b84b" opacity=".28"/><path d="M0 176h360v24H0z" fill="#33241d"/><path d="M110 120h20v32h-20z" fill="#ffe08a"/><path d="M106 116h28M106 154h28M120 116v-10" stroke="#4a3728" stroke-width="4"/><circle cx="270" cy="60" r="26" fill="#f1e8d3"/><circle cx="270" cy="60" r="26" fill="none" stroke="#5a3c28" stroke-width="6"/><path d="M270 60V44M270 60l-12 6" stroke="#222" stroke-width="3" stroke-linecap="round"/><path d="M162 176v-34q0-10 14-10t14 10v34z" fill="#5b4a3c"/><path d="M169 134v20M183 134v20" stroke="#2b211a" stroke-width="3"/><circle cx="176" cy="118" r="12" fill="#e6c7a8"/><path d="M164 116q2-14 12-13t12 13q-12-8-24 0z" fill="#4a3322"/>`,
   dorr: () => `<rect width="360" height="200" fill="#15161f"/><path d="M0 182h360v18H0z" fill="#0c0d13"/><rect x="124" y="14" width="112" height="170" fill="#050509"/>${eyes(200, 76, 3.500, '#e8e8f0', 5)}<path d="M124 14l66 12v170l-66-12z" fill="#4d3c33"/><path d="M134 32l46 9v50l-46-6zM134 100l46 6v60l-46-8z" fill="none" stroke="#33261f" stroke-width="3"/><circle cx="180" cy="108" r="4" fill="#c9a45a"/>`,
   ogon2: () => `<rect width="360" height="200" fill="#08080d"/>${[[70, 60, 4], [150, 104, 6], [246, 52, 5], [300, 126, 7], [110, 156, 5], [212, 160, 4]].map(([a, b, r], i) => `<g style="--d:${i * 0.7}s">${eyes(a, b, r, '#dfe4ee', 3.400)}</g>`).join('')}`,
-  morgon: () => `<rect width="360" height="200" fill="#f1dcae"/><rect x="36" y="22" width="90" height="82" fill="#cfe7f2"/><circle cx="96" cy="50" r="16" fill="#ffd76a"/><path d="M81 22v82M36 63h90" stroke="#fff" stroke-width="5"/><path d="M0 164h360v36H0z" fill="#b98a5a"/><rect x="210" y="112" width="120" height="60" fill="#8a5f3e"/><path d="M210 132h120M210 152h120" stroke="#6b472d" stroke-width="3"/><rect x="236" y="62" width="40" height="50" fill="#6b472d"/><rect x="241" y="67" width="30" height="40" fill="#d8cfbf"/><path d="M248 107V94q0-6 8-6t8 6v13z" fill="#7d7467"/><circle cx="256" cy="81" r="6" fill="#a89c8a"/><path d="M300 112V88" stroke="#4d7a45" stroke-width="3"/><circle cx="300" cy="82" r="8" fill="#d8564a"/>`,
+  morgon0: () => morning(''), morgon: () => morning('<rect x="236" y="62" width="40" height="50" fill="#6b472d"/><rect x="241" y="67" width="30" height="40" fill="#d8cfbf"/><path d="M248 107V94q0-6 8-6t8 6v13z" fill="#7d7467"/><circle cx="256" cy="81" r="6" fill="#a89c8a"/>'),
   gata: () => `<rect width="360" height="200" fill="#10141f"/><path d="M0 160h360v40H0z" fill="#1c212e"/><path d="M52 160V40h30" stroke="#444e60" stroke-width="5" fill="none"/><path class="glow" d="M70 42h24l26 118H44z" fill="#f2d98a" opacity=".22"/><rect x="150" y="62" width="190" height="96" rx="10" fill="#33507a"/>${[162, 206, 250].map((a) => `<rect x="${a}" y="86" width="38" height="32" fill="#f3e2a6"/>`).join('')}<path d="M216 118v-14q0-8 8-8t8 8v14z" fill="#2a2a33"/><rect x="296" y="82" width="34" height="74" fill="#1d2f4a"/><rect x="162" y="68" width="44" height="13" fill="#0c0c10"/><ellipse cx="184" cy="74.500" rx="4" ry="4.500" fill="none" stroke="#ffb43a" stroke-width="2"/><circle cx="188" cy="160" r="14" fill="#08090d"/><circle cx="296" cy="160" r="14" fill="#08090d"/>${rain}`,
   buss: () => `<rect width="360" height="200" fill="#232c3b"/><rect y="24" width="360" height="82" fill="#070a10"/>${[90, 180, 270].map((a) => `<path d="M${a} 24v82" stroke="#3b485c" stroke-width="7"/>`).join('')}<path d="M0 16h360" stroke="#e59a3a" stroke-width="4"/>${[20, 110, 200, 290].map((a, i) => `<path d="M${a + 8} 128V${i === 1 ? 96 : 92}q0-14 16-14t16 14v36z" fill="${i === 1 ? '#070a10' : '#3d4454'}" opacity="${i === 1 ? 0 : 1}"/><rect x="${a}" y="118" width="50" height="82" rx="9" fill="#345a9c"/>`).join('')}<path d="M150 0v200" stroke="#e5c04a" stroke-width="5"/><circle cx="150" cy="96" r="9" fill="#222"/><circle class="tw" cx="150" cy="96" r="6" fill="#ff4b3a"/>`,
   fyr0: () => `<rect width="360" height="200" fill="#1a2a40"/>${stars(18)}${moon(60, 40, 14)}${house(false)}`,

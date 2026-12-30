@@ -146,6 +146,7 @@
 
 /* Spökberättelserna (sagor.js) */
 .saga { flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px; }
+.saga.telling .spel-foot { padding-bottom: 72px; } /* spelaren ligger ovanpå */
 .saga-scare i { font-style: normal; opacity: .22; }
 .saga-pic { border-radius: 26px; overflow: hidden; aspect-ratio: 9 / 5; max-height: 44dvh; box-shadow: var(--shadow); flex: 0 0 auto; background: #0a0d16; }
 .saga-pic svg { display: block; width: 100%; height: 100%; }
@@ -161,7 +162,7 @@
 .saga-dark, .saga-sky, .saga-hold { position: relative; direction: ltr; overflow: hidden; border-radius: 26px; flex: 1 1 auto; min-height: 300px; max-height: 480px; touch-action: none; }
 .saga-dark { background: #3a3f5c; }
 .saga-dark span, .saga-goal { position: absolute; font-size: 46px; line-height: 1; } .saga-goal { width: 56px; height: 56px; padding: 0; } .saga-goal svg { width: 100%; height: 100%; display: block; }
-.saga-night { position: absolute; inset: 0; pointer-events: none; background: #05060c; transition: opacity .5s; }
+.saga-dark { --x: 50%; --y: 50%; } .saga-night { position: absolute; inset: 0; pointer-events: none; background: #05060c; transition: opacity .5s; }
 .saga-dark.lit .saga-night { background: radial-gradient(circle at var(--x) var(--y), #ffe9a022 0, #ffe9a010 46px, #05060cf5 84px, #05060c 110px); }
 .saga-dark.all .saga-night { opacity: 0; }
 @keyframes saga-won { 40% { transform: scale(1.9) rotate(-8deg); } } .saga-goal.won { animation: saga-won .9s; z-index: 1; transform: scale(1.5); }

@@ -6,7 +6,7 @@ import path from 'node:path';
 const LANGS = ['en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'innehall-'));
 fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
-for (const d of ['innehall', 'games']) fs.cpSync(d, path.join(tmp, d), { recursive: true });
+for (const d of ['innehall', 'games', 'berattelser']) fs.cpSync(d, path.join(tmp, d), { recursive: true });
 fs.cpSync('web/lang', path.join(tmp, 'web'), { recursive: true });
 fs.copyFileSync('quizbank.js', path.join(tmp, 'quizbank.js'));
 const load = async (f) => { try { return (await import(path.join(tmp, f))).default; } catch (e) { bad(`${f}: ${e.message.split('\n')[0]}`); return null; } };
@@ -55,6 +55,19 @@ for (const l of ['sv', ...LANGS]) {
   const o = Object.fromEntries(lists(p));
   for (const [k, v] of fun) if (o[k]?.length !== v.length || o[k].some((s) => !s) || new Set(o[k]).size !== v.length) bad(`fun-${l}${k}: antal, tomt eller dubblett`);
 }
+// Spökberättelserna: samma delar och samma val på alla språk som finns, och alla delar i sagor.js har text och leder vidare till något slut
+const NODES = new Function(`return ${fs.readFileSync('sagor.js', 'utf8').match(/const NODES = (\{[\s\S]*?\n\});/)[1]}`)();
+const tales = await load('berattelser/sv.js'), shape = (o) => JSON.stringify(Object.entries(o).map(([id, { t, v }]) => [id, Object.keys(t).sort(), Object.entries(v).map(([k, a]) => [k, Array.isArray(a) ? a.length : 1]).sort()]).sort());
+for (const [id, nodes] of Object.entries(NODES)) {
+  const seen = new Set(), walk = (k) => { if (seen.has(k)) return; seen.add(k); const n = nodes[k]; if (!n) return bad(`sagor ${id}.${k}: finns inte`); if (n[3] === 'slut') return; [n[4], n[5]?.no].flat().filter(Boolean).forEach(walk); };
+  walk('s1');
+  for (const [k, n] of Object.entries(nodes)) {
+    if (!seen.has(k)) bad(`sagor ${id}.${k}: går inte att nå`);
+    if (!tales[id].t[k] && n[3] !== 'knack') bad(`sagor ${id}.${k}: text saknas`);
+    if ((n[3] === 'pick') !== Array.isArray(tales[id].v[k]) || (['knack', 'sok', 'tand', 'hall'].includes(n[3]) && !tales[id].v[k])) bad(`sagor ${id}.${k}: val eller uppmaning`);
+  }
+}
+for (const f of fs.readdirSync('berattelser')) { const o = await load(`berattelser/${f}`); if (o && shape(o) !== shape(tales)) bad(`berattelser/${f}: andra delar än på svenska`); if (o && Object.values(o).some((a) => [...Object.values(a.t), ...Object.values(a.v).flat()].some((x) => !x?.trim()))) bad(`berattelser/${f}: tom text`); }
 // Frågesporten
 const { QUIZ_BANK } = await import(path.join(tmp, 'quizbank.js'));
 for (const l of LANGS) {
