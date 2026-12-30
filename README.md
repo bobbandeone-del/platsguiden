@@ -149,6 +149,8 @@ Ett stopp kan ha föremål i `ar: { cam, items: [{ k, text, dir, dist }] }`: `k`
 
 Allt med attributet `data-home` går till startsidan (`goHome` i `app.js`). Nya helskärmslägen ska ha en sådan ikon. En tur eller ett sällskapsspel som pågår visas överst på startsidan med Fortsätt (`resumeCard` i `tours.js`, `parkedCard` i `games.js`). Spelet finns bara kvar tills appen stängs eller laddas om.
 
+När man lämnar en tur, med ikonen eller en flik, pausas den helt (`pausePlay` i `tours.js`): uppläsning, klocka, positionsbevakning och kopplingen till ett gruppspel stannar tills man trycker Fortsätt.
+
 ## Integritet och borttagning av konto
 
 - `integritet.html` är integritetspolicyn, på svenska och engelska. Den ska ändras när appen börjar spara något nytt eller använder en ny tjänst.
