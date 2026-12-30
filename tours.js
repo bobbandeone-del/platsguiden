@@ -423,7 +423,7 @@ function splitLine(t) {
 const autoNote = (from) => `<p class="meta tur-auto"><span>Översatt automatiskt från ${aiName(from)}.</span> <span>Det kan bli lite fel.</span></p>`;
 // Vilket språk turen är på, och de andra den går att få på.
 function langRow(t) {
-  const l = langsOf(T.open), live = !pickedLang(T.open) && x.gkey();
+  const l = langsOf(T.open), live = !pickedLang(T.open) && x.canTranslate();
   const other = t.lang !== x.state.lang ? `<p class="meta"><span>Språk: ${aiName(t.lang)}</span>${live ? ' <span>Den översätts när du startar.</span>' : ''}</p>` : '';
   if (l.length < 2) return other;
   return `${t.from && t.owner !== HOUSE ? autoNote(t.from) : other}<label class="tur-langs"><span>Språk</span><select data-turbox="tour-lang" class="no-i18n">${l.map((k) => `<option value="${k}" ${k === t.lang ? 'selected' : ''}>${esc(nameOf(k))}</option>`).join('')}</select></label>`;
@@ -1002,7 +1002,7 @@ async function playSound(t, id) {
 }
 // Turens text på användarens språk om det går, annars på turens eget språk.
 async function translated(t, texts) {
-  if (t.lang === x.state.lang || !x.gkey() || t.to) return { texts, lang: t.lang };
+  if (t.lang === x.state.lang || !x.canTranslate() || t.to) return { texts, lang: t.lang };
   try { return { texts: await x.translate(texts, t.lang, x.state.lang, tourNames(t)), lang: x.state.lang }; } catch { return { texts, lang: t.lang }; }
 }
 async function storyText(t, s) { const r = await translated(t, [s.story.trim() || s.ch?.q.trim() || '']); return { text: r.texts[0], lang: r.lang }; }
@@ -1090,7 +1090,7 @@ async function enterHere() {
   if (T.screen === 'play') draw(true);
   if (waits(tour, s)) askAfter(s);
   if (leads()) hear(now, s, waits(tour, s) ? '' : s.ar?.cam ? 'Leta efter ledtrådar med kameran.' : s.ch && !P.done[s.id] && !muted(tour, s) && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
-  if (now.lang !== x.state.lang && x.gkey() && !tour.to) {
+  if (now.lang !== x.state.lang && x.canTranslate() && !tour.to) {
     const tx = [s.story, s.ch?.q || '', s.ch?.hint || '', ...(s.ch?.options || [])], clues = room.cluesOf(s, tour.roles || []), found = s.ar?.items.map((a) => a.text) || [];
     const r = await translated(tour, [...tx, ...clues.map((c) => c.text), ...found]);
     if (P?.tour === tour && r.lang !== tour.lang) { P.tr = { ...(P.tr || {}), [s.id]: [s.name, ...r.texts.slice(0, tx.length)] }; P.trClues = { ...(P.trClues || {}), [s.id]: Object.fromEntries(clues.map((c, i) => [c.id, r.texts[tx.length + i]])) }; P.trAr = { ...(P.trAr || {}), [s.id]: r.texts.slice(tx.length + clues.length) }; savePlay(); if (T.screen === 'play') draw(); }
@@ -1834,7 +1834,7 @@ export function initTours(ctx) {
       for (const k of mediaCache.keys()) if (k.startsWith(`${t.src}:${t.id}:`)) mediaCache.delete(k);
       if (lost && t.price > 0 && P?.tour.id === t.id && P.tour.src === t.src) { const on = T.screen === 'play'; stopPlay(); if (on) go('list'); }
     },
-    liveText: (t) => t.lang !== x.state.lang && !pickedLang(t) && !!x.gkey() && loc(t).lang === t.lang,
+    liveText: (t) => t.lang !== x.state.lang && !pickedLang(t) && !!x.canTranslate() && loc(t).lang === t.lang,
     localVoice: x.localVoice,
     redraw: () => { if (x.state.view === 'har') x.render(); else if (['list', 'detail'].includes(T.screen)) draw(); } });
   // Tomma turer som blev kvar när appen stängdes mitt i skapandet.

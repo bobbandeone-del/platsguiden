@@ -2,6 +2,23 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  // Inbjudan att testa (testa.js)
+  ['Du får testa allt gratis', 'You get to test everything for free', 'Du darfst alles gratis testen'],
+  ['Logga in, så öppnas naturlig röst, AI och alla betalda upplevelser. Kontot är gratis och du behöver inget kort.', 'Sign in to unlock the natural voice, AI and all paid experiences. The account is free and you do not need a card.', 'Melde dich an, dann werden natürliche Stimme, KI und alle kostenpflichtigen Erlebnisse freigeschaltet. Das Konto ist kostenlos und du brauchst keine Karte.'],
+  ['Koden finns inte. Kontrollera att du har skrivit den rätt.', 'The code does not exist. Check that you typed it correctly.', 'Diesen Code gibt es nicht. Prüfe, ob du ihn richtig geschrieben hast.'],
+  ['Inbjudan gäller inte längre. Be om en ny.', 'The invitation is no longer valid. Ask for a new one.', 'Die Einladung ist nicht mehr gültig. Bitte um eine neue.'],
+  ['Alla platser i inbjudan är tagna. Be om en ny.', 'All places in the invitation are taken. Ask for a new one.', 'Alle Plätze der Einladung sind vergeben. Bitte um eine neue.'],
+  ['Din testtid på den här koden är slut. Be om en ny.', 'Your test time with this code is over. Ask for a new one.', 'Deine Testzeit mit diesem Code ist vorbei. Bitte um einen neuen.'],
+  ['Du har skrivit fel kod för många gånger. Försök igen i morgon.', 'You have entered the wrong code too many times. Try again tomorrow.', 'Du hast zu oft einen falschen Code eingegeben. Versuche es morgen noch einmal.'],
+  ['Öppnar allt för dig…', 'Unlocking everything for you…', 'Alles wird für dich freigeschaltet…'],
+  ['Det tar några sekunder.', 'It takes a few seconds.', 'Das dauert ein paar Sekunden.'],
+  ['Allt är öppet för dig', 'Everything is open to you', 'Alles steht dir offen'],
+  ['Koden gick inte att använda', 'The code could not be used', 'Der Code konnte nicht verwendet werden'],
+  ['Det gick inte just nu', 'It did not work right now', 'Das hat gerade nicht geklappt'],
+  ['Kontrollera nätet och öppna länken en gång till, eller skriv koden under ⚙.', 'Check your connection and open the link again, or enter the code under ⚙.', 'Prüfe die Verbindung und öffne den Link noch einmal, oder gib den Code unter ⚙ ein.'],
+  ['Har du fått en kod?', 'Did you get a code?', 'Hast du einen Code bekommen?'],
+  ['Använd koden', 'Use the code', 'Code verwenden'],
+  ['Koden', 'The code', 'Der Code'],
   // Logga in för mer (login.js) och räkningen (rakna.js)
   ['Kontot är gratis.', 'The account is free.', 'Das Konto ist kostenlos.'],
   ['Logga in för att spara', 'Sign in to save', 'Zum Speichern anmelden'],
@@ -2099,6 +2116,7 @@ const PATTERNS = [
   [/^Utgår från där du är nu: (.+)\.$/, 'Starts from where you are now: $1.', 'Beginnt dort, wo du gerade bist: $1.'],
   [/^Hela utflykten tar ca (.+)$/, 'The whole outing takes about $1', 'Der ganze Ausflug dauert ca. $1'],
   [/^(\d+) kvar att göra$/, '$1 left to do', '$1 noch offen'],
+  [/^Till (.+) får du testa allt i Storiway gratis: naturlig röst, AI och alla betalda upplevelser\.$/, 'Until $1 you can test everything in Storiway for free: natural voice, AI and all paid experiences.', 'Bis $1 kannst du alles in Storiway gratis testen: natürliche Stimme, KI und alle kostenpflichtigen Erlebnisse.'],
   [/^Naturlig röst och AI ingår till (.+)\.$/, 'Natural voice and AI are included until $1.', 'Natürliche Stimme und KI sind bis $1 enthalten.'],
   [/^(\d+) % av potten är kvar\.$/, '$1% of your allowance is left.', '$1 % deines Guthabens sind übrig.'],
   [/^Du har (\d+) minuter kvar av provtimmen, utan gräns\.$/, 'Minutes left of your unlimited trial hour: $1.', 'Verbleibende Minuten deiner unbegrenzten Probestunde: $1.'],
@@ -2415,7 +2433,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 75; // höj när en fil i lang/ ändras
+const PACK_VERSION = 76; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

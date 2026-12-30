@@ -6,6 +6,7 @@ let x = null, why = 'plain', then = null, mail = false, note = '';
 const $ = (s) => document.querySelector(s);
 const WHY = {
   plain: ['Logga in', 'Kontot är gratis.'],
+  test: ['Du får testa allt gratis', 'Logga in, så öppnas naturlig röst, AI och alla betalda upplevelser. Kontot är gratis och du behöver inget kort.'],
   save: ['Logga in för att spara', 'Kontot är gratis, och det du sparar följer med om du byter telefon. Det du nyss gjorde sparas så fort du är inne.'],
   draft: ['Spara det i ditt konto', 'Det du har skapat ligger kvar i den här telefonen. Logga in så sparas det också i ditt konto, som är gratis.'],
   more: ['Logga in för att skapa mer', 'Det du redan har skapat ligger kvar och följer med till kontot. Kontot är gratis.'],

@@ -1,45 +1,80 @@
-// Rutan Testare i fliken Användare: fri tillgång i ett antal dagar för den som provar appen.
-// Servern (testers i firebase/functions) kontrollerar att det är ägaren som ber, och räknar tiden och kostnaden.
+// Rutan Testare i fliken Användare: fri tillgång i ett antal dagar för den som provar appen, med inbjudan eller e-postadress.
+// Servern (testers i firebase/functions) kontrollerar att det är ägaren som ber, och räknar tiden, platserna och kostnaden.
+import { APP } from './config.js';
+
 const day = (t) => new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(t);
-const WHY = { user: 'Det finns inget konto med den adressen. Be testaren skapa ett konto i appen först och kontrollera stavningen.', days: 'Välj mellan 1 och 60 dagar.' };
+const date = (t) => new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'long' }).format(t);
+const WHY = { user: 'Det finns inget konto med den adressen. Be testaren skapa ett konto i appen först och kontrollera stavningen, eller skicka en inbjudan.', days: 'Välj mellan 1 och 60 dagar.', max: 'Välj mellan 1 och 50 personer.' };
+const pot = (days) => Math.min(40, Math.ceil(days * 10 / 7)); // samma som testPot i firebase/functions/usage.js
+const days = (n) => `${n} ${n === 1 ? 'dag' : 'dagar'}`;
+const spaced = (code) => `${code.slice(0, 5)}-${code.slice(5)}`;
+const linkOf = (code) => `${APP}#testa=${code}`;
+const textOf = (i) => `Hej! Du får testa allt i Storiway gratis i ${days(i.days)}. Öppna länken i Chrome eller Safari och logga in:\n${linkOf(i.code)}\n\nFrågar appen efter en kod är den ${spaced(i.code)}`;
 
 export default async function testers(el, { call, esc, demo, table }) {
-  let list = [], note = '', err = '';
+  let list = [], invites = [], note = '', err = '', at = '';
+  const soft = (t) => `<span class="small" style="color:var(--soft)">${t}</span>`;
+  const msg = (where) => (at === where ? `<p class="msg err" role="alert" style="margin:0" ${err ? '' : 'hidden'}>${esc(err)}</p><p class="msg" role="status" style="margin:0" ${note ? '' : 'hidden'}>${esc(note)}</p>` : '');
   // Två kolumner, så att knapparna syns även på telefonen.
-  const row = (x) => [`${esc(x.email) || 'Utan e-post'}<br><span class="small" style="color:var(--soft)">till ${day(x.until)}<br>${Math.round(x.spent * 100)} % av kostnadsgränsen använd</span>`,
+  const row = (x) => [`${esc(x.email) || 'Utan e-post'}<br>${soft(`till ${day(x.until)}<br>${Math.round(x.spent * 100)} % av kostnadsgränsen använd`)}`,
     `<button class="txtbtn" type="button" data-more="${esc(x.email)}">Förläng 7 dagar</button><br><button class="txtbtn" type="button" data-stop="${esc(x.uid)}">Avsluta</button>`];
-  const draw = () => {
-    el.innerHTML = `<h2>Testare</h2><p class="small">Testaren skapar ett konto i appen. Sedan får det fri tillgång här: naturlig röst, AI och alla betalda upplevelser från Storiway. Tiden tar slut av sig själv.</p>
-      <form class="card add" id="give"><label>Testarens e-post<input name="email" type="email" required autocomplete="off"></label>
-        <label>Antal dagar<input name="days" type="number" min="1" max="60" value="7" required></label><button class="btn dark">Ge tillgång</button>
-        <p class="msg err" role="alert" style="margin:0" ${err ? '' : 'hidden'}>${esc(err)}</p><p class="msg" role="status" style="margin:0" ${note ? '' : 'hidden'}>${esc(note)}</p></form>
-      <div class="card">${list.length ? `${table(['Testare', ''], list.map(row))}<p class="small" style="margin-top:14px;color:var(--soft)">Varje testare får kosta ungefär 10 kr i veckan hos Google. Därefter läser telefonens röst, men upplevelserna är öppna tills tiden är slut.</p>` : '<p style="color:var(--soft)">Ingen har fri tillgång just nu.</p>'}</div>`;
+  const stateOf = (i) => (i.off ? 'Avstängd' : i.uses >= i.max ? 'Alla platser är tagna' : i.expires <= Date.now() ? 'Har gått ut' : '');
+  const invite = (i) => {
+    const s = stateOf(i), gone = i.uses - i.users.length;
+    const who = [...i.users.map((u) => esc(u.email) || 'Utan e-post'), ...(gone > 0 ? [`${gone} som har tagit bort sitt konto`] : [])];
+    return [`<b>${esc(i.note) || 'Inbjudan'}</b><br><span style="font-family:ui-monospace,monospace">${spaced(i.code)}</span><br>${soft(`${days(i.days)} per person, ${i.uses} av ${i.max} platser använda<br>${s || `Går att använda till ${date(i.expires)}`}${who.length ? `<br>Använd av: ${who.join(', ')}` : ''}`)}`,
+      s ? '' : `<button class="txtbtn" type="button" data-send="${i.code}">Skicka</button><br><button class="txtbtn" type="button" data-copy="${i.code}">Kopiera</button><br><button class="txtbtn" type="button" data-close="${i.code}">Stäng av</button>`];
   };
-  const run = async (body, done, btn) => {
-    err = ''; note = '';
+  const cost = (d, m) => (d >= 1 && d <= 60 && m >= 1 && m <= 50 ? `Varje person kan kosta högst ${pot(d)} kr, alltså högst ${pot(d) * m} kr för hela inbjudan.` : '');
+  const draw = () => {
+    el.innerHTML = `<h2>Bjud in testare</h2><p class="small">Skapa en inbjudan och skicka den till dina vänner. De öppnar länken och loggar in, och då öppnas allt gratis: naturlig röst, AI och alla betalda upplevelser från Storiway. Tiden räknas från att var och en loggar in och tar slut av sig själv.</p>
+      <form class="card add" id="invite"><label>Vilka är den till? (valfritt)<input name="note" maxlength="60" autocomplete="off" placeholder="T.ex. Kompisar"></label>
+        <label>Dagar per person<input name="days" type="number" min="1" max="60" value="7" required></label><label>Hur många får använda den?<input name="max" type="number" min="1" max="50" value="10" required></label>
+        <p class="small" id="cost" style="margin:0;grid-column:1/-1">${cost(7, 10)}</p><button class="btn dark">Skapa inbjudan</button>${msg('invite')}</form>
+      ${invites.length ? `<div class="card">${table(['Inbjudan', ''], invites.map(invite))}<p class="small" style="margin-top:14px;color:var(--soft)">Den som har länken kan använda den tills platserna är slut, så skicka den bara till dem du vill bjuda in. När du stänger av en inbjudan kommer inga nya in, men de som redan är med är kvar. Dem avslutar du här nedanför.</p></div>` : ''}
+      <h2 style="margin-top:36px">Testare just nu</h2>
+      <div class="card">${list.length ? `${table(['Testare', ''], list.map(row))}<p class="small" style="margin-top:14px;color:var(--soft)">Varje testare får kosta ungefär 10 kr i veckan hos Google, högst 40 kr. Därefter läser telefonens röst, men upplevelserna är öppna tills tiden är slut.</p>` : '<p style="color:var(--soft)">Ingen har fri tillgång just nu.</p>'}</div>
+      <form class="card add" id="give"><label>Lägg till en som redan har konto<input name="email" type="email" required autocomplete="off" placeholder="E-post"></label>
+        <label>Antal dagar<input name="days" type="number" min="1" max="60" value="7" required></label><button class="btn dark">Ge tillgång</button>${msg('give')}</form>`;
+  };
+  const run = async (body, done, btn, where = 'give') => {
+    err = ''; note = ''; at = where;
     if (demo) { err = 'Det här är exempelsidan, så inget sparas.'; return draw(); }
     btn.disabled = true;
-    try { ({ list } = await call('testers', body)); note = done; } catch (e) { err = WHY[e.message] || 'Det gick inte. Försök igen.'; }
-    const typed = err && body.do === 'give' ? body : null;
+    const form = btn.closest('form'), typed = form && Object.fromEntries(new FormData(form));
+    let r = null;
+    try { r = await call('testers', body); ({ list, invites = [] } = r); note = done; } catch (e) { err = WHY[e.message] || 'Det gick inte. Försök igen.'; }
     draw();
-    if (typed) { const f = el.querySelector('form'); f.email.value = typed.email; f.days.value = typed.days; }
+    if (err && typed) for (const [k, v] of Object.entries(typed)) el.querySelector(`#${form.id}`)[k].value = v;
+    return r;
   };
+  const tell = (t) => { at = 'invite'; err = ''; note = t; draw(); };
+  const copy = async (i) => { try { await navigator.clipboard.writeText(textOf(i)); tell('Inbjudan är kopierad. Klistra in den i ett sms eller mejl.'); } catch { window.prompt('Kopiera inbjudan:', textOf(i)); } };
+  el.oninput = (e) => { const f = e.target.closest('#invite'); if (f) f.querySelector('#cost').textContent = cost(Number(f.days.value), Number(f.max.value)); };
   el.onsubmit = (e) => {
     e.preventDefault(); e.stopPropagation();
-    const f = e.target, email = f.email.value.trim(), days = Number(f.days.value);
-    run({ do: 'give', email, days }, `${email} har fått ${days} ${days === 1 ? 'dag' : 'dagar'}.`, f.querySelector('button'));
+    const f = e.target, btn = f.querySelector('button'), n = Number(f.days.value);
+    if (f.id === 'invite') return run({ do: 'invite', days: n, max: Number(f.max.value), note: f.note.value.trim() }, 'Inbjudan är klar. Tryck på Skicka eller Kopiera här nedanför.', btn, 'invite');
+    const email = f.email.value.trim();
+    run({ do: 'give', email, days: n }, `${email} har fått ${days(n)}.`, btn);
   };
   el.onclick = (e) => {
-    const b = e.target.closest('[data-more],[data-stop]');
+    const b = e.target.closest('[data-more],[data-stop],[data-send],[data-copy],[data-close]');
     if (!b) return;
     e.stopPropagation();
+    const i = invites.find((v) => v.code === (b.dataset.send || b.dataset.copy));
+    if (b.dataset.copy) return copy(i);
+    if (b.dataset.send) return navigator.share ? navigator.share({ text: textOf(i) }).catch((x) => { if (x.name !== 'AbortError') copy(i); }) : copy(i);
     if (b.dataset.more) return run({ do: 'give', email: b.dataset.more, days: 7 }, `${b.dataset.more} har fått 7 dagar till.`, b);
-    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Avsluta nu?'; return; }
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = b.dataset.close ? 'Stäng av nu?' : 'Avsluta nu?'; return; }
+    if (b.dataset.close) return run({ do: 'close', code: b.dataset.close }, 'Inbjudan är avstängd.', b, 'invite');
     run({ do: 'end', uid: b.dataset.stop }, 'Tillgången är avslutad.', b);
   };
-  if (demo) list = [{ uid: 'a', email: 'alex@example.com', until: Date.now() + 5 * 86400000, spent: 0.18 }, { uid: 'b', email: 'kim@example.com', until: Date.now() + 2 * 86400000, spent: 0.64 }];
-  else {
-    try { ({ list } = await call('testers', { do: 'list' })); } catch { el.innerHTML = '<h2>Testare</h2><p style="color:var(--soft)">Går att använda när servern för röst och AI är upplagd.</p>'; return; }
+  if (demo) {
+    list = [{ uid: 'a', email: 'alex@example.com', until: Date.now() + 5 * 86400000, spent: 0.18 }, { uid: 'b', email: 'kim@example.com', until: Date.now() + 2 * 86400000, spent: 0.64 }];
+    invites = [{ code: 'EXEMPEL234', note: 'Kompisar', days: 7, max: 10, uses: 2, expires: Date.now() + 20 * 86400000, off: false, users: [{ uid: 'a', email: 'alex@example.com' }, { uid: 'b', email: 'kim@example.com' }] }];
+  } else {
+    try { ({ list, invites = [] } = await call('testers', { do: 'list' })); } catch { el.innerHTML = '<h2>Testare</h2><p style="color:var(--soft)">Går att använda när servern för röst och AI är upplagd.</p>'; return; }
   }
   draw();
 }
