@@ -5,6 +5,8 @@
 // De betalda korten finns på svenska och engelska. Den betalda delen får aldrig läggas i repot (se firebase/spel/bygg.js).
 // Vem sa det? ligger i games-quiz.js.
 
+import { priceOf, currency } from './priser.js?v=1';
+import { landField, landStop, termsLine, buyInfo, useLang } from './kop.js?v=1';
 import { tile } from './icons.js?v=2';
 import { initQuiz, quizView, quizAction, quizForm, quizStart, quizBack, quizLeave, quizInvite, quizStored, quizAccount, quizOngoing } from './games-quiz.js?v=2';
 
@@ -125,7 +127,7 @@ async function waitForBuy(id) {
   }
   S.waiting = ''; draw();
 }
-const REASONS = { bought: 'Du har redan köpt spelet.', closed: 'Spelet går inte att köpa just nu.', started: 'Spelet är redan öppnat, så köpet går inte att ångra.', late: 'Ångertiden på 14 dagar har gått ut.', consent: 'Kryssa i rutan först.' };
+const REASONS = { bought: 'Du har redan köpt spelet.', closed: 'Spelet går inte att köpa just nu.', land: 'Försäljningen är inte öppen i ditt land än.', started: 'Spelet är redan öppnat, så köpet går inte att ångra.', late: 'Ångertiden på 14 dagar har gått ut.', consent: 'Kryssa i rutan först.' };
 async function run(btn, fn) {
   if (btn) btn.disabled = true;
   S.msg = '';
@@ -137,17 +139,17 @@ const purchase = (id) => S.buys[id] || S.buys[BUNDLE];
 function shopPanel(id) {
   if (S.waiting) return '<div class="spel-box" role="status"><h2>Betalningen behandlas</h2><p class="meta">Korten låses upp här om en liten stund.</p></div>';
   const b = purchase(id), key = S.buys[id] ? id : BUNDLE;
-  if (b && !b.started) return `<div class="spel-box"><h2>${b.gift ? 'Du har fått spelet i present' : 'Du har köpt spelet'}</h2>${b.gift ? '<p>Öppna det när det passar dig.</p>' : `<p>När du öppnar spelet får du alla kort direkt, och då kan du inte längre ångra köpet.</p>
+  if (b && !b.started) return `<div class="spel-box"><h2>${b.gift ? 'Du har fått spelet i present' : 'Du har köpt spelet'}</h2>${b.gift ? '<p>Öppna det när det passar dig.</p>' : `<p>När du öppnar spelet får du alla kort direkt, och då kan du inte längre ångra köpet.</p><p class="meta">Är det något fel på innehållet kan du klaga även efter att du har öppnat det.</p>
       <label class="spel-check"><input type="checkbox" data-gbox="agree" ${S.agree ? 'checked' : ''}><span>Jag vill öppna spelet nu och godkänner att ångerrätten upphör.</span></label>`}
       <button type="button" class="primary" data-g="unlock" data-v="${key}">Öppna alla kort</button>
-      ${!b.gift && b.sale && Date.now() - b.at < REGRET_MS ? (S.sure ? `<p>Du får tillbaka hela beloppet.</p><button type="button" class="link" data-g="regret" data-v="${key}">Bekräfta att du ångrar köpet</button>` : '<button type="button" class="link" data-g="regret-ask">Ångra köpet</button>') : ''}</div>`;
+      ${!b.gift && b.sale && Date.now() - b.at < REGRET_MS ? (S.sure ? `<p><span>Konto:</span> <span class="no-i18n">${esc([user().name, user().email].filter((v, i, a) => v && a.indexOf(v) === i).join(', '))}</span></p><p>Du får tillbaka hela beloppet.</p><button type="button" class="link" data-g="regret" data-v="${key}">Bekräfta att du ångrar köpet</button>` : '<button type="button" class="link" data-g="regret-ask">Ångra köpet här</button>') : ''}</div>`;
   if (owned(id)) return '';
   const p = S.products[id], all = S.products[BUNDLE];
   if (!salesOn() || !p) return '';
-  const row = (k, label, pr) => `<button type="button" class="${k === id ? 'primary' : 'link'}" data-g="buy" data-v="${k}"><span>${label}</span> <span class="no-i18n">${pr} kr</span></button>`;
+  const row = (k, label, pr) => `<button type="button" class="${k === id ? 'primary' : 'link'}" data-g="buy" data-v="${k}"><span>${label}</span> <span class="no-i18n">${priceOf(pr)}</span></button>`;
   return `<div class="spel-box"><h2>Lås upp alla kort</h2><p><b>${p.total}</b> <span>kort i stället för</span> <b>${freeCount(id)}</b>. <span>Bara en i gänget behöver köpa.</span></p>
-    ${user() ? `${row(id, 'Köp och betala', p.price)}${all ? row(BUNDLE, 'Köp alla fem spelen och betala', all.price) : ''}` : `<p class="spel-price no-i18n">${p.price} kr</p><button type="button" class="primary" data-g="login">Logga in för att köpa</button>`}
-    <p class="meta"><span>Priset är med moms. Du betalar på Stripes säkra sida.</span> <span>Du kan ångra köpet i 14 dagar så länge du inte har öppnat spelet.</span></p>
+    ${user() ? `${landField(S.sales)}${row(id, 'Köp och betala', p.price)}${all ? row(BUNDLE, 'Köp alla fem spelen och betala', all.price) : ''}` : `<p class="spel-price no-i18n">${priceOf(p.price)}</p><button type="button" class="primary" data-g="login">Logga in för att köpa</button>`}
+    <p class="meta"><span>Priset är med moms. Du betalar på Stripes säkra sida.</span> <span>Du kan ångra köpet i 14 dagar så länge du inte har öppnat spelet.</span></p>${termsLine}
     ${S.sales.company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(S.sales.company)}</span></p>` : ''}</div>`;
 }
 
@@ -416,7 +418,7 @@ const ACTS = {
   hide: () => { const P = S.play; P.i++; P.step = P.i < P.names.length ? 'pass' : 'talk'; draw(); },
   reveal: () => { S.play.step = 'end'; draw(); },
   login: () => { document.querySelector('#btn-settings')?.click(); const a = document.querySelector('#account'); a?.closest('details')?.setAttribute('open', ''); a?.scrollIntoView({ block: 'start' }); },
-  buy: (v, b) => run(b, async () => { location.href = (await x.cloud.callServer('buyTour', { product: v })).url; }),
+  buy: (v, b) => { const stop = landStop(S.sales); if (stop) { S.msg = stop; return draw(); } return run(b, async () => { location.href = (await x.cloud.callServer('buyTour', { ...buyInfo(S.sales), product: v, currency: currency().toLowerCase() })).url; }); },
   unlock: (v, b) => { if (!S.agree && !purchase(S.id)?.gift) { S.msg = REASONS.consent; return draw(); } return run(b, async () => { await x.cloud.callServer('openTour', { tour: v, consent: S.agree }); await loadBuy(S.id); draw(); }); },
   'regret-ask': () => { S.sure = true; draw(); },
   regret: (v, b) => run(b, async () => { await x.cloud.callServer('regretTour', { tour: v }); S.sure = false; await loadBuy(S.id); S.msg = 'Köpet är ångrat. Pengarna kommer tillbaka till ditt kort inom några dagar.'; draw(); }),

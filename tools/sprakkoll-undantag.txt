@@ -201,6 +201,8 @@ Wikimedia Commons
 Hitta {}
 [sv en de] Granskare
 [sv en de] Utmaning:
+Gratis
+Konto:
 [sv en de] Storiways bibliotek att granska
 [sv en de] Bara du ser de här. Öppna, prova och godkänn dem en i taget.
 [sv en de] Godkänn för biblioteket

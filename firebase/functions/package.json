@@ -1,0 +1,17 @@
+{
+  "name": "platsguiden-functions",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "24"
+  },
+  "dependencies": {
+    "firebase-admin": "14.7.0",
+    "firebase-functions": "7.4.1",
+    "stripe": "23.4.0"
+  },
+  "scripts": {
+    "test": "node --test test/sales.test.js"
+  }
+}

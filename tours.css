@@ -73,6 +73,26 @@
 .tur-end-rate { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
 .tur-end-rate .tur-pick { margin: 4px 0; }
 .tur-txt .meta > span:not(.badge) { margin-inline-end: 8px; }
+.tur-money { display: flex; gap: 28px; }
+.tur-money p { margin: 0 0 8px; }
+.tur-money b { display: block; font-size: 22px; }
+.tur-table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; }
+.tur-table th, .tur-table td { padding: 8px 0; text-align: end; border-bottom: 1px solid var(--line); }
+.tur-table th:first-child, .tur-table td:first-child { text-align: start; }
+
+/* Presentkort */
+.tur-gift-card { text-align: center; padding: 18px 14px; border: 2px dashed var(--line); border-radius: 16px; }
+.tur-gift-card h1 { margin: 8px 0; }
+.tur-gift-bow { font-size: 44px; margin: 0; }
+.tur-gift-brand { font-weight: 700; letter-spacing: .04em; margin: 0 0 6px; }
+.tur-gift-link { font-size: 12px; overflow-wrap: anywhere; }
+.tur-gift-qr { width: 190px; height: 190px; image-rendering: pixelated; background: #fff; padding: 12px; border-radius: 10px; }
+.tur-regret { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
+@media print {
+  body:has(.tur-gift-card) * { visibility: hidden; }
+  body:has(.tur-gift-card) .tur-gift-card, body:has(.tur-gift-card) .tur-gift-card * { visibility: visible; color: #000; }
+  body:has(.tur-gift-card) .tur-gift-card { position: fixed; inset: 0 0 auto 0; margin: 10mm; background: #fff; }
+}
 .tur-here .meta > span:not(.badge):not(.tur-stars) { margin-inline-end: 0; white-space: nowrap; }
 /* Vem får se det, och personliga inbjudningar (tour-invite.js) */
 .badge.tur-invited { background: var(--accent-soft); }
@@ -242,3 +262,4 @@
 .tur-cta { margin: 0 0 14px; }
 .fold-body > .tur-form fieldset:first-child { margin-top: 0; }
 body:has(.tur-foot) .toast { bottom: calc(var(--nav-h) + 108px + env(safe-area-inset-bottom)); }
+.tur-buy > label { display: block; margin-bottom: 12px; }

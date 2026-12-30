@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v133';
+const SHELL = 'platsguiden-shell-v134';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'start.js?v=2', 'styles.css?v=54', 'tours.css?v=23', 'tours.js?v=44', 'own-quiz.js?v=3', 'tour-invite.js?v=1', 'ar.js?v=2', 'mystery.js?v=1', 'innehall/mord.js?v=1', 'blocks.js?v=11', 'tour-lang.js?v=18', 'priser.js?v=1', 'vendor/qrcode/qrcode.js', 'rollspel.js?v=1', 'room-cloud.js?v=5', 'room.js?v=6', 'tour-export.js?v=3', 'tour-offline.js?v=1', 'tour-map.js?v=1', 'tour-audio.js?v=1', 'tours-cloud.js?v=11', 'games.css?v=3', 'games.js?v=7', 'games-quiz.js?v=2', 'games/free-sv.js?v=1', 'games/free-en.js?v=1', 'places.js?v=4', 'app.js?v=127', 'icons.js?v=2', 'lists.js?v=2', 'i18n.js?v=68', 'land.js?v=5', 'lands.js?v=1', 'partners.js?v=4', 'goda.js?v=1', 'cloud.js?v=26', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+const FILES = ['./', 'index.html', 'start.js?v=2', 'styles.css?v=54', 'tours.css?v=24', 'tours.js?v=45', 'own-quiz.js?v=3', 'tour-invite.js?v=2', 'ar.js?v=2', 'mystery.js?v=1', 'innehall/mord.js?v=1', 'blocks.js?v=11', 'tour-lang.js?v=19', 'priser.js?v=1', 'vendor/qrcode/qrcode.js', 'rollspel.js?v=1', 'room-cloud.js?v=6', 'room.js?v=7', 'tour-export.js?v=3', 'tour-offline.js?v=1', 'tour-map.js?v=1', 'tour-audio.js?v=1', 'tours-cloud.js?v=12', 'games.css?v=3', 'games.js?v=8', 'games-quiz.js?v=2', 'games/free-sv.js?v=1', 'games/free-en.js?v=1', 'places.js?v=4', 'app.js?v=128', 'icons.js?v=2', 'lists.js?v=2', 'i18n.js?v=69', 'land.js?v=5', 'lands.js?v=1', 'partners.js?v=4', 'goda.js?v=2', 'cloud.js?v=27', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'tours-gift.js?v=4', 'kop.js?v=1', 'firebase/functions/villkor.js?v=1', 'firebase/functions/lander.js?v=1', 'villkor.html', 'vendor/lean-qr/lean-qr.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -16,7 +16,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // Konto och delning (Firebase) ska alltid gå direkt mot nätet.
-  if (/(^|\.)(firestore|identitytoolkit|securetoken)\.googleapis\.com$|firebaseapp\.com$|apis\.google\.com$/.test(url.hostname)) return;
+  if (/(^|\.)(firestore|identitytoolkit|securetoken)\.googleapis\.com$|cloudfunctions\.net$|firebaseapp\.com$|apis\.google\.com$/.test(url.hostname)) return;
   if (url.origin !== location.origin && /^(localhost|127\.0\.0\.1)$/.test(url.hostname)) return; // testdatabasen (fb-emu)
   if (req.mode === 'navigate') {
     // Själva sidan: alltid nätet först, så att nya versioner syns direkt. Sparad kopia om du är offline.
