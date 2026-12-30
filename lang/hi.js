@@ -376,6 +376,8 @@ export default {
     "Spara eller dela bilderna": "फ़ोटो सहेजें या साझा करें",
     "Bilderna finns bara i den här telefonen och tas bort när du trycker Klar.": "फ़ोटो केवल इस फ़ोन में हैं और समाप्त दबाने पर हट जाती हैं।",
     "Upplevelser": "अनुभव",
+    "Upplevelser och spel": "अनुभव और खेल",
+    "Turer, quiz och berättelser som andra har gjort, och sällskapsspel att spela tillsammans var ni än är.": "दूसरों के बनाए टूर, क्विज़ और कहानियाँ, और साथ मिलकर कहीं भी खेलने के लिए पार्टी गेम।",
     "Upplevelser här": "यहाँ के अनुभव",
     "Upplevelser i närheten": "आसपास के अनुभव",
     "Gör något där du är": "आप जहाँ हैं वहीं कुछ करें",
