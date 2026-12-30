@@ -7,7 +7,7 @@
 //                             dayCap = högsta kostnad per dygn för hela appen, trialCap = per månad för alla prov (kronor)
 //                             rate = kronor per dollar, räkna högt. voices = { 'sv-SE': röstnamn } om en viss röst ska användas
 //   admins/{uid}              owner: true = ägaren, som har allt utan köp och utan pott. Bara dayCap gäller, som skydd mot fel
-//   access/{uid}              { paid: { id, plan, until, pot, spent, monthCap, month, monthSpent }, trial: { ms, last, used, story, spent } }
+//   access/{uid}              { test: när en testares fria tillgång tar slut, paid: { id, plan, until, pot, spent, monthCap, month, monthSpent }, trial: { ms, last, used, story, spent } }
 //                             trial = provtimmen: ms = använd tid, last = senaste anropet, used = antal berättelser, story = senaste berättelsen
 //   grants/{id}               finns = betalningen eller gåvan är redan inlagd. added = tiden den gav, revoked = återkallad
 //   meter/{dag eller prov}_N  vad hela appen har kostat, delat på flera dokument så att många kan använda den samtidigt
@@ -185,11 +185,19 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
   async function giveTest(uid, days) {
     if (!Number.isInteger(days) || days < 1 || days > TEST_DAYS) fail('invalid-argument', 'days');
     await grant(uid, 'test', `test_${uid}_${now()}`, { test: { days, pot: testPot(days), monthCap: null } });
+    await markTest(uid);
   }
   const testGrants = async () => (await db.collection('grants').where('plan', '==', 'test').get()).docs.filter((d) => !d.data().revoked);
   // Avslutar i förtid. Har testaren också köpt något är den tiden kvar.
   async function endTest(uid) {
     for (const d of await testGrants()) if (d.data().uid === uid) await revoke(d.id);
+    await markTest(uid);
+  }
+  // access.test = när testtiden tar slut. Databasreglerna öppnar alla betalda upplevelser fram till dess, och ett köpt pass gör det inte.
+  async function markTest(uid) {
+    const ends = (await testGrants()).map((d) => d.data()).filter((g) => g.uid === uid).map((g) => g.from + g.added);
+    const ref = doc('access', uid);
+    if ((await ref.get()).exists) await ref.set({ test: Math.max(0, ...ends) }, { merge: true });
   }
   // Pågående testare: { uid, until, spent } där spent är den del av potten som är använd (0–1).
   async function listTests() {

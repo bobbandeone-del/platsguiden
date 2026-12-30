@@ -154,10 +154,12 @@ test('testare: fri tillgång som tar slut av sig själv, kan förlängas och avs
   await usage.giveTest('bo', 7);
   for (let i = 0; i < 30; i++) await ai.generate(bo, story);
   let [x] = await usage.listTests();
+  assert.equal((await get('access/bo')).test, T0 + 7 * DAY);
   assert.equal(x.uid, 'bo'); assert.equal(x.until, T0 + 7 * DAY); assert.ok(x.spent > 0 && x.spent < 1);
   await assert.rejects(usage.spend(bo, { kind: 'other', cost: 10 * KR }, run(KR)), reason('pot'));
   t += DAY; await usage.giveTest('bo', 7);
   assert.equal((await usage.listTests())[0].until, T0 + 14 * DAY);
+  assert.equal((await get('access/bo')).test, T0 + 14 * DAY);
   t += DAY; await usage.endTest('bo');
   assert.deepEqual(await usage.listTests(), []);
   await assert.rejects(ai.generate(bo, story), reason('closed'));
@@ -181,6 +183,7 @@ test('testare som har köpt: köpet är kvar när testet avslutas', async () => 
   t += 2 * DAY; await usage.grant('bo', 'week', 'köp');
   t += DAY; await usage.endTest('bo');
   const p = (await get('access/bo')).paid;
+  assert.equal((await get('access/bo')).test, 0); // köpet öppnar röst och AI, inte de betalda upplevelserna
   assert.ok(p.until >= T0 + 9 * DAY); assert.ok(p.pot >= PLANS.week.pot);
   assert.deepEqual(await usage.listTests(), []);
 });
