@@ -1264,7 +1264,8 @@ export function resumeCard(all = false) {
 // Förslag på fliken Här: det som går att göra där man är, det närmaste först. Det som går att göra var som helst
 // kommer bara med när inget finns i närheten. Betalt föreslås bara för den som kan öppna det, se canOpen.
 const HERE_KM = 30, RIGHT_HERE_KM = 2, HERE_ROWS = 3;
-const canOpen = (t) => !t.price || onSale() || x.cloud.account.admin;
+// Testare får öppna Storiways egna upplevelser, men inte skaparnas.
+const canOpen = (t) => !t.price || onSale() || x.cloud.account.admin || (t.owner === HOUSE && !!x.cloud.account.tester);
 const suggested = () => T.market.filter((t) => canOpen(t) && t.id !== P?.tour?.id);
 const nearHere = () => suggested().map((t) => ({ t, d: distTo(t) })).filter((a) => a.d != null && a.d < HERE_KM).sort((a, b) => a.d - b.d);
 const inMyLang = (t) => langsOf(t).includes(x.state.lang);
