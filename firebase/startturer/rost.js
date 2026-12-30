@@ -1,49 +1,153 @@
-// Gör gratisturernas berättarröster: påhittade AI-röster från Google (Chirp 3: HD), aldrig en kopia av personens egen röst.
-// Körs i webbläsaren på appens sida, inloggad som granskare och med Google-nyckeln inlagd i appens inställningar, EFTER publicera.js:
-//   const { voices } = await import('./firebase/startturer/rost.js'); await voices(['startgustav'], ['sv', 'en']);
+// Gör berättarrösterna till gratisturerna och till Storiways egna upplevelser: en påhittad AI-röst från Google (Gemini TTS) som läser med inlevelse.
+// Rösten är aldrig en kopia av någon riktig person. Robert valde den mörka rösten Enceladus till allt (30 dec 2026).
+// Körs i webbläsaren på appens sida, inloggad som granskare och med AI-nyckeln inlagd i appens inställningar:
+//   const { voices } = await import('./firebase/startturer/rost.js'); await voices(['startgustav', 'swseansen'], ['sv', 'en']);
+// Först skriver en textmodell regi till varje stycke (viskande, allvarligt, paus), sedan läses texten upp ordagrant och kontrolleras mot texten.
 // Ljudet sparas en gång i market/{tur}/media/n_{språk}_{stopp}, så det kostar inget när någon lyssnar.
-// Går att köra igen: det som redan finns hoppas över, om inte force är satt. Kör med force (och steps, till exempel ['s4']) när en text har ändrats.
-// Google har 1 miljon tecken gratis i månaden, sedan 30 dollar per miljon (december 2026). Alla turer på tio språk är ungefär 200 000 tecken.
+// Går att köra igen: ljud som redan är gjort av samma text hoppas över, en ändrad text görs om av sig själv.
+// Kostnad: ungefär 2,7 ljudtoken per tecken, 9 dollar per miljon token till och med 2026, sedan 18. maxTokens är en spärr per körning.
 import * as cloud from '../../cloud.js?v=25';
-import { splitMedia } from '../../tours-cloud.js?v=10';
+import { splitMedia } from '../../tours-cloud.js?v=11';
 
-const CODES = { sv: 'sv-SE', en: 'en-GB', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', pl: 'pl-PL', pt: 'pt-BR', zh: 'cmn-CN', hi: 'hi-IN', ar: 'ar-XA' };
-export const LANGS = Object.keys(CODES);
+export const LANGS = ['sv', 'en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];
+export const VOICE = 'Enceladus';
+const API = 'https://generativelanguage.googleapis.com/v1beta/models/', TTS = 'gemini-3.8-flash-tts', HEAR = 'gemini-3.5-flash-lite', DIRECT = 'gemini-3.8-flash';
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-async function speak(text, lang, voice) {
-  const key = localStorage.getItem('google-key');
-  if (!key) throw new Error('Ingen Google-nyckel i appen');
+async function gemini(model, body) {
+  const key = localStorage.getItem('ai-key');
+  if (!key) throw new Error('Ingen AI-nyckel i appen');
   for (let n = 0; ; n++) {
-    const r = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ input: { text }, voice: { languageCode: CODES[lang], name: `${CODES[lang]}-Chirp3-HD-${voice}` }, audioConfig: { audioEncoding: 'MP3' } }) });
-    if (r.ok) return `data:audio/mpeg;base64,${(await r.json()).audioContent}`;
-    if ((r.status !== 429 && r.status < 500) || n > 4) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
-    await new Promise((ok) => setTimeout(ok, 5000 * (n + 1)));
+    const r = await fetch(`${API}${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) }).catch(() => null);
+    const j = await r?.json().catch(() => null);
+    if (r?.ok) return j;
+    const msg = j?.error?.message || 'inget svar';
+    // Slut på saldo eller dagsgräns: ingen idé att försöka igen
+    if (r && (r.status === 402 || /per ?day|prepa|credit|billing/i.test(msg + JSON.stringify(j?.error?.details || '')))) throw Object.assign(new Error(`${r.status} ${msg.slice(0, 200)}`), { stop: true });
+    if ((r && r.status !== 429 && r.status < 500) || n > 5) throw new Error(`${r?.status} ${msg.slice(0, 200)}`);
+    await wait(6000 * (n + 1));
   }
 }
+const textOf = (j) => (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
 
-export async function voices(ids, langs = LANGS, { force = false, steps = null, progress = () => {} } = {}) {
+// ---------- Regi ----------
+const TAG = /<(short pause|long pause|breath|sigh)>/g;
+const bare = (s) => s.replace(TAG, ' ').replace(/\s+/g, ' ').trim();
+const RULES = `You are the director of an audiobook with one narrator, a dark, breathy male voice. The narrator reads a story to people who are playing a game, telling stories around a table, driving or standing at a historic place.
+Split the text into 1 to 8 consecutive segments, with a new segment only where the delivery should change. For each segment write "style": 3 to 12 English words about delivery (tone, pace, emotion), for example "whispering, frightened, very slow" or "warm and amused, brisk".
+Follow the content: horror is hushed and slow, jokes and pub games are playful and lively, facts are clear and engaged, practical instructions are clear and calm. Quoted speech may be coloured by the character. Real victims are treated with respect. Never overact, and always stay easy to understand outdoors: use whispering only for short passages.
+Copy the text EXACTLY, every character and in order, into "text". You may only add these tags, sparingly, where they help: <short pause> <long pause> <breath> <sigh>.
+Answer with JSON: [{"text": "...", "style": "..."}]`;
+export async function direct(text, title) {
+  for (let n = 0; n < 3; n++) {
+    try {
+      const j = await gemini(DIRECT, { systemInstruction: { parts: [{ text: RULES }] }, contents: [{ role: 'user', parts: [{ text: `Title: ${title}\n\nText:\n${text}` }] }], generationConfig: { responseMimeType: 'application/json' } });
+      const segs = JSON.parse(textOf(j)).filter((s) => bare(s.text || ''));
+      if (segs.length && bare(segs.map((s) => s.text).join(' ')) === bare(text)) return segs.map((s) => ({ text: s.text, style: String(s.style || '').slice(0, 120) }));
+    } catch (e) { if (e.stop) throw e; }
+  }
+  return text.split(/\n\s*\n/).filter((p) => p.trim()).map((p) => ({ text: p, style: '' })); // hellre utan regi än med fel text
+}
+
+// ---------- Ljud ----------
+let lame;
+async function mp3(b64) {
+  lame ||= await import('../../tools/lamejs/lamejs.js');
+  const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), dv = new DataView(raw.buffer);
+  let p = 12, rate = 24000, from = 44, len = raw.length - 44;
+  while (p + 8 <= raw.length) {
+    const id = String.fromCharCode(...raw.subarray(p, p + 4)), n = dv.getUint32(p + 4, true);
+    if (id === 'fmt ') rate = dv.getUint32(p + 12, true);
+    if (id === 'data') { from = p + 8; len = Math.min(n, raw.length - from); break; }
+    p += 8 + n + (n % 2);
+  }
+  const pcm = new Int16Array(raw.buffer.slice(from, from + len - (len % 2)));
+  // Samma ljudstyrka i alla klipp: medelnivån räknas på det som inte är tystnad, och topparna får aldrig klippa.
+  let sum = 0, cnt = 0, peak = 1;
+  for (let i = 0; i + 1200 <= pcm.length; i += 1200) {
+    let e = 0;
+    for (let k = i; k < i + 1200; k++) { e += pcm[k] ** 2; const a = Math.abs(pcm[k]); if (a > peak) peak = a; }
+    if (e / 1200 > 160 ** 2) { sum += e; cnt += 1200; }
+  }
+  const gain = Math.min(3680 / Math.sqrt(sum / Math.max(1, cnt) || 1), 27500 / peak);
+  for (let i = 0; i < pcm.length; i++) pcm[i] = Math.round(pcm[i] * gain);
+  const enc = new lame.Mp3Encoder(1, rate, 64), out = [];
+  for (let i = 0; i < pcm.length; i += 1152) { const b = enc.encodeBuffer(pcm.subarray(i, i + 1152)); if (b.length) out.push(new Uint8Array(b)); }
+  const end = enc.flush(); if (end.length) out.push(new Uint8Array(end));
+  const data = await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.replace(/^data:[^,]*,/, 'data:audio/mpeg;base64,')); f.readAsDataURL(new Blob(out)); });
+  return { data, secs: pcm.length / rate };
+}
+
+// ---------- Kontroll ----------
+const norm = (s) => s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}]/gu, '');
+// Hur stor del av textens bokstavspar som hörs i ljudet, och tvärtom. Siffror räknas inte, de kan skrivas på två sätt.
+export function likeness(a, b) {
+  const grams = (s) => { const m = new Map(), t = norm(s); for (let i = 0; i < t.length - 1; i++) { const g = t.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); } return m; };
+  const x = grams(a), y = grams(b); let same = 0, n = 0;
+  for (const [g, c] of x) { same += Math.min(c, y.get(g) || 0); n += c; } for (const c of y.values()) n += c;
+  return n ? (2 * same) / n : 0;
+}
+async function check(b64, text) {
+  const j = await gemini(HEAR, { contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/mpeg', data: b64 } }, { text: 'Transcribe the speech verbatim in its own language and script. Only the spoken words, no timestamps or comments.' }] }], generationConfig: { temperature: 0 } });
+  return likeness(text, textOf(j));
+}
+
+export async function read(text, title, segs = null) {
+  segs ||= await direct(text, title);
+  let best = null, tokens = 0;
+  for (let n = 0; n < 2 && !(best?.like >= 0.93); n++) {
+    const j = await gemini(TTS, { contents: [{ role: 'user', parts: segs.map((s) => ({ text: s.text, ...(s.style ? { speech_metadata: { style: s.style } } : {}) })) }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { voice: VOICE } } } });
+    tokens += j.usageMetadata?.candidatesTokenCount || 0;
+    const a = (j.candidates?.[0]?.content?.parts || []).filter((p) => p.inlineData);
+    if (a.length !== 1) continue;
+    const m = await mp3(a[0].inlineData.data), like = await check(m.data.split(',')[1], text);
+    if (!best || like > best.like) best = { ...m, like, segs };
+  }
+  if (!best) throw new Error('Inget ljud');
+  return { ...best, tokens };
+}
+
+const mark = async (text) => `g1-${VOICE}-${[...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].slice(0, 6).map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+
+export async function voices(ids, langs = LANGS, { force = false, steps = null, maxTokens = 100000, workers = 4, progress = () => {} } = {}) {
   const all = await (await fetch(new URL('start.json', import.meta.url), { cache: 'no-store' })).json();
   const { db, f } = await cloud.connect();
-  const out = { made: 0, kept: 0, chars: 0, errors: [] };
-  const jobs = [];
+  const out = { made: 0, kept: 0, tokens: 0, secs: 0, weak: [], errors: [], stopped: '' }, jobs = [], touched = new Set();
   for (const l of langs) {
     const pack = l === 'sv' ? null : (await import(`../../innehall/turer-${l}.js?rost=${Date.now()}`)).default;
-    for (const t of all.filter((a) => a.narr && ids.includes(a.id))) t.steps.forEach((s, i) => (!steps || steps.includes(s.id)) && jobs.push({ t, l, id: `n_${l}_${s.id}`, text: pack ? pack[t.id][4][i][1] : s.story }));
+    for (const id of ids) {
+      const add = (title, sid, text) => text?.trim() && (!steps || steps.includes(sid)) && jobs.push({ t: id, id: `n_${l}_${sid}`, title, text: text.trim() });
+      const t = all.find((a) => a.id === id);
+      if (t) { t.steps.forEach((s, i) => add(t.title, s.id, pack ? pack[id]?.[4][i][1] : s.story)); continue; }
+      // Storiways egna: texterna finns bara i databasen, aldrig i repot
+      const get = async (c) => (await f.getDoc(f.doc(db, 'market', id, 'content', c))).data();
+      const main = await get('main'), tr = l === 'sv' ? null : await get(l);
+      if (!main) { out.errors.push(`${id} finns inte`); continue; }
+      if (l === 'sv' || tr) main.steps.forEach((s, i) => add(id, s.id, tr ? tr.steps[i]?.story : s.story));
+    }
   }
+  const total = jobs.length;
   const work = async () => {
-    for (let j; (j = jobs.shift());) {
+    for (let j; !out.stopped && (j = jobs.shift());) {
       try {
-        const ref = (id) => f.doc(db, 'market', j.t.id, 'media', id);
-        if (!force && (await f.getDoc(ref(j.id))).exists()) out.kept++;
+        const ref = (id) => f.doc(db, 'market', j.t, 'media', id), v = await mark(j.text);
+        if (!force && (await f.getDoc(ref(j.id))).data()?.v === v) out.kept++;
         else {
-          for (const p of splitMedia({ id: j.id, data: await speak(j.text, j.l, j.t.narr) })) await f.setDoc(ref(p.id), { data: p.data });
-          out.made++; out.chars += j.text.length;
+          const r = await read(j.text, j.title);
+          out.tokens += r.tokens; out.secs += r.secs;
+          if (r.like < 0.93) out.weak.push(`${j.t} ${j.id} ${r.like.toFixed(2)}`);
+          // Under 0,8 är något fel: då behålls det som fanns, annars läser telefonens röst
+          if (r.like < 0.8) throw new Error(`stämmer inte med texten (${r.like.toFixed(2)})`);
+          for (const p of splitMedia({ id: j.id, data: r.data })) await f.setDoc(ref(p.id), { data: p.data, v, segs: JSON.stringify(r.segs) });
+          out.made++; touched.add(j.t);
+          if (out.tokens >= maxTokens) out.stopped = 'maxTokens';
         }
-      } catch (e) { out.errors.push(`${j.t.id} ${j.id} ${e.message}`); }
-      progress(out, jobs.length);
+      } catch (e) { out.errors.push(`${j.t} ${j.id} ${e.message}`); if (e.stop) out.stopped = e.message; }
+      progress(out, jobs.length, total);
     }
   };
-  await Promise.all(Array.from({ length: 4 }, work));
+  await Promise.all(Array.from({ length: workers }, work));
+  // Kortet säger att turen har berättarröst, och nedladdade turer ser att det finns något nytt
+  for (const id of touched) await f.updateDoc(f.doc(db, 'market', id), { narr: VOICE, updatedAt: Date.now() });
   return out;
 }
