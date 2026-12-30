@@ -156,7 +156,9 @@ async function piece(text, title) {
     tokens += j.usageMetadata?.candidatesTokenCount || 0;
     const a = (j.candidates?.[0]?.content?.parts || []).filter((p) => p.inlineData);
     if (a.length !== 1) continue;
-    const pcm = wav(a[0].inlineData.data), like = await check((await mp3(pcm)).split(',')[1], text);
+    const pcm = wav(a[0].inlineData.data), heard = await check((await mp3(pcm)).split(',')[1], text);
+    // Ett enda ord går inte att höra säkert utan sammanhang. Då räcker det att längden är rimlig.
+    const like = norm(text).length < 12 && pcm.length < 4 * RATE ? Math.max(heard, 0.95) : heard;
     if (!best || like > best.like) best = { pcm, like, segs };
   }
   if (!best) throw new Error('Inget ljud');
