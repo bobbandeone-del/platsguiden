@@ -5,9 +5,6 @@ service cloud.firestore {
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     // Ägaren av Storiway: fältet owner = true i admins/{uid}, sätts bara i konsolen. Vanliga granskare har det inte.
     function isOwner() { return isAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('owner', false) == true; }
-    // Testare som ägaren har gett fri tillgång på adminsidan: access/{uid}.test är när tiden tar slut. Skrivs bara av servern (usage.js).
-    function testDoc() { return /databases/$(database)/documents/access/$(request.auth.uid); }
-    function isTester() { return signedIn() && exists(testDoc()) && get(testDoc()).data.get('test', 0) > request.time.toMillis(); }
     function isMember(g) { return signedIn() && request.auth.uid in get(/databases/$(database)/documents/groups/$(g)).data.members; }
 
     // Egna inställningar och nycklar: bara ägaren
@@ -84,10 +81,7 @@ service cloud.firestore {
       return d.title is string && d.title.size() > 0 && d.title.size() <= 120
         && d.desc is string && d.desc.size() <= 3000
         && d.steps is list && d.steps.size() <= 40
-        // Priset är en av nivåerna i priser.js, i kronor
-        && d.shared is bool && d.price is int && d.price in [0, 29, 39, 49, 59, 69, 79, 99, 129, 149, 199, 249, 299, 399, 499]
-        // en tur som kostar något kan inte delas gratis med länk
-        && (d.price == 0 || d.shared == false)
+        && d.shared is bool && d.price is int && d.price >= 0
         && d.get('audience', '') in ['', 'invited', 'open']
         // Bara för inbjudna: kan varken delas med öppen länk, skickas in för publicering eller säljas
         && (d.get('audience', '') != 'invited' || (d.shared == false && d.review in ['none', 'blocked'] && d.price == 0));
@@ -95,8 +89,6 @@ service cloud.firestore {
     function tourDoc(t) { return get(/databases/$(database)/documents/tours/$(t)).data; }
     function marketDoc(t) { return get(/databases/$(database)/documents/market/$(t)).data; }
     function hasBought(t) { return signedIn() && exists(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + t)); }
-    // Stegen går att läsa när köparen har öppnat turen. Fram till dess går köpet att ångra.
-    function hasOpened(t) { return hasBought(t) && get(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + t)).data.started == true; }
 
     function guestPath(t, u) { return /databases/$(database)/documents/tours/$(t)/guests/$(u); }
     function invitePath(t, c) { return /databases/$(database)/documents/tours/$(t)/invites/$(c); }
@@ -162,11 +154,9 @@ service cloud.firestore {
 
     // Granskade turer. Kortet är öppet; stegen (content, media) kräver köp om turen kostar något.
     function canPlay(t) {
-      return isAdmin() || hasOpened(t) || (marketDoc(t).price == 0 && marketDoc(t).status == 'live')
+      return isAdmin() || hasBought(t) || (marketDoc(t).price == 0 && marketDoc(t).status == 'live')
         || (signedIn() && marketDoc(t).owner == request.auth.uid);
     }
-    // Testare läser det Storiway självt säljer. Skaparnas betalda turer ingår inte, och utan köp går det inte att sätta betyg.
-    function canTest(t) { return marketDoc(t).owner == 'storiway' && marketDoc(t).status == 'live' && isTester(); }
     function reviewPath(t) { return /databases/$(database)/documents/market/$(t)/reviews/$(request.auth.uid); }
     function starsBefore(t) { return exists(reviewPath(t)) ? get(reviewPath(t)).data.stars : 0; }
     function starsAfter(t) { return existsAfter(reviewPath(t)) ? getAfter(reviewPath(t)).data.stars : 0; }
@@ -197,13 +187,13 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratingSum', 'ratingCount'])
             && ratingMatches(t, resource.data, request.resource.data));
       match /content/{c} {
-        allow read: if canPlay(t) || canTest(t);
+        allow read: if canPlay(t);
         allow write: if isAdmin();
         allow delete: if erasing(t);
       }
       match /media/{m} {
         // Omslagsbilden är öppen även när turen kostar, så att den syns när länken delas
-        allow read: if canPlay(t) || canTest(t) || (marketDoc(t).status == 'live' && m == marketDoc(t).get('cover', '') + '_img');
+        allow read: if canPlay(t) || (marketDoc(t).status == 'live' && m == marketDoc(t).get('cover', '') + '_img');
         allow write: if isAdmin();
         allow delete: if erasing(t);
       }
@@ -278,39 +268,6 @@ service cloud.firestore {
       allow read: if signedIn() && resource.data.buyer == request.auth.uid;
       allow write: if false;
     }
-    // Köpet av något Storiway säljer självt är märkt product, så att en tur med samma id aldrig låser upp det.
-    function openedProduct(p) { return hasOpened(p) && get(/databases/$(database)/documents/purchases/$(request.auth.uid + '_' + p)).data.get('product', false) == true; }
-    // En present: den som har koden ser hälsningen. Koden går inte att gissa och presenterna går inte att bläddra i.
-    match /gifts/{g} {
-      allow get: if resource.data.status in ['ready', 'redeemed'] || (signedIn() && resource.data.buyer == request.auth.uid);
-      allow list: if signedIn() && resource.data.buyer == request.auth.uid;
-      allow write: if false;
-    }
-    // Bekräftelser på öppning och ånger, skrivs av servern
-    match /receipts/{r} {
-      allow read: if signedIn() && resource.data.buyer == request.auth.uid;
-      allow write: if false;
-    }
-    // Skaparens koppling till Stripe. Försäljningar och utbetalningar (sales, payouts) läser bara servern.
-    match /sellers/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
-    }
-    // Betald röst och AI: hur mycket som är kvar. Skrivs bara av servern (grants och meter läser bara servern).
-    match /access/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
-    }
-    // Abonnemang och senaste köp. Skrivs bara av servern (passes läser bara servern).
-    match /billing/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
-    }
-    // Om försäljningen, eller betald röst och AI, är på. Ändras bara i konsolen.
-    match /config/{c} {
-      allow get: if true;
-      allow write: if false;
-    }
 
     // ---------- Gruppspel ----------
     // Koden (20 slumpade tecken) är inbjudan: den som har den kan läsa rummet och spela utan konto, tills rummet går ut.
@@ -352,13 +309,12 @@ service cloud.firestore {
     }
 
     // Det Storiway säljer självt, till exempel sällskapsspel. Ägaren har alltid allt öppet, utan köp.
-    // De betalda korten (content) är bara öppna för ägaren och den som har öppnat sitt köp, och för testare, inte för granskare.
+    // De betalda korten (content) är stängda för alla andra, även granskare, tills försäljningen lägger till köparna.
     match /products/{p} {
       allow read: if resource.data.status == 'live' || isOwner();
       allow write: if isOwner();
       match /content/{lang} {
-        allow read: if isOwner() || openedProduct(p) || openedProduct('allaspel') || isTester();
-        allow write: if isOwner();
+        allow read, write: if isOwner();
       }
     }
 

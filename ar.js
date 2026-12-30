@@ -292,7 +292,7 @@ export async function openAR({ items, place = -1, found = [], photo = null, onFo
   const box = document.createElement('dialog');
   box.className = 'ar'; box.setAttribute('aria-label', 'Kameraläge');
   box.innerHTML = `<video playsinline muted autoplay></video><canvas></canvas>
-    <div class="ar-top"><span class="ar-count" aria-live="polite"></span><button type="button" class="ar-x" aria-label="Stäng">✕</button></div>
+    <div class="ar-top"><button type="button" class="ar-home" data-home aria-label="Storiway, till startsidan"><img src="icons/storiway.svg" alt="" width="42" height="42"></button><span class="ar-count" aria-live="polite"></span><button type="button" class="ar-x" aria-label="Stäng">✕</button></div>
     <div class="ar-turn" hidden><span aria-hidden="true"></span></div>
     <p class="ar-msg">Startar kameran…</p>
     <div class="ar-card" hidden aria-live="polite"><b></b><p class="no-i18n"></p><button type="button" class="primary"></button></div>`;
