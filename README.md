@@ -47,6 +47,12 @@ Platserna hämtas från Wikidata i cirklar längs rutten, och den extra körtide
 tiden den biten ändå hade tagit). Svarar inte OSRM används en uppskattning efter avståndet. Reseguiden säger till ungefär åtta minuter innan
 rutten är som närmast. Valet sparas i `detour` och följer med kontot. Mat och pauser söks fortfarande bara nära vägen.
 
+## Utflykt
+Rundan utgår från där användaren är, eller från en plats som skrivs in (`outWhere`, `outingStart` i `app.js`). Har man sökt fram en plats i appen föreslås den.
+Ett förslag från en annan plats, eller ett sparat, visar tidsåtgång i stället för klockslag (`plan.later`). Sparade utflykter ligger i `outings`
+i telefonen och följer med kontot. Hela förslaget sparas (högst 100), så det går att öppna utan ny sökning.
+Vad en sida gör står direkt under rubriken, med `lead`.
+
 ## Upplevelser: byggstenar och mallar
 Egen frågesport (`own-quiz.js`) är en enkel ruta för quiz med bara vanliga frågor. Den sparar en vanlig egen upplevelse (`my-tours`) och spelas i Bilfrågesporten under Fråga. Har quizet bilder, platser eller andra sorters frågor öppnas den stora skaparen i stället (`plainQuiz` i `tours.js`).
 
