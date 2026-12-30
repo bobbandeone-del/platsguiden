@@ -852,7 +852,7 @@ export function stopClip() {
   clip.pause(); clipKey = '';
 }
 // Måste köras i ett tryck, så att telefonen tillåter ljud när man kommer fram till nästa stopp.
-const narrated = (t) => t.src === 'market' && t.owner === START && !!t.narr;
+const narrated = (t) => t.src === 'market' && (t.owner === START || t.owner === HOUSE) && !!t.narr;
 const narrId = (lang) => `n_${lang}`; // dokumentet heter n_{språk}_{stopp}
 const narrNote = (t) => (narrated(t) ? '<p class="meta">🎙️ <span>Berättarrösten är en påhittad AI-röst.</span></p>' : '');
 function unlockClip() { x.unlockSpeech(); if (!clip.dataset.ok) { clip.dataset.ok = '1'; clip.src = x.silentWav(); clip.play().catch(() => { delete clip.dataset.ok; }); } }
@@ -893,7 +893,7 @@ async function hear(t, s, after = '') {
     if (story.text) x.speakIn(story.text, s.name || 'Tur', story.lang);
     if (after) { if (story.text) x.speakMore(after); else x.speak(after, 'Tur'); }
   };
-  // Gratisturernas påhittade AI-berättare. Ljudet finns färdigt för varje språk (firebase/startturer/rost.js), annars läser appen upp.
+  // Den påhittade AI-berättaren i gratisturerna och Storiways egna upplevelser. Ljudet finns färdigt för varje språk (firebase/startturer/rost.js), annars läser appen upp.
   const told = narrated(t) ? await getMedia(t, narrId(t.lang), s.id) : null;
   if (token !== clipToken) return;
   if (told && /^data:audio\//.test(told)) return playClip(told, mediaKey(t, narrId(t.lang), s.id));

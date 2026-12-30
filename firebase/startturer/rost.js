@@ -122,9 +122,9 @@ export async function voices(ids, langs = LANGS, { force = false, steps = null, 
       if (t) { t.steps.forEach((s, i) => add(t.title, s.id, pack ? pack[id]?.[4][i][1] : s.story)); continue; }
       // Storiways egna: texterna finns bara i databasen, aldrig i repot
       const get = async (c) => (await f.getDoc(f.doc(db, 'market', id, 'content', c))).data();
-      const main = await get('main'), tr = l === 'sv' ? null : await get(l);
+      const main = await get('main'), tr = l === 'sv' ? null : (await get(l)) || (await get(`rost_${l}`)); // rost_{språk}: bara berättelserna, innan frågorna är översatta
       if (!main) { out.errors.push(`${id} finns inte`); continue; }
-      if (l === 'sv' || tr) main.steps.forEach((s, i) => add(id, s.id, tr ? tr.steps[i]?.story : s.story));
+      if (l === 'sv' || tr) main.steps.forEach((s, i) => add(id, s.id, tr ? (tr.steps.find((a) => a.id === s.id) || (tr.steps[i]?.id ? null : tr.steps[i]))?.story : s.story));
     }
   }
   const total = jobs.length;
