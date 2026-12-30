@@ -11,13 +11,14 @@ import { icon, tile } from './icons.js?v=2';
 import { shortList, shortChips, fold } from './lists.js?v=2';
 import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=11';
 import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=2';
+import { hasPrep, prepCard, tick as tickPrep } from './prep.js?v=1';
 import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
 import * as offline from './tour-offline.js?v=1';
 import { mapLayer } from './tour-map.js?v=1';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=3';
 import * as net from './room-cloud.js?v=7';
-import * as room from './room.js?v=8';
+import * as room from './room.js?v=9';
 import { rolegame } from './rollspel.js?v=1';
 import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=1';
 
@@ -465,6 +466,7 @@ function viewDetail() {
     ${!unfinished && steps.length && !t.roles?.length && !t.inspect && !t.locked && !closed ? together('link', 'Spela tillsammans på flera telefoner') : ''}
     <div class="tur-row">${unfinished ? (steps.some((s) => s.free || placed(s)) ? '<button type="button" class="link inline" data-tur="start">Prova själv</button>' : '') : mine ? '<button type="button" class="link inline" data-tur="edit">Ändra</button>' : ''}
       ${!mine && !t.inspect ? `${closed ? '<button type="button" class="link inline" data-tur="inv-leave">Lämna</button>' : '<button type="button" class="link inline" data-tur="share">Dela</button>'}<button type="button" class="link inline" data-report="tour">Anmäl</button>` : ''}</div></div>`;
+  if (!t.inspect && !mine) h += prepCard(t.id, { phones: t.roles?.length > 0 });
   if (steps.length && !t.inspect && !t.locked && !unfinished) h += offline.panel(t, T.open);
   if (steps.some(placed) && !(t.secret && !mine && !t.inspect)) h += '<div class="tur-map-slot"></div>';
   else if (t.secret) h += '<div class="card"><p>🗺️ <span>Det här är en skattjakt. Du får bara veta riktning och avstånd till nästa stopp.</span></p></div>';
@@ -865,12 +867,22 @@ function stopRec(keep) {
 const clip = new Audio();
 let clipToken = 0;
 // Ett långt klipp som stoppas fortsätter där det var nästa gång, inte från början.
-let clipKey = '', clipUrl = '', spot = { key: '', at: 0 };
+let clipKey = '', clipUrl = '', clipName = '', spot = { key: '', at: 0 };
 const forgetSpot = () => { spot = { key: '', at: 0 }; };
 export function stopClip() {
   clipToken++;
   if (clipKey && !clip.paused && !clip.ended && clip.currentTime > 10) spot = { key: clipKey, at: clip.currentTime - 3 };
   clip.pause(); clipKey = '';
+}
+// Hoppa tillbaka i ett inspelat ljud. Svarar false om det inte är ett sådant som hörs, då tar appens egen röst hand om det (speechBack i app.js).
+export function clipBack(secs) {
+  if (!clipKey && (clip.paused || clip.ended)) return false;
+  const at = Math.max(0, clip.currentTime - secs);
+  if (clip.ended) { // berättelsen är slut och appen säger att frågan kommer: tillbaka till berättelsens slut
+    if (T.screen !== 'play') return false;
+    x.hushVoice(); clip.currentTime = at; clip.play().catch(() => {}); x.showPlayer(clipName, true);
+  } else clip.currentTime = at;
+  return true;
 }
 // Måste köras i ett tryck, så att telefonen tillåter ljud när man kommer fram till nästa stopp.
 const ours = (o) => o === START || o === HOUSE;
@@ -930,7 +942,7 @@ async function hear(t, s, after = '') {
   };
   // På ett långsamt nät syns det att rösten hämtas, och frågan väntar (askAfter ser att något pågår). Dröjer det längre än 12 sekunder läser appen upp i stället.
   const fetched = async (...media) => {
-    const show = setTimeout(() => { if (token === clipToken) x.showPlayer(x.tr('Hämtar…')); }, 1500);
+    const show = setTimeout(() => { if (token === clipToken) x.showPlayer(x.tr('Hämtar…'), false, false); }, 1500);
     let late;
     const v = await Promise.race([getMedia(...media), new Promise((ok) => { late = setTimeout(ok, 12000, null); })]);
     clearTimeout(show); clearTimeout(late);
@@ -953,7 +965,7 @@ async function hear(t, s, after = '') {
     clip.src = clipUrl = URL.createObjectURL(dataToBlob(data));
     const from = spot.key === key ? spot.at : 0;
     clip.onloadedmetadata = from ? () => { clip.onloadedmetadata = null; clip.currentTime = from; } : null;
-    forgetSpot(); clipKey = key;
+    forgetSpot(); clipKey = key; clipName = s.name || 'Tur';
     clip.onended = () => { x.hidePlayer(); if (after && token === clipToken) x.speak(after, 'Tur'); };
     clip.onerror = () => { if (token === clipToken) { x.hidePlayer(); say(); } };
     try { await clip.play(); if (token === clipToken) x.showPlayer(s.name || 'Tur', true); } catch { /* onerror tar hand om det */ if (token === clipToken && !clip.error) say(); }
@@ -995,7 +1007,7 @@ async function startTour(t) {
   // Bilder och ljud hämtas i förväg, så att turen fungerar även där täckningen är dålig.
   (async () => { const now = loc(P.tour); for (const m of mediaOf(now)) if (P) await getMedia(now, ...m); })().catch(() => {});
   if (P.tour.steps.some((s) => s.ar?.cam)) preloadAR().catch(() => {});
-  if (!t.steps.some((s) => s.ch)) return begin();
+  if (!t.steps.some((s) => s.ch) && !hasPrep(t.id)) return begin();
   savePlay(); go('play');
 }
 function begin() {
@@ -1172,11 +1184,12 @@ function viewPlay() {
   const t = loc(P.tour), n = t.steps.length;
   if (t.waiting) return '<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>';
   const quit = '<button type="button" class="link" data-tur="quit">Avsluta</button>';
-  if (P.phase === 'setup') return `${back('quit')}<div class="card"><h1 class="no-i18n">${esc(t.title)}</h1><h2>Spelar ni i lag?</h2><p class="meta">Skriv lagens namn så räknar appen poäng för varje lag. Lämna tomt om ni spelar tillsammans.</p>
-      <form data-turform="teams" class="own-form">${[1, 2, 3, 4].map((i) => `<input name="t" maxlength="30" placeholder="Lag ${i}" aria-label="Lag ${i}">`).join('')}${t.steps.some((s) => asks(t, s)) ? `<label class="tur-check"><input type="checkbox" data-turbox="quizon" ${P.noq ? '' : 'checked'}><span>Ställ frågor om berättelserna</span></label>` : ''}<button class="primary">Börja</button></form></div>`;
+  const quizzes = t.steps.some((s) => s.ch);
+  if (P.phase === 'setup') return `${back('quit')}${prepCard(t.id)}<div class="card"><h1 class="no-i18n">${esc(t.title)}</h1>${quizzes ? '<h2>Spelar ni i lag?</h2><p class="meta">Skriv lagens namn så räknar appen poäng för varje lag. Lämna tomt om ni spelar tillsammans.</p>' : ''}
+      <form data-turform="teams" class="own-form">${(quizzes ? [1, 2, 3, 4] : []).map((i) => `<input name="t" maxlength="30" placeholder="Lag ${i}" aria-label="Lag ${i}">`).join('')}${t.steps.some((s) => asks(t, s)) ? `<label class="tur-check"><input type="checkbox" data-turbox="quizon" ${P.noq ? '' : 'checked'}><span>Ställ frågor om berättelserna</span></label>` : ''}<button class="primary">Börja</button></form></div>`;
   if (P.phase === 'end') return endHtml(t);
   if (P.room && !G) return `<div class="card"><p class="meta" role="status">Ansluter till de andra…</p><button type="button" class="link" data-tur="resume">Försök igen</button>${quit}</div>`;
-  if (P.phase === 'lobby') return `${room.viewLobby(P.room, G, t)}${quit}`;
+  if (P.phase === 'lobby') return `${room.viewLobby(P.room, G, t, prepCard(P.room.from.id, { phones: true, guest: !P.room.host }))}${quit}`;
   const s = t.steps[P.i], tr = t.from && !P.room ? null : P.tr?.[s.id], group = P.room ? room.molePanel(t, G, P.room) + room.teamPanel(t, G, P.room) : '';
   const bar = `<div class="tur-bar"><span>${t.steps.some((a) => a.free) ? 'Del' : 'Stopp'} ${P.i + 1} av ${n}</span>${P.teams.length ? `<span class="no-i18n">${P.teams.map((a) => `${esc(a.name)} ${a.pts}`).join(' · ')}</span>` : t.steps.some((a) => a.ch && !muted(t, a)) ? `<b>${total()} poäng</b>` : ''}</div>`;
   if (P.phase === 'go') return `<div class="tur-play">${bar}<div class="card"><p class="eyebrow">Nästa stopp</p>${t.secret ? '<h1>Hemligt stopp</h1>' : `<h1 class="no-i18n">${esc(s.name)}</h1>`}
@@ -1788,6 +1801,7 @@ export function initTours(ctx) {
   });
   v.addEventListener('change', (e) => {
     const el = e.target, k = el.dataset.turbox;
+    if (k === 'prep') return tickPrep(el.value, el.checked);
     if (k === 'quizon') return P && setNoq(!el.checked);
     if (k === 'fmaker') { T.maker = el.value; redrawList(); }
     if (k === 'ftype' || k === 'ftheme') { const was = T.theme; T[k.slice(1)] = el.value; if (was !== T.theme && [was, T.theme].includes(IDOL)) draw(); else redrawList(); }
