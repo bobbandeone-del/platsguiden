@@ -2005,7 +2005,7 @@ const ROWS = [
   ['Spökberättelser', 'Ghost stories', 'Geistergeschichten'],
   ['Kunde inte hämta berättelsen. Kontrollera nätet och försök igen.', 'Could not load the story. Check your connection and try again.', 'Die Geschichte konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.'],
   ['Spel och spökberättelser för barn och vuxna, var ni än är.', 'Games and ghost stories for children and adults, wherever you are.', 'Spiele und Geistergeschichten für Kinder und Erwachsene, wo immer ihr seid.'],
-  ['Spöket som var mörkrätt', 'The ghost who was afraid of the dark', 'Das Gespenst, das Angst im Dunkeln hatte'],
+  ['Spöket som var mörkrädd', 'The ghost who was afraid of the dark', 'Das Gespenst, das Angst im Dunkeln hatte'],
   ['Lilla Pim måste hem till vinden, men det är så mörkt. Hjälp Pim att hitta vägen.', 'Little Pim has to get home to the attic, but it is so dark. Help Pim find the way.', 'Der kleine Pim muss nach Hause auf den Dachboden, aber es ist so dunkel. Hilf Pim, den Weg zu finden.'],
   ['Natten på museet', 'The night at the museum', 'Die Nacht im Museum'],
   ['Du blir inlåst, och en av tavlorna är tom. Någon har klivit ut.', 'You get locked in, and one of the paintings is empty. Someone has stepped out.', 'Du wirst eingeschlossen, und eines der Gemälde ist leer. Jemand ist herausgestiegen.'],
@@ -2032,6 +2032,7 @@ const ROWS = [
   ['Sätt på bakgrundsljudet', 'Turn on background sound', 'Hintergrundgeräusche an'],
   ['Fortsätt berättelsen', 'Continue the story', 'Geschichte fortsetzen'],
   ['Hoppa fram', 'Skip ahead', 'Vorspringen'],
+  ['Tillbaka en sida', 'Back one page', 'Eine Seite zurück'],
   ['Slut', 'The end', 'Ende'],
   ['Det finns ett slut till. Välj annorlunda nästa gång.', 'There is another ending. Choose differently next time.', 'Es gibt noch ein anderes Ende. Entscheidet euch nächstes Mal anders.'],
   ['Berätta igen', 'Tell it again', 'Nochmal erzählen'],
@@ -2359,7 +2360,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 70; // höj när en fil i lang/ ändras
+const PACK_VERSION = 71; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

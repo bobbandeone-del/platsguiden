@@ -21,7 +21,7 @@ Där inne, mellan dina tröjor, satt ett spöke. Det var inte större än en kud
 
 Hej, viskade spöket. Jag heter Pim. Snälla, kan du tända lampan? Jag är mörkrädd.
 
-Ett mörkrätt spöke! Det hade du aldrig hört talas om.
+Ett spöke som är mörkrädd! Det hade du aldrig hört talas om.
 
 Alla andra spöken flyger runt på natten och säger bu, sa Pim. Men jag vågar inte. Tänk om det finns något där ute i mörkret! Och nu måste jag hem till mamma. Hon är på vinden, och det är så långt dit.
 
@@ -43,7 +43,7 @@ Pim gömde sig bakom ditt ben. Men du klappade försiktigt på det stora mörka.
 
 Jaha, sa Pim och skrattade lite. God natt, jackor.
 
-Och då såg Pim något rött på golvet. Min mössa! ropade Pim. Den som jag tappade i dag! Pim drog av sig strumpan och satte på sig mössan. Nu var Pim genast lite modigare.`,
+Och då såg Pim något rött på golvet. Min mössa! ropade Pim. Den som jag tappade i dag! Pim drog av sig strumpan och satte på sig mössan. Och genast blev Pim lite modigare.`,
       s4: `Nu hade Pim sin röda mössa på sig, och så kom ni till trappan. Den gick upp, upp, upp i mörkret.
 
 Ett steg. Knak. Två steg. Knak. Tre steg.
@@ -289,7 +289,7 @@ Det blir tyst. Den som räknar måste stå precis utanför din dörr.
 Och sedan, mycket besviket: Tretton. Alltid tretton.
 
 En ljusstrimma från en lykta faller in under dörren. Du borde ligga kvar. Men rösten lät inte farlig. Den lät ensam. Så du går upp och öppnar, och tapeten där ute har blå blommor som du bara har sett bleknade förut.`,
-      s3: `Det är en pojke, kanske tio år gammal. Han har hängslen, bara fötter och en fotogenlykta som ryker. När han ser dig tappar han nästan den.
+      s3: `Det är en pojke, kanske tio år gammal. Han har hängslen, bara fötter och en fotogenlykta som ryker. När han ser dig tappar han den nästan.
 
 Du syns, säger han. Ingen annan har synts.
 
@@ -338,7 +338,7 @@ Räknaren.`,
 
 Ett, säger någon. Rösten är torr som gammalt papper.
 
-Han räknar allt, viskar Anton. Stegen. Spikarna. Knapparna på min skjorta. Allt som är för många tar han bort. Och här i huset ska det finnas ett barn. Bara ett.
+Han räknar allt, viskar Anton. Stegen. Spikarna. Knapparna på min skjorta. Det som blir över tar han bort. Och här i huset ska det finnas ett barn. Bara ett.
 
 Två. Tre. Fyra.
 
@@ -409,7 +409,7 @@ Du kan inte svara.
 
 Det gjorde jag också en gång, säger hon tyst. Jag kom ända till två.
 
-På kvällen går du upp till ditt rum. Du räknar inte. Men någon annan gör det, precis bakom dig, med en torr röst som papper.
+På kvällen går du upp till ditt rum. Du räknar inte. Men någon annan gör det, precis bakom dig, med en röst torr som papper.
 
 Fjorton, säger den. Det är två för mycket.`,
     },
@@ -735,7 +735,7 @@ På väggen vid trappan sitter en röd spak. Den är rostig, men den går att ru
 Och på bordet lyser radions gröna lampa. Det räcker att någon svarar. Vem som helst. Det är så många som är vakna, så här dags.`,
       s8a: `Du tar tag i spaken med båda händerna. Den skriker när den ger efter.
 
-Det blir mörkt. Inte som i ett rum, utan som före det fanns rum. Och ur mörkret, från alla håll, hör du hundratals människor andas ut.
+Det blir mörkt. Inte som i ett rum, utan som innan det fanns rum. Och ur mörkret, från alla håll, hör du hundratals människor andas ut.
 
 Du sitter på trappan och håller i dig själv. Någon sätter sig bredvid dig. Någon annan på andra sidan. Det är kallt, men det är inte elakt. Ni väntar tillsammans. Ingen säger något på hela natten.
 
