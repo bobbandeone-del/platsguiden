@@ -12,6 +12,7 @@ import { splitMedia } from '../../tours-cloud.js?v=12';
 
 export const LANGS = ['sv', 'en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];
 export const VOICE = 'Enceladus';
+const MOOD = { sagapim: 'A cosy bedtime story for a three-year-old: warm, gentle and safe, never scary', sagamuseet: 'An exciting but kind ghost adventure for children' }; // hjälper regin
 export const SAGOR = ['sagapim', 'sagamuseet', 'sagatrappan', 'saganattbussen', 'sagafyren'];
 const API = 'https://generativelanguage.googleapis.com/v1beta/models/', TTS = 'gemini-3.8-flash-tts', HEAR = 'gemini-3.5-flash-lite', DIRECT = 'gemini-3.8-flash';
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -201,7 +202,7 @@ export async function voices(ids, langs = LANGS, { force = false, steps = null, 
         // Kortet behövs för att alla ska få läsa ljudet. kind 'saga' gör att det inte visas bland turerna.
         const card = f.doc(db, 'market', id);
         if (!(await f.getDoc(card)).exists()) await f.setDoc(card, { kind: 'saga', title: id, desc: '', steps: 0, owner: 'sagor', ownerName: 'Storiway', status: 'live', price: 0, lang: 'sv', at: Date.now(), updatedAt: Date.now(), ratingSum: 0, ratingCount: 0 });
-        for (const [sid, text] of Object.entries(sagor[id].t)) add('A ghost story', sid, text);
+        for (const [sid, text] of Object.entries(sagor[id].t)) add(MOOD[id] || 'A ghost story', sid, text);
         continue;
       }
       const t = all.find((a) => a.id === id);
