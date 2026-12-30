@@ -108,7 +108,7 @@ async function loadBuy(id) {
     const s = await f.getDocs(f.query(f.collection(db, 'purchases'), f.where('buyer', '==', u.uid)));
     if (user()?.uid !== u.uid) return null;
     S.buys = Object.fromEntries(s.docs.map((d) => d.data()).filter((b) => b.product).map((b) => [b.tour, b]));
-    const open = S.buys[id]?.started || S.buys[BUNDLE]?.started || x.cloud.account.admin;
+    const open = S.buys[id]?.started || S.buys[BUNDLE]?.started || x.cloud.account.admin || x.cloud.account.tester;
     if (open) {
       const c = await f.getDoc(f.doc(db, 'products', id, 'content', paidLang()));
       if (c.exists()) { S.paid[paidKey(id)] = JSON.parse(c.data().cards); write(paidStore(id), S.paid[paidKey(id)]); }

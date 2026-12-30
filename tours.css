@@ -92,6 +92,7 @@
   body:has(.tur-gift-card) .tur-gift-card, body:has(.tur-gift-card) .tur-gift-card * { visibility: visible; color: #000; }
   body:has(.tur-gift-card) .tur-gift-card { position: fixed; inset: 0 0 auto 0; margin: 10mm; background: #fff; }
 }
+.tur-here .meta > span:not(.badge):not(.tur-stars) { margin-inline-end: 0; white-space: nowrap; }
 /* Vem får se det, och personliga inbjudningar (tour-invite.js) */
 .badge.tur-invited { background: var(--accent-soft); }
 .tur-aud { border: 0; padding: 0; margin: 14px 0; min-width: 0; }

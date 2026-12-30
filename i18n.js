@@ -13,6 +13,9 @@ const ROWS = [
   ['Månadens del är slut, så telefonens röst används till månadsskiftet.', 'This month\'s share is used up, so the phone\'s voice is used until next month.', 'Der Anteil für diesen Monat ist aufgebraucht, daher wird bis zum Monatswechsel die Stimme des Telefons verwendet.'],
   ['Naturlig röst och AI vilar just nu. Telefonens röst används.', 'Natural voice and AI are resting right now. The phone\'s voice is used.', 'Natürliche Stimme und KI pausieren gerade. Die Stimme des Telefons wird verwendet.'],
   ['Logga in med Google för att prova AI-berättelser med naturlig röst.', 'Sign in with Google to try AI stories with a natural voice.', 'Melde dich mit Google an, um KI-Geschichten mit natürlicher Stimme zu testen.'],
+  ['Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.', 'You are the owner, so natural voice and AI are included with no purchase and no allowance limit.', 'Du bist Inhaber, daher sind natürliche Stimme und KI ohne Kauf und ohne Guthabengrenze enthalten.'],
+  ['Dagens tak för hela appen är nått, så telefonens röst används.', 'Today\'s limit for the whole app has been reached, so the phone\'s voice is used.', 'Das Tageslimit für die ganze App ist erreicht, deshalb wird die Stimme des Telefons verwendet.'],
+  ['Du är testare, så Storiways betalda upplevelser är öppna utan att du betalar.', 'You are a tester, so Storiway\'s paid experiences are open to you at no cost.', 'Du bist Tester, daher sind die kostenpflichtigen Erlebnisse von Storiway für dich kostenlos geöffnet.'],
   ['Provtimmen är slut, så telefonens röst används.', 'The trial hour is over, so the phone\'s voice is used.', 'Die Probestunde ist vorbei, deshalb wird die Stimme des Telefons verwendet.'],
   ['Naturlig röst är slut för tillfället, så telefonens röst används.', 'The natural voice is used up for now, so the phone\'s voice is used.', 'Die natürliche Stimme ist vorerst aufgebraucht, daher wird die Stimme des Telefons verwendet.'],
   // Idolers fotspår (idolCard i blocks.js)
@@ -878,6 +881,11 @@ const ROWS = [
   ['Spara eller dela bilderna', 'Save or share the photos', 'Fotos speichern oder teilen'],
   ['Bilderna finns bara i den här telefonen och tas bort när du trycker Klar.', 'The photos are only on this phone and are deleted when you tap Done.', 'Die Fotos sind nur auf diesem Handy und werden gelöscht, wenn du auf Fertig tippst.'],
   ['Upplevelser', 'Experiences', 'Erlebnisse'],
+  ['Gratis', 'Free', 'Gratis'],
+  ['Upplevelser här', 'Experiences here', 'Erlebnisse hier'],
+  ['Upplevelser i närheten', 'Experiences nearby', 'Erlebnisse in der Nähe'],
+  ['Gör något där du är', 'Something to do where you are', 'Etwas für hier und jetzt'],
+  ['Det finns ingen upplevelse på plats i närheten än. De här går att göra var som helst.', 'There is no experience set in this area yet. You can do these anywhere.', 'In dieser Gegend gibt es noch kein Erlebnis vor Ort. Diese kannst du überall machen.'],
   ['Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.', 'Guided tours, games, quizzes and stories. Try what others have made, or create your own about anything you like.', 'Geführte Touren, Spiele, Quiz und Geschichten. Mach mit bei anderen oder erstelle etwas Eigenes zu jedem Thema.'],
   ['Upplev det andra har skapat', 'Experience what others have made', 'Erlebe, was andere erstellt haben'],
   ['Guidade turer, spel, quiz och berättelser.', 'Guided tours, games, quizzes and stories.', 'Geführte Touren, Spiele, Quiz und Geschichten.'],
@@ -1103,6 +1111,28 @@ const ROWS = [
   ['Skicka in för granskning', 'Submit for review', 'Zur Prüfung einreichen'],
   ['Dölj den publicerade turen', 'Hide the published tour', 'Veröffentlichte Tour verbergen'],
   ['Visa den igen', 'Show it again', 'Wieder anzeigen'],
+  // Kör utan internet (tour-offline.js)
+  ['Kör utan internet', 'Use without internet', 'Ohne Internet nutzen'],
+  ['Ladda ner allt innan du ger dig av: texter, frågor, bilder, ljud och karta.', 'Download everything before you set off: texts, questions, pictures, audio and map.', 'Lade alles herunter, bevor du losgehst: Texte, Fragen, Bilder, Ton und Karte.'],
+  ['Ladda ner allt innan du ger dig av: texter, frågor, bilder och ljud.', 'Download everything before you set off: texts, questions, pictures and audio.', 'Lade alles herunter, bevor du losgehst: Texte, Fragen, Bilder und Ton.'],
+  ['Nedladdad. Fungerar utan internet.', 'Downloaded. Works without internet.', 'Heruntergeladen. Funktioniert ohne Internet.'],
+  ['Ta bort nedladdningen', 'Remove the download', 'Download löschen'],
+  ['Låt appen vara öppen tills det är klart.', 'Keep the app open until it is done.', 'Lass die App offen, bis es fertig ist.'],
+  ['Hämtar kartan…', 'Getting the map…', 'Karte wird geladen…'],
+  ['Hämta kartan', 'Get the map', 'Karte laden'],
+  ['Kartan gick inte att hämta. Riktning och avstånd till stoppen fungerar ändå.', 'The map could not be fetched. Direction and distance to the stops still work.', 'Die Karte konnte nicht geladen werden. Richtung und Entfernung zu den Stopps funktionieren trotzdem.'],
+  ['Kartan gick inte att hämta just nu. Försök igen senare.', 'The map could not be fetched right now. Try again later.', 'Die Karte konnte gerade nicht geladen werden. Versuch es später noch einmal.'],
+  ['Upplevelsen har ändrats sedan du laddade ner den.', 'The experience has changed since you downloaded it.', 'Das Erlebnis wurde geändert, seit du es heruntergeladen hast.'],
+  ['Du har laddat ner upplevelsen på ett annat språk.', 'You have downloaded the experience in another language.', 'Du hast das Erlebnis in einer anderen Sprache heruntergeladen.'],
+  ['Ladda ner på det här språket', 'Download in this language', 'In dieser Sprache herunterladen'],
+  ['En annan nedladdning pågår. Vänta tills den är klar.', 'Another download is in progress. Wait until it is done.', 'Es läuft schon ein anderer Download. Warte, bis er fertig ist.'],
+  ['Du behöver internet för att ladda ner.', 'You need internet to download.', 'Zum Herunterladen brauchst du Internet.'],
+  ['Nedladdningen avbröts. Det som hann hämtas finns kvar, så det går fortare nästa gång.', 'The download was interrupted. What was fetched is kept, so it goes faster next time.', 'Der Download wurde unterbrochen. Was schon geladen ist, bleibt erhalten, beim nächsten Mal geht es schneller.'],
+  ['Utan internet visas texten på originalets språk.', 'Without internet, the text is shown in its original language.', 'Ohne Internet wird der Text in der Originalsprache angezeigt.'],
+  ['Telefonen saknar en egen röst för språket. Utan internet får du läsa själv där det inte finns inspelat ljud.', 'The phone has no built-in voice for this language. Without internet you read the text yourself where there is no recorded audio.', 'Das Handy hat keine eigene Stimme für diese Sprache. Ohne Internet liest du selbst, wo es keine Aufnahme gibt.'],
+  ['På en gemensam telefon behövs inget internet. Att spela på var sin telefon kräver internet.', 'Sharing one phone needs no internet. Playing on separate phones requires internet.', 'Mit einem gemeinsamen Handy braucht ihr kein Internet. Auf getrennten Handys zu spielen erfordert Internet.'],
+  ['Nedladdade upplevelser', 'Downloaded experiences', 'Heruntergeladene Erlebnisse'],
+  ['Du är utan internet. De här fungerar ändå.', 'You are offline. These still work.', 'Du bist offline. Diese funktionieren trotzdem.'],
   // Ladda ner och bevara (tour-export.js)
   ['Ladda ner och bevara', 'Download and keep', 'Herunterladen und bewahren'],
   ['Du får en fil med texterna, bilderna, platserna och din inspelade röst. Den går att öppna utan appen och utan internet.', 'You get one file with the texts, the pictures, the places and your recorded voice. It opens without the app and without internet.', 'Du bekommst eine Datei mit den Texten, den Bildern, den Orten und deiner aufgenommenen Stimme. Sie lässt sich ohne App und ohne Internet öffnen.'],
@@ -2242,6 +2272,7 @@ const SPOKEN = [
   [/Här är sevärdheter i närheten\. /g, 'Here are sights nearby. ', 'Hier sind Sehenswürdigkeiten in der Nähe. '],
   [/, (\S+) kilometer bort\./g, ', $1 kilometres away.', ', $1 Kilometer entfernt.'],
   [/, (\S+) meter bort\./g, ', $1 metres away.', ', $1 Meter entfernt.'],
+  [/Här finns också upplevelsen ”([^”]+)”\. Du hittar den på skärmen\./g, 'There is also an experience here: “$1”. You will find it on the screen.', 'Hier gibt es auch ein Erlebnis: „$1“. Du findest es auf dem Bildschirm.'],
   [/Jag hittade inga sevärdheter i närheten\./g, 'I found no sights nearby.', 'Ich habe keine Sehenswürdigkeiten in der Nähe gefunden.'],
   [/På gång i närheten: /g, 'Happening nearby: ', 'In der Nähe los: '],
   [/(\d+) timm(?:e|ar) och (\d+) minut(?:er)?\b/g, '$1 hours and $2 minutes', '$1 Stunden und $2 Minuten'],
@@ -2270,7 +2301,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 59; // höj när en fil i lang/ ändras
+const PACK_VERSION = 62; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

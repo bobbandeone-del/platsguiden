@@ -4,7 +4,7 @@
 // Ljudet sparas en gång i market/{tur}/media/n_{språk}_{stopp}, så det kostar inget när någon lyssnar.
 // Går att köra igen: det som redan finns hoppas över, om inte force är satt. Kör med force (och steps, till exempel ['s4']) när en text har ändrats.
 // Google har 1 miljon tecken gratis i månaden, sedan 30 dollar per miljon (december 2026). Alla turer på tio språk är ungefär 200 000 tecken.
-import * as cloud from '../../cloud.js?v=26';
+import * as cloud from '../../cloud.js?v=27';
 import { splitMedia } from '../../tours-cloud.js?v=12';
 
 const CODES = { sv: 'sv-SE', en: 'en-GB', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', pl: 'pl-PL', pt: 'pt-BR', zh: 'cmn-CN', hi: 'hi-IN', ar: 'ar-XA' };

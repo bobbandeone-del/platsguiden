@@ -54,12 +54,13 @@ export async function callServer(name, data = {}, ms = 30000) {
 }
 // Röst och AI via servern: { on, owner, paid, trial } för den inloggade. Finns inte config/premium är det avstängt för alla.
 export async function premiumAccess() {
-  if (!account.user) return { on: false };
+  if (!account.user) { account.tester = false; return { on: false }; }
   const { db, f } = await load();
   const c = (await f.getDoc(f.doc(db, 'config', 'premium'))).data() || {};
   if (c.on !== true && c.test !== true) return { on: false };
   const a = (await f.getDoc(f.doc(db, 'access', account.user.uid))).data() || {};
-  return { owner: account.owner, on: c.on === true || account.admin || a.paid?.until > Date.now(), paid: a.paid || null, trial: { ms: 0, used: 0, spent: 0, ...a.trial } };
+  account.tester = a.test > Date.now(); // betalda upplevelser är öppna, se isTester i firestore.rules
+  return { tester: account.tester, owner: account.owner, on: c.on === true || account.admin || a.paid?.until > Date.now(), paid: a.paid || null, trial: { ms: 0, used: 0, spent: 0, ...a.trial } };
 }
 async function load() {
   if (fb) return fb;
