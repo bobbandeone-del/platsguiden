@@ -7,7 +7,7 @@
 // Går att köra igen: ljud som redan är gjort av samma text hoppas över, en ändrad text görs om av sig själv.
 // Kostnad: ungefär 2,7 ljudtoken per tecken, 9 dollar per miljon token till och med 2026, sedan 18. maxTokens är en spärr per körning.
 import * as cloud from '../../cloud.js?v=26';
-import { splitMedia, getMedia } from '../../tours-cloud.js?v=11';
+import { splitMedia } from '../../tours-cloud.js?v=11';
 
 export const LANGS = ['sv', 'en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];
 export const VOICE = 'Enceladus';
@@ -149,7 +149,8 @@ async function check(b64, text) {
 
 async function piece(text, title) {
   let segs = await direct(text, title), best = null, tokens = 0;
-  for (let n = 0; n < 3 && !(best?.like >= (n < 2 ? 0.93 : 0.85)); n++) {
+  const tries = text.length < 60 ? 6 : 3; // korta rader är svårare att höra rätt på
+  for (let n = 0; n < tries && !(best?.like >= (n < 2 ? 0.93 : 0.85)); n++) {
     if (n === 2) segs = await direct(text, title); // ny regi om det har gått fel två gånger
     const j = await gemini(TTS, { contents: [{ role: 'user', parts: segs.map((s) => ({ text: s.text, ...(s.style ? { speech_metadata: { style: s.style } } : {}) })) }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { voice: VOICE } } } });
     tokens += j.usageMetadata?.candidatesTokenCount || 0;
@@ -191,6 +192,10 @@ export async function voices(ids, langs = LANGS, { force = false, steps = null, 
       if (l === 'sv' || tr) main.steps.forEach((s, i) => add(id, s.id, tr ? (tr.steps.find((a) => a.id === s.id) || (tr.steps[i]?.id ? null : tr.steps[i]))?.story : s.story, s.story));
     }
   }
+  const stored = async (t, id) => {
+    const one = async (k) => (await f.getDoc(f.doc(db, 'market', t, 'media', k))).data()?.data || '', head = await one(id), n = Number(/^parts:(\d+):/.exec(head)?.[1] || 0);
+    return n ? (await Promise.all(Array.from({ length: n }, (_, i) => one(`${id}_${i + 1}`)))).map((p) => p.slice(p.indexOf('|') + 1)).join('') : head;
+  };
   const total = jobs.length;
   const work = async () => {
     for (let j; !out.stopped && (j = jobs.shift());) {
@@ -198,7 +203,7 @@ export async function voices(ids, langs = LANGS, { force = false, steps = null, 
         const ref = (id) => f.doc(db, 'market', j.t, 'media', id), v = await mark(j.text + (j.marks ? JSON.stringify(j.marks) : ''));
         if (!force && (await f.getDoc(ref(j.id))).data()?.v === v) out.kept++;
         else {
-          const snd = j.marks?.some((m) => m[1] === 'snd') ? await getMedia('market', j.t, `${j.sid}_snd`) : '';
+          const snd = j.marks?.some((m) => m[1] === 'snd') ? await stored(j.t, `${j.sid}_snd`) : '';
           const r = await read(await cut(j.text, j.sv, j.marks), j.title, snd);
           out.tokens += r.tokens; out.secs += r.secs;
           if (r.like < 0.93) out.weak.push(`${j.t} ${j.id} ${r.like.toFixed(2)}`);
