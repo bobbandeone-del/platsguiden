@@ -1094,6 +1094,7 @@ export default {
     "Inget betyg än": "暂无评分",
     "Betygsätt": "评分",
     "Visa betyg": "查看评分",
+    "Du kan sätta betyg när du har genomfört upplevelsen.": "完成体验后即可评分。",
     "Tryck på en stjärna för att sätta betyg.": "点击星星评分。",
     "Tryck på en stjärna. Du loggar in innan betyget sparas.": "点击星星。保存评分前需要登录。",
     "Logga in och skicka sedan ditt betyg. Det är gratis.": "登录后即可提交评分。完全免费。",

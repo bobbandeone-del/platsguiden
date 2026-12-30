@@ -1094,6 +1094,7 @@ export default {
     "Inget betyg än": "Brak ocen",
     "Betygsätt": "Oceń",
     "Visa betyg": "Pokaż oceny",
+    "Du kan sätta betyg när du har genomfört upplevelsen.": "Możesz ocenić przeżycie, gdy je ukończysz.",
     "Tryck på en stjärna för att sätta betyg.": "Dotknij gwiazdki, aby ocenić.",
     "Tryck på en stjärna. Du loggar in innan betyget sparas.": "Dotknij gwiazdki. Zalogujesz się, zanim ocena zostanie zapisana.",
     "Logga in och skicka sedan ditt betyg. Det är gratis.": "Zaloguj się i wyślij ocenę. To nic nie kosztuje.",
