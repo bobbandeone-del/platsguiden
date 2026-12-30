@@ -61,11 +61,17 @@ function saved(t, l) {
   return texts.get(key);
 }
 // Det som har hämtats följer med i telefonen när man går turen, så att den fungerar utan nät.
-export function keepText(t) { const l = wanted(t); return t.src === 'market' && t.owner !== START && t.tr?.[l] ? { lang: l, text: saved(t, l) } : null; }
+export function keepText(t) {
+  const l = wanted(t);
+  if (t.src !== 'market' || l === t.lang) return null;
+  if (t.kept?.lang === l && t.kept.text) return t.kept;
+  if (t.owner === START) { const text = pack(l)?.[t.id]; return text ? { lang: l, text } : null; }
+  return t.tr?.[l] ? { lang: l, text: saved(t, l) } : null;
+}
 
 function textOf(t, l) {
   if (t.src !== 'market' || l === t.lang) return null;
-  if (t.owner === START) return pack(l)?.[t.id] || null;
+  if (t.owner === START) return pack(l)?.[t.id] || (t.kept?.lang === l && t.kept.text) || null;
   if (!Object.hasOwn(t.tr || {}, l)) return null;
   if (t.kept?.lang === l && t.kept.text) return t.kept.text;
   // I listan räcker titeln, som redan finns på kortet.

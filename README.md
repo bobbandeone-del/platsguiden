@@ -113,6 +113,14 @@ Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited`
 - Skyddet sitter i `firebase/firestore.rules` (`canRead`) och gäller text, bild och ljud. En stängd tur kan inte delas med öppen länk, skickas in för granskning eller säljas.
 - Granskaren kan inte läsa utkast eller stängda turer. En stängd tur kan stoppas efter en anmälan, och går först då att läsa.
 
+### Kör utan internet
+
+`tour-offline.js` laddar ner en hel upplevelse: texten på det valda språket, bilder, ljud och karta. Allt ligger i IndexedDB (`off:`, `kar:` och samma bild- och ljudnycklar som annars).
+- Vad som följer med styrs av `mediaOf` i `tours.js`. Nytt ljud eller nya bilder på ett steg läggs till där. Höj `updatedAt` på turen när innehållet ändras, annars får den som har laddat ner den inte veta det.
+- Rätten att ladda ner är rätten att läsa stegen i databasen. En betald eller stängd tur hör till kontot (`by`). Nekar databasen läsningen när det finns nät, till exempel efter ett återköp, tas kopian bort.
+- OpenStreetMaps kartbilder får inte sparas i förväg. `tour-map.js` hämtar därför kartans data runt stoppen från Overpass och ritar kartan själv, under de vanliga kartbilderna. Källan ska alltid stå på kartan.
+- Gruppspel på var sin telefon kräver nät.
+
 **Utkast.** En egen tur sparas medan man skriver. Lämnar man skaparen med "Klar" och något saknas (`problems`) får man välja att spara utkastet, fortsätta eller kasta det. En helt tom tur sparas aldrig (`isEmpty`). Utkast som inte är klara märks "Utkast, inte klart".
 
 **Språk.** `tour-lang.js` visar en tur på det språk man har valt, eller appens språk, om det finns en översättning. Översatta turer märks alltid med att det kan bli lite fel, och man kan byta till originalet på turens sida.

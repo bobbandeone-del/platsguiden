@@ -7,7 +7,7 @@
 // Går att köra igen: ljud som redan är gjort av samma text hoppas över, en ändrad text görs om av sig själv.
 // Kostnad: ungefär 2,7 ljudtoken per tecken, 9 dollar per miljon token till och med 2026, sedan 18. maxTokens är en spärr per körning.
 import * as cloud from '../../cloud.js?v=26';
-import { splitMedia } from '../../tours-cloud.js?v=11';
+import { splitMedia, getMedia } from '../../tours-cloud.js?v=11';
 
 export const LANGS = ['sv', 'en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];
 export const VOICE = 'Enceladus';
@@ -51,31 +51,84 @@ export async function direct(text, title) {
 
 // ---------- Ljud ----------
 let lame;
-async function mp3(b64) {
-  lame ||= await import('../../tools/lamejs/lamejs.js');
-  const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), dv = new DataView(raw.buffer);
-  let p = 12, rate = 24000, from = 44, len = raw.length - 44;
+const RATE = 24000; // samma som rösten
+const b64bytes = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+function wav(b64) {
+  const raw = b64bytes(b64), dv = new DataView(raw.buffer);
+  let p = 12, rate = RATE, from = 44, len = raw.length - 44;
   while (p + 8 <= raw.length) {
     const id = String.fromCharCode(...raw.subarray(p, p + 4)), n = dv.getUint32(p + 4, true);
     if (id === 'fmt ') rate = dv.getUint32(p + 12, true);
     if (id === 'data') { from = p + 8; len = Math.min(n, raw.length - from); break; }
     p += 8 + n + (n % 2);
   }
-  const pcm = new Int16Array(raw.buffer.slice(from, from + len - (len % 2)));
-  // Samma ljudstyrka i alla klipp: medelnivån räknas på det som inte är tystnad, och topparna får aldrig klippa.
+  if (rate !== RATE) throw new Error(`Oväntad ljudfrekvens ${rate}`);
+  return level(new Int16Array(raw.buffer.slice(from, from + len - (len % 2))), 3680);
+}
+// Samma ljudstyrka i alla klipp: medelnivån räknas på det som inte är tystnad, och topparna får aldrig klippa.
+function level(pcm, target) {
   let sum = 0, cnt = 0, peak = 1;
   for (let i = 0; i + 1200 <= pcm.length; i += 1200) {
     let e = 0;
     for (let k = i; k < i + 1200; k++) { e += pcm[k] ** 2; const a = Math.abs(pcm[k]); if (a > peak) peak = a; }
     if (e / 1200 > 160 ** 2) { sum += e; cnt += 1200; }
   }
-  const gain = Math.min(3680 / Math.sqrt(sum / Math.max(1, cnt) || 1), 27500 / peak);
+  const gain = Math.min(target / Math.sqrt(sum / Math.max(1, cnt) || 1), 27500 / peak);
   for (let i = 0; i < pcm.length; i++) pcm[i] = Math.round(pcm[i] * gain);
-  const enc = new lame.Mp3Encoder(1, rate, 64), out = [];
+  return pcm;
+}
+// Ett riktigt ljud (räven, isberget) som spelas mitt i berättelsen
+async function decode(data) {
+  const a = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(b64bytes(data.split(',')[1]).buffer), c = new OfflineAudioContext(1, Math.ceil(a.duration * RATE), RATE), n = c.createBufferSource();
+  n.buffer = a; n.connect(c.destination); n.start();
+  return level(Int16Array.from((await c.startRendering()).getChannelData(0), (v) => Math.max(-1, Math.min(1, v)) * 32767), 3000);
+}
+const silence = (secs) => new Int16Array(Math.round(secs * RATE));
+const join = (list) => { const o = new Int16Array(list.reduce((n, a) => n + a.length, 0)); let p = 0; for (const a of list) { o.set(a, p); p += a.length; } return o; };
+async function mp3(pcm) {
+  lame ||= await import('../../tools/lamejs/lamejs.js');
+  const enc = new lame.Mp3Encoder(1, RATE, 64), out = [];
   for (let i = 0; i < pcm.length; i += 1152) { const b = enc.encodeBuffer(pcm.subarray(i, i + 1152)); if (b.length) out.push(new Uint8Array(b)); }
   const end = enc.flush(); if (end.length) out.push(new Uint8Array(end));
-  const data = await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.replace(/^data:[^,]*,/, 'data:audio/mpeg;base64,')); f.readAsDataURL(new Blob(out)); });
-  return { data, secs: pcm.length / rate };
+  return new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.replace(/^data:[^,]*,/, 'data:audio/mpeg;base64,')); f.readAsDataURL(new Blob(out)); });
+}
+
+// ---------- Pauser där man ska göra något ----------
+// Appen stannar själv efter varje del. Här står ställena mitt i en del: efter vilken mening (räknat från 0 i den svenska texten)
+// och hur många sekunders tystnad, eller 'snd' när stoppets riktiga ljud ska spelas upp just där. Bara nummer, inga texter: de är betalda.
+const PAUSES = {
+  swseansen: { s1: [[0, 6], [1, 6], [2, 5], [3, 3]], s4: [[1, 12]] },
+  swdejten: { s1: [[0, 5], [1, 8]] },
+  swlagereld: { s1: [[1, 'snd']], s3: [[0, 'snd']], s7: [[0, 'snd']] },
+  swljuden: { s2: [[1, 'snd']], s4: [[1, 'snd']], s5: [[3, 'snd']], s6: [[0, 6], [1, 'snd']] },
+  swsvensexa: { s1: [[6, 20]], s12: [[0, 5]] },
+  swmohippa: { s9: [[2, 8]] },
+  swkrakowsven: { s9: [[5, 10]] },
+  swgdansksven: { s8: [[0, 8]] },
+  swdublin: { s7: [[7, 12]] },
+  swripper: { s4: [[1, 8]] },
+  swsalem: { s5: [[4, 15]] },
+  swtiveden: { s4: [[1, 4], [4, 12]], s7: [[0, 10]] },
+};
+export const sentences = (s) => s.match(/[\s\S]+?(?:[.!?…。！？।؟]+["”»“’」』]*(?=\s|$|[\u3400-\u9fff“「])|$)/g)?.filter((a) => a.trim()) || [];
+// Delar texten vid pauserna. En översättning kan ha andra meningar, då får modellen peka ut samma ställe.
+export async function cut(text, sv, marks) {
+  if (!marks) return [{ text, then: 0 }];
+  const a = sentences(sv), b = sentences(text), at = [];
+  for (const [i, then] of marks) {
+    let end = -1;
+    if (a.length === b.length) end = b.slice(0, i + 1).join('').length;
+    else {
+      const j = JSON.parse(textOf(await gemini(DIRECT, { contents: [{ role: 'user', parts: [{ text: `The numbered sentences are a translation of the Swedish text. Which number ends at the same place in the story as this Swedish sentence: "${a[i].trim()}"? Answer with JSON: {"n": number}\n\nSwedish:\n${sv}\n\nTranslation:\n${b.map((t, n) => `${n}: ${t.trim()}`).join('\n')}` }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } })));
+      if (!(j.n >= 0 && j.n < b.length)) throw new Error('hittar inte pausen');
+      end = b.slice(0, j.n + 1).join('').length;
+    }
+    if (end <= (at.at(-1)?.end || 0)) throw new Error('pauserna ligger i fel ordning');
+    at.push({ end, then });
+  }
+  let from = 0; const out = at.map((m) => { const t = text.slice(from, m.end).trim(); from = m.end; return { text: t, then: m.then }; });
+  const rest = text.slice(from).trim(); if (rest) out.push({ text: rest, then: 0 });
+  return out;
 }
 
 // ---------- Kontroll ----------
@@ -92,20 +145,29 @@ async function check(b64, text) {
   return likeness(text, textOf(j));
 }
 
-export async function read(text, title, segs = null) {
-  const own = !segs; segs ||= await direct(text, title);
-  let best = null, tokens = 0;
+async function piece(text, title) {
+  let segs = await direct(text, title), best = null, tokens = 0;
   for (let n = 0; n < 3 && !(best?.like >= (n < 2 ? 0.93 : 0.85)); n++) {
-    if (n === 2 && own) segs = await direct(text, title); // ny regi om det har gått fel två gånger
+    if (n === 2) segs = await direct(text, title); // ny regi om det har gått fel två gånger
     const j = await gemini(TTS, { contents: [{ role: 'user', parts: segs.map((s) => ({ text: s.text, ...(s.style ? { speech_metadata: { style: s.style } } : {}) })) }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { voice: VOICE } } } });
     tokens += j.usageMetadata?.candidatesTokenCount || 0;
     const a = (j.candidates?.[0]?.content?.parts || []).filter((p) => p.inlineData);
     if (a.length !== 1) continue;
-    const m = await mp3(a[0].inlineData.data), like = await check(m.data.split(',')[1], text);
-    if (!best || like > best.like) best = { ...m, like, segs };
+    const pcm = wav(a[0].inlineData.data), like = await check((await mp3(pcm)).split(',')[1], text);
+    if (!best || like > best.like) best = { pcm, like, segs };
   }
   if (!best) throw new Error('Inget ljud');
   return { ...best, tokens };
+}
+// parts från cut(). snd är stoppets riktiga ljud, om något ska spelas mitt i.
+export async function read(parts, title, snd = '') {
+  const got = [], pcm = [];
+  for (const p of typeof parts === 'string' ? [{ text: parts, then: 0 }] : parts) {
+    const r = await piece(p.text, title); got.push(r); pcm.push(r.pcm);
+    if (p.then === 'snd') { if (!snd) throw new Error('det riktiga ljudet saknas'); pcm.push(silence(0.6), await decode(snd), silence(0.8)); } else if (p.then) pcm.push(silence(p.then));
+  }
+  const all = join(pcm);
+  return { data: await mp3(all), secs: all.length / RATE, like: Math.min(...got.map((r) => r.like)), tokens: got.reduce((n, r) => n + r.tokens, 0), segs: got.flatMap((r) => r.segs) };
 }
 
 const mark = async (text) => `g1-${VOICE}-${[...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].slice(0, 6).map((b) => b.toString(16).padStart(2, '0')).join('')}`;
@@ -117,24 +179,25 @@ export async function voices(ids, langs = LANGS, { force = false, steps = null, 
   for (const l of langs) {
     const pack = l === 'sv' ? null : (await import(`../../innehall/turer-${l}.js?rost=${Date.now()}`)).default;
     for (const id of ids) {
-      const add = (title, sid, text) => text?.trim() && (!steps || steps.includes(sid)) && jobs.push({ t: id, id: `n_${l}_${sid}`, title, text: text.trim() });
+      const add = (title, sid, text, sv) => text?.trim() && (!steps || steps.includes(sid)) && jobs.push({ t: id, sid, id: `n_${l}_${sid}`, title, text: text.trim(), sv: (sv || text).trim(), marks: PAUSES[id]?.[sid] });
       const t = all.find((a) => a.id === id);
       if (t) { t.steps.forEach((s, i) => add(t.title, s.id, pack ? pack[id]?.[4][i][1] : s.story)); continue; }
       // Storiways egna: texterna finns bara i databasen, aldrig i repot
       const get = async (c) => (await f.getDoc(f.doc(db, 'market', id, 'content', c))).data();
       const main = await get('main'), tr = l === 'sv' ? null : (await get(l)) || (await get(`rost_${l}`)); // rost_{språk}: bara berättelserna, innan frågorna är översatta
       if (!main) { out.errors.push(`${id} finns inte`); continue; }
-      if (l === 'sv' || tr) main.steps.forEach((s, i) => add(id, s.id, tr ? (tr.steps.find((a) => a.id === s.id) || (tr.steps[i]?.id ? null : tr.steps[i]))?.story : s.story));
+      if (l === 'sv' || tr) main.steps.forEach((s, i) => add(id, s.id, tr ? (tr.steps.find((a) => a.id === s.id) || (tr.steps[i]?.id ? null : tr.steps[i]))?.story : s.story, s.story));
     }
   }
   const total = jobs.length;
   const work = async () => {
     for (let j; !out.stopped && (j = jobs.shift());) {
       try {
-        const ref = (id) => f.doc(db, 'market', j.t, 'media', id), v = await mark(j.text);
+        const ref = (id) => f.doc(db, 'market', j.t, 'media', id), v = await mark(j.text + (j.marks ? JSON.stringify(j.marks) : ''));
         if (!force && (await f.getDoc(ref(j.id))).data()?.v === v) out.kept++;
         else {
-          const r = await read(j.text, j.title);
+          const snd = j.marks?.some((m) => m[1] === 'snd') ? await getMedia('market', j.t, `${j.sid}_snd`) : '';
+          const r = await read(await cut(j.text, j.sv, j.marks), j.title, snd);
           out.tokens += r.tokens; out.secs += r.secs;
           if (r.like < 0.93) out.weak.push(`${j.t} ${j.id} ${r.like.toFixed(2)}`);
           // Under 0,8 är något fel: då behålls det som fanns, annars läser telefonens röst
