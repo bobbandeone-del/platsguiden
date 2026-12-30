@@ -120,7 +120,7 @@ TOURS = [
          quiz('När grundades sjukhuset?', ['1123', '1702', '1901'], 0)),
         ('Blackfriars', 51.5124, -0.1033, 'Här låg ett stort kloster där en ovanlig rättegång hölls 1529. Kungen ville bli av med sin första fru, Katarina av Aragonien, för att hon inte hade fött någon son som överlevde.\n\nKatarina föll på knä framför honom och bad om rättvisa. Sedan gick hon ut och vägrade att komma tillbaka. Påven sa nej, så Henrik bröt med påven och gifte om sig ändå.',
          quiz('Vem var Henriks första fru?', ['Anne Boleyn', 'Jane Seymour', 'Katarina av Aragonien'], 2)),
-        ('Tower of London', 51.50806, -0.07611, 'Anne Boleyn, fru nummer två, bodde här i Towern före sin kröning 1533. Tre år senare kom hon tillbaka som fånge. Den 19 maj 1536 halshöggs hon med svärd.\n\nÄven Catherine Howard, fru nummer fem, avrättades här. Bara den sjätte, Catherine Parr, var fortfarande gift med Henrik när han dog 1547.',
+        ('Tower of London', 51.50806, -0.07611, 'Anne Boleyn, fru nummer två, bodde här i Towern före sin kröning 1533. Tre år senare kom hon tillbaka som fånge. Den 19 maj 1536 halshöggs hon med svärd.\n\nÄven Catherine Howard, fru nummer fem, avrättades här. Bara den sjätte, Catherine Parr, var fortfarande gift med Henrik när han dog 1547. Henrik hade alltså sex fruar.',
          quiz('Hur många fruar hade Henrik den åttonde?', ['Tre', 'Sex', 'Åtta'], 1))]),
 
     ('startshakespeare', 'I Shakespeares fotspår', 'London', 'Storbritannien', ['guide'],
@@ -263,7 +263,7 @@ TOURS = [
          quiz('Vad gjorde Sisi medan håret sköttes?', ['Lärde sig språk', 'Sov', 'Spelade kort'], 0)),
         ('Volksgarten', 48.20806, 16.36111, 'I den lugnaste änden av parken sitter Sisi i vit marmor. Minnesmärket invigdes 1907.\n\nSisi älskade att resa och var sällan hemma i Wien. I Ungern var hon mycket omtyckt. 1867 kröntes hon till drottning där. Runt henne i parken blommar rosor hela sommaren.',
          quiz('I vilket land kröntes hon till drottning?', ['Italien', 'Ungern', 'Spanien'], 1)),
-        ('Kaisergruft', 48.20556, 16.36972, 'I september 1898 gick Sisi vid sjön i Genève. En italiensk anarkist, Luigi Lucheni, stack henne i hjärtat med en slipad fil. Hon reste sig och gick ombord på båten innan hon föll ihop.\n\nHon ligger här bland Habsburgs kejsare, bredvid sin man och sin son Rudolf. Det finns nästan alltid blommor på hennes kista.',
+        ('Kaisergruft', 48.20556, 16.36972, 'I september 1898 gick Sisi vid sjön i Genève. En italiensk anarkist, Luigi Lucheni, stack henne i hjärtat med en slipad fil. Hon reste sig och gick ombord på båten innan hon föll ihop. Hon dog i Genève samma dag.\n\nHon ligger här bland Habsburgs kejsare, bredvid sin man och sin son Rudolf. Det finns nästan alltid blommor på hennes kista.',
          quiz('I vilken stad dog Sisi?', ['Genève', 'Wien', 'Budapest'], 0))]),
 
     ('startkafka', 'I Franz Kafkas fotspår', 'Prag', 'Tjeckien', ['guide'],
@@ -314,7 +314,7 @@ TOURS = [
      'Drottning när hon var sex dagar gammal, och sedan gick det mesta fel. Fyra stopp längs Royal Mile i Edinburgh, knappt två kilometer.', [
         ('Edinburgh Castle', 55.94869, -3.20043, 'Maria Stuart blev Skottlands drottning när hon var sex dagar gammal. Hon växte upp i Frankrike och kom hem som 18-årig änka.\n\nI ett litet rum här i slottet födde hon sin son Jakob den 19 juni 1566. Han blev kung över både Skottland och England. Maria själv fick aldrig se honom växa upp.',
          quiz('Hur gammal var Maria när hon blev drottning?', ['Sex dagar', 'Sex år', 'Sexton år'], 0)),
-        ('St Giles\' Cathedral', 55.94948, -3.19087, 'Här predikade John Knox, ledaren för den nya protestantiska kyrkan i Skottland. Maria var katolik, och Knox talade hårt mot henne från predikstolen.\n\nHon kallade honom till sig flera gånger för att prata. Det sägs att hon grät av ilska. Ingen av dem gav sig.',
+        ('St Giles\' Cathedral', 55.94948, -3.19087, 'Här predikade John Knox, ledaren för den nya protestantiska kyrkan i Skottland. Maria var katolik, och Knox talade hårt mot henne från predikstolen.\n\nHon kallade honom till sig flera gånger för att prata. Det sägs att hon grät av ilska. Ingen av dem gav sig. Det var religionen de var oense om.',
          quiz('Vad var Maria och Knox oense om?', ['Maten', 'Vädret', 'Religionen'], 2)),
         ('John Knox House', 55.95065, -3.1851, 'Huset är ett av de äldsta på gatan. Det sägs att Knox bodde här, men det är osäkert.\n\nSäkert är att James Mossman bodde här. Han var guldsmed åt Maria och stod på hennes sida även när det gick illa för henne. Det kostade honom livet 1573.',
          quiz('Vad arbetade James Mossman som?', ['Bagare', 'Guldsmed', 'Präst'], 1)),
@@ -426,7 +426,7 @@ TOURS = [
         ('Feskekörka', 57.701, 11.9578, 'I Feskekörka har det sålts fisk sedan 1874. Här finns både fiskdiskar och restauranger. Vill du äta västkustskt väljer du räkor, ostron eller en räkmacka.\n\nHummern kallas havets svarta guld. På västkusten börjar hummerfisket den första måndagen efter den 20 september.',
          quiz('Vad kallas hummern på västkusten?', ['Havets svarta guld', 'Klippans kung', 'Sjöns röda ros'], 0, 'En dyr metall.')),
         ('Café Husaren', 57.69838, 11.95975, 'Dags för fika! Café Husaren på Haga Nygata är känt för Hagabullen, en kanelbulle som är stor som en tallrik. Dela gärna.\n\nTitta upp. Taket av glas och stuckatur är från 1896. Genom åren har här legat en skoaffär, en bank, en hattaffär och ett apotek.',
-         quiz('Vilken av de här verksamheterna har inte legat i huset?', ['Hattaffär', 'Apotek', 'Biograf'], 2, 'Berättelsen nämner två av dem.'))]),
+         quiz('Vad har det funnits i huset?', ['Hattaffär', 'Fängelse', 'Simhall'], 0, 'Man har den på huvudet.'))]),
 
     ('startmatgdansk', 'Gdansk: pierogi, guldlikör och öl', 'Gdansk', 'Polen', ['upplevelse', 'kul'],
      'Ät dig genom Gdansk: saluhallen, piroger, likören med guldflagor och ett bryggeri i ett gammalt spannmålsmagasin vid vattnet. Fyra stopp. Kolla öppettiderna innan du går.', [
