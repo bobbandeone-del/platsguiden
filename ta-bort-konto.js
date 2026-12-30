@@ -1,6 +1,6 @@
 // Sidan där man tar bort sitt konto. Nås från inställningarna i appen och direkt på webben (krävs av Google Play),
 // så den fungerar även för den som inte har appen kvar. Själva raderingen görs i cloud.js (deleteAccount).
-import * as cloud from './cloud.js?v=24';
+import * as cloud from './cloud.js?v=25';
 import * as i18n from './i18n.js?v=60';
 
 const $ = (s) => document.querySelector(s);

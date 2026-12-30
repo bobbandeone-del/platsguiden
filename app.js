@@ -3,7 +3,7 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=24';
+import * as cloud from './cloud.js?v=25';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=36';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
@@ -5668,7 +5668,10 @@ const resolveLang = () => window.pickLang();
 // Språket kan bytas högst upp i appen, på välkomstskärmen och under ⚙. Alla tre listorna visar samma val.
 const langPicks = () => document.querySelectorAll('[data-lang-pick]');
 function showLangChoice() {
-  langPicks().forEach((s) => { s.value = localStorage.getItem('lang') || 'auto'; });
+  // Kontot kan ha lagt in ett annat språk medan appen är öppen (se pull i cloud.js). Det gäller först vid nästa start.
+  // Visa då språket som appen har nu. Annars ser det nya redan valt ut, och ett tryck på det gör ingenting.
+  const pick = resolveLang() === state.lang ? localStorage.getItem('lang') || 'auto' : state.lang;
+  langPicks().forEach((s) => { s.value = pick; });
   document.querySelectorAll('.lang-code').forEach((el) => { el.textContent = state.lang.toUpperCase(); });
 }
 function chooseLang(value) {
