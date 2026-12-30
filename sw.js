@@ -1,5 +1,5 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v129';
+const SHELL = 'platsguiden-shell-v130';
 const DATA = 'platsguiden-data-v1';
 const FILES = ['./', 'index.html', 'start.js?v=2', 'styles.css?v=52', 'tours.css?v=23', 'tours.js?v=42', 'own-quiz.js?v=3', 'tour-invite.js?v=2', 'ar.js?v=2', 'mystery.js?v=1', 'innehall/mord.js?v=1', 'blocks.js?v=11', 'tour-lang.js?v=19', 'priser.js?v=1', 'vendor/qrcode/qrcode.js', 'rollspel.js?v=1', 'room-cloud.js?v=6', 'room.js?v=7', 'tour-export.js?v=3', 'tour-audio.js?v=1', 'tours-cloud.js?v=12', 'games.css?v=2', 'games.js?v=7', 'games-quiz.js?v=2', 'games/free-sv.js?v=1', 'games/free-en.js?v=1', 'places.js?v=4', 'app.js?v=124', 'icons.js?v=2', 'lists.js?v=2', 'i18n.js?v=66', 'land.js?v=5', 'lands.js?v=1', 'partners.js?v=4', 'goda.js?v=2', 'cloud.js?v=27', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'tours-gift.js?v=4', 'kop.js?v=1', 'firebase/functions/villkor.js?v=1', 'firebase/functions/lander.js?v=1', 'villkor.html', 'vendor/lean-qr/lean-qr.js', 'tour-offline.js?v=1', 'tour-map.js?v=1'];
 
