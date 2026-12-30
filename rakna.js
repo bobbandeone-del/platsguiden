@@ -23,10 +23,11 @@ function periods() {
   t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7);
   return { d, w: t.toISOString().slice(0, 10), m: d.slice(0, 7) };
 }
-let busy = false;
-async function send(yes, kind = 'y') {
-  if (busy || navigator.onLine === false || (local && !localStorage.getItem('fb-emu'))) return;
-  busy = true;
+// Ett i taget: den som säger ja medan öppningen fortfarande skickas ska också räknas
+let queue = Promise.resolve();
+const send = (yes, kind) => (queue = queue.then(() => post(yes, kind)));
+async function post(yes, kind = 'y') {
+  if ((yes && countAnswer() !== 'ja') || navigator.onLine === false || (local && !localStorage.getItem('fb-emu'))) return;
   try {
     let body = '', now = null;
     if (yes) {
@@ -37,7 +38,7 @@ async function send(yes, kind = 'y') {
     }
     const r = await fetch(SERVER, { method: 'POST', body, credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true });
     if (r.ok && now && countAnswer() === 'ja') localStorage.setItem(LAST, JSON.stringify(now));
-  } catch { /* utan nät räknas man inte */ } finally { busy = false; }
+  } catch { /* utan nät räknas man inte */ }
 }
 export function initCount() {
   let away = 0;

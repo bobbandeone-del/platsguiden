@@ -16,8 +16,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=58">
-  <link rel="stylesheet" href="tours.css?v=24">
+  <link rel="stylesheet" href="styles.css?v=59">
+  <link rel="stylesheet" href="tours.css?v=25">
   <link rel="stylesheet" href="games.css?v=6">
 </head>
 <body>
@@ -35,6 +35,7 @@
     <div id="player" class="player" hidden>
       <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span id="player-label">Läser upp</span>
+      <button id="player-back" type="button" aria-label="Hoppa tillbaka 10 sekunder"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5h5"/><path d="M4.6 9A8 8 0 1 1 4 13"/></svg><b class="no-i18n" aria-hidden="true">10</b></button>
       <button id="player-pause" type="button" hidden>Paus</button>
       <button id="player-stop" aria-label="Sluta läsa upp">Stopp</button>
     </div>
@@ -363,6 +364,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=138" type="module"></script>
+  <script src="app.js?v=139" type="module"></script>
 </body>
 </html>

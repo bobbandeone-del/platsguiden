@@ -5,10 +5,10 @@
 
 import * as cloud from './cloud.js?v=28';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=52';
+import * as tours from './tours.js?v=53';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=4';
-import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=14';
-import * as i18n from './i18n.js?v=76';
+import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=15';
+import * as i18n from './i18n.js?v=77';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -1183,47 +1183,77 @@ function deviceSpeak(text, label = 'Läser upp') {
   }
   const lang = speechLang();
   const voice = pickVoice(lang);
+  const d = device = { list: chunks.map((c) => ({ c, lang, voice })), i: 0, at: 0, pos: 0, run: 0, wait: false };
   showPlayer(label);
-  const queue = () => deviceQueue(chunks.map((c, i) => {
-    const u = new SpeechSynthesisUtterance(c);
-    u.lang = lang;
-    if (voice) u.voice = voice;
-    u.rate = 1;
-    u.onstart = u.onboundary = voiceAlive;
-    if (i === chunks.length - 1) u.onend = hidePlayer;
-    u.onerror = (e) => {
-      if (e.error === 'interrupted' || e.error === 'canceled') return;
-      hidePlayer();
-      setStatus(e.error === 'not-allowed' ? 'Telefonen stoppade uppläsningen. Tryck på knappen igen.' : 'Uppläsningen fungerade inte på den här telefonen.');
-    };
-    keepUtterance(u);
-    return u;
-  }));
+  devicePlay(d, 0, wasBusy);
+}
+// Det telefonens röst läser: bitarna, vilken som läses (i), när den började (at) och hur långt den har kommit om telefonen säger det (pos).
+let device = null;
+function devicePlay(d, from, wasBusy) {
+  d.at = 0; d.wait = true;
+  const run = ++d.run;
+  const queue = () => { if (device !== d || d.run !== run) return; d.wait = false; deviceQueue(d.list.slice(from).map((_, k) => deviceLine(d, from + k))); };
   // iPhone tappar ibland det som läggs i kö direkt efter cancel().
   if (wasBusy && IOS) setTimeout(queue, 150); else queue();
+}
+function deviceLine(d, i) {
+  const { c, lang, voice } = d.list[i], run = d.run, live = () => device === d && d.run === run;
+  const u = new SpeechSynthesisUtterance(c);
+  u.lang = lang;
+  if (voice) u.voice = voice;
+  u.rate = 1;
+  u.onstart = () => { voiceAlive(); if (live()) Object.assign(d, { i, at: Date.now(), pos: 0 }); };
+  u.onboundary = (e) => { voiceAlive(); if (live() && e?.charIndex) d.pos = e.charIndex; };
+  u.onend = () => { if (live() && i === d.list.length - 1) hidePlayer(); };
+  u.onerror = (e) => {
+    if (e.error === 'interrupted' || e.error === 'canceled' || !live()) return;
+    hidePlayer();
+    setStatus(e.error === 'not-allowed' ? 'Telefonen stoppade uppläsningen. Tryck på knappen igen.' : 'Uppläsningen fungerade inte på den här telefonen.');
+  };
+  keepUtterance(u);
+  return u;
+}
+// Telefonens röst går inte att spola. Vi räknar ut ungefär var den är och börjar om från meningen som lästes då.
+function deviceBack(secs) {
+  const d = device;
+  if (!d?.at || d.wait || deviceHeld) return;
+  const perSec = d.list[d.i].lang.startsWith('zh') ? 4.5 : 14; // tecken i sekunden
+  let i = d.i, at = (d.pos || Math.min(d.list[i].c.length, (Date.now() - d.at) / 1000 * perSec)) - secs * perSec;
+  while (at < 0 && i > 0) at += d.list[--i].c.length;
+  const part = d.list[i];
+  let cut = 0;
+  for (const m of part.c.matchAll(SPOKEN_SENTENCES)) if (m.index <= at) cut = m.index;
+  if (cut) d.list.splice(i++, 1, { ...part, c: part.c.slice(0, cut) }, { ...part, c: part.c.slice(cut) });
+  voiceAlive();
+  d.run++; synth.cancel();
+  devicePlay(d, i, true);
 }
 // Safari kan slänga uppläsningar som inget pekar på, och då kommer aldrig onend.
 const liveUtterances = [];
 function keepUtterance(u) { liveUtterances.push(u); if (liveUtterances.length > 30) liveUtterances.shift(); }
 
 let narrationId = 0; // ökar när användaren trycker Stopp, så att sena tillägg inte läses upp
-function stopSpeaking() { narrationId++; tours.stopClip(); voice.pending = null; deviceHeld = null; synth?.cancel(); cloudStop(); hidePlayer(); }
+function stopSpeaking() { narrationId++; tours.stopClip(); voice.pending = null; deviceHeld = device = null; synth?.cancel(); cloudStop(); hidePlayer(); }
 
 // Lägg till text efter det som redan läses upp (utan att avbryta).
 function deviceSpeakMore(text) {
   if (!synth || !text) return;
-  const lang = speechLang();
-  const voice = pickVoice(lang);
-  const u = new SpeechSynthesisUtterance(cleanForSpeech(text));
-  u.lang = lang;
-  if (voice) u.voice = voice;
-  u.onstart = u.onboundary = voiceAlive;
-  u.onend = hidePlayer;
+  const c = cleanForSpeech(text), lang = speechLang();
+  if (!c) return;
+  const line = { c, lang, voice: pickVoice(lang) };
+  const going = device && !$('#player').hidden;
   voiceAlive();
   $('#player').hidden = false;
-  keepUtterance(u);
-  deviceQueue([u]);
+  if (!going) { device = { list: [line], i: 0, at: 0, pos: 0, run: 0, wait: false }; devicePlay(device, 0); return; }
+  device.list.push(line);
+  if (!device.wait) deviceQueue([deviceLine(device, device.list.length - 1)]);
 }
+
+// Knappen i spelaren. Inspelat ljud spolas exakt, telefonens röst börjar om från en mening ungefär så långt bak.
+const BACK_S = 10;
+function speechBack() { if (!tours.clipBack(BACK_S)) { if (cloudPlaying) cloudBack(BACK_S); else deviceBack(BACK_S); } }
+// Tystar appens egen röst men låter ett inspelat ljud vara.
+function hushVoice() { narrationId++; deviceHeld = device = null; synth?.cancel(); cloudStop(); }
 
 function eventsSentence(max = 2) {
   const ev = (state.events || []).filter((e) => e.date).sort((a, b) => a.dist - b.dist).slice(0, max);
@@ -1239,7 +1269,7 @@ function voiceStuck() {
   const quiet = Date.now() - voiceAt;
   return isSpeaking() && !tours.busy() && quiet > (synth?.speaking ? 150000 : 45000);
 }
-function showPlayer(label, pause = false) { voiceAlive(); $('#player-label').textContent = label; const p = $('#player-pause'); p.hidden = !pause; p.textContent = 'Paus'; $('#player').hidden = false; updateDrive(); }
+function showPlayer(label, pause = false, back = true) { voiceAlive(); $('#player-back').hidden = !back; $('#player-label').textContent = label; const p = $('#player-pause'); p.hidden = !pause; p.textContent = 'Paus'; $('#player').hidden = false; updateDrive(); }
 function hidePlayer() { $('#player').hidden = true; updateDrive(); if (voice.pending) { const k = voice.pending; voice.pending = null; setTimeout(() => listenCommand(k), 350); } }
 
 // ---------- Röst och AI via appens server ----------
@@ -1305,6 +1335,7 @@ audio.preload = 'auto';
 audio.addEventListener('timeupdate', () => voiceAlive());
 let cloudQueue = [];   // [{ promise: Promise<url> }]
 let cloudPlaying = false;
+let cloudNow = null, cloudPast = []; // biten som läses och de som är lästa, så att det går att hoppa tillbaka
 let cloudGen = 0;
 let audioUnlocked = false;
 
@@ -1421,19 +1452,20 @@ function cloudEnqueue(text) {
   if (!cloudPlaying) cloudPlayNext();
 }
 
-async function cloudPlayNext() {
-  const item = cloudQueue.shift();
+async function cloudPlayNext(from = 0) {
+  const item = cloudNow = cloudQueue.shift();
   if (!item) { cloudPlaying = false; hidePlayer(); return; }
   cloudPlaying = true;
   try {
-    const url = await item.promise;
+    const url = item.url = await item.promise;
     if (item.gen !== cloudGen) return;
     if (micBusy()) { await micQuiet(); if (item.gen !== cloudGen) return; }
     audio.src = url;
-    audio.onended = () => { URL.revokeObjectURL(url); cloudPlayNext(); };
+    audio.onloadedmetadata = () => { audio.onloadedmetadata = null; item.dur = audio.duration || 0; if (from) audio.currentTime = from; };
+    audio.onended = () => { cloudPast.push(item); cloudPlayNext(); };
     await audio.play();
   } catch (e) {
-    if (item.gen !== cloudGen) return;
+    if (item.gen !== cloudGen || cloudNow !== item) return;
     // Reserv: läs resten med telefonens röst och berätta varför.
     console.warn('Molnröst', e);
     setStatus(e?.reason && server.reason ? 'Naturlig röst är slut för tillfället, så telefonens röst används.' : /not allowed|user didn|NotAllowed/i.test(String(e?.message || e?.name)) ? 'Tryck på knappen igen för att starta ljudet.' : `Molnrösten svarade inte (${String(e.message).slice(0, 60)}), så telefonens röst används.`);
@@ -1444,9 +1476,17 @@ async function cloudPlayNext() {
   }
 }
 
+function cloudBack(secs) {
+  if (!cloudNow?.dur) return; // hämtas fortfarande
+  let item = cloudNow, at = audio.currentTime - secs;
+  if (at >= 0 || !cloudPast.length) { audio.currentTime = Math.max(0, at); return; }
+  while (at < 0 && cloudPast.length) { cloudQueue.unshift(item); item = cloudPast.pop(); at += item.dur; }
+  cloudQueue.unshift(item);
+  cloudPlayNext(Math.max(0, at));
+}
 function cloudSpeak(text, label) {
   cloudStop();
-  deviceHeld = null;
+  deviceHeld = device = null;
   if (synth?.speaking) synth.cancel();
   showPlayer(label);
   cloudEnqueue(text);
@@ -1457,6 +1497,8 @@ function cloudSpeakMore(text) {
 }
 function cloudStop() {
   cloudGen++;
+  for (const q of [...cloudPast, cloudNow]) if (q?.url) URL.revokeObjectURL(q.url);
+  cloudPast = []; cloudNow = null;
   cloudQueue = [];
   cloudPlaying = false;
   audio.pause();
@@ -6065,6 +6107,7 @@ function init() {
   });
   $('#settings-close').addEventListener('click', () => $('#settings').close());
   $('#player-stop').addEventListener('click', stopSpeaking);
+  $('#player-back').addEventListener('click', speechBack);
   // 'Upplev' är redan en rubrik (Upplev landet) med andra översättningar.
   $('#tab-upplev').textContent = state.lang === 'sv' ? 'Upplev' : i18n.t('Upplev andras');
   $('#tabs').addEventListener('click', (e) => {
@@ -6313,7 +6356,7 @@ function init() {
 
   places.initPlaces({ esc, mapsUrl });
   initGoda({ state, esc, card, setView, distKm, bookBtn, partnerOn, city: () => cityName() || state.settlement?.name || '', games: guideGames, loadGames: loadGameShop, openGame, render, paidTours: tours.forSale, hasPaidTours: tours.hasPaid, openTour: tours.show });
-  tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
+  tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer, hushVoice,
     distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, askQuit, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz, gate, askLogin });
   initOwnQuiz({ esc, heading, tr: (s) => i18n.t(s, true), confirmDelete, play: playOwnQuiz, mine: tours.ownQuiz, changed: () => { if (!quiz.qs && !quiz.loading) drawQuiz(); } });
   initGames({ state, cloud, esc, render, setView, isSpeaking, stopSpeaking, showList: () => { tours.leaveMake(); trip.mode = 'turer'; trip.exp = 'spel'; setView('resa'); } });
