@@ -946,7 +946,8 @@ const ROWS = [
   ['med bil', 'by car', 'mit dem Auto'],
   ['till fots', 'on foot', 'zu Fuß'],
   ['Fortsätt', 'Continue', 'Fortsetzen'],
-  ['Tryck igen för att avsluta', 'Tap again to end', 'Zum Beenden erneut tippen'],
+  ['Vill du avsluta?', 'Do you want to end it?', 'Möchtest du beenden?'],
+  ['Då försvinner det du har gjort hittills.', 'What you have done so far will be lost.', 'Was du bisher gemacht hast, geht dann verloren.'],
   ['Mina turer', 'My tours', 'Meine Touren'],
   ['Försök igen', 'Try again', 'Noch einmal versuchen'],
   ['Granskas', 'In review', 'Wird geprüft'],
@@ -2170,7 +2171,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 62; // höj när en fil i lang/ ändras
+const PACK_VERSION = 63; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

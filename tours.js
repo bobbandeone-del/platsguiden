@@ -1651,7 +1651,10 @@ const actions = {
   // Gå turen
   start: () => { const t = T.open; if (!P || P.phase === 'end') return startTour(t); if (P.tour.id === t.id && P.tour.src === t.src && P.tour.updatedAt === t.updatedAt) { unlockClip(); P.tour.to = pickedLang(t); return P.phase === 'setup' ? go('play') : resumePlay(); } endRoom(); stopPlay(); return startTour(t); },
   resume: () => { if (!P) return x.render(); unlockClip(); showResa(); if (P.room) { go('play'); connectRoom().catch((e) => x.toast(errText(e))); return P.phase === 'go' || P.phase === 'here' ? resumePlay() : undefined; } return ['setup', 'end'].includes(P.phase) ? go('play') : resumePlay(); },
-  quit: (b) => { if (P && P.phase !== 'setup' && !x.confirmDelete(b, 'Tryck igen för att avsluta')) return; endRoom(); stopPlay(); go('list'); if (x.state.view === 'har') x.render(); },
+  quit: () => {
+    const at = P?.at, end = () => { if (P?.at !== at) return; endRoom(); stopPlay(); go('list'); if (x.state.view === 'har') x.render(); };
+    return !P || ['setup', 'end'].includes(P.phase) ? end() : x.askQuit(end);
+  },
   'ar-look': lookAround,
   'ar-show': () => { findAll(P.tour.steps[P.i]); draw(); },
   arrived: () => { unlockClip(); arrive(); },
