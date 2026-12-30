@@ -18,7 +18,7 @@ export async function importLibrary(file, progress = () => {}) {
     for (const [m, v] of Object.entries(t.media || {})) await f.setDoc(f.doc(ref, 'media', m), { data: v, at: Date.now() });
     await f.runTransaction(db, async (tx) => {
       const old = (await tx.get(ref)).data() || {};
-      tx.set(ref, { ...t.card, owner: OWNER, ownerName: 'Storiway', status: old.status || 'hidden', at: old.at || Date.now(), updatedAt: Date.now(), ratingSum: old.ratingSum || 0, ratingCount: old.ratingCount || 0 });
+      tx.set(ref, { ...t.card, owner: OWNER, ownerName: 'Storiway', status: old.status || 'hidden', at: old.at || Date.now(), updatedAt: Date.now(), ratingSum: old.ratingSum || 0, ratingCount: old.ratingCount || 0, ...(old.pics ? { pics: old.pics } : {}) });
       tx.set(f.doc(ref, 'content', 'main'), { steps: t.main });
       for (const [l, v] of Object.entries(t.texts)) tx.set(f.doc(ref, 'content', l), { ...v, at: Date.now() });
     });
