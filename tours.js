@@ -15,7 +15,7 @@ import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=3';
 import * as net from './room-cloud.js?v=5';
-import * as room from './room.js?v=5';
+import * as room from './room.js?v=6';
 import { rolegame } from './rollspel.js?v=1';
 import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=1';
 
@@ -1087,10 +1087,8 @@ function challengeHtml(s, tr) {
   if (P.hint && c.hint) h += `<p><b>Ledtråd:</b> <span class="no-i18n">${esc(tr?.[3] || c.hint)}</span></p>`;
   const hint = c.hint && !P.hint ? '<button type="button" class="link inline" data-tur="hint">Ledtråd (halva poängen)</button>' : '';
   if (c.type === 'order' && !P.mix) { P.mix = shuffled(c); P.picked = []; savePlay(); }
-  if (c.type === 'mission') {
-    if (c.secs) h += clock?.step === s.id ? `<p class="tur-clock" id="tur-clock">${clockText(clock.end - Date.now())}</p>` : `<button type="button" class="listen" data-tur="clock">⏱ Starta klockan: ${clockText(c.secs * 1000)}</button>`;
-    if (c.photo) h += `<div class="tur-shots">${shotsHtml(s.id)}</div><button type="button" class="listen" data-tur="shot">📷 ${P.shotAt?.includes(s.id) ? 'Ta en bild till' : 'Ta en bild'}</button>`;
-  }
+  if (c.secs) h += clock?.step === s.id ? `<p class="tur-clock" id="tur-clock">${clockText(clock.end - Date.now())}</p>` : `<button type="button" class="listen" data-tur="clock">⏱ Starta klockan: ${clockText(c.secs * 1000)}</button>`;
+  if (c.type === 'mission' && c.photo) h += `<div class="tur-shots">${shotsHtml(s.id)}</div><button type="button" class="listen" data-tur="shot">📷 ${P.shotAt?.includes(s.id) ? 'Ta en bild till' : 'Ta en bild'}</button>`;
   if (P.teams.length) {
     if (c.type !== 'mission' && !P.show) return `${h}${opts.filter(Boolean).length ? `<ol class="tur-abc no-i18n">${(P.mix ? P.mix.map((i) => opts[i]) : opts).map((o) => (o ? `<li>${esc(o)}</li>` : '')).join('')}</ol>` : ''}<div class="tur-row">${hint}<button type="button" class="primary small" data-tur="reveal">Visa svaret</button></div></div>`;
     return `${h}${ans}<form data-turform="winners"><fieldset><legend>Vilka lag klarade den?</legend>${P.teams.map((a, i) => `<label class="tur-check"><input type="checkbox" name="w" value="${i}"><span class="no-i18n">${esc(a.name)}</span></label>`).join('')}</fieldset><button class="primary small">Spara poängen</button></form></div>`;
@@ -1298,7 +1296,7 @@ async function hostRoom(raw, name) {
   for (const s of steps) for (const k of ['img', 'aud', 'snd']) if (s[k]) { const data = await getMedia(t, s.id, k); if (data) media.push({ id: store.mediaId(s.id, k), data }); }
   const code = newId(20), pid = newId(10), at = Date.now();
   const r = { tour: t.id, src: t.src, owner: t.owner || '', title: t.title, lang: t.lang, mode: t.mode, secret: !!t.secret, size: R.size, steps: steps.length, players: { [pid]: { name, want: '', at } } };
-  const mole = R.mole && R.size > 2 ? t.mole || '' : '';
+  const mole = R.mole && R.size >= room.MOLE_MIN ? t.mole || '' : '';
   await net.createRoom(code, r, { roles: room.cleanRoles(t.roles), mole, steps, from }, media);
   await playRoom(code, pid, true, { ...r, at }, { roles: t.roles, mole, steps, from });
 }
@@ -1502,11 +1500,11 @@ const actions = {
   'room-new': () => { const t = T.open, p = t.roles?.length ? room.cleanPlayers(t.players) : { min: 2, max: net.MAX_PLAYERS }; R = { t, size: Math.min(p.max, Math.max(p.min, t.roles?.length || 2)), mole: false }; go('room'); },
   'room-back': () => { R = null; go('detail'); },
   'room-retry': () => openInvite(R.code),
-  'room-size': (b) => { const n = $('[data-turform="room-new"]')?.name; if (n?.value) localStorage.setItem('play-name', n.value.trim()); R.size = Number(b.dataset.v); if (R.size < 3) R.mole = false; draw(); },
+  'room-size': (b) => { const n = $('[data-turform="room-new"]')?.name; if (n?.value) localStorage.setItem('play-name', n.value.trim()); R.size = Number(b.dataset.v); if (R.size < room.MOLE_MIN) R.mole = false; draw(); },
   'room-link': () => sendUrl(roomUrl(P.room.code), P.tour.title),
   'room-role': (b) => push({ [`players.${P.room.pid}.want`]: G.players[P.room.pid].want === b.dataset.v ? '' : b.dataset.v }),
   'room-kick': (b) => { if (x.confirmDelete(b)) net.removePlayer(P.room.code, b.dataset.v, freshCast(b.dataset.v)).catch((e) => x.toast(errText(e))); },
-  'room-start': (b) => { unlockClip(); return run(b, async () => { const pids = Object.keys(G.players); await net.patchRoom(P.room.code, { phase: 'play', cast: net.assignRoles(P.tour.roles, G.players), here: P.tour.steps[0].free ? 0 : -1, mole: P.tour.mole && pids.length > 2 ? pids[crypto.getRandomValues(new Uint32Array(1))[0] % pids.length] : '' }); }); },
+  'room-start': (b) => { unlockClip(); return run(b, async () => { const pids = Object.keys(G.players); await net.patchRoom(P.room.code, { phase: 'play', cast: net.assignRoles(P.tour.roles, G.players), here: P.tour.steps[0].free ? 0 : -1, mole: P.tour.mole && pids.length >= room.MOLE_MIN ? pids[crypto.getRandomValues(new Uint32Array(1))[0] % pids.length] : '' }); }); },
   // Gå turen
   start: () => { const t = T.open; if (!P || P.phase === 'end') return startTour(t); if (P.tour.id === t.id && P.tour.src === t.src && P.tour.updatedAt === t.updatedAt) { unlockClip(); P.tour.to = pickedLang(t); return P.phase === 'setup' ? go('play') : resumePlay(); } endRoom(); stopPlay(); return startTour(t); },
   resume: () => { if (!P) return x.render(); unlockClip(); showResa(); if (P.room) { go('play'); connectRoom().catch((e) => x.toast(errText(e))); return P.phase === 'go' || P.phase === 'here' ? resumePlay() : undefined; } return ['setup', 'end'].includes(P.phase) ? go('play') : resumePlay(); },

@@ -128,7 +128,7 @@ const ROWS = [
   ['Alla spelar på sin egen telefon. Du bjuder in med en länk eller en QR-kod. De andra behöver inget konto.', 'Everyone plays on their own phone. You invite with a link or a QR code. The others do not need an account.', 'Alle spielen auf dem eigenen Handy. Du lädst mit einem Link oder QR-Code ein. Die anderen brauchen kein Konto.'],
   ['Hur många är ni, med dig?', 'How many are you, including you?', 'Wie viele seid ihr, mit dir?'],
   ['Med en hemlig förrädare', 'With a secret traitor', 'Mit einem geheimen Verräter'],
-  ['En av er får i smyg uppdraget att lura de andra. Kräver minst tre spelare.', 'One of you secretly gets the mission to fool the others. Needs at least three players.', 'Einer von euch soll die anderen heimlich täuschen. Mindestens drei Spieler nötig.'],
+  ['En av er får i smyg uppdraget att lura de andra. Kräver minst fyra spelare.', 'One of you secretly gets the mission to fool the others. Needs at least four players.', 'Einer von euch soll die anderen heimlich täuschen. Mindestens vier Spieler nötig.'],
   ['Gör i ordning spelet…', 'Preparing the game…', 'Das Spiel wird vorbereitet…'],
   ['Bjud in spelarna', 'Invite the players', 'Spieler einladen'],
   ['Kunde inte öppna inbjudan', 'Could not open the invitation', 'Die Einladung konnte nicht geöffnet werden'],
@@ -2107,7 +2107,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 54; // höj när en fil i lang/ ändras
+const PACK_VERSION = 55; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

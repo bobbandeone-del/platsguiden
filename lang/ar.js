@@ -174,7 +174,7 @@ export default {
     "Alla spelar på sin egen telefon. Du bjuder in med en länk eller en QR-kod. De andra behöver inget konto.": "يلعب كل شخص على هاتفه. تدعوهم برابط أو رمز QR. لا يحتاج الآخرون إلى حساب.",
     "Hur många är ni, med dig?": "كم عددكم، وأنت معهم؟",
     "Med en hemlig förrädare": "مع خائن سري",
-    "En av er får i smyg uppdraget att lura de andra. Kräver minst tre spelare.": "يحصل أحدكم سرًا على مهمة خداع الآخرين. يتطلب ثلاثة لاعبين على الأقل.",
+    "En av er får i smyg uppdraget att lura de andra. Kräver minst fyra spelare.": "يحصل أحدكم سرًا على مهمة خداع الآخرين. يتطلب أربعة لاعبين على الأقل.",
     "Gör i ordning spelet…": "جارٍ تجهيز اللعبة…",
     "Bjud in spelarna": "ادعُ اللاعبين",
     "Kunde inte öppna inbjudan": "تعذّر فتح الدعوة",
