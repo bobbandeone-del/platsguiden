@@ -38,7 +38,7 @@ export async function setAudience(id, v) {
     if (!c.user()) return c.x.toast('Logga in för att ändra vem som får se det.');
     await c.store.hideMarket(id); // den publicerade versionen först, så att det aldrig ser stängt ut medan det är öppet
   }
-  await c.change(id, { audience: 'invited', shared: false, review: 'none', price: 0 });
+  await c.change(id, { audience: 'invited', shared: false, review: 'none' });
   if (audienceOf(t) === 'open') c.x.toast('Nu är det bara du och de du bjuder in som ser det.');
 }
 

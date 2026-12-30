@@ -13,9 +13,17 @@ export function sample() {
       byTour: { a: { title: 'Gamla hamnen på en timme', n: a, left: left(a) }, b: { title: 'Mordet på Nygatan', n: n - a, left: left(n - a) } },
     };
   });
+  // Dagar, veckor och månader som appen har räknats, se firebase/admin/count.js
+  const iso = (t) => new Date(t).toLocaleDateString('sv-SE'), mon = now - ((d.getDay() + 6) % 7) * DAY;
+  const seen = (k, open, per) => ({ k, open, yes: Math.round(open * 0.6), people: Math.round((open * 0.6) / per) });
+  const visits = {
+    d: Array.from({ length: 30 }, (_, i) => seen(iso(now - (29 - i) * DAY), 90 + i * 2 + [0, 6, 14, 9, 31, 58, 44][i % 7], 1.6)),
+    w: Array.from({ length: 12 }, (_, i) => seen(iso(mon - (11 - i) * 7 * DAY), 420 + i * 47 + (i % 3) * 30, 3.4)),
+    m: Array.from({ length: 9 }, (_, i) => seen(key(8 - i), 900 + i * 260 + (i % 2) * 120, 6.1)),
+  };
   return {
-    at: now, test: false, vat: 0.25, months, hasTest: false, disputes: 1,
-    users: { total: 984, active7: 121, active30: 236, new30: 244, prev30: 168 }, campaigns: { 'black-week': { n: 21, total: 145530, full: 207900, left: 30240 } },
+    at: now, test: false, visits, vat: 0.25, months, hasTest: false, disputes: 1,
+    users: { total: 984, active1: 38, active7: 121, active30: 236, new30: 244, prev30: 168 }, campaigns: { 'black-week': { n: 21, total: 145530, full: 207900, left: 30240 } },
     state: { sales: 'open', premium: 'open', sell: 'open' },
     creators: [{ name: 'Alex', sold: 136, owed: 210672, paid: 543312 }, { name: 'Kim', sold: 83, owed: 99792, paid: 360360 }],
     makers: { all: 31, live: 12, ready: 2 }, stuck: { n: 0, amount: 0 },

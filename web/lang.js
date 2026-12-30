@@ -29,6 +29,7 @@ export const withLang = (href) => {
 for (const a of document.querySelectorAll('a[href]:not([href^="#"], [href^="mailto:"])')) a.href = withLang(a.href);
 if (lang !== 'en') {
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = T(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-label]')) { el.ariaLabel = T(el.dataset.label); el.title = T(el.dataset.label); }
   for (const el of document.querySelectorAll('[data-stops]')) el.textContent = T('stops', { n: el.dataset.stops });
   for (const el of document.querySelectorAll('[data-tour]')) {
     const t = texts.tours?.[el.dataset.tour]; // [namn, stad]
@@ -36,6 +37,42 @@ if (lang !== 'en') {
   }
   for (const img of document.querySelectorAll('[data-shot]')) img.src = `img/${img.dataset.shot}-${lang}.webp`;
 }
+// Länkarna till appen får en pil, så att man ser att man lämnar hemsidan.
+export const OUT = '<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L17 7M9.500 7H17v7.500"/></svg>';
+for (const a of document.querySelectorAll(`a[href^="${APP}"]`)) if (!a.href.includes('integritet.html') && !a.matches('.hop a, .sign')) a.insertAdjacentHTML('beforeend', OUT);
+
+// Knappen uppe till höger visar om man är inloggad. konto.js sätter web-in. Firebase kan ha glömt inloggningen sedan dess,
+// så dess egen databas i webbläsaren kontrolleras också. Hela Firebase behöver inte hämtas för det.
+const acct = document.getElementById('acct');
+const signedIn = () => new Promise((done) => {
+  const q = indexedDB.open('firebaseLocalStorageDb');
+  q.onupgradeneeded = () => q.transaction.abort(); // finns inte: skapa den inte
+  q.onerror = () => done(false);
+  q.onsuccess = () => {
+    try {
+      const r = q.result.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAllKeys();
+      r.onsuccess = () => { q.result.close(); done(r.result.some((k) => String(k).startsWith('firebase:authUser:'))); };
+      r.onerror = () => { q.result.close(); done(false); };
+    } catch { q.result.close(); done(false); }
+  };
+});
+function showAccount(on) {
+  acct.classList.toggle('in', on);
+  acct.textContent = T(on ? 'nIn' : 'nLogin');
+  if (on) acct.insertAdjacentHTML('afterbegin', '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.200-4 4.200-6 8-6s6.800 2 8 6"/></svg>');
+}
+async function account() {
+  let was = false;
+  try { was = !!localStorage.getItem('web-in'); } catch { /* lagringen är avstängd */ }
+  showAccount(was);
+  if (was && !await signedIn().catch(() => false)) { localStorage.removeItem('web-in'); showAccount(false); }
+}
+if (acct) {
+  account();
+  addEventListener('storage', (e) => { if (e.key === 'web-in') account(); }); // in- eller utloggad i en annan flik
+  addEventListener('pageshow', (e) => { if (e.persisted) account(); }); // bakåtknappen
+}
+
 const menu = document.getElementById('lang');
 menu.setAttribute('aria-label', T('nLang'));
 menu.replaceChildren(...Object.entries(NAMES).map(([code, name]) => { const o = new Option(name, code, code === lang, code === lang); o.lang = code; return o; }));

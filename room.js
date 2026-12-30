@@ -3,7 +3,7 @@
 //   t.roles = [{ id, icon, name, desc }]   t.players = { min, max }   t.mole = hemligt uppdrag till en slumpad spelare
 //   steg.clues = { rollens id: text }
 
-import { MAX_PLAYERS } from './room-cloud.js?v=6';
+import { MAX_PLAYERS } from './room-cloud.js?v=7';
 
 let x = null;
 export function initRoom(ctx) { x = ctx; }
@@ -53,7 +53,7 @@ export function viewNew(R, name) {
     <p>Alla spelar på sin egen telefon. Du bjuder in med en länk eller en QR-kod. De andra behöver inget konto.</p>
     <form data-turform="room-new"><fieldset><legend>Hur många är ni, med dig?</legend><div class="chips">${Array.from({ length: p.max - p.min + 1 }, (_, i) => p.min + i).map((n) => `<button type="button" class="chip ${R.size === n ? 'on' : ''}" aria-pressed="${R.size === n}" data-tur="room-size" data-v="${n}">${n}</button>`).join('')}</div></fieldset>
       <label>Ditt namn<input class="tur-in" name="name" maxlength="30" required autocomplete="nickname" value="${esc(name)}"></label>
-      ${t.mole?.trim() ? `<label class="tur-check"><input type="checkbox" data-turbox="room-mole" ${R.mole ? 'checked' : ''} ${R.size < 3 ? 'disabled' : ''}><span><b>Med en hemlig förrädare</b><br>En av er får i smyg uppdraget att lura de andra. Kräver minst tre spelare.</span></label>` : ''}
+      ${t.mole?.trim() ? `<label class="tur-check"><input type="checkbox" data-turbox="room-mole" ${R.mole ? 'checked' : ''} ${R.size < MOLE_MIN ? 'disabled' : ''}><span><b>Med en hemlig förrädare</b><br>En av er får i smyg uppdraget att lura de andra. Kräver minst fyra spelare.</span></label>` : ''}
       <button class="primary" ${R.busy ? 'disabled' : ''}>${R.busy ? 'Gör i ordning spelet…' : 'Bjud in spelarna'}</button></form></div>`;
 }
 export function viewJoin(R, name) {
@@ -66,12 +66,13 @@ export function viewJoin(R, name) {
     ${full ? '<p>Spelet är fullt. Be den som bjöd in dig att skapa ett nytt spel för fler.</p>' : `<p>Skriv ditt namn och gå med. Du behöver inget konto.</p><form data-turform="room-join"><label>Ditt namn<input class="tur-in" name="name" maxlength="30" required autocomplete="nickname" value="${esc(name)}"></label><button class="primary">Gå med</button></form>`}</div>`;
 }
 // me = { code, pid, host }, r = rummet
-export function viewLobby(me, r, tour) {
+// prep: listan över det som ska förberedas (prep.js)
+export function viewLobby(me, r, tour, prep = '') {
   const list = Object.entries(r.players).sort((a, b) => a[1].at - b[1].at), roles = tour.roles;
   const want = r.players[me.pid]?.want;
   const taken = (id) => list.filter(([, p]) => p.want === id), allTaken = roles.every((o) => taken(o.id).length);
   const left = r.size - list.length;
-  return `${me.host && left > 0 ? `<div class="card tur-invite"><h2>Bjud in de andra</h2><div class="tur-qr" id="tur-qr" role="img" aria-label="QR-kod med inbjudan"></div><p class="meta">Låt de andra rikta kameran mot koden, eller skicka länken.</p><button type="button" class="primary" data-tur="room-link">Skicka länken</button></div>` : ''}
+  return `${me.host && left > 0 ? `<div class="card tur-invite"><h2>Bjud in de andra</h2><div class="tur-qr" id="tur-qr" role="img" aria-label="QR-kod med inbjudan"></div><p class="meta">Låt de andra rikta kameran mot koden, eller skicka länken.</p><button type="button" class="primary" data-tur="room-link">Skicka länken</button></div>` : ''}${prep}
     <div class="card"><p class="eyebrow">Väntrum</p><h1 class="no-i18n">${esc(tour.title)}</h1><p><b><span>${list.length} av ${r.size} är med</span></b></p>
       <ul class="tur-players">${list.map(([pid, p]) => { const role = roles.find((o) => o.id === p.want); return `<li><span class="no-i18n">${esc(p.name)}</span>${pid === me.pid ? '<span class="badge">Du</span>' : ''}${role ? `<span class="meta">${roleTag(role)}</span>` : ''}${me.host && pid !== me.pid ? `<button type="button" class="link inline" data-tur="room-kick" data-v="${esc(pid)}">Ta bort</button>` : ''}</li>`; }).join('')}</ul>
       ${me.host ? `<button type="button" class="primary" data-tur="room-start" ${list.length < 2 ? 'disabled' : ''}>Starta spelet</button><p class="meta">${list.length < 2 ? 'Du kan starta när minst en till har gått med.' : left > 0 ? 'Alla har inte kommit än. Den som kommer senare kan gå med ändå.' : 'Alla är här.'}</p>` : '<p class="meta" role="status">Spelet börjar när värden trycker på start.</p>'}</div>
@@ -87,6 +88,7 @@ export function cluePanel(tour, s, room, me, tr) {
   if (!list.length) return room && all.length ? '<div class="card tur-clue"><p>Du har ingen egen ledtråd här. Fråga de andra vad de vet.</p></div>' : '';
   return `<div class="card tur-clue"><p class="eyebrow">${room ? 'Bara du ser det här' : 'I gruppspelet ser varje roll bara sin egen text'}</p>${list.map((c) => `<h2>${roleTag(c)}</h2><p class="no-i18n tur-pre tur-story">${esc(tr?.[c.id] || c.text)}</p>`).join('')}${room ? '<p class="meta">Berätta för de andra med egna ord, men visa inte skärmen.</p>' : ''}</div>`;
 }
+export const MOLE_MIN = 4; // färre än så: alla ledtrådar behövs, en förrädare gör gåtan olöslig
 export const molePanel = (tour, room, me) => (room?.mole && room.mole === me.pid ? `<details class="card tur-clue"><summary>Hemligt uppdrag, öppna när ingen ser</summary><p class="no-i18n tur-pre">${esc(tour.mole)}</p></details>` : room?.mole ? '<details class="card tur-clue"><summary>Hemligt uppdrag, öppna när ingen ser</summary><p>Du är inte förrädaren. Men någon annan är det.</p></details>' : '');
 export function teamPanel(tour, room, me) {
   const roles = (pid) => (room.cast[pid] || []).map((id) => tour.roles.find((r) => r.id === id)).filter(Boolean);
