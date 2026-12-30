@@ -241,10 +241,13 @@ async function loadMarket() {
   try {
     const [list] = await Promise.all([store.listMarket(), store.loadVerified().catch(() => {})]);
     T.market = list.map(clean);
-    write('tours-market', T.market.slice(0, 150));
     T.loadedAt = Date.now();
+    // De närmaste sparas i telefonen, med bild bara för de första så att lagringen räcker.
+    const keepers = T.market.map((t) => ({ t, d: distTo(t) })).sort((a, b) => far(a) - far(b)).slice(0, 150).map(({ t }, i) => (i < 20 ? t : { ...t, thumb: '' }));
+    if (write('tours-market', keepers)) write('tours-market-at', keepers.length < T.market.length ? 0 : T.loadedAt);
   } catch { T.error = T.market.length ? '' : 'Kunde inte hämta upplevelserna. Kontrollera nätet och försök igen.'; T.loadedAt = Date.now(); }
   T.loading = false;
+  if (x.state.view === 'har') return x.render();
   if (T.screen === 'list' && T.tab === 'hitta') { const el = $('#tur-langs'); if (el) el.innerHTML = langPick(); redrawList(); }
 }
 async function loadMineTab() {
@@ -1258,10 +1261,41 @@ export function resumeCard(all = false) {
   const now = loc(P.tour);
   return `<div class="card tur-resume">${now.waiting ? '<div class="skeleton"></div>' : `<h2 class="no-i18n">${esc(now.title)}</h2>`}<p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>`;
 }
+// Förslag på fliken Här: det som går att göra där man är, det närmaste först. Det som går att göra var som helst
+// kommer bara med när inget finns i närheten. Betalt föreslås bara för den som kan öppna det, se canOpen.
+const HERE_KM = 30, RIGHT_HERE_KM = 2, HERE_ROWS = 3;
+// Testare får öppna Storiways egna upplevelser, men inte skaparnas.
+const canOpen = (t) => !t.price || onSale() || x.cloud.account.admin || (t.owner === HOUSE && !!x.cloud.account.tester);
+const suggested = () => T.market.filter((t) => canOpen(t) && t.id !== P?.tour?.id);
+const nearHere = () => suggested().map((t) => ({ t, d: distTo(t) })).filter((a) => a.d != null && a.d < HERE_KM).sort((a, b) => a.d - b.d);
+const inMyLang = (t) => langsOf(t).includes(x.state.lang);
+// Listan hämtas högst en gång i timmen härifrån. T.loadedAt = 0 betyder att något har ändrats och att den ska hämtas om.
+const marketOld = () => T.loadedAt === 0 || Date.now() - (T.loadedAt || read('tours-market-at', 0)) > 36e5;
+// Kort rad: avståndet först, sedan det man behöver för att bestämma sig. Resten står när man öppnar den.
+const hereRow = (raw, d) => { const t = loc(raw); return t.waiting ? cardWait : `<button type="button" class="tur-card" data-tur="open" data-id="${esc(t.id)}">
+    ${/^data:image\//.test(t.thumb || '') ? `<img src="${esc(t.thumb)}" alt="">` : `<span class="tur-ph" aria-hidden="true">${icon(iconOf(t))}</span>`}
+    <span class="tur-txt"><b class="no-i18n">${esc(t.title.trim() || x.tr('Utan namn'))}</b>
+    <span class="meta">${[d != null ? `<b>${x.fmtDist(d)}</b>` : '', t.price ? `<span class="no-i18n">${esc(priceOf(t.price))}</span>` : '<span>Gratis</span>', `<span>${fmtTime(t.mins)}</span>`, anywhere(t) ? '' : `<span>${t.mode === 'drive' ? 'med bil' : 'till fots'}</span>`].filter(Boolean).join('<i> · </i>')}</span>
+    <span class="meta">${makerBadge(t)}${langBadge(t)}${t.ratingCount ? `<span class="tur-stars">${stars(t.ratingSum, t.ratingCount)}</span>` : ''}</span></span></button>`; };
+export function hereCard() {
+  if (x.state.lat == null) return '';
+  if (!T.loading && marketOld()) setTimeout(loadMarket);
+  const near = nearHere(), list = near.length ? near : suggested().filter(anywhere).sort((a, b) => inMyLang(b) - inMyLang(a)).map((t) => ({ t, d: null }));
+  if (!list.length) return '';
+  return `<div class="card tur-here"><h2 class="h-ic">${icon('play')}<span>${!near.length ? 'Gör något där du är' : near[0].d <= RIGHT_HERE_KM ? 'Upplevelser här' : 'Upplevelser i närheten'}</span></h2>
+    ${near.length ? '' : '<p class="meta">Det finns ingen upplevelse på plats i närheten än. De här går att göra var som helst.</p>'}
+    ${shortList('har-upplev', list.map(({ t, d }) => hereRow(t, d)), HERE_ROWS)}</div>`;
+}
+// Meningen som läses upp efter "Var är jag?". Varje upplevelse nämns en gång, och bara på språket som rösten talar.
+const mentioned = new Set();
+export function hereSentence() {
+  const a = x.state.lat == null || (P && !['setup', 'end'].includes(P.phase)) ? null : nearHere()[0], t = a && a.d <= RIGHT_HERE_KM ? loc(a.t) : null;
+  if (!t || t.waiting || t.lang !== x.state.lang || mentioned.has(t.id)) return '';
+  mentioned.add(t.id);
+  return `Här finns också upplevelsen ”${t.title.replace(/[”"]/g, '').trim()}”. Du hittar den på skärmen.`;
+}
 export function homeCard() {
-  const near = T.market.map((t) => ({ t, d: distTo(t) })).filter((a) => a.d != null && a.d < 30).sort((a, b) => a.d - b.d).slice(0, 2);
   return `${earnCard(x.state.lang, true)}${idolCard(x.state.lang, icon('feet'))}<div class="card"><h2>Upplevelser</h2><p class="meta">Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.</p>
-    ${near.map(({ t, d }) => cardHtml(t, d)).join('')}
     <div class="tur-ways"><button type="button" data-tur="home">${icon('play')}<b>Upplev andras</b><small>Turer, spel, quiz och berättelser</small></button><button type="button" class="make" data-tur="studio">${icon('pen')}<b>Skapa eget</b><small>Om vad du vill</small></button></div></div>`;
 }
 // Till "Vad ska vi göra?" (goda.js): turerna som går att köpa. Tom lista tills försäljningen är byggd och påslagen.
