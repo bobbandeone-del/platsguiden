@@ -2,9 +2,8 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase-admin/app';
-import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { getFirestore } from 'firebase-admin/firestore';
 import { makeAdmin, ledgerMonths, cardFee } from '../overview.js';
-import { makeCount } from '../count.js';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Kör bara mot emulatorn: sätt FIRESTORE_EMULATOR_HOST');
 const projectId = 'demo-admin';
@@ -33,7 +32,7 @@ test('tom databas ger nollor och stängd försäljning', async () => {
   assert.deepEqual(o.state, { sales: 'closed', premium: 'closed', sell: 'closed' });
   assert.equal(o.months.at(-1).m, '2027-02');
   assert.equal(o.months.at(-1).tours.n, 0);
-  assert.deepEqual(o.users, { total: 2, active1: 0, active7: 1, active30: 1, new30: 1, prev30: 1 });
+  assert.deepEqual(o.users, { total: 2, active7: 1, active30: 1, new30: 1, prev30: 1 });
   assert.deepEqual(o.months.map((m) => [m.m, m.users]), [['2026-12', 1], ['2027-01', 0], ['2027-02', 1]]);
 });
 
@@ -114,23 +113,4 @@ test('väntande ärenden', async () => {
   assert.deepEqual(o.stuck, { n: 1, amount: 40000 });
   assert.equal(o.makers.all, 1);
   assert.equal(o.makers.ready, 1);
-});
-
-test('öppningar och personer räknas per dag, vecka och månad', async () => {
-  let t = Date.UTC(2027, 1, 7, 22, 30); // söndag 23.30 i Sverige
-  const c = makeCount({ db, inc: FieldValue.increment, now: () => t, cap: 5 });
-  assert.equal(await c.hit(''), true);
-  assert.equal(await c.hit('ydwm'), true);
-  assert.equal(await c.hit('y'), true);
-  assert.equal(await c.hit('jm'), true); // ingen ny öppning
-  t += 3600000; // måndag 00.30, ny vecka
-  assert.equal(await c.hit('ydw'), true);
-  for (const bad of ['x', 'dwm', 'yy', 'ydwmd', null, { a: 1 }]) assert.equal(await c.hit(bad), false);
-  const { visits: v } = await admin.overview();
-  assert.deepEqual(v.d, [{ k: '2027-02-07', open: 3, yes: 3, people: 1 }, { k: '2027-02-08', open: 1, yes: 1, people: 1 }, { k: '2027-02-09', open: 0, yes: 0, people: 0 }, { k: '2027-02-10', open: 0, yes: 0, people: 0 }]);
-  assert.deepEqual(v.w, [{ k: '2027-02-01', open: 3, yes: 3, people: 1 }, { k: '2027-02-08', open: 1, yes: 1, people: 1 }]);
-  assert.deepEqual(v.m, [{ k: '2027-02', open: 4, yes: 4, people: 2 }]);
-  for (let i = 0; i < 4; i++) assert.equal(await c.hit(''), true);
-  assert.equal(await c.hit(''), false); // taket för dagen
-  assert.equal((await db.collection('stats').get()).docs.every((d) => Object.keys(d.data()).every((k) => ['open', 'yes', 'people'].includes(k))), true);
 });

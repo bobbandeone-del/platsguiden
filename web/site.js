@@ -6,21 +6,13 @@ const $ = (s) => document.querySelector(s);
 
 // Räkneexemplet. Reglaget går mellan prisnivåerna i priser.js.
 const priceEl = $('#price');
-// Summan rullar fram till det nya beloppet.
-let shown = 0, roll;
-function rollTo(sum) {
-  const from = shown, t0 = performance.now(), out = $('#total'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  cancelAnimationFrame(roll);
-  const f = (t) => { const k = still ? 1 : Math.max(0, Math.min(1, (t - t0) / 450)); shown = sum - (sum - from) * (1 - k) ** 3; out.textContent = example(Math.round(shown)); if (k < 1) roll = requestAnimationFrame(f); };
-  f(t0);
-}
 function calc() {
   const price = prices[priceEl.value], sold = Number($('#sold').value), s = split(price, lang);
   const d = prices[0] < 20 ? 2 : 0; // små belopp behöver decimaler
   const you = Number(s.you.toFixed(d)), vat = Number(s.vat.toFixed(d)), fee = Number(s.fee.toFixed(d)), us = price - you - vat - fee; // delarna går alltid ihop
   priceEl.setAttribute('aria-valuetext', $('#priceOut').textContent = example(price));
   $('#soldOut').textContent = num(sold);
-  rollTo(even(s.you * sold));
+  $('#total').textContent = example(even(s.you * sold));
   $('#p1').textContent = example(you, d);
   $('#p2').textContent = example(us, d);
   $('#p3').textContent = example(vat, d);
