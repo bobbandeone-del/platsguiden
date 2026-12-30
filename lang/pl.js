@@ -166,7 +166,7 @@ export default {
     "Alla spelar på sin egen telefon. Du bjuder in med en länk eller en QR-kod. De andra behöver inget konto.": "Każdy gra na swoim telefonie. Zapraszasz linkiem lub kodem QR. Inni nie potrzebują konta.",
     "Hur många är ni, med dig?": "Ilu was jest, razem z tobą?",
     "Med en hemlig förrädare": "Z tajnym zdrajcą",
-    "En av er får i smyg uppdraget att lura de andra. Kräver minst tre spelare.": "Jedno z was potajemnie ma oszukać pozostałych. Potrzeba co najmniej trzech graczy.",
+    "En av er får i smyg uppdraget att lura de andra. Kräver minst fyra spelare.": "Jedno z was potajemnie ma oszukać pozostałych. Potrzeba co najmniej czterech graczy.",
     "Gör i ordning spelet…": "Przygotowuję grę…",
     "Bjud in spelarna": "Zaproś graczy",
     "Kunde inte öppna inbjudan": "Nie udało się otworzyć zaproszenia",

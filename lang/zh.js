@@ -166,7 +166,7 @@ export default {
     "Alla spelar på sin egen telefon. Du bjuder in med en länk eller en QR-kod. De andra behöver inget konto.": "每个人用自己的手机玩。你用链接或二维码邀请。其他人不需要账户。",
     "Hur många är ni, med dig?": "包括你在内一共几个人？",
     "Med en hemlig förrädare": "加入秘密叛徒",
-    "En av er får i smyg uppdraget att lura de andra. Kräver minst tre spelare.": "你们中的一人会秘密得到欺骗其他人的任务。至少需要三名玩家。",
+    "En av er får i smyg uppdraget att lura de andra. Kräver minst fyra spelare.": "你们中的一人会秘密得到欺骗其他人的任务。至少需要四名玩家。",
     "Gör i ordning spelet…": "正在准备游戏…",
     "Bjud in spelarna": "邀请玩家",
     "Kunde inte öppna inbjudan": "无法打开邀请",

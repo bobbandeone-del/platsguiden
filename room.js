@@ -53,7 +53,7 @@ export function viewNew(R, name) {
     <p>Alla spelar på sin egen telefon. Du bjuder in med en länk eller en QR-kod. De andra behöver inget konto.</p>
     <form data-turform="room-new"><fieldset><legend>Hur många är ni, med dig?</legend><div class="chips">${Array.from({ length: p.max - p.min + 1 }, (_, i) => p.min + i).map((n) => `<button type="button" class="chip ${R.size === n ? 'on' : ''}" aria-pressed="${R.size === n}" data-tur="room-size" data-v="${n}">${n}</button>`).join('')}</div></fieldset>
       <label>Ditt namn<input class="tur-in" name="name" maxlength="30" required autocomplete="nickname" value="${esc(name)}"></label>
-      ${t.mole?.trim() ? `<label class="tur-check"><input type="checkbox" data-turbox="room-mole" ${R.mole ? 'checked' : ''} ${R.size < 3 ? 'disabled' : ''}><span><b>Med en hemlig förrädare</b><br>En av er får i smyg uppdraget att lura de andra. Kräver minst tre spelare.</span></label>` : ''}
+      ${t.mole?.trim() ? `<label class="tur-check"><input type="checkbox" data-turbox="room-mole" ${R.mole ? 'checked' : ''} ${R.size < MOLE_MIN ? 'disabled' : ''}><span><b>Med en hemlig förrädare</b><br>En av er får i smyg uppdraget att lura de andra. Kräver minst fyra spelare.</span></label>` : ''}
       <button class="primary" ${R.busy ? 'disabled' : ''}>${R.busy ? 'Gör i ordning spelet…' : 'Bjud in spelarna'}</button></form></div>`;
 }
 export function viewJoin(R, name) {
@@ -87,6 +87,7 @@ export function cluePanel(tour, s, room, me, tr) {
   if (!list.length) return room && all.length ? '<div class="card tur-clue"><p>Du har ingen egen ledtråd här. Fråga de andra vad de vet.</p></div>' : '';
   return `<div class="card tur-clue"><p class="eyebrow">${room ? 'Bara du ser det här' : 'I gruppspelet ser varje roll bara sin egen text'}</p>${list.map((c) => `<h2>${roleTag(c)}</h2><p class="no-i18n tur-pre tur-story">${esc(tr?.[c.id] || c.text)}</p>`).join('')}${room ? '<p class="meta">Berätta för de andra med egna ord, men visa inte skärmen.</p>' : ''}</div>`;
 }
+export const MOLE_MIN = 4; // färre än så: alla ledtrådar behövs, en förrädare gör gåtan olöslig
 export const molePanel = (tour, room, me) => (room?.mole && room.mole === me.pid ? `<details class="card tur-clue"><summary>Hemligt uppdrag, öppna när ingen ser</summary><p class="no-i18n tur-pre">${esc(tour.mole)}</p></details>` : room?.mole ? '<details class="card tur-clue"><summary>Hemligt uppdrag, öppna när ingen ser</summary><p>Du är inte förrädaren. Men någon annan är det.</p></details>' : '');
 export function teamPanel(tour, room, me) {
   const roles = (pid) => (room.cast[pid] || []).map((id) => tour.roles.find((r) => r.id === id)).filter(Boolean);

@@ -166,7 +166,7 @@ export default {
     "Alla spelar på sin egen telefon. Du bjuder in med en länk eller en QR-kod. De andra behöver inget konto.": "हर कोई अपने फ़ोन पर खेलता है। आप लिंक या QR कोड से बुलाते हैं। बाकी लोगों को खाते की ज़रूरत नहीं।",
     "Hur många är ni, med dig?": "आपको मिलाकर आप कितने लोग हैं?",
     "Med en hemlig förrädare": "एक गुप्त गद्दार के साथ",
-    "En av er får i smyg uppdraget att lura de andra. Kräver minst tre spelare.": "आप में से एक को चुपके से बाकियों को धोखा देने का मिशन मिलता है। कम से कम तीन खिलाड़ी चाहिए।",
+    "En av er får i smyg uppdraget att lura de andra. Kräver minst fyra spelare.": "आप में से एक को चुपके से बाकियों को धोखा देने का मिशन मिलता है। कम से कम चार खिलाड़ी चाहिए।",
     "Gör i ordning spelet…": "खेल तैयार हो रहा है…",
     "Bjud in spelarna": "खिलाड़ियों को बुलाएँ",
     "Kunde inte öppna inbjudan": "निमंत्रण नहीं खुला",
