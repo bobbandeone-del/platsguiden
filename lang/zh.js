@@ -305,7 +305,6 @@ export default {
     "Utkastet är sparat under Mina upplevelser.": "草稿已保存在“我的体验”中。",
     "Ta bort utkastet": "删除草稿",
     "Är den din? Logga in i appen med samma konto som på hemsidan, så öppnas den.": "这是你的吗？用与网站相同的账号登录应用，即可打开。",
-    "Du är i appen nu": "你现在在应用中",
     "Till hemsidan": "前往网站",
     "Det här är appen. På hemsidan storiway.com ser du också det du har skapat.": "这里是应用。你也可以在网站 storiway.com 上查看自己创作的内容。",
     "Utkastet är borttaget.": "草稿已删除。",

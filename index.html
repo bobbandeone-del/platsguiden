@@ -16,19 +16,19 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=54">
-  <link rel="stylesheet" href="tours.css?v=23">
+  <link rel="stylesheet" href="styles.css?v=55">
+  <link rel="stylesheet" href="tours.css?v=24">
   <link rel="stylesheet" href="games.css?v=3">
 </head>
 <body>
   <div class="app">
     <header class="bar">
-      <button type="button" class="brand" data-home aria-label="Storiway, till startsidan"><img src="icons/storiway.svg" alt="" width="30" height="30"><span>Storiway</span><small class="brand-app no-i18n">App</small></button>
+      <button type="button" class="brand" data-home aria-label="Storiway, till startsidan"><img src="icons/storiway.svg" alt="" width="30" height="30"><span>Storiway</span></button>
+      <div class="hop"><b class="no-i18n">App</b><a data-site="" aria-label="Till hemsidan" title="Till hemsidan"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9.5h18M6.5 7h.01M9.5 7h.01"/></svg></a></div>
       <div class="bar-btns"><label class="lang-pick icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><b class="lang-code no-i18n" aria-hidden="true"></b><select data-lang-pick aria-label="Innehållsspråk"></select></label><button id="btn-help" class="icon" aria-label="Så fungerar appen"><b aria-hidden="true">?</b></button>
       <button id="btn-settings" class="icon" aria-label="Inställningar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     </header>
 
-    <div id="site-bar" class="site-bar" hidden><div><span>Du är i appen nu</span><button type="button" class="link inline" id="site-login" data-acct="open" hidden>Logga in</button><a class="link inline" data-site="konto.html">Till hemsidan</a></div><button type="button" class="site-x" id="site-x" aria-label="Stäng">✕</button></div>
 
     <main id="view" class="view" aria-live="polite"></main>
 
@@ -137,7 +137,7 @@
       </select>
     </label>
     <div id="google-settings">
-      <label class="row"><span>Nyckel</span><input id="google-key" type="password" autocomplete="off" placeholder="Google API-nyckel" aria-label="Google API-nyckel"></label>
+      <label class="row"><span>Nyckel</span><input id="google-key" type="text" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Google API-nyckel" aria-label="Google API-nyckel"></label>
       <p id="google-key-status" class="meta key-status" aria-live="polite"></p>
       <label class="row"><span>Röst</span><select id="google-voice"></select></label>
       <button type="button" id="google-key-clear" class="link inline">Ta bort nyckeln från telefonen</button>
@@ -158,7 +158,7 @@
       </details>
     </div>
     <div id="azure-settings" hidden>
-    <label class="row"><span>Nyckel</span><input id="azure-key" type="password" autocomplete="off" placeholder="Azure-nyckel" aria-label="Azure-nyckel"></label>
+    <label class="row"><span>Nyckel</span><input id="azure-key" type="text" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Azure-nyckel" aria-label="Azure-nyckel"></label>
     <label class="row"><span>Region</span>
       <select id="azure-region">
         <option value="swedencentral">Sweden Central</option>
@@ -178,7 +178,7 @@
     </div></details>
     <details class="fold in-sheet"><summary><i data-ic="spark"></i><span class="fold-t"><b>AI-svar på frågor</b></span></summary><div class="fold-body">
     <p class="meta">Med en Gemini-nyckel svarar en AI på det du frågar, skrivet eller med rösten, utifrån allt appen vet om platsen. Kostar ungefär 1–2 öre per fråga. Nyckeln sparas i telefonen, och krypterad i kontot om du har valt en nyckelkod.</p>
-    <label class="row"><span>AI-nyckel</span><input id="ai-key" type="password" autocomplete="off" placeholder="Gemini API-nyckel" aria-label="Gemini API-nyckel"></label>
+    <label class="row"><span>AI-nyckel</span><input id="ai-key" type="text" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gemini API-nyckel" aria-label="Gemini API-nyckel"></label>
     <p id="ai-key-status" class="meta key-status" aria-live="polite"></p>
     <label class="row"><span>Berättarstil</span>
       <select id="story-style">
@@ -355,6 +355,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=127" type="module"></script>
+  <script src="app.js?v=128" type="module"></script>
 </body>
 </html>
