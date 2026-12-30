@@ -1498,6 +1498,7 @@ export default {
     "Reseguiden är på · tryck för att stänga av": "La guía está activada · toca para desactivarla",
     "Startsidan. Den stora knappen": "La pantalla de inicio. El botón grande",
     "Stopp": "Parar",
+    "Paus": "Pausa",
     "Stopp på vägen, t.ex. Gränna": "Parada en el camino, p. ej. Gränna",
     "Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.": "Haz una pregunta sobre el lugar, por escrito o con la voz. También está el quiz para el coche, con temas para niños y adultos.",
     "Stäng": "Cerrar",

@@ -1499,6 +1499,7 @@ export default {
     "Reseguiden är på · tryck för att stänga av": "Przewodnik jest włączony · dotknij, żeby wyłączyć",
     "Startsidan. Den stora knappen": "Ekran główny. Duży przycisk",
     "Stopp": "Stop",
+    "Paus": "Pauza",
     "Stopp på vägen, t.ex. Gränna": "Przystanek po drodze, np. Gränna",
     "Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.": "Zadaj pytanie o to miejsce, wpisz je lub powiedz. Jest tu też quiz samochodowy z tematami dla dzieci i dorosłych.",
     "Stäng": "Zamknij",
