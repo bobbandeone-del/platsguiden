@@ -325,8 +325,14 @@ async function createMystery() {
   if (!pos) { x.toast('Hittar inte din position. Välj själv var stoppen ska ligga.'); return openEditor(t.id, 0); }
   openTour(t.id); ensureCity(t.id);
 }
+// Den första får man skapa utan konto. Nästa kräver ett, och det man redan har finns kvar.
+const makeGate = (fn) => (getAll().some((t) => !isEmpty(t)) ? x.gate('more', fn) : fn());
+const askSave = () => { if (x.cloud.savedIn() === 'phone' && navigator.onLine !== false) x.askLogin('draft'); };
 export function create(kind) {
-  if (kind === 'quiz') return x.openQuiz(); // enkla rutan i own-quiz.js
+  if (kind === 'quiz') return x.openQuiz(); // enkla rutan i own-quiz.js, som frågar själv
+  return makeGate(() => make(kind));
+}
+function make(kind) {
   if (kind === 'mystery') return createMystery();
   // Ett färdigt spel visas direkt, så att man kan spela det eller ändra det.
   if (TEMPLATES.find((a) => a.k === kind)?.ready) {
@@ -341,7 +347,7 @@ export function create(kind) {
   putMine(t, false); T.tab = 'mina'; showResa(); openEditor(t.id);
 }
 const SAVED = {
-  phone: 'Det du skapar sparas bara i den här telefonen. Logga in för att spara det i kontot och dela det.',
+  phone: 'Det du har skapat ligger bara i den här telefonen. Logga in för att spara det i kontot, dela det och skapa mer.',
   account: 'Det du skapar sparas i ditt konto.',
   waiting: 'Kontot går inte att nå just nu. Det du skapar sparas i telefonen och läggs i ditt konto nästa gång det går.',
 };
@@ -1550,6 +1556,7 @@ async function endRoom() {
 // Ett quiz med bara vanliga frågor ändras i den enkla rutan och spelas i Bilfrågesporten (own-quiz.js).
 const plainQuiz = (t) => typesOf(t).includes('quiz') && !t.roles?.length && t.steps.length > 0 && t.steps.every((s) => s.free && s.ch?.type === 'quiz' && s.ch.options.length === 4 && !s.name.trim() && !s.story.trim() && !s.img && !s.aud && !s.ar);
 export const ownQuiz = {
+  gate: makeGate, askSave,
   all: () => getAll().filter(plainQuiz),
   get: getMine, put: (t) => putMine(t), remove: destroy,
   make: () => ({ ...newTour(TEMPLATES.find((a) => a.k === 'quiz')), steps: [] }),
@@ -1579,7 +1586,7 @@ async function closeEditor() {
   leaveEditor(onlyMine(t) ? 'Upplevelsen är sparad. Bara du ser den tills du delar den.' : 'Ändringarna är sparade.');
 }
 function dropEmpty(t) { if (E?.id === t.id) E = null; removeLocal(t.id); if (t.savedAt) store.deleteTour(t.id).catch(() => {}); }
-function leaveEditor(note) { const id = E.id; E = null; T.tab = 'mina'; openTour(id); ensureCity(id); x.toast(note); }
+function leaveEditor(note) { const id = E.id; E = null; T.tab = 'mina'; openTour(id); ensureCity(id); x.toast(note); askSave(); }
 function askLeave(t) {
   $('#tur-leave-miss').innerHTML = problems(t).map((m) => `<li>${m.text}</li>`).join('');
   $('#tur-leave').showModal();

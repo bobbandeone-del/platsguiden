@@ -7,7 +7,7 @@
 // Spökberättelserna i sagor.js: voices(SAGOR, ['sv', 'en']). Texterna ligger i berattelser/{språk}.js och är öppna, men rösten sparas på samma sätt.
 // Går att köra igen: ljud som redan är gjort av samma text hoppas över, en ändrad text görs om av sig själv.
 // Kostnad: ungefär 2,7 ljudtoken per tecken, 9 dollar per miljon token till och med 2026, sedan 18. maxTokens är en spärr per körning.
-import * as cloud from '../../cloud.js?v=27';
+import * as cloud from '../../cloud.js?v=28';
 import { splitMedia } from '../../tours-cloud.js?v=12';
 
 export const LANGS = ['sv', 'en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];

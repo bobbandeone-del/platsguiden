@@ -2,6 +2,26 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  // Logga in för mer (login.js) och räkningen (rakna.js)
+  ['Kontot är gratis.', 'The account is free.', 'Das Konto ist kostenlos.'],
+  ['Logga in för att spara', 'Sign in to save', 'Zum Speichern anmelden'],
+  ['Kontot är gratis, och det du sparar följer med om du byter telefon. Det du nyss gjorde sparas så fort du är inne.', 'The account is free, and what you save comes with you if you change phones. What you just did is saved as soon as you are signed in.', 'Das Konto ist kostenlos, und was du speicherst, bleibt dir auch auf einem neuen Telefon erhalten. Was du gerade gemacht hast, wird gespeichert, sobald du angemeldet bist.'],
+  ['Spara det i ditt konto', 'Save it to your account', 'In deinem Konto speichern'],
+  ['Det du har skapat ligger kvar i den här telefonen. Logga in så sparas det också i ditt konto, som är gratis.', 'What you have created stays on this phone. Sign in and it is also saved to your account, which is free.', 'Was du erstellt hast, bleibt auf diesem Telefon. Melde dich an, dann wird es auch in deinem kostenlosen Konto gespeichert.'],
+  ['Logga in för att skapa mer', 'Sign in to create more', 'Anmelden, um mehr zu erstellen'],
+  ['Det du redan har skapat ligger kvar och följer med till kontot. Kontot är gratis.', 'What you have already created stays and comes with you to the account. The account is free.', 'Was du schon erstellt hast, bleibt erhalten und kommt mit ins Konto. Das Konto ist kostenlos.'],
+  ['Använd e-post i stället', 'Use email instead', 'Stattdessen E-Mail verwenden'],
+  ['Webbläsaren stoppade inloggningsfönstret. Tillåt popup-fönster och försök igen.', 'The browser blocked the sign-in window. Allow pop-ups and try again.', 'Der Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups und versuche es noch einmal.'],
+  ['Får vi räkna dig?', 'May we count you?', 'Dürfen wir dich mitzählen?'],
+  ['Vi vill veta hur många som använder Storiway. Säger du ja sparar telefonen när du senast räknades. Vi får bara veta att någon har använt appen, inte vem, var eller till vad.', 'We want to know how many people use Storiway. If you say yes, your phone saves when you were last counted. We only learn that someone has used the app, not who, where or for what.', 'Wir möchten wissen, wie viele Menschen Storiway nutzen. Wenn du Ja sagst, speichert dein Telefon, wann du zuletzt gezählt wurdest. Wir erfahren nur, dass jemand die App genutzt hat, nicht wer, wo oder wofür.'],
+  ['Ja, räkna mig', 'Yes, count me', 'Ja, zählt mich mit'],
+  ['Tack! Du kan ändra dig under ⚙.', 'Thank you! You can change your mind under ⚙.', 'Danke! Du kannst es unter ⚙ jederzeit ändern.'],
+  ['Räkna mig i statistiken', 'Count me in the statistics', 'In der Statistik mitzählen'],
+  ['Då sparar telefonen när du senast räknades. Vi ser bara hur många som använder appen, inte vem du är.', 'Your phone then saves when you were last counted. We only see how many people use the app, not who you are.', 'Dein Telefon speichert dann, wann du zuletzt gezählt wurdest. Wir sehen nur, wie viele die App nutzen, nicht wer du bist.'],
+  ['Du kan prova allt utan konto. Logga in när du vill spara, skapa, köpa, dela eller starta ett gruppspel. Kontot är gratis.', 'You can try everything without an account. Sign in when you want to save, create, buy, share or start a group game. The account is free.', 'Du kannst alles ohne Konto ausprobieren. Melde dich an, wenn du etwas speichern, erstellen, kaufen, teilen oder ein Gruppenspiel starten möchtest. Das Konto ist kostenlos.'],
+  ['Det du har skapat ligger bara i den här telefonen. Logga in för att spara det i kontot, dela det och skapa mer.', 'What you have created is only on this phone. Sign in to save it to your account, share it and create more.', 'Was du erstellt hast, liegt nur auf diesem Telefon. Melde dich an, um es im Konto zu speichern, zu teilen und mehr zu erstellen.'],
+  ['Du loggar in när du sparar, så följer platserna med om du byter telefon.', 'You sign in when you save, so your places come with you if you change phones.', 'Beim Speichern meldest du dich an, damit deine Orte auch auf einem neuen Telefon da sind.'],
+  ['Du kan prova Storiway direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:', 'You can try Storiway right away, free and without an account. With two keys of your own it gets much better:', 'Du kannst Storiway sofort ausprobieren, kostenlos und ohne Konto. Mit zwei eigenen Schlüsseln wird es viel besser:'],
   // Förberedelser (prep.js) och hoppa tillbaka i uppläsningen
   ['Hoppa tillbaka 10 sekunder', 'Go back 10 seconds', '10 Sekunden zurück'],
   ['Förbered innan ni börjar', 'Get ready before you start', 'Vorbereiten, bevor ihr anfangt'],
@@ -864,7 +884,6 @@ const ROWS = [
   ['Startar när man kommer fram till platsen.', 'Starts when you arrive at the place.', 'Startet, wenn man am Ort ankommt.'],
   ['Det du skapar sparas i ditt konto.', 'What you create is saved in your account.', 'Was du erstellst, wird in deinem Konto gespeichert.'],
   ['Kontot går inte att nå just nu. Det du skapar sparas i telefonen och läggs i ditt konto nästa gång det går.', 'Your account can\'t be reached right now. What you create is saved on your phone and will be added to your account next time it works.', 'Dein Konto ist gerade nicht erreichbar. Was du erstellst, wird auf dem Handy gespeichert und beim nächsten Mal in dein Konto übernommen.'],
-  ['Det du skapar sparas bara i den här telefonen. Logga in för att spara det i kontot och dela det.', 'What you create is only saved on this phone. Sign in to save it to your account and share it.', 'Was du erstellst, ist nur auf diesem Handy gespeichert. Melde dich an, um es im Konto zu speichern und zu teilen.'],
   ['Prova själv', 'Try it yourself', 'Selbst ausprobieren'],
   ['Starta', 'Start', 'Starten'],
   ['Avsluta', 'End', 'Beenden'],
@@ -1481,7 +1500,6 @@ const ROWS = [
   ['Logga in med Google', 'Sign in with Google', 'Mit Google anmelden'],
   ['Logga in med e-post i stället', 'Sign in with email instead', 'Stattdessen mit E-Mail anmelden'],
   ['Logga in ovan först, så sparas nycklarna i ditt konto. Då räcker det att klistra in dem en gång, till exempel på datorn, och sedan logga in i telefonen.', 'Sign in above first and the keys are saved in your account. Then you only need to paste them once, for example on a computer, and sign in on the phone.', 'Melde dich oben zuerst an, dann werden die Schlüssel in deinem Konto gespeichert. Du musst sie nur einmal einfügen, etwa am Computer, und dich dann am Telefon anmelden.'],
-  ['Logga in så sparas dina nycklar och inställningar, och du kan dela platser med vänner. Utan konto fungerar allt annat som vanligt.', 'Sign in to save your keys and settings and share places with friends. Without an account everything else works as usual.', 'Melde dich an, um Schlüssel und Einstellungen zu speichern und Orte mit Freunden zu teilen. Ohne Konto funktioniert alles andere wie gewohnt.'],
   ['Lägg in ett betalkort.', 'Add a payment card.', 'Hinterlege eine Zahlungskarte.'],
   ['Lägg in ett mål ovan så letar jag längs vägen i stället.', 'Enter a destination above and I will search along the route instead.', 'Gib oben ein Ziel ein, dann suche ich entlang der Route.'],
   ['Längd', 'Length', 'Länge'],
@@ -1527,7 +1545,6 @@ const ROWS = [
   ['Planera resan', 'Plan the trip', 'Reise planen'],
   ['Platserna du besöker hamnar här av sig själva. Lägg till egna anteckningar och bilder, och dela dagboken när resan är slut.', 'The places you visit end up here automatically. Add your own notes and photos, and share the diary when the trip is over.', 'Besuchte Orte landen automatisch hier. Füge eigene Notizen und Fotos hinzu und teile das Tagebuch nach der Reise.'],
   ['Storiway berättar om platsen där du är, med hjälp av din position, Wikipedia, Wikidata och OpenStreetMap.', 'Storiway tells you about the place where you are, using your location, Wikipedia, Wikidata and OpenStreetMap.', 'Storiway erzählt dir vom Ort, an dem du bist – mithilfe deines Standorts, Wikipedia, Wikidata und OpenStreetMap.'],
-  ['Storiway fungerar direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:', 'Storiway works right away, free and without an account. With two keys of your own it gets much better:', 'Storiway funktioniert sofort, kostenlos und ohne Konto. Mit zwei eigenen Schlüsseln wird es viel besser:'],
   ['Storiway är din reseguide i bilen och på promenaden. Ett tryck räcker, sedan berättar den.', 'Storiway is your travel guide in the car and on walks. One tap and it starts telling.', 'Storiway ist dein Reiseführer im Auto und beim Spaziergang. Ein Tipp genügt, dann erzählt sie.'],
   ['Prata med appen', 'Talk to the app', 'Mit der App sprechen'],
   ['Prova nu: var är jag?', 'Try now: where am I?', 'Jetzt testen: Wo bin ich?'],
@@ -1793,7 +1810,6 @@ const ROWS = [
   ['Var i 5 olika län', 'Be in 5 different Swedish counties', 'Sei in 5 verschiedenen schwedischen Provinzen'],
   ['Var i alla 21 län', 'Be in all 21 Swedish counties', 'Sei in allen 21 schwedischen Provinzen'],
   ['Var i 2 länder', 'Be in 2 countries', 'Sei in 2 Ländern'],
-  ['Platserna sparas bara i din telefon.', 'The places are only stored on your phone.', 'Die Orte werden nur auf deinem Telefon gespeichert.'],
   ['Platserna sparas i telefonen och i ditt konto, och bara du ser dem tills du delar dem.', 'The places are stored on your phone and in your account, and only you see them until you share them.', 'Die Orte werden auf deinem Telefon und in deinem Konto gespeichert, und nur du siehst sie, bis du sie teilst.'],
   ['Spara platsen', 'Save the place', 'Ort speichern'],
   ['Dela mina platser', 'Share my places', 'Meine Orte teilen'],
@@ -2398,7 +2414,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 72; // höj när en fil i lang/ ändras
+const PACK_VERSION = 73; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
