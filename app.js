@@ -5,10 +5,10 @@
 
 import * as cloud from './cloud.js?v=25';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=38';
+import * as tours from './tours.js?v=39';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
 import { initGames, openGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, resumeGame, dropGame, parkedCard } from './games.js?v=5';
-import * as i18n from './i18n.js?v=62';
+import * as i18n from './i18n.js?v=63';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -5121,6 +5121,7 @@ function renderHomeContent() {
   }
   const spot = closest(), here = spot?.name ? spot : nearbyList()[0];
   if (here && here.dist != null && here.dist < 1) html += card('Precis här', here.name ? sightItem(here) : articleItem(here), 'pin');
+  html += tours.hereCard();
   const ca = state.cityArticle;
   if (ca) html += card(`Om ${ca.title}`, `${ca.intro ? `<p>${esc(firstSentences(ca.intro, 4))}</p>` : ''}${sourceLink(ca)}${foreignArticle(ca) ? `<p class="meta">${foreignArticle(ca)}</p>` : ''}`, 'book');
   else if (state.loading) html += skeleton('Om platsen');
@@ -5778,7 +5779,7 @@ async function whereAmI() {
       if (myId !== narrationId) return;
     }
     hereScene();
-    speak(narration, state.settlement?.name || 'Platsen');
+    speak([narration, tours.hereSentence()].filter(Boolean).join(' '), state.settlement?.name || 'Platsen');
     // Historiska händelser kan ta en stund att hämta; läs upp dem efteråt när de kommer.
     if (state.events === undefined) {
       setBusy(false);
