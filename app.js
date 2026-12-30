@@ -5,10 +5,10 @@
 
 import * as cloud from './cloud.js?v=26';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=45';
+import * as tours from './tours.js?v=46';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=3';
-import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=7';
-import * as i18n from './i18n.js?v=69';
+import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=8';
+import * as i18n from './i18n.js?v=70';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -3705,11 +3705,13 @@ function walkCard() {
 
 // Tiden räknas från starten, så den visas bara när rutten är uträknad.
 const pickedCard = () => (trip.to && trip.picked.length ? card('Dina stopp', trip.picked.map((p, i) => `<div class="trip-row"><span class="dot stop"></span><span class="trip-name">${esc(p.name)}${trip.route && p.eta != null ? ` <span class="meta">· om ca ${fmtMin(p.eta)}</span>` : ''}</span><button class="link inline" data-trip="unpick" data-i="${i}">Ta bort</button></div>`).join('')) : '');
+// Fliken Upplev längst ner: upplevelserna och sällskapsspelen. Den delar vy med Resa (trip.mode 'turer'), trip.exp är vad som visas.
+const expTabs = () => `<div class="segmented two ic-tabs" role="tablist">${[['turer', 'Upplevelser', 'play'], ['spel', 'Spela tillsammans', 'game']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.exp || 'turer') === k}" data-exp="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
 function renderTrip() {
   const r = trip.route;
-  const modeTabs = `<div class="segmented three ic-tabs" role="tablist">${[['resa', 'Resa till', 'car'], ['utflykt', 'Utflykt', 'route'], ['turer', 'Upplevelser', 'play']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
+  const modeTabs = `<div class="segmented two ic-tabs" role="tablist">${[['resa', 'Resa till', 'car'], ['utflykt', 'Utflykt', 'route']].map(([k, l, ic]) => `<button role="tab" aria-selected="${(trip.mode || 'resa') === k}" data-tripmode="${k}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
   if (tours.making() && !tours.fullScreen()) return `<div class="view-head"><div><h1>Skapa eget</h1></div></div>${tours.render()}`;
-  if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Upplevelser</h1></div></div>${modeTabs}${parkedCard()}${tours.render()}${gamesCard()}`;
+  if (trip.mode === 'turer') return tours.fullScreen() ? tours.render() : `<div class="view-head"><div><p class="eyebrow">Upptäck</p><h1>Upplevelser</h1></div></div>${expTabs()}${parkedCard()}${trip.exp === 'spel' ? gamesCard() : tours.render()}`;
   if (trip.mode === 'utflykt') return `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Utflykt</h1></div></div>${modeTabs}${walkCard()}${renderOuting()}`;
   const stopRows = trip.stops.map((st, i) => `<div class="trip-row"><span class="dot stop${st.sleep ? ' sleep' : ''}"></span><span class="trip-name">${esc(st.name)}${st.sleep ? ' <span class="badge">Övernattning</span>' : ''}</span><button type="button" class="link inline" data-trip="rmstop" data-i="${i}">Ta bort</button></div>`).join('');
   let html = `<div class="view-head"><div><p class="eyebrow">Planera</p><h1>Resan</h1></div>${r && trip.sights ? listenBtn(tripNarration(), 'Läs upp') : ''}</div>${modeTabs}
@@ -5552,8 +5554,14 @@ const VIEWS = { har: renderHome, historia: renderHistory, sevart: renderSights, 
 
 // Fliken som lyser längst ner. Skapa är ingen egen vy, se making() i tours.js.
 function markTabs() {
-  const on = tours.making() ? 'skapa' : { land: 'har', goda: 'resa', spel: 'resa' }[state.view] || state.view;
+  const on = tours.making() ? 'skapa' : state.view === 'resa' && trip.mode === 'turer' ? 'upplev' : { land: 'har', goda: 'upplev', spel: 'upplev' }[state.view] || state.view;
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === on)));
+}
+function openExp() {
+  trip.mode = 'turer';
+  if (tours.wasMaking()) tours.leaveMake();
+  if (state.view === 'spel') trip.exp = 'spel';
+  setView('resa');
 }
 function render() {
   updateDrive();
@@ -5942,13 +5950,17 @@ function init() {
   });
   $('#settings-close').addEventListener('click', () => $('#settings').close());
   $('#player-stop').addEventListener('click', stopSpeaking);
+  // 'Upplev' är redan en rubrik (Upplev landet) med andra översättningar.
+  $('#tab-upplev').textContent = state.lang === 'sv' ? 'Upplev' : i18n.t('Upplev andras');
   $('#tabs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-view]');
     if (!b) return;
     unlockSpeech();
     stopSpeaking();
     if (b.dataset.view === 'skapa') return tours.openMake();
-    if (b.dataset.view === 'resa' && (tours.making() || (state.view !== 'resa' && tours.wasMaking()))) { tours.leaveMake(); trip.mode = 'resa'; }
+    if (b.dataset.view === 'upplev') return openExp();
+    // Upplev och Skapa ligger i samma vy som Resa. En tur som pågår pausas, som när man byter till en annan flik.
+    if (b.dataset.view === 'resa' && trip.mode === 'turer') { if (tours.wasMaking()) tours.leaveMake(); else if (state.view === 'resa') tours.leaving(); trip.mode = trip.last || 'resa'; }
     setView(b.dataset.view, { read: true });
   });
   $('#view').addEventListener('click', (e) => {
@@ -6036,7 +6048,9 @@ function init() {
     const sec = e.target.closest('[data-section]');
     if (sec) { trip.section = sec.dataset.section; return render(); }
     const tm = e.target.closest('[data-tripmode]');
-    if (tm) { trip.mode = tm.dataset.tripmode; return render(); }
+    if (tm) { trip.mode = trip.last = tm.dataset.tripmode; return render(); }
+    const ex = e.target.closest('[data-exp]');
+    if (ex) { trip.exp = ex.dataset.exp; return render(); }
     const gd = e.target.closest('[data-goda]');
     if (gd) return godaClick(gd);
     const ld = e.target.closest('[data-land]');
@@ -6174,7 +6188,7 @@ function init() {
   tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer,
     distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, askQuit, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, openQuiz: openOwnQuiz });
   initOwnQuiz({ esc, heading, tr: (s) => i18n.t(s, true), confirmDelete, play: playOwnQuiz, mine: tours.ownQuiz, changed: () => { if (!quiz.qs && !quiz.loading) drawQuiz(); } });
-  initGames({ state, cloud, esc, render, setView, showList: () => { tours.leaveMake(); trip.mode = 'turer'; setView('resa'); $('#spel-kort')?.scrollIntoView({ block: 'start' }); } });
+  initGames({ state, cloud, esc, render, setView, showList: () => { tours.leaveMake(); trip.mode = 'turer'; trip.exp = 'spel'; setView('resa'); } });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
   $('#account').addEventListener('toggle', (e) => { if (e.target.id === 'acct-mail') $('#acct-mail-box').innerHTML = e.target.open ? MAIL_FORM : ''; }, true);

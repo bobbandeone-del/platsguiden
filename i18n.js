@@ -761,6 +761,8 @@ const ROWS = [
   ['Spara eller dela bilderna', 'Save or share the photos', 'Fotos speichern oder teilen'],
   ['Bilderna finns bara i den här telefonen och tas bort när du trycker Klar.', 'The photos are only on this phone and are deleted when you tap Done.', 'Die Fotos sind nur auf diesem Handy und werden gelöscht, wenn du auf Fertig tippst.'],
   ['Upplevelser', 'Experiences', 'Erlebnisse'],
+  ['Upplevelser och spel', 'Experiences and games', 'Erlebnisse und Spiele'],
+  ['Turer, quiz och berättelser som andra har gjort, och sällskapsspel att spela tillsammans var ni än är.', 'Tours, quizzes and stories made by others, and party games to play together wherever you are.', 'Touren, Quiz und Geschichten von anderen und Gesellschaftsspiele, die ihr überall zusammen spielen könnt.'],
   ['Gratis', 'Free', 'Gratis'],
   ['Upplevelser här', 'Experiences here', 'Erlebnisse hier'],
   ['Upplevelser i närheten', 'Experiences nearby', 'Erlebnisse in der Nähe'],
@@ -2175,7 +2177,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 65; // höj när en fil i lang/ ändras
+const PACK_VERSION = 66; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

@@ -16,7 +16,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=55">
+  <link rel="stylesheet" href="styles.css?v=56">
   <link rel="stylesheet" href="tours.css?v=24">
   <link rel="stylesheet" href="games.css?v=3">
 </head>
@@ -80,6 +80,7 @@
       <button data-view="historia" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10M2.5 10h19L12 3z"/></svg>Historia</button>
       <button data-view="sevart" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Sevärt</button>
       <button data-view="resa" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg>Resa</button>
+      <button data-view="upplev" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span id="tab-upplev" class="no-i18n">Upplev</span></button>
       <button data-view="skapa" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Skapa</button>
       <button data-view="fraga" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.7A8 8 0 1 1 21 12z"/></svg>Fråga</button>
     </nav>
@@ -304,9 +305,8 @@
       <dt>Historia</dt><dd>Händelser och historiska platser i närheten. Tryck på ett kort för att läsa mer, eller på <b>Hör mer</b> för att få det uppläst.</dd>
       <dt>Sevärt</dt><dd>Karta och lista över sevärdheter runt dig. <b>Hitta hit</b> öppnar vägbeskrivningen i Google Maps.</dd>
       <dt>Resa</dt><dd>Skriv vart du ska. Appen visar sevärt, mat och pauser (laddning, toaletter, rastplatser) längs vägen. <b>+ Stopp</b> lägger till ett stopp, och hela rutten öppnas i Google Maps. Du kan också ladda ner resan så att den fungerar utan nät.</dd>
-      <dt>Upplevelser</dt><dd>Finns under Resa. Här hittar du turer, spel, quiz och berättelser som andra har gjort.</dd>
+      <dt>Upplevelser och spel</dt><dd>Turer, quiz och berättelser som andra har gjort, och sällskapsspel att spela tillsammans var ni än är.</dd>
       <dt>Skapa</dt><dd>Gör en egen tur, ett spel eller en berättelse. Välj en mall och lägg till platserna en i taget. Dela med vänner via en länk, eller skicka in för granskning så att alla kan hitta det du gjort.</dd>
-      <dt>Spela tillsammans</dt><dd>Sällskapsspel som fungerar var som helst. De finns under <b>Resa</b> och <b>Upplevelser</b>, längst ner i listan.</dd>
       <dt>Fråga</dt><dd>Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.</dd>
     </dl>
     </div></details>
@@ -317,7 +317,7 @@
       <dt>Reseguiden</dt><dd>Slå på den när du kör. Appen säger då själv till när du närmar dig något intressant och frågar om du vill åka dit. Skärmen behöver vara tänd.</dd>
       <dt>Körläge</dt><dd>En enkel skärm med karta och stora knappar: <b>Berätta</b>, <b>Reseguiden</b>, <b>Åk dit</b> och <b>Tyst</b>. Gjord för att vara lätt att använda i bilen. <span>Medan appen berättar visas en karta och en bild på platsen. Frågan om du vill åka dit försvinner av sig själv efter 15 sekunder om du inte svarar.</span></dd>
       <dt>☆ Stjärnan</dt><dd>Sparar platsen bland dina favoriter.</dd>
-      <dt>Vad ska vi göra?</dt><dd>Finns under <b>Resa</b> och <b>Upplevelser</b> när det finns något att föreslå. Svara på tre frågor och få förslag på en dejt eller något kul. Förslagen är sådant som Storiway tjänar på, från oss själva och våra partner.</dd>
+      <dt>Vad ska vi göra?</dt><dd>Finns under <b>Upplevelser</b> när det finns något att föreslå. Svara på tre frågor och få förslag på en dejt eller något kul. Förslagen är sådant som Storiway tjänar på, från oss själva och våra partner.</dd>
       <dt>Annons</dt><dd>Knappar märkta <b>Annons</b> går till en partner, till exempel för biljetter. Bokar du där får Storiway provision. Det påverkar aldrig vad guiden berättar eller i vilken ordning platser visas. När du kör sparas bokningen till senare.</dd>
       <dt>Tyck till</dt><dd>Saknar du något, eller kan något bli bättre? Tryck på <b>Tyck till</b> längst ner på startsidan eller här nedanför. Är fakta fel om en plats finns <b>Rapportera fel</b> i varje öppnat kort.</dd>
     </dl>
@@ -355,6 +355,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=128" type="module"></script>
+  <script src="app.js?v=129" type="module"></script>
 </body>
 </html>

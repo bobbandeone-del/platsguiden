@@ -376,6 +376,8 @@ export default {
     "Spara eller dela bilderna": "Salvar ou compartilhar as fotos",
     "Bilderna finns bara i den här telefonen och tas bort när du trycker Klar.": "As fotos estão só neste telefone e são apagadas quando você toca em Pronto.",
     "Upplevelser": "Experiências",
+    "Upplevelser och spel": "Experiências e jogos",
+    "Turer, quiz och berättelser som andra har gjort, och sällskapsspel att spela tillsammans var ni än är.": "Passeios, quizzes e histórias feitos por outras pessoas, e jogos em grupo para jogar juntos onde vocês estiverem.",
     "Upplevelser här": "Experiências aqui",
     "Upplevelser i närheten": "Experiências por perto",
     "Gör något där du är": "Algo para fazer onde você está",

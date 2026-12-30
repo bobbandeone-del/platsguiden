@@ -1,4 +1,4 @@
-// Sällskapsspel från Storiway. Spelas var som helst. Listan ligger på sidan Upplevelser och spelen i appens vanliga yta (vyn 'spel').
+// Sällskapsspel från Storiway. Spelas var som helst. Listan ligger i fliken Upplev och spelen i appens vanliga yta (vyn 'spel').
 //   games/free-{språk}.js          gratiskorten, på alla appens språk
 //   products/{id}                  { title, price, total, status } i Firestore. Paketet heter allaspel
 //   products/{id}/content/{språk}  { cards } de betalda korten, JSON. Läses av den som har öppnat sitt köp
@@ -160,7 +160,7 @@ const facts = (g) => `<span class="no-i18n">${people(g)}</span> <span>personer</
 const langNote = (id) => (['sv', 'en'].includes(x.state.lang) || !(owned(id) || (salesOn() && S.products[id])) ? '' : '<p class="meta">De betalda korten finns på svenska och engelska.</p>');
 const msg = () => (S.msg ? `<p class="spel-err" role="alert">${S.msg}</p>` : '');
 
-// Listan över spelen, i kortet på sidan Upplevelser.
+// Listan över spelen, se gamesCard.
 function rows() {
   const st = quizStored(), row = (attrs, ic, name, text, more = '') => `<button type="button" class="item nofold spel-row1" ${attrs}>${tile(ic)}<span class="item-main"><b>${name}</b><span class="meta">${text}</span>${more ? `<span class="meta spel-facts">${more}</span>` : ''}</span></button>`;
   return (st ? row('data-games="quiz"', 'msg', 'Fortsätt quizet', 'Ni är mitt i Vem sa det?') : '')
@@ -386,8 +386,8 @@ async function openPage(id) {
   if (user()) loadBuy(id);
 }
 
-// Tillbaka till sidan Upplevelser, där spelen är utfällda.
-function toList() { S.screen = 'list'; S.open = true; x.showList(); }
+// Tillbaka till Spela tillsammans i fliken Upplev.
+function toList() { S.screen = 'list'; x.showList(); }
 
 const ACTS = {
   open: (v) => openPage(v),
@@ -457,13 +457,12 @@ export const parkedCard = () => (parked ? `<div class="card tur-resume"><h2>${ga
 export function dropGame() { quit(); quizLeave(); }
 // Ett spel pågår: då laddas appen inte om för en ny version.
 export const gamesBusy = () => showing() || !!parked;
-// Kortet sist på sidan Upplevelser. Visa spelen fäller ut listan på samma sida.
-export const gamesCard = () => `<div class="card" id="spel-kort"><h2>Spela tillsammans</h2><p class="meta">Sällskapsspel som fungerar var som helst: Snurra flaskan, Vem sa det?, Dejten och fler.</p>${S.open ? rows() : ''}<button type="button" class="${S.open ? 'link' : 'primary small'}" data-games="open" aria-expanded="${!!S.open}">${S.open ? 'Visa färre' : 'Visa spelen'}</button></div>`;
+// Listan under Spela tillsammans i fliken Upplev.
+export const gamesCard = () => `<div class="card" id="spel-kort"><h2>Spela tillsammans</h2><p class="meta">Sällskapsspel som fungerar var som helst: Snurra flaskan, Vem sa det?, Dejten och fler.</p>${rows()}</div>`;
 // Tryck på något med data-games någonstans i appen
 export function gamesTap(b, askQuit) {
   const a = b.dataset.games;
-  if (a === 'open') { S.open = !S.open; x.render(); document.querySelector('#spel-kort')?.scrollIntoView({ block: S.open ? 'start' : 'nearest', behavior: 'smooth' }); }
-  else if (a === 'play') openPage(b.dataset.id);
+  if (a === 'play') openPage(b.dataset.id);
   else if (a === 'quiz') { parked = null; S.id = 'vemsade'; S.screen = 'quiz'; quizInvite(); show(); }
   else if (a === 'resume') resumeGame();
   else if (a === 'quit') askQuit(() => { dropGame(); x.render(); });
