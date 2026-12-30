@@ -905,7 +905,7 @@ const narrNote = (t) => (teller(t) ? '<p class="meta">🎙️ <span>Berättarrö
 function unlockClip() { x.unlockSpeech(); if (!clip.dataset.ok) { clip.dataset.ok = '1'; clip.src = x.silentWav(); clip.play().catch(() => { delete clip.dataset.ok; }); } }
 // I gratisturerna och i Storiways egna upplevelser, utom där man får ledtrådar, kommer frågan först när berättelsen är slut, så att man hinner höra svaret (Robert, 30 dec 2026).
 const asks = (t, s) => !P?.room && (t.owner === START || (t.owner === HOUSE && !s.ar && !Object.keys(s.clues || {}).length)) && !!s.story && !!s.ch && s.ch.type !== 'mission' && !P?.done[s.id];
-const waits = (t, s) => asks(t, s) && !P?.noq && P?.asked !== s.id;
+const waits = (t, s) => asks(t, s) && !P?.noq && P?.asked !== s.id && !P?.done[s.id];
 // Frågorna går att stänga av (Robert, 30 dec 2026). Uppdragen står kvar. Valet gäller hela turen och följer med till nästa guidade tur,
 // men inte till spel och quiz, där frågorna är själva upplevelsen.
 const muted = (t, s) => !!P?.noq && asks(t, s);
@@ -922,7 +922,7 @@ function askAfter(s) {
   clearInterval(asking);
   let heard = false, quiet = 0, n = 0, token = 0;
   asking = setInterval(() => {
-    if (P?.phase !== 'here' || P.tour.steps[P.i]?.id !== s.id) return clearInterval(asking);
+    if (P?.phase !== 'here' || P.tour.steps[P.i]?.id !== s.id || P.done[s.id]) return clearInterval(asking);
     n++;
     if (x.isSpeaking()) { heard = true; quiet = 0; token = clipToken; } else quiet++;
     if (!(heard ? quiet > 2 : n > 30)) return; // 15 sekunder utan ljud: uppläsningen kom aldrig igång
@@ -1070,12 +1070,12 @@ function arrive() {
 }
 async function enterHere() {
   const { tour } = P, now = loc(tour), s = now.steps[P.i];
-  P.phase = 'here';
+  P.phase = 'here'; (P.was ||= {})[s.id] = true;
   if (s.ar && !s.ar.cam) findAll(s);
   savePlay();
   if (T.screen === 'play') draw(true);
   if (waits(tour, s)) askAfter(s);
-  if (leads()) hear(now, s, waits(tour, s) ? '' : s.ar?.cam ? 'Leta efter ledtrådar med kameran.' : s.ch && !muted(tour, s) && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
+  if (leads()) hear(now, s, waits(tour, s) ? '' : s.ar?.cam ? 'Leta efter ledtrådar med kameran.' : s.ch && !P.done[s.id] && !muted(tour, s) && (s.aud || s.story.trim()) ? 'Nu kommer en utmaning. Titta på skärmen.' : '');
   if (now.lang !== x.state.lang && x.gkey() && !tour.to) {
     const tx = [s.story, s.ch?.q || '', s.ch?.hint || '', ...(s.ch?.options || [])], clues = room.cluesOf(s, tour.roles || []), found = s.ar?.items.map((a) => a.text) || [];
     const r = await translated(tour, [...tx, ...clues.map((c) => c.text), ...found]);
@@ -1083,21 +1083,42 @@ async function enterHere() {
   }
 }
 function nextStop() {
+  if (P.room && P.i < G.i) { const { hints } = lookOf(G.hint); return push({ hint: lookCode(P.i + 1 < G.i ? P.i + 1 : -1, hints) }); }
   if (P.room) return push({ i: P.i + 1, ...(P.tour.steps[P.i + 1]?.free ? { here: P.i + 1 } : {}) });
   enterStep(P.i + 1);
 }
+// En sida tillbaka. Svaren ligger per del i P.done, så en besvarad fråga visar bara sitt resultat och ger inga nya poäng.
+function prevStep() {
+  if (P.i < 1) return;
+  if (P.room) return push({ hint: lookCode(P.i - 1, lookOf(G.hint).hints) });
+  enterStep(P.i - 1);
+}
+// Rummet i ett gruppspel går bara framåt (databasreglerna), så en titt bakåt ligger i heltalet hint tillsammans med ledtrådarna:
+// 0 och uppåt är delen vars ledtråd är öppnad, -1 är ingenting, och lägre tal bär både delen man tittar på och en bit för varje öppnad ledtråd.
+export function lookOf(v) {
+  if (!Number.isSafeInteger(v) || v === -1) return { back: -1, hints: 0 };
+  if (v >= 0) return { back: -1, hints: v < 41 ? 2 ** v : 0 };
+  return { back: ((-1 - v) % 64) - 1, hints: Math.floor((-1 - v) / 64) };
+}
+export function lookCode(back, hints) {
+  if (back < 0 && Number.isInteger(Math.log2(hints))) return Math.log2(hints);
+  return -1 - (back + 1) - 64 * hints;
+}
+const hinted = (hints, i) => Math.floor(hints / 2 ** i) % 2 === 1;
 // Ett dubbeltryck, eller två som trycker nästan samtidigt i ett gruppspel, ska inte hoppa över en del.
 let enteredAt = 0;
-function nextTap() { if (Date.now() - enteredAt > (P.room ? 1500 : 600)) nextStop(); }
-function enterStep(i) {
+const pageTap = (fn) => { if (Date.now() - enteredAt > (P.room ? 1500 : 600)) fn(); };
+// seen: gruppen har redan varit framme vid delen, så vägen dit berättas inte.
+function enterStep(i, seen = false) {
   enteredAt = Date.now();
-  x.stopSpeaking(); stopClip(); stopClock();
-  P.i = i; P.pick = null; P.wrong = ''; P.show = false; P.hint = false; P.picked = []; P.mix = null;
+  x.stopSpeaking(); stopClip(); stopClock(); forgetSpot();
+  if (P.hint && !P.room) (P.hinted ||= {})[P.tour.steps[P.i]?.id] = true; // går man tillbaka ger frågan fortfarande halva poängen
+  P.i = i; P.pick = null; P.wrong = ''; P.show = false; P.asked = ''; P.hint = P.room ? hinted(lookOf(G.hint).hints, i) : !!P.hinted?.[P.tour.steps[i]?.id]; P.picked = []; P.mix = null;
   const { secret } = P.tour, { steps } = loc(P.tour), s = steps[P.i];
   if (!s) { P.phase = 'end'; savePlay(); if (leads()) x.speak(steps.some((a) => a.free) ? 'Nu är du i mål. Bra jobbat!' : 'Det var sista stoppet. Bra jobbat!', 'Tur'); return go('play'); }
   P.phase = 'go'; savePlay(); go('play');
-  if (s.free && !P.room) return arrive();
-  if (s.free || !leads()) return;
+  if (!P.room && (s.free || P.was?.[s.id])) return arrive();
+  if (s.free || seen || !leads()) return;
   // Riktningen räknas från förra platsen. Finns ingen sådan än visas den på skärmen.
   const prev = steps.slice(0, P.i).reverse().find(placed);
   if (!prev) return x.speak(secret ? 'Nu ska du till en hemlig plats. Titta på skärmen.' : `Nästa stopp är ${s.name}.`, 'Tur');
@@ -1179,6 +1200,7 @@ async function lookAround() {
   if (P?.tour === tour && T.screen === 'play') draw();
 }
 
+const prevHtml = () => (P.i > 0 ? '<button type="button" class="link inline page-back" data-tur="prev">‹ <span>Tillbaka en sida</span></button>' : '');
 function viewPlay() {
   if (!P) return viewList();
   const t = loc(P.tour), n = t.steps.length;
@@ -1196,7 +1218,7 @@ function viewPlay() {
       <p class="tur-dist" id="tur-dist">${distHtml(s)}</p>
       <p class="meta">Berättelsen startar av sig själv när du är framme. Låt appen vara öppen.</p>
       <div class="tur-row">${t.secret ? '' : `<a class="primary small" href="${esc(`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}&travelmode=${t.mode === 'drive' ? 'driving' : 'walking'}`)}" target="_blank" rel="noopener">Visa vägen</a>`}<button type="button" class="link inline" data-tur="arrived">Jag är här</button><button type="button" class="link inline" data-tur="skip">Hoppa över</button></div></div>
-      ${bookHtml()}${t.secret ? '' : '<div class="tur-map-slot"></div>'}${group}${quit}</div>`;
+      ${prevHtml()}${bookHtml()}${t.secret ? '' : '<div class="tur-map-slot"></div>'}${group}${quit}</div>`;
   const next = P.i === n - 1 ? 'Avsluta och se resultatet' : t.steps[P.i + 1].free ? 'Fortsätt' : 'Nästa stopp';
   const hunt = s.ar && missing(s) > 0, quiet = muted(t, s), waiting = hunt || (s.ch && !P.done[s.id] && !quiet);
   // Bilden är själv en ledtråd om den ska hittas i kameran.
@@ -1208,7 +1230,7 @@ function viewPlay() {
       ${(t.from && t.owner !== HOUSE) || tr ? autoNote(t.from || t.lang) : ''}
       ${room.cluePanel(t, s, P.room && G, P.room, P.trClues?.[s.id])}${s.ar ? cluesHtml(s) : ''}${bookHtml()}${quiet ? `<p class="meta"><span>Frågorna är avstängda.</span> <button type="button" class="link inline" data-tur="quiz-on">Visa frågorna igen</button></p>` : s.ch && !hunt ? (later ? `<div class="card tur-ch"><p>${t.owner === START ? 'Frågan kommer när berättelsen är slut. Svaret finns i berättelsen.' : 'Frågan kommer när berättelsen är slut.'}</p><button type="button" class="link" data-tur="ask">Visa frågan nu</button></div>` : challengeHtml(s, tr)) : ''}
       ${asks(t, s) && !quiet ? '<button type="button" class="link" data-tur="quiz-off">Inga fler frågor i turen</button>' : ''}
-      <button type="button" class="${waiting ? 'link' : 'primary'}" data-tur="step">${hunt ? 'Hoppa över stoppet' : waiting ? 'Hoppa över utmaningen' : next}</button>${group}${quit}</div>`;
+      <button type="button" class="${waiting ? 'link' : 'primary'}" data-tur="step">${hunt ? 'Hoppa över stoppet' : waiting ? 'Hoppa över utmaningen' : next}</button>${prevHtml()}${group}${quit}</div>`;
 }
 function challengeHtml(s, tr) {
   const c = s.ch, d = P.done[s.id];
@@ -1242,7 +1264,7 @@ function endHtml(t) {
   return `<div class="card tur-end"><p class="eyebrow">I mål</p><h1 class="no-i18n">${esc(t.title)}</h1>
       ${teams.length ? `<ol class="no-i18n">${teams.map((a) => `<li><b>${esc(a.name)}</b> ${a.pts}</li>`).join('')}</ol>` : max ? `<p class="tur-total">${total()} av ${max} poäng</p>` : '<p>Du är klar med hela upplevelsen. Bra jobbat!</p>'}
       ${P.room ? room.moleReveal(G) : ''}${P.shots ? `<div class="tur-shots all">${shotsHtml()}</div><button type="button" class="listen" data-tur="shots-save">Spara eller dela bilderna</button><p class="meta">Bilderna finns bara i den här telefonen och tas bort när du trycker Klar.</p>` : ''}
-      ${canRate(rated()) ? `<div class="tur-end-rate"><p>Vad tyckte du om upplevelsen?</p>${starPick(0)}<p class="meta">Tryck på en stjärna för att sätta betyg.</p></div>` : ''}<button type="button" class="${canRate(rated()) ? 'link' : 'primary'}" data-tur="finish">Klar</button></div>`;
+      ${canRate(rated()) ? `<div class="tur-end-rate"><p>Vad tyckte du om upplevelsen?</p>${starPick(0)}<p class="meta">Tryck på en stjärna för att sätta betyg.</p></div>` : ''}<button type="button" class="${canRate(rated()) ? 'link' : 'primary'}" data-tur="finish">Klar</button>${prevHtml()}</div>`;
 }
 
 // ---------- Karta ----------
@@ -1447,14 +1469,14 @@ function followRoom(r) {
   const seen = JSON.stringify([G, P.phase]);
   G = r;
   if (Object.values(r.players).some((p) => p.host)) P.room.led = true; // rum från före 30 dec 2026 saknar uppgiften
-  const { steps } = P.tour, was = P.phase, i = Math.min(r.i, steps.length);
+  const { steps } = P.tour, was = P.phase, real = Math.min(r.i, steps.length), { back, hints } = lookOf(r.hint), i = back >= 0 && back < real ? back : real;
   P.done = Object.fromEntries(Object.entries(r.done).map(([k, d]) => [k, { pts: num(d?.pts), ok: d?.ok === true, winners: null }]));
-  P.hint = r.hint === i;
+  P.hint = hinted(hints, i);
   if (clock && P.done[clock.step]) stopClock();
-  const phase = r.phase === 'lobby' ? 'lobby' : i >= steps.length ? 'end' : r.here >= i ? 'here' : 'go';
+  const phase = r.phase === 'lobby' ? 'lobby' : i >= steps.length ? 'end' : i < real || r.here >= i ? 'here' : 'go';
   if (phase === 'lobby') P.phase = phase;
   else if (was === 'lobby' || i !== P.i) {
-    enterStep(i);
+    enterStep(i, phase === 'here');
     if (was === 'lobby') { navigator.vibrate?.(200); resumePlay(); }
     if (phase === 'here') return enterHere();
     return;
@@ -1509,7 +1531,7 @@ async function joinRoom(name) {
 const freshCast = (gone) => (G.phase === 'lobby' ? null : net.handOver(G.cast, gone));
 // Värden går mitt i spelet: berättarens ljud till resten av delarna läggs i rummet, så att nästa telefon kan spela upp det.
 function leaveClips() {
-  const t = P.tour, from = teller(t), code = P.room.code, rest = t.steps.slice(P.i).filter((s) => s.story.trim());
+  const t = P.tour, from = teller(t), code = P.room.code, rest = [...t.steps.slice(P.i), ...t.steps.slice(0, P.i).reverse()].filter((s) => s.story.trim());
   if (!from) return;
   (async () => { for (const s of rest) { const id = narrId(t.lang), data = await getMedia(from, id, s.id); if (data) await net.addMedia(code, { id: store.mediaId(id, s.id), data }).catch(() => {}); } })().catch(() => {});
 }
@@ -1728,9 +1750,9 @@ const actions = {
   arrived: () => { unlockClip(); arrive(); },
   'quiz-off': () => { setNoq(true); draw(); }, 'quiz-on': () => { setNoq(false); draw(); },
   ask: () => ask(P.tour.steps[P.i].id),
-  skip: () => { unlockClip(); nextTap(); }, step: () => { unlockClip(); nextTap(); },
+  skip: () => { unlockClip(); pageTap(nextStop); }, step: () => { unlockClip(); pageTap(nextStop); }, prev: () => { unlockClip(); pageTap(prevStep); },
   hear: (b) => { unlockClip(); const t = loc(T.screen === 'play' ? P.tour : T.open); const s = t.steps.find((a) => a.id === b.dataset.s); if (s) hear(t, s); },
-  hint: () => { if (P.room) return push({ hint: P.i }); P.hint = true; savePlay(); draw(); }, reveal: () => { P.show = true; savePlay(); draw(); },
+  hint: () => { if (P.room) { const { back, hints } = lookOf(G.hint); return push({ hint: lookCode(back, hinted(hints, P.i) ? hints : hints + 2 ** P.i) }); } P.hint = true; savePlay(); draw(); }, reveal: () => { P.show = true; savePlay(); draw(); },
   // I grupp väljer man först och svarar sedan, så att ingen råkar svara åt alla.
   'answer-ok': () => { const s = P.tour.steps[P.i], ok = P.pick === s.ch.correct; score(s, ok ? ptsOf(s) : 0, ok); },
   answer: (b) => { if (P.room) { P.pick = Number(b.dataset.i); savePlay(); return draw(); } const s = P.tour.steps[P.i], ok = Number(b.dataset.i) === s.ch.correct; score(s, ok ? ptsOf(s) : 0, ok); },

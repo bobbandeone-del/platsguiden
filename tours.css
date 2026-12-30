@@ -19,6 +19,7 @@
 .tur-form > .primary, .tur-detail > .primary { margin-top: 14px; }
 .tur-nav button { min-width: 44px; }
 .tur-back { padding-top: 4px; }
+.link.inline.page-back { display: block; width: fit-content; min-height: 44px; margin: 12px auto; padding: 0 18px; border-radius: 999px; background: var(--accent-soft); font-size: 14.5px; }
 .card > .link { display: block; }
 .tur-card { display: flex; gap: 14px; align-items: center; width: 100%; text-align: start; padding: 12px 0; border-top: 1px solid var(--line); }
 .tur-card img, .tur-ph { width: 60px; height: 60px; border-radius: 16px; object-fit: cover; flex: 0 0 auto; }
