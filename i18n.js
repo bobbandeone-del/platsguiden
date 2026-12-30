@@ -698,6 +698,9 @@ const ROWS = [
   ['En tur', 'A tour', 'Eine Tour'],
   ['En plats', 'A place', 'Ein Ort'],
   ['Ett ställe som saknas i appen. Berättelsen läses upp när du är i närheten.', 'A spot that is missing in the app. The story is read aloud when you are nearby.', 'Ein Ort, der in der App fehlt. Die Geschichte wird vorgelesen, wenn du in der Nähe bist.'],
+  ['Storiway, till startsidan', 'Storiway, go to the start page', 'Storiway, zur Startseite'],
+  ['Storiway-ikonen', 'The Storiway icon', 'Das Storiway-Symbol'],
+  ['Tar dig alltid tillbaka till startsidan. Är du mitt i en upplevelse eller ett spel kan du fortsätta därifrån.', 'Always takes you back to the start page. If you are in the middle of an experience or a game, you can continue from there.', 'Bringt dich immer zurück zur Startseite. Bist du mitten in einem Erlebnis oder Spiel, kannst du von dort aus weitermachen.'],
   ['+ Skapa eget', '+ Create your own', '+ Selbst erstellen'],
   ['Inget betyg än', 'No ratings yet', 'Noch keine Bewertung'],
   ['Betygsätt', 'Rate', 'Bewerten'],
@@ -2103,7 +2106,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 52; // höj när en fil i lang/ ändras
+const PACK_VERSION = 53; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

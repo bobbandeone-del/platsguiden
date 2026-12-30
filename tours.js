@@ -10,7 +10,7 @@ import { START, HOUSE, byUs, initTourLang, loc, langsOf, nameOf, aiName, hasLang
 import { icon, tile } from './icons.js?v=2';
 import { shortList, shortChips } from './lists.js?v=2';
 import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=10';
-import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=1';
+import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=2';
 import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
 import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=3';
@@ -330,8 +330,7 @@ const SAVED = {
 function viewList() {
   const mine = getAll();
   let h = '';
-  const now = P && loc(P.tour);
-  if (P) h += `<div class="card tur-resume">${now.waiting ? '<div class="skeleton"></div>' : `<h2 class="no-i18n">${esc(now.title)}</h2>`}<p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>`;
+  h += resumeCard(true);
   h += `<div class="segmented two tur-roles" role="tablist">${[['hitta', 'play', 'Upplev andras', 'Turer, spel, quiz och berättelser'], ['mina', 'pen', 'Skapa eget', 'Om vad du vill']].map(([k, ic, l, sub]) => `<button type="button" role="tab" aria-selected="${T.tab === k}" data-tur="tab" data-v="${k}"><b>${icon(ic)}<span>${l}</span></b><small>${sub}</small></button>`).join('')}</div>`;
   if (T.tab === 'hitta') {
     h += idolCard(x.state.lang, icon('feet'), T.theme === IDOL) + x.godaCard();
@@ -1172,6 +1171,12 @@ function textReady() {
 }
 export const fullScreen = () => T.screen !== 'list'; // då döljs flikarna Resa till / Utflykt / Turer
 export const busy = () => (T.screen === 'edit' && !!E) || (T.screen === 'room' && !!R) || !!recorder || !!unlisten || (!!P && !!tick);
+// "Du är mitt i den här", överst i listan och på startsidan. På startsidan bara när man verkligen har börjat.
+export function resumeCard(all = false) {
+  if (!P || (!all && ['setup', 'end'].includes(P.phase))) return '';
+  const now = loc(P.tour);
+  return `<div class="card tur-resume">${now.waiting ? '<div class="skeleton"></div>' : `<h2 class="no-i18n">${esc(now.title)}</h2>`}<p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>`;
+}
 export function homeCard() {
   const near = T.market.map((t) => ({ t, d: distTo(t) })).filter((a) => a.d != null && a.d < 30).sort((a, b) => a.d - b.d).slice(0, 2);
   return `${earnCard(x.state.lang, true)}${idolCard(x.state.lang, icon('feet'))}<div class="card"><h2>Upplevelser</h2><p class="meta">Guidade turer, spel, quiz och berättelser. Gör andras, eller skapa en egen om vad du vill.</p>
@@ -1490,8 +1495,8 @@ const actions = {
   'room-start': (b) => { unlockClip(); return run(b, async () => { const pids = Object.keys(G.players); await net.patchRoom(P.room.code, { phase: 'play', cast: net.assignRoles(P.tour.roles, G.players), here: P.tour.steps[0].free ? 0 : -1, mole: P.tour.mole && pids.length > 2 ? pids[crypto.getRandomValues(new Uint32Array(1))[0] % pids.length] : '' }); }); },
   // Gå turen
   start: () => { const t = T.open; if (!P || P.phase === 'end') return startTour(t); if (P.tour.id === t.id && P.tour.src === t.src && P.tour.updatedAt === t.updatedAt) { unlockClip(); P.tour.to = pickedLang(t); return P.phase === 'setup' ? go('play') : resumePlay(); } endRoom(); stopPlay(); return startTour(t); },
-  resume: () => { unlockClip(); if (P.room) { go('play'); connectRoom().catch((e) => x.toast(errText(e))); return P.phase === 'go' || P.phase === 'here' ? resumePlay() : undefined; } return ['setup', 'end'].includes(P.phase) ? go('play') : resumePlay(); },
-  quit: (b) => { if (P && P.phase !== 'setup' && !x.confirmDelete(b, 'Tryck igen för att avsluta')) return; endRoom(); stopPlay(); go('list'); },
+  resume: () => { if (!P) return x.render(); unlockClip(); showResa(); if (P.room) { go('play'); connectRoom().catch((e) => x.toast(errText(e))); return P.phase === 'go' || P.phase === 'here' ? resumePlay() : undefined; } return ['setup', 'end'].includes(P.phase) ? go('play') : resumePlay(); },
+  quit: (b) => { if (P && P.phase !== 'setup' && !x.confirmDelete(b, 'Tryck igen för att avsluta')) return; endRoom(); stopPlay(); go('list'); if (x.state.view === 'har') x.render(); },
   'ar-look': lookAround,
   'ar-show': () => { findAll(P.tour.steps[P.i]); draw(); },
   arrived: () => { unlockClip(); arrive(); },
