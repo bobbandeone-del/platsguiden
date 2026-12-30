@@ -9,7 +9,7 @@
 import { tile } from './icons.js?v=2';
 import { shortList } from './lists.js?v=2';
 import { FUN, isFun, initFun, loadFun, funStart, funStop, funPause, funAct, funDown, funClick, funMounted, viewFun } from './games-fun.js?v=1';
-import { SAGOR, isSaga, initSagor, loadSaga, sagaStart, sagaStop, sagaPause, sagaAct, sagaMounted, viewSagaPage, viewSaga } from './sagor.js?v=3';
+import { SAGOR, isSaga, initSagor, loadSaga, sagaStart, sagaStop, sagaPause, sagaBack, sagaAct, sagaMounted, viewSagaPage, viewSaga } from './sagor.js?v=4';
 import { initQuiz, quizView, quizAction, quizForm, quizStart, quizBack, quizLeave, quizInvite, quizStored, quizAccount, quizOngoing, quizFront, quizWasOpen } from './games-quiz.js?v=3';
 
 let x = null; // { state, cloud, esc, render, setView, showList } från app.js
@@ -402,7 +402,7 @@ function build() {
     root.querySelector('[name="name"]')?.focus({ preventScroll: true });
   });
   // Telefonens bakåtknapp går ett steg tillbaka i spelet i stället för att stänga appen.
-  addEventListener('popstate', () => { stepped = false; if (!showing()) return; act('back'); if (showing()) step(); });
+  addEventListener('popstate', () => { stepped = false; if (!showing()) return; if (S.play?.saga && S.play.back.length) sagaBack(); else act('back'); if (showing()) step(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.play && showing() && isFun(S.id)) { funPause(); draw(); } if (document.visibilityState === 'visible' && S.play && showing()) awake(); });
 }
 let stepped = false;

@@ -5,8 +5,8 @@
 import { icon } from './icons.js?v=2';
 import { tellStory, storyVoice, unlockVoice } from './tours.js?v=52';
 
-const SAGA_V = 1; // höj när en text eller ett ljud har gjorts om, annars spelas det gamla ur telefonens minne
-const LANGS = ['sv', 'en'];
+const SAGA_V = 2; // höj när en text eller ett ljud har gjorts om, annars spelas det gamla ur telefonens minne
+const LANGS = ['sv', 'en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];
 
 // Varje del: bild, ljud i bakgrunden, ljud när delen börjar, vad man gör sist och vart det leder.
 //   pick: två knappar. vidare: går vidare av sig själv. knack: tryck n gånger. sok: ficklampa. tand: tänd stjärnor.
@@ -46,7 +46,7 @@ const NODES = {
 };
 // scare: hur läskig den är, 1 till 3. ages och from fungerar som för spelen.
 export const SAGOR = [
-  { id: 'sagapim', name: 'Spöket som var mörkrätt', desc: 'Lilla Pim måste hem till vinden, men det är så mörkt. Hjälp Pim att hitta vägen.', mins: 5, ages: [3, 7], from: 3, scare: 1 },
+  { id: 'sagapim', name: 'Spöket som var mörkrädd', desc: 'Lilla Pim måste hem till vinden, men det är så mörkt. Hjälp Pim att hitta vägen.', mins: 5, ages: [3, 7], from: 3, scare: 1 },
   { id: 'sagamuseet', name: 'Natten på museet', desc: 'Du blir inlåst, och en av tavlorna är tom. Någon har klivit ut.', mins: 7, ages: [7], from: 7, scare: 1 },
   { id: 'sagatrappan', name: 'Det trettonde trappsteget', desc: 'Mormors trappa har tolv steg. Men inte på natten.', mins: 7, ages: [7, 13], from: 10, scare: 2 },
   { id: 'saganattbussen', name: 'Nattbussen', desc: 'Sista bussen hem har inget nummer. Och ingen av de andra ska av.', mins: 7, ages: [13, 18], from: 13, scare: 3 },
@@ -135,14 +135,19 @@ export function sagaPause() { sagaStop(); const P = c.P(); if (P) { P.paused = t
 const node = (P) => NODES[P.saga][P.at];
 const story = (P) => texts[P.lang][P.saga];
 export function sagaStart(id) {
-  const P = c.P(); Object.assign(P, { saga: id, lang: textLang(), at: 's1', way: 1 });
+  const P = c.P(); Object.assign(P, { saga: id, lang: textLang(), at: 's1', way: 1, back: [] });
   unlockVoice(); audio(); enter();
 }
-function go(at) { const P = c.P(); P.at = at; P.way++; unlockVoice(); enter(); }
-function enter() {
+function go(at) { const P = c.P(); P.back.push(P.at); P.at = at; P.way++; unlockVoice(); enter(); }
+// En sida tillbaka, längs den väg man själv valde. Backar man till ett val syns knapparna direkt, medan delen läses upp igen.
+export function sagaBack() {
+  const P = c.P(); if (!P?.saga || !P.back.length || Date.now() - P.since < 600) return;
+  P.at = P.back.pop(); P.way++; unlockVoice(); enter(node(P)[3] === 'pick');
+}
+function enter(again = false) {
   clear();
   const P = c.P(), n = node(P), me = seat;
-  Object.assign(P, { since: Date.now(), ready: !opt.listen || !story(P).t[P.at], paused: false, n: 0, hold: 0 });
+  Object.assign(P, { since: Date.now(), ready: again || !opt.listen || !story(P).t[P.at], telling: opt.listen && !!story(P).t[P.at], stopped: false, paused: false, n: 0, hold: 0 });
   c.stopSpeaking(); ambience(n[1]); sfx(n[2]);
   if (n[3] === 'slut') { const all = read('saga-slut', {}); all[P.saga] = [...new Set([...found(P.saga), P.at])]; write('saga-slut', all); }
   c.draw(true);
@@ -162,7 +167,7 @@ function tell() {
     clearInterval(watch);
     if (!heard) P.mute = true;
     const auto = heard && !P.ready && n[3] === 'vidare' && !P.stopped;
-    P.stopped = false; P.ready = true; c.draw();
+    P.stopped = P.telling = false; P.ready = true; c.draw();
     if (auto) later(1100, () => { if (me === seat) go(n[4]); });
   }, 400);
 }
@@ -174,10 +179,11 @@ export function sagaAct(k, v) {
   if (k === 's-mode') { opt.listen = v === '1'; write('saga-lyssna', opt.listen); return c.draw(); }
   if (!n) return;
   if (['s-go', 's-now', 's-again'].includes(k) && Date.now() - P.since < 600) return; // ett dubbeltryck får inte träffa nästa del
+  if (k === 's-back') return sagaBack();
   if (k === 's-go') return go(n[3] === 'pick' ? n[4][Number(v)] : n[4]);
-  if (k === 's-again') { P.at = 's1'; P.way = 1; unlockVoice(); return enter(); }
-  if (k === 's-hear') { unlockVoice(); P.stopped = false; if (P.paused) return enter(); clear(); return tell(); }
-  if (k === 's-now') { P.ready = true; clearInterval(watch); c.stopSpeaking(); return c.draw(); }
+  if (k === 's-again') { P.at = 's1'; P.way = 1; P.back = []; unlockVoice(); return enter(); }
+  if (k === 's-hear') { unlockVoice(); P.stopped = false; if (P.paused) return enter(); clear(); P.telling = true; c.el().querySelector('.saga')?.classList.add('telling'); return tell(); }
+  if (k === 's-now') { P.ready = true; P.telling = false; clearInterval(watch); c.stopSpeaking(); return c.draw(); }
   if (k === 's-text') { opt.text = !opt.text; write('saga-text', opt.text); return c.draw(); }
   if (k === 's-sound') { opt.sound = !opt.sound; write('saga-ljud', opt.sound); if (opt.sound) ambience(n[1]); else quiet(); return c.draw(); }
   if (k === 's-tap') {
@@ -210,9 +216,9 @@ export function viewSaga() {
   // Ficklampan och stjärnorna får bildens plats, så att allt ryms på skärmen. Läser man själv kommer de efter texten.
   const act = P.ready && ['sok', 'tand', 'hall'].includes(n[3]);
   const pic = `<div class="saga-pic">${scene(n[0])}</div>`, task = act ? `<p class="saga-do no-i18n">${c.esc(v)}</p>${board(n)}` : '';
-  return `<div class="saga ${P.ready ? '' : 'telling'}" dir="auto">${act && !show ? task : pic}
+  return `<div class="saga ${P.telling ? 'telling' : ''}" dir="auto">${act && !show ? task : pic}
     ${text && show ? `<div class="saga-text no-i18n" lang="${P.lang}">${say(text)}</div>${task}` : ''}
-    <div class="spel-foot">${P.paused ? '<button type="button" class="primary" data-g="s-hear">Fortsätt berättelsen</button>' : foot(n, P, v)}<div class="saga-tools">${tools}</div></div></div>`;
+    <div class="spel-foot">${P.paused ? '<button type="button" class="primary" data-g="s-hear">Fortsätt berättelsen</button>' : foot(n, P, v)}${P.back.length ? '<button type="button" class="saga-back" data-g="s-back">‹ <span>Tillbaka en sida</span></button>' : ''}<div class="saga-tools">${tools}</div></div></div>`;
 }
 function foot(n, P, v) {
   const e = c.esc;
