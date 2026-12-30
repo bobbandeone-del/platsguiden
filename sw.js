@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v127';
+const SHELL = 'platsguiden-shell-v128';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'start.js?v=2', 'styles.css?v=52', 'tours.css?v=22', 'tours.js?v=40', 'own-quiz.js?v=3', 'tour-invite.js?v=1', 'ar.js?v=2', 'mystery.js?v=1', 'innehall/mord.js?v=1', 'blocks.js?v=11', 'tour-lang.js?v=17', 'priser.js?v=1', 'vendor/qrcode/qrcode.js', 'rollspel.js?v=1', 'room-cloud.js?v=5', 'room.js?v=6', 'tour-export.js?v=3', 'tour-audio.js?v=1', 'tours-cloud.js?v=11', 'games.css?v=2', 'games.js?v=6', 'games-quiz.js?v=2', 'games/free-sv.js?v=1', 'games/free-en.js?v=1', 'places.js?v=4', 'app.js?v=122', 'icons.js?v=2', 'lists.js?v=2', 'i18n.js?v=64', 'land.js?v=5', 'lands.js?v=1', 'partners.js?v=4', 'goda.js?v=1', 'cloud.js?v=26', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+const FILES = ['./', 'index.html', 'start.js?v=2', 'styles.css?v=52', 'tours.css?v=22', 'tours.js?v=41', 'own-quiz.js?v=3', 'tour-invite.js?v=1', 'ar.js?v=2', 'mystery.js?v=1', 'innehall/mord.js?v=1', 'blocks.js?v=11', 'tour-lang.js?v=18', 'priser.js?v=1', 'vendor/qrcode/qrcode.js', 'rollspel.js?v=1', 'room-cloud.js?v=5', 'room.js?v=6', 'tour-export.js?v=3', 'tour-audio.js?v=1', 'tours-cloud.js?v=11', 'games.css?v=2', 'games.js?v=6', 'games-quiz.js?v=2', 'games/free-sv.js?v=1', 'games/free-en.js?v=1', 'places.js?v=4', 'app.js?v=123', 'icons.js?v=2', 'lists.js?v=2', 'i18n.js?v=65', 'land.js?v=5', 'lands.js?v=1', 'partners.js?v=4', 'goda.js?v=1', 'cloud.js?v=26', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -17,17 +17,23 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // Konto och delning (Firebase) ska alltid gå direkt mot nätet.
   if (/(^|\.)(firestore|identitytoolkit|securetoken)\.googleapis\.com$|firebaseapp\.com$|apis\.google\.com$/.test(url.hostname)) return;
+  if (url.origin !== location.origin && /^(localhost|127\.0\.0\.1)$/.test(url.hostname)) return; // testdatabasen (fb-emu)
   if (req.mode === 'navigate') {
     // Själva sidan: alltid nätet först, så att nya versioner syns direkt. Sparad kopia om du är offline.
     // Bara startsidan sparas som './', annars skulle en annan sida (voices.html) visas i stället för appen utan nät.
     const home = url.origin === location.origin && /\/(index\.html)?$/.test(url.pathname);
-    e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => { if (home && res.ok) { const c = res.clone(); caches.open(SHELL).then((ca) => ca.put('./', c)); } return res; }).catch(() => caches.match('./')));
+    const net = fetch(req, { cache: 'no-cache' }).then((res) => { if (home && res.ok) { const c = res.clone(); caches.open(SHELL).then((ca) => ca.put('./', c)); } return res; });
+    // Finns det en strimma täckning kan nätet hänga länge. Då startar appen från telefonen efter fem sekunder.
+    const slow = home ? new Promise((ok) => { setTimeout(ok, 5000); }).then(() => caches.match('./')).then((hit) => hit || net) : net;
+    e.respondWith(Promise.race([net, slow]).catch(() => caches.match('./')));
     return;
   }
   if (url.origin === location.origin) {
     // Appens egna filer: cache först, uppdatera i bakgrunden.
     e.respondWith(caches.match(req).then((hit) => {
-      const net = fetch(req, { cache: 'no-cache' }).then((res) => { caches.open(SHELL).then((c) => c.put(req, res.clone())); return res; }).catch(() => hit);
+      const net = fetch(req, { cache: 'no-cache' }).then((res) => { if (res.ok) { const c = res.clone(); caches.open(SHELL).then((ca) => ca.put(req, c)); } return res; })
+        // Utan nät duger en äldre version, t.ex. av språkfilen som följde med en nedladdad upplevelse (tour-offline.js).
+        .catch(async () => hit || await caches.match(req, { ignoreSearch: true }) || Response.error());
       return hit || net;
     }));
     return;
