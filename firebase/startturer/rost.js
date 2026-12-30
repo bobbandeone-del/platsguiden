@@ -158,6 +158,18 @@ async function check(b64, text) {
   return best;
 }
 
+// Rösten kan tystna mitt i, ibland i tjugo sekunder. Längsta tystnaden i sekunder, och ljudet med tystnader kortade till högst max sekunder.
+export function quiet(pcm, max = 2.5, rate = RATE) {
+  const w = Math.round(rate / 20), keep = []; let run = 0, longest = 0;
+  for (let i = 0; i < pcm.length; i += w) {
+    const part = pcm.subarray(i, i + w); let e = 0; for (const v of part) e += v * v;
+    run = Math.sqrt(e / part.length) < 160 ? run + w / rate : 0;
+    longest = Math.max(longest, run);
+    if (run <= max) keep.push(part);
+  }
+  return { longest, pcm: longest > max ? join(keep) : pcm };
+}
+
 async function piece(text, title) {
   let segs = await direct(text, title), best = null, tokens = 0;
   const tries = text.length < 60 ? 6 : 3; // korta rader är svårare att höra rätt på
@@ -167,7 +179,7 @@ async function piece(text, title) {
     tokens += j.usageMetadata?.candidatesTokenCount || 0;
     const a = (j.candidates?.[0]?.content?.parts || []).filter((p) => p.inlineData);
     if (a.length !== 1) continue;
-    const pcm = wav(a[0].inlineData.data), heard = await check((await mp3(pcm)).split(',')[1], text);
+    const raw = quiet(wav(a[0].inlineData.data)), { pcm } = raw, heard = await check((await mp3(pcm)).split(',')[1], text) - (raw.longest > 4 ? 0.1 : 0); // en lång tystnad kan dölja ord som saknas, gör om
     // Ett enda ord går inte att höra säkert utan sammanhang. Då räcker det att längden är rimlig.
     const like = norm(text).length < 12 && pcm.length < 4 * RATE ? Math.max(heard, 0.95) : heard;
     if (!best || like > best.like) best = { pcm, like, segs };
