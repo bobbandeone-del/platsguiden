@@ -2,6 +2,44 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  // Förberedelser (prep.js) och hoppa tillbaka i uppläsningen
+  ['Hoppa tillbaka 10 sekunder', 'Go back 10 seconds', '10 Sekunden zurück'],
+  ['Förbered innan ni börjar', 'Get ready before you start', 'Vorbereiten, bevor ihr anfangt'],
+  ['Till den vuxna: visa inte listan för barnen.', 'For the adult: do not show the list to the children.', 'Für die Erwachsenen: Zeigt den Kindern die Liste nicht.'],
+  ['Hjälps åt medan ni väntar. Spelet börjar när värden trycker på start.', 'Help each other while you wait. The game begins when the host presses start.', 'Helft euch gegenseitig, während ihr wartet. Das Spiel beginnt, wenn der Gastgeber auf Start tippt.'],
+  ['Ta den tid ni behöver. Inget läses upp förrän ni startar.', 'Take the time you need. Nothing is read aloud until you start.', 'Nehmt euch die Zeit, die ihr braucht. Es wird nichts vorgelesen, bevor ihr startet.'],
+  ['En laddad telefon till var och en', 'A charged phone for each player', 'Für alle ein aufgeladenes Handy'],
+  ['Papper och penna', 'Pen and paper', 'Papier und Stift'],
+  ['Något att skriva på, till exempel papper eller telefonen', 'Something to write on, such as paper or your phone', 'Etwas zum Schreiben, zum Beispiel Papier oder das Handy'],
+  ['Något att skåla i, med eller utan alkohol', 'Something to toast with, with or without alcohol', 'Etwas zum Anstoßen, mit oder ohne Alkohol'],
+  ['Numret till den blivande, som får några frågor under spelet', 'The phone number of the partner-to-be, who gets a few questions during the game', 'Die Nummer der oder des Zukünftigen für ein paar Fragen während des Spiels'],
+  ['Folie, snöre och annat småpyssel', 'Foil, string and other small craft supplies', 'Folie, Schnur und anderer Bastelkram'],
+  ['En skatt, till exempel något gott, som en vuxen gömmer i eller vid en säng', 'A treasure, such as a treat, that an adult hides in or by a bed', 'Ein Schatz, zum Beispiel etwas Leckeres, den ein Erwachsener in oder an einem Bett versteckt'],
+  ['Fri golvyta att springa och hoppa på', 'Clear floor space for running and jumping', 'Freier Platz zum Rennen und Hüpfen'],
+  ['Ett bord som alla får plats runt', 'A table with room for everyone', 'Ein Tisch, an dem alle Platz haben'],
+  ['Ett rum som går att göra mörkt', 'A room you can make dark', 'Ein Raum, der sich verdunkeln lässt'],
+  ['Ett ljus i en stadig hållare, eller ett batteriljus', 'A candle in a sturdy holder, or a battery candle', 'Eine Kerze in einem stabilen Halter oder eine Batteriekerze'],
+  ['En liten lampa att tända när ni letar med kameran', 'A small lamp to turn on when you search with the camera', 'Eine kleine Lampe zum Anschalten, wenn ihr mit der Kamera sucht'],
+  ['En lägereld, där det är tillåtet att elda', 'A campfire, where fires are allowed', 'Ein Lagerfeuer, wo es erlaubt ist'],
+  ['Vatten att släcka elden med', 'Water to put out the fire', 'Wasser zum Löschen des Feuers'],
+  ['Hörlurar eller en bra högtalare', 'Headphones or a good speaker', 'Kopfhörer oder ein guter Lautsprecher'],
+  ['En långsam låt att dansa till', 'A slow song to dance to', 'Ein langsames Lied zum Tanzen'],
+  ['En passagerare som sköter telefonen, aldrig föraren', 'A passenger who handles the phone, never the driver', 'Ein Beifahrer, der das Handy bedient, niemals der Fahrer'],
+  ['Välj ut barerna ni ska gå till', 'Choose the bars you will visit', 'Sucht die Bars aus, in die ihr gehen wollt'],
+  ['Kolla öppettiderna samma dag', 'Check the opening hours on the day', 'Prüft die Öffnungszeiten am selben Tag'],
+  ['Ett mynt', 'A coin', 'Eine Münze'],
+  ['Var sin väska, gärna med något att klä ut sig med', 'A bag each, preferably with something to dress up in', 'Für alle eine Tasche, gern mit etwas zum Verkleiden'],
+  ['Upp till 50 zloty till en souvenir', 'Up to 50 zloty for a souvenir', 'Bis zu 50 Zloty für ein Souvenir'],
+  ['Lite kontanter till gatumusiker', 'Some cash for street musicians', 'Etwas Bargeld für Straßenmusiker'],
+  ['Tid att gå medan det är ljust', 'Time to walk while it is light', 'Zeit, um bei Tageslicht zu gehen'],
+  ['Bra skor för en bit i skogen', 'Good shoes for a stretch in the forest', 'Gute Schuhe für ein Stück im Wald'],
+  ['Pengar till inträdet', 'Money for the entrance fee', 'Geld für den Eintritt'],
+  ['Cykel, eller biljett till tunnelbanan', 'A bike, or a metro ticket', 'Ein Fahrrad oder ein U-Bahn-Ticket'],
+  ['Karta, vatten, mat, varma kläder och ficklampa', 'Map, water, food, warm clothes and a torch', 'Karte, Wasser, Essen, warme Kleidung und eine Taschenlampe'],
+  ['Tält, om ni ska sova över', 'A tent, if you are staying the night', 'Ein Zelt, wenn ihr übernachtet'],
+  ['Kolla parkens regler och om det är eldningsförbud', 'Check the park rules and whether there is a fire ban', 'Prüft die Parkregeln und ob Feuer verboten ist'],
+  ['Ladda ner upplevelsen hemma, för mottagningen är dålig', 'Download the experience at home, because reception is poor', 'Ladet das Erlebnis zu Hause herunter, denn der Empfang ist schlecht'],
+  ['Säg till någon hemma var ni ska och när ni kommer tillbaka', 'Tell someone at home where you are going and when you will be back', 'Sagt jemandem zu Hause, wohin ihr geht und wann ihr zurückkommt'],
   ['Säg hur lång tid ni har, så föreslår jag en runda med sevärdheter, och mat om ni har minst tre timmar. Den börjar och slutar där du är nu, eller på en annan plats som du väljer. Du kan spara utflykten och göra den senare.', 'Say how much time you have and I will suggest a round trip with sights, and food if you have at least three hours. It starts and ends where you are now, or at another place you choose. You can save the outing and do it later.', 'Sag, wie viel Zeit ihr habt, und ich schlage eine Runde mit Sehenswürdigkeiten vor, ab drei Stunden auch mit Essen. Sie beginnt und endet dort, wo du gerade bist, oder an einem anderen Ort deiner Wahl. Du kannst den Ausflug speichern und später machen.'],
   ['Vad som har hänt på platsen och i trakten. Tryck på en rad för att läsa eller höra mer.', 'What has happened here and in the area. Tap a row to read or hear more.', 'Was hier und in der Gegend passiert ist. Tippe auf eine Zeile, um mehr zu lesen oder zu hören.'],
   ['Det som är värt att se i närheten, det närmaste först. Tryck på en rad för att läsa eller höra mer.', 'What is worth seeing nearby, closest first. Tap a row to read or hear more.', 'Was in der Nähe sehenswert ist, das Nächste zuerst. Tippe auf eine Zeile, um mehr zu lesen oder zu hören.'],
@@ -2360,7 +2398,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 71; // höj när en fil i lang/ ändras
+const PACK_VERSION = 72; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
