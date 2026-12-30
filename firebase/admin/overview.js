@@ -1,13 +1,15 @@
 // Siffrorna på adminsidan (storiway.com/admin): användare, försäljning, intäkter, utgifter och sådant som väntar på Robert.
 // Ren logik utan Firebase-omslag, så att den går att testa. index.js kopplar in den och kontrollerar vem som frågar.
 //
-// Läser det som servern för försäljning, röst och AI skriver (sales, payouts, passes, meter). Finns inget där blir det nollor,
+// Läser det som servern för försäljning, röst och AI skriver (sales, payouts, passes, meter, access). Finns inget där blir det nollor,
 // och state talar om att försäljningen inte är öppen. Läser aldrig innehållet i användarnas konton (users).
 //
 //   ledger/{id}   { kind: 'in' | 'out', cat, text, amount, every: 'once' | 'month' | 'year', from: 'ÅÅÅÅ-MM-DD', end, at }
 //                 intäkter och utgifter som Robert skriver in själv. amount i öre utan moms. end = sista månaden, 'ÅÅÅÅ-MM'
 //
 // Alla belopp är i öre. Pris är med moms, och delas upp i moms, skaparens del och det som blir kvar.
+
+import { visits } from './count.js';
 
 const DAY = 86400000;
 // Moms om config/sales saknas. Respassens rader har ingen egen moms, så den räknas ut härifrån.
@@ -48,19 +50,19 @@ export function makeAdmin({ db, listUsers, now = () => Date.now() }) {
 
   async function overview({ test = false } = {}) {
     const today = dayOf(now()), thisMonth = today.slice(0, 7);
-    const [cfgS, cfgP, sales, passes, payouts, meter, ledger, market, own, sellers, reports, places, unsure, accounts] = await Promise.all([
+    const [cfgS, cfgP, sales, passes, payouts, meter, access, ledger, market, own, sellers, reports, places, unsure, accounts, seen] = await Promise.all([
       col('config').doc('sales').get(), col('config').doc('premium').get(),
       rows(col('sales').select('seller', 'tour', 'title', 'total', 'vat', 'creator', 'status', 'at', 'test', 'double', 'campaign', 'full')),
       rows(col('passes').select('plan', 'total', 'status', 'refunded', 'at', 'test')),
       rows(col('payouts').select('seller', 'amount', 'status', 'at', 'test')),
-      rows(col('meter').select('spent')), rows(col('ledger')),
+      rows(col('meter').select('spent')), rows(col('access').select('paid', 'trial')), rows(col('ledger')),
       rows(col('market').select('owner', 'ownerName', 'title', 'city', 'price', 'status', 'ratingSum', 'ratingCount', 'at')),
       rows(col('tours').select('owner', 'ownerName', 'review')),
       rows(col('sellers').select('ready', 'test')),
       rows(col('reports').where('status', '==', 'new').select('what', 'at')),
       count(col('submissions').where('status', '==', 'pending')),
       count(col('submissions').where('todo', '==', 'facts')), // syns redan för alla men är inte bekräftade
-      listUsers(),
+      listUsers(), visits(db, now()),
     ]);
     const s = cfgS.data(), p = cfgP.data(), vat = typeof s?.vat === 'number' ? s.vat : VAT;
     const mode = (c, open) => (open && c.on === true ? 'open' : open && c.test === true ? 'test' : 'closed');
@@ -119,9 +121,21 @@ export function makeAdmin({ db, listUsers, now = () => Date.now() }) {
     for (const m of Object.values(months)) m.api = Math.round(m.api);
     for (const r of ledger) for (const m of ledgerMonths(r, today)) { const o = at(m)[r.kind]; o[r.cat] = (o[r.cat] || 0) + r.amount; }
 
+    // Vad röst och AI har kostat för varje konto den här månaden, dyrast först och utan att visa vem det är. I miljondels kronor
+    // tills det rundas till hundradels öre. Ägaren har ingen pott, så det som inte hör till något konto är ägarens.
+    // Provet har ingen egen månad och räknas den månad det användes senast.
+    const mk = (n) => Math.round(n / 100) / 100;
+    const perUser = access.map((a) => ({
+      kind: a.paid?.month === thisMonth && a.paid.monthSpent ? (a.paid.plan === 'test' ? 'test' : 'paid') : 'trial',
+      spent: (a.paid?.month === thisMonth ? a.paid.monthSpent || 0 : 0) + (a.trial?.last && monthOf(a.trial.last) === thisMonth ? a.trial.spent || 0 : 0),
+    })).filter((a) => a.spent > 0).sort((a, b) => b.spent - a.spent);
+    const all = meter.filter((r) => /^\d{4}-\d\d-\d\d_/.test(r.id) && r.id.startsWith(thisMonth)).reduce((a, r) => a + r.spent, 0), theirs = perUser.reduce((a, r) => a + r.spent, 0);
+    const costs = { all: mk(all), users: perUser.length, theirs: mk(theirs), owner: mk(Math.max(0, all - theirs)), top: perUser.slice(0, 10).map((r) => ({ kind: r.kind, spent: mk(r.spent) })) };
+
     const ago = (ms, days) => ms > now() - days * DAY;
-    const users = { total: accounts.length, active7: 0, active30: 0, new30: 0, prev30: 0 };
+    const users = { total: accounts.length, active1: 0, active7: 0, active30: 0, new30: 0, prev30: 0 };
     for (const u of accounts) {
+      if (ago(u.seen, 1)) users.active1++;
       if (ago(u.seen, 7)) users.active7++;
       if (ago(u.seen, 30)) users.active30++;
       if (ago(u.created, 30)) users.new30++; else if (ago(u.created, 60)) users.prev30++;
@@ -136,7 +150,7 @@ export function makeAdmin({ db, listUsers, now = () => Date.now() }) {
     for (const r of reports) { const k = /^💡/.test(r.what) ? 'saknas' : /^✨/.test(r.what) ? 'battre' : /^Intresse/.test(r.what) ? 'partner' : 'fel'; kinds[k] = (kinds[k] || 0) + 1; }
     const live = market.filter((t) => t.status === 'live');
     return {
-      at: now(), test, vat, months: list, users, disputes, campaigns,
+      at: now(), test, vat, months: list, users, visits: seen, costs, disputes, campaigns,
       state: { sales: mode(s, s), premium: mode(p, p), sell: mode(p, p?.sell === true) },
       hasTest: [...sales, ...passes].some((r) => r.test === true),
       creators: Object.values(creators).sort((a, b) => b.sold - a.sold),

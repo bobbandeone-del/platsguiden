@@ -22,7 +22,7 @@ const CONFIG = {
 
 // Det som följer med kontot mellan telefoner.
 export const SYNC_KEYS = ['google-key', 'google-voice', 'ai-key', 'tts-provider', 'azure-key', 'azure-region', 'azure-voice',
-  'interests', 'own-name', 'autoread', 'lang', 'favs', 'own-pois', 'guide-mode', 'guide-only', 'guide-km', 'detour', 'story-style', 'story-len', 'diary', 'visits', 'quiz-level', 'quiz-theme', 'voice-reply'];
+  'interests', 'own-name', 'autoread', 'lang', 'favs', 'outings', 'own-pois', 'guide-mode', 'guide-only', 'guide-km', 'detour', 'story-style', 'story-len', 'diary', 'visits', 'quiz-level', 'quiz-theme', 'voice-reply'];
 
 // API-nycklarna sparas aldrig i klartext i kontot. De krypteras i telefonen med en nyckelkod som bara
 // användaren känner till (PBKDF2 + AES-GCM), så inte ens den som driver databasen kan läsa dem.
@@ -138,15 +138,16 @@ function msg(e) {
   return 'Det gick inte. Försök igen.';
 }
 
-export async function signInGoogle() {
+// stay: byt aldrig sida om fönstret stoppas, för då försvinner det man håller på med (login.js).
+export async function signInGoogle(stay = false) {
   account.error = '';
   try {
     const { auth, a } = await load(); await watch();
     const p = new a.GoogleAuthProvider();
     p.setCustomParameters({ prompt: 'select_account' });
     try { await a.signInWithPopup(auth, p); }
-    catch (e) { if (String(e?.code).includes('popup-blocked')) await a.signInWithRedirect(auth, p); else throw e; }
-  } catch (e) { account.error = msg(e); onChange(); }
+    catch (e) { if (!stay && String(e?.code).includes('popup-blocked')) await a.signInWithRedirect(auth, p); else throw e; }
+  } catch (e) { account.error = stay && String(e?.code).includes('popup-blocked') ? 'Webbläsaren stoppade inloggningsfönstret. Tillåt popup-fönster och försök igen.' : msg(e); onChange(); }
 }
 export async function signInEmail(email, pass, create) {
   account.error = '';
@@ -231,7 +232,7 @@ async function pull(first) {
   const cloud = snap.exists() ? snap.data() : null;
   docSeen = !!cloud;
   const at = Number(localStorage.getItem('sync-at') || 0);
-  const known = localStorage.getItem('sync-uid') === uid, langUnsent = !!localStorage.getItem(LANG_UNSENT), unsent = langUnsent || !!localStorage.getItem(UNSENT);
+  const known = localStorage.getItem('sync-uid') === uid, langUnsent = !!localStorage.getItem(LANG_UNSENT), unsent = langUnsent || Object.values(UNSENT).some((x) => localStorage.getItem(x));
   if (cloud?.data && (!known || (cloud.at || 0) > at)) {
     const local = snapshot();
     applying = true;
@@ -239,8 +240,8 @@ async function pull(first) {
       if (!SYNC_KEYS.includes(k) || typeof v !== 'string') continue;
       if (k === 'lang' && langUnsent && local.lang) continue; // valt här men inte sparat i kontot än: det valet gäller
       // Äldre konton hade nycklarna i klartext: de tas in i telefonen och sparas sedan bara krypterat.
-      if (k === 'own-pois' || k === 'favs') {
-        const merged = known && !(localStorage.getItem(UNSENT) && k === 'own-pois') ? v : mergeLists(local[k], v);
+      if (k === 'own-pois' || k === 'favs' || k === 'outings') {
+        const merged = known && !(UNSENT[k] && localStorage.getItem(UNSENT[k])) ? v : mergeLists(local[k], v);
         localStorage.setItem(k, merged);
       } else if (LOGS.includes(k)) {
         // Besökta platser tas aldrig bort i appen, så de slås alltid ihop. Dagboken bara första gången, annars kommer borttagna anteckningar tillbaka.
@@ -267,7 +268,7 @@ async function pull(first) {
   account.admin = !!adm?.exists();
   account.owner = adm?.data()?.owner === true;
   if (unsent) localStorage.setItem('sync-at', String(Date.now()));
-  if (!cloud || !known || legacy || unsent || at > (cloud.at || 0)) { await push(); localStorage.removeItem(UNSENT); }
+  if (!cloud || !known || legacy || unsent || at > (cloud.at || 0)) { await push(); Object.values(UNSENT).forEach((x) => localStorage.removeItem(x)); }
   else localStorage.setItem('sync-at', String(cloud.at || Date.now()));
 }
 const LOGS = ['visits', 'diary'];
@@ -289,14 +290,14 @@ function mergeLists(a, b) {
   } catch { return b; }
 }
 
-const UNSENT = 'own-unsent';
+const UNSENT = { 'own-pois': 'own-unsent', outings: 'outings-unsent' }; // listor som har ändrats innan kontot svarade
 const LANG_UNSENT = 'lang-unsent'; // språket är valt men inte sparat i kontot än. Appen laddas om direkt efter valet, innan det hinner skickas.
 let pushTimer = 0;
-// key = det som ändrades. Egna platser som ändras innan kontot har svarat läggs i kontot vid nästa kontakt (se pull).
+// key = det som ändrades. Egna platser och sparade utflykter som ändras innan kontot har svarat läggs i kontot vid nästa kontakt (se pull).
 export function scheduleSync(key) {
   if (applying) return;
   if (key === 'lang' && !accountOnly) localStorage.setItem(LANG_UNSENT, '1');
-  if (!account.user) { if (key === 'own-pois' && !accountOnly) localStorage.setItem(UNSENT, '1'); return; }
+  if (!account.user) { if (UNSENT[key] && !accountOnly) localStorage.setItem(UNSENT[key], '1'); return; }
   localStorage.setItem('sync-at', String(Date.now()));
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => push().catch(() => {}), 1500);

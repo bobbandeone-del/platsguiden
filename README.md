@@ -47,6 +47,12 @@ Platserna hämtas från Wikidata i cirklar längs rutten, och den extra körtide
 tiden den biten ändå hade tagit). Svarar inte OSRM används en uppskattning efter avståndet. Reseguiden säger till ungefär åtta minuter innan
 rutten är som närmast. Valet sparas i `detour` och följer med kontot. Mat och pauser söks fortfarande bara nära vägen.
 
+## Utflykt
+Rundan utgår från där användaren är, eller från en plats som skrivs in (`outWhere`, `outingStart` i `app.js`). Har man sökt fram en plats i appen föreslås den.
+Ett förslag från en annan plats, eller ett sparat, visar tidsåtgång i stället för klockslag (`plan.later`). Sparade utflykter ligger i `outings`
+i telefonen och följer med kontot. Hela förslaget sparas (högst 100), så det går att öppna utan ny sökning.
+Vad en sida gör står direkt under rubriken, med `lead`.
+
 ## Upplevelser: byggstenar och mallar
 Egen frågesport (`own-quiz.js`) är en enkel ruta för quiz med bara vanliga frågor. Den sparar en vanlig egen upplevelse (`my-tours`) och spelas i Bilfrågesporten under Fråga. Har quizet bilder, platser eller andra sorters frågor öppnas den stora skaparen i stället (`plainQuiz` i `tours.js`).
 
@@ -58,7 +64,15 @@ Typ (vad det är) och tema (vad det handlar om) står i `TYPES` och `THEMES` i `
 Idolers fotspår: temat `fotspar` lyfts fram med `idolCard` i `blocks.js` (startsidan och överst bland upplevelserna) och har mallen `idol`. På hemsidan ligger det i avsnittet `#idol` på `index.html` och `create.html` (texterna börjar på `id` i `web/lang/`). Skriv aldrig att en levande känd person är med förrän det stämmer. Turen `startgarbo` handlar om Greta Garbo och är Storiways egen, med fakta från Wikipedia. `startpiaf`, `startdietrich`, `startgardel` och `startandersen` är byggda på samma sätt. Turer om döda personer är gratis, bygger på fakta och har varken deras bilder, sångtexter eller röst. Kontrollera landets regler innan en ny person läggs till, och hoppa över den vars dödsbo är känt för att stämma.
 Svaret på varje fråga ska ha berättats på samma stopp eller tidigare. I gratisturerna visas frågan först när berättelsen är uppläst (`waits` och `askAfter` i `tours.js`).
 Berättarröster: fältet `narr` på en gratistur eller en av Storiways egna upplevelser betyder att det finns färdigt ljud, läst med inlevelse av en påhittad AI-röst (Gemini TTS, rösten Enceladus). `firebase/startturer/rost.js` skriver regi, gör ljudet en gång per språk, kontrollerar det mot texten och sparar det i `market/{tur}/media/n_{språk}_{stopp}`. Finns inget ljud läser appen upp texten som vanligt. I ett gruppspel läser värdens telefon. Går värden hem tar den som har varit med längst över (`leads` i `tours.js`), och värdens telefon lägger resten av ljudet i rummet (`leaveClips`). Appen skriver alltid ut att rösten är en påhittad AI-röst. Har en text ändrats: kör `rost.js` igen för turen, bara det som är ändrat görs om. Betalda texter och deras ljud får aldrig läggas i repot. `tools/lamejs` (LGPL) gör mp3-filerna och används inte av appen.
+Förberedelser: `prep.js` säger vad man behöver ta fram innan man börjar (`NEEDS`, upplevelsens id och nycklar ur `ITEMS`). Listan visas på upplevelsens sida, innan turen startar och i väntrummet. Skriv bara det som verkligen krävs och avslöja inget av handlingen, filen är öppen.
+Hoppa tillbaka 10 sekunder (`speechBack` i `app.js`): inspelat ljud och molnrösten spolas, telefonens röst börjar om från en mening ungefär så långt bak.
+
+Tillbaka en sida (`prevStep` i `tours.js`): svaren sparas per del, så poängen räknas en gång. I gruppspel går rummets `i` bara framåt enligt databasreglerna, därför ligger sidan man tittar tillbaka på i fältet `hint` (se `lookOf` och `lookCode`).
 När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
+
+## Prova fritt, logga in för mer
+Allt går att prova utan konto. Konto krävs för att spara (favoriter, dagbok, egna platser, utflykter), skapa mer än en upplevelse, köpa, dela, betygsätta och starta gruppspel. Den som bjuds in till ett gruppspel behöver inget konto. `login.js` visar rutan och gör klart det man höll på med efter inloggningen: `gate('save', fn)`. Det som redan finns i telefonen ska alltid gå att öppna, ändra och ta bort. Utan nät sparas det i telefonen så länge. Nya saker som sparas ska gå genom `gate`. Betyg går att sätta först när man har varit i mål (`tours-done` i telefonen). I ett gruppspel får alla sätta betyg på en gratis upplevelse, men bara köparen på en som kostar. Databasen vet inte om någon har varit i mål, så den kan inte neka det.
+`rakna.js` räknar hur många som använder appen och vad som används, se `firebase/ADMIN.md`.
 
 ## Vad ska vi göra?
 `goda.js` ställer tre frågor och ger tre förslag (dejt, vänner, familj, ensam). Där visas bara sådant som ger intäkter: Viator, Stay22,
@@ -121,6 +135,14 @@ Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited`
 - OpenStreetMaps kartbilder får inte sparas i förväg. `tour-map.js` hämtar därför kartans data runt stoppen från Overpass och ritar kartan själv, under de vanliga kartbilderna. Källan ska alltid stå på kartan.
 - Gruppspel på var sin telefon kräver nät.
 
+### Bilder på riktiga platser och personer
+
+Storiways egna turer visar högst två bilder per stopp: platsen nu, hur den såg ut förr eller personen som berättelsen handlar om. Bilderna syns först när man är framme.
+- Bilderna kommer från Wikimedia Commons. Bara fria licenser används, och fotograf, licens och källa står alltid under bilden. Hellre ingen bild än fel bild.
+- En bild får inte avslöja svaret på en fråga. Undvik konstverk av nu levande eller nyligen avlidna konstnärer, och privata hem.
+- `firebase/startturer/bilder.js` hämtar, förminskar och sparar bilderna. Listan för gratisturerna är `bilder.json`. Listan för de betalda avslöjar innehåll och får aldrig ligga i repot.
+- Bildtexterna ligger i `market/{tur}/content/bilder` och bilderna i `media/{stopp}_b0` och `_b1`. Turens `pics` är antalet, och utan det läser appen inte bildtexterna. De ligger skilda från texterna, så att de blir kvar när en tur läggs in på nytt.
+
 **Utkast.** En egen tur sparas medan man skriver. Lämnar man skaparen med "Klar" och något saknas (`problems`) får man välja att spara utkastet, fortsätta eller kasta det. En helt tom tur sparas aldrig (`isEmpty`). Utkast som inte är klara märks "Utkast, inte klart".
 
 **Språk.** `tour-lang.js` visar en tur på det språk man har valt, eller appens språk, om det finns en översättning. Översatta turer märks alltid med att det kan bli lite fel, och man kan byta till originalet på turens sida.
@@ -144,7 +166,7 @@ Fem kortspel från Storiway (`games.js`, `games.css`): Snurra flaskan, Vem sa de
 
 - Tio gratisspel där man gör något med telefonen ligger i `games-fun.js`: Djurkören, Stoppdansen, Bubbeljakten, Hitta paren, Vad är jag?, Rita ordet, Het potatis, Blixtfingret, Vem blir det? och Känn tiden. Orden ligger i `games/fun-<språk>.js`, på alla tio språk (kontrolleras av `tools/innehallskoll.mjs`). De kräver inget konto och sparar bara namn som man själv skriver in, i telefonen. Ljudet görs i telefonen.
 - Listan filtreras på ålder med fältet `ages` på varje spel (`GAMES` i `games.js`), och `from` är åldern som visas på raden.
-- Fem interaktiva spökberättelser ligger i `sagor.js`: bilder, bakgrundsljud, vad man gör och vart varje del leder (`NODES`). Texterna ligger i `berattelser/<språk>.js` med samma delar på alla språk (`LANGS` i `sagor.js` säger vilka som finns). Rösten görs med `voices(SAGOR, [språk])` i `firebase/startturer/rost.js`. Ändras en text: gör om rösten och höj `SAGA_V`. Kort i `market` med `kind: 'saga'` bär bara ljudet och visas inte bland turerna.
+- Fem interaktiva spökberättelser ligger i `sagor.js`: bilder, bakgrundsljud, vad man gör och vart varje del leder (`NODES`). Texterna ligger i `berattelser/<språk>.js` med samma delar på alla språk (`LANGS` i `sagor.js` säger vilka som finns). Rösten görs med `voices(SAGOR, [språk])` i `firebase/startturer/rost.js`. Ändras en text: gör om rösten och höj `SAGA_V`. Knappen Tillbaka en sida, och telefonens bakåtknapp, följer vägen man själv valde (`P.back`). Kort i `market` med `kind: 'saga'` bär bara ljudet och visas inte bland turerna.
 - Gratiskorten ligger i `games/`. **De betalda korten får inte läggas i repot**, som är publikt. Källan `kort.txt` finns i projektets filer. `firebase/spel/bygg.js` delar upp den och `firebase/spel/publicera.js` lägger de betalda korten och priserna i Firestore (`products`).
 - Köpen använder servern för turer (`buyTour` med `product`). Allt om köp är dolt tills `config/sales` finns.
 - Ägaren (`admins/{uid}` med fältet `owner: true`, sätts bara i Firebase-konsolen) har alla kort utan köp. Reglerna stänger korten för alla andra, även vanliga granskare.

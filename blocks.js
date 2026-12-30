@@ -69,8 +69,9 @@ export function buildSteps(tpl, newStep, tr) {
   });
 }
 
-// "1 912", "3,5" och "3.5" är alla tal.
-export const toNumber = (v) => { const s = String(v ?? '').replace(/[\s\u00a0]/g, '').replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN; };
+// "1 912", "3,5" och "3.5" är alla tal. Även siffror från arabiska, hindi- och kinesiska tangentbord räknas.
+const digits = (s) => s.normalize('NFKC').replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f]/g, (d) => (d.charCodeAt(0) - (d < '\u0966' ? 0x660 : 0x966)) & 15).replace('\u066b', '.');
+export const toNumber = (v) => { const s = digits(String(v ?? '')).replace(/[\s\u00a0]/g, '').replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN; };
 export const closeEnough = (given, c) => Math.abs(toNumber(given) - toNumber(c.answer)) <= (c.tol || 0) + 1e-9;
 const filled = (c) => c.options.map((o, i) => [o.trim(), i]).filter(([o]) => o);
 export const orderItems = (c) => filled(c).map(([, i]) => i);

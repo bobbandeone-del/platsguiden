@@ -19,6 +19,7 @@
 .tur-form > .primary, .tur-detail > .primary { margin-top: 14px; }
 .tur-nav button { min-width: 44px; }
 .tur-back { padding-top: 4px; }
+.link.inline.page-back { display: block; width: fit-content; min-height: 44px; margin: 10px auto; padding: 0 20px; border-radius: 999px; background: var(--accent-soft); }
 .card > .link { display: block; }
 .tur-card { display: flex; gap: 14px; align-items: center; width: 100%; text-align: start; padding: 12px 0; border-top: 1px solid var(--line); }
 .tur-card img, .tur-ph { width: 60px; height: 60px; border-radius: 16px; object-fit: cover; flex: 0 0 auto; }
@@ -35,6 +36,15 @@
 .tur-own { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; }
 .tur-cover { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 16px; margin: 0 0 14px; }
 .tur-cover[hidden] { display: none; }
+/* Bilder på den riktiga platsen eller personen. Hela bilden syns, två bilder bläddras i sidled. */
+.tur-pics { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.tur-pics figure { flex: 0 0 100%; min-width: 0; margin: 0 0 14px; scroll-snap-align: start; display: flex; flex-direction: column; }
+.tur-pics figure[hidden] { display: none; }
+.tur-pics figure:not(:only-child) { flex-basis: 88%; }
+.tur-pics img { display: block; width: 100%; height: auto; max-height: 46vh; object-fit: contain; border-radius: 16px; background: var(--surface-2); }
+.tur-pics figcaption { margin-top: 6px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.tur-pics small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.tur-pics small a { color: inherit; }
 .tur-detail h1, .tur-play h1, .tur-end h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
 .tur-pre { white-space: pre-line; overflow-wrap: anywhere; }
 .tur-story { font-size: 18px; line-height: 1.55; margin-top: 14px !important; }

@@ -2,7 +2,7 @@
 //   const { publish } = await import('./firebase/startturer/publicera.js'); await publish('Namnet som visas som skapare');
 // Bara några av turerna: await publish('Namnet', ['startpiaf', 'startdietrich']); De andra rörs då inte.
 // Går att köra igen: betyg och status behålls, texterna byts ut.
-import * as cloud from '../../cloud.js?v=26';
+import * as cloud from '../../cloud.js?v=28';
 
 const OWNER = 'startturer'; // inget riktigt konto, så att alla kan sätta betyg
 const rad = (g) => (g * Math.PI) / 180;
@@ -26,7 +26,7 @@ export async function publish(ownerName, only) {
     const ref = f.doc(db, 'market', t.id);
     await f.runTransaction(db, async (tx) => {
       const old = (await tx.get(ref)).data() || {};
-      tx.set(ref, { ...card(t), owner: OWNER, ownerName, status: old.status || 'live', at: old.at || Date.now(), updatedAt: Date.now(), ratingSum: old.ratingSum || 0, ratingCount: old.ratingCount || 0 });
+      tx.set(ref, { ...card(t), owner: OWNER, ownerName, status: old.status || 'live', at: old.at || Date.now(), updatedAt: Date.now(), ratingSum: old.ratingSum || 0, ratingCount: old.ratingCount || 0, ...(old.pics ? { pics: old.pics } : {}) });
       tx.set(f.doc(db, 'market', t.id, 'content', 'main'), { steps: t.steps });
     });
   }

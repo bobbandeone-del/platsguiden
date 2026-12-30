@@ -109,9 +109,11 @@ const tr = (r, cls = '') => `<tr class="${cls}">${r.map((c, i) => (i ? `<td clas
 const nothing = (t) => `<p style="color:var(--soft)">${t}</p>`;
 
 // Staplar per månad, med ruta vid pekaren och samma siffror i en tabell. series: [{ name, color, of(månad) }]
-function bars(months, series, fmt) {
-  const list = months.slice(-12);
-  if (list.length < 2) return nothing('Diagrammet visas när det finns siffror för minst två månader.');
+// axis: hur en stapel heter, om det inte är månader
+const MONTHS = { n: 12, head: 'Månad', unit: 'månader', full: (m) => monthName(m), short: (m) => monthName(m, { month: 'short' }).replace('.', '') + (m.endsWith('-01') ? ` ${m.slice(2, 4)}` : '') };
+function bars(months, series, fmt, axis = MONTHS) {
+  const list = months.slice(-axis.n);
+  if (list.length < 2) return nothing(`Diagrammet visas när det finns siffror för minst två ${axis.unit}.`);
   const W = 1000, H = 250, L = 74, B = 26, T = 8, max = Math.max(1, ...list.flatMap((m) => series.map((s) => s.of(m))));
   const raw = max / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = Math.max(fmt === num ? 1 : 100, [1, 2, 2.5, 5, 10].find((x) => x * mag >= raw) * mag), top = Math.ceil(max / step) * step;
   const y = (v) => T + (H - T - B) * (1 - v / top), slot = (W - L) / list.length, bw = Math.min(24, (slot * 0.7) / series.length);
@@ -120,14 +122,13 @@ function bars(months, series, fmt) {
     const v = Math.max(0, s.of(m)), h = y(0) - y(v), x = L + slot * i + slot / 2 - (bw * series.length + 2 * (series.length - 1)) / 2 + j * (bw + 2), r = Math.min(4, h);
     return h < 0.5 ? '' : `<path fill="${s.color}" d="M${x} ${y(0)}v${-(h - r)}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}v${h - r}z"/>`;
   };
-  const short = (m) => monthName(m, { month: 'short' }).replace('.', '') + (m.endsWith('-01') ? ` ${m.slice(2, 4)}` : '');
-  const say = (m) => `${monthName(m.m)}: ${series.map((s) => `${s.name.toLowerCase()} ${fmt(s.of(m))}`).join(', ')}`;
+  const { short } = axis, say = (m) => `${axis.full(m.m)}: ${series.map((s) => `${s.name.toLowerCase()} ${fmt(s.of(m))}`).join(', ')}`;
   return `${series.length > 1 ? `<div class="legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>` : ''}
-    <div class="scroll"><div class="plot"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${series.map((s) => s.name).join(' och ')} per månad">
+    <div class="scroll"><div class="plot"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${series.map((s) => s.name).join(' och ')} per ${axis.head.toLowerCase()}">
       ${ticks.map((v) => `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#d5dfde"/><text x="${L - 10}" y="${y(v) + 5}" text-anchor="end">${fmt(v)}</text>`).join('')}
       ${list.map((m, i) => `<rect class="hit" tabindex="0" role="img" aria-label="${say(m)}" data-i="${i}" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}"/><g pointer-events="none">${series.map((s, j) => bar(m, i, s, j)).join('')}</g><text x="${L + slot * (i + 0.5)}" y="${H - 5}" text-anchor="middle">${short(m.m)}</text>`).join('')}
     </svg><div class="pop" hidden></div></div></div>
-    <details><summary>Visa som tabell</summary>${table(['Månad', ...series.map((s) => s.name)], [...list].reverse().map((m) => [monthName(m.m), ...series.map((s) => fmt(s.of(m)))]))}</details>`;
+    <details><summary>Visa som tabell</summary>${table([axis.head, ...series.map((s) => s.name)], [...list].reverse().map((m) => [axis.full(m.m), ...series.map((s) => fmt(s.of(m)))]))}</details>`;
 }
 main.addEventListener('pointerover', pop); main.addEventListener('focusin', pop);
 main.addEventListener('pointerout', pop); main.addEventListener('focusout', pop);
@@ -141,6 +142,86 @@ function pop(e) {
   box.innerHTML = `<b>${title}</b><br>${rest.split(', ').join('<br>')}`;
   const r = hit.getBoundingClientRect(), p = box.parentElement.getBoundingClientRect(), half = box.offsetWidth / 2;
   box.style.left = `${Math.max(half, Math.min(p.width - half, r.left - p.left + r.width / 2))}px`;
+}
+
+// Hur många som använder appen, även utan konto (firebase/admin/count.js).
+const dayName = (d, o) => new Intl.DateTimeFormat('sv-SE', o).format(new Date(`${d}T12:00`)).replace('.', '');
+const SPAN = {
+  d: { n: 14, head: 'Dag', unit: 'dagar', now: 'i dag', full: (d) => dayName(d, { weekday: 'long', day: 'numeric', month: 'long' }), short: (d) => dayName(d, { day: 'numeric', month: 'numeric' }) },
+  w: { n: 12, head: 'Vecka', unit: 'veckor', now: 'den här veckan', full: (d) => `veckan från ${dayName(d, { day: 'numeric', month: 'long' })}`, short: (d) => dayName(d, { day: 'numeric', month: 'numeric' }) },
+  m: { ...MONTHS, now: 'den här månaden' },
+};
+let span = 'd';
+// Alla öppningar räknas, men personer bara om de har sagt ja. Öppnar de andra appen lika ofta blir det ungefär så här många totalt.
+const MIN_YES = 10;
+const guess = (r) => (r.people >= MIN_YES ? Math.round((r.open * r.people) / r.yes) : null);
+function visitsHtml() {
+  const v = data.visits, u = data.users, h = '<h2>Så många använder appen</h2>';
+  if (!v) return `<section>${h}<p class="info">Räkningen är inte upplagd på servern än.</p></section>`;
+  if (!v.d.length) return `<section>${h}<p class="info">Ingen har räknats än. Siffrorna kommer när någon öppnar appen.</p></section>`;
+  const last = Object.fromEntries(Object.keys(SPAN).map((k) => [k, v[k].at(-1)])), ax = SPAN[span];
+  const row = (k) => { const r = last[k], g = guess(r); return [`${SPAN[k].now[0].toUpperCase()}${SPAN[k].now.slice(1)}`, num(r.open), num(r.people), g == null ? '–' : `cirka ${num(g)}`, num({ d: u.active1 ?? 0, w: u.active7, m: u.active30 }[k])]; };
+  return `<section>${h}<div class="card">${table(['', 'Öppningar', 'Personer som sagt ja', 'Uppskattat antal personer', 'Med konto'], ['d', 'w', 'm'].map(row))}
+      <details><summary>Vad betyder siffrorna?</summary><p class="small" style="margin-top:8px"><b>Öppningar</b> är alla gånger appen har öppnats, även av samma person. <b>Personer som sagt ja</b> har svarat ja på frågan i appen och räknas en gång per dag, vecka och månad. <b>Uppskattat antal personer</b> räknar med att de andra öppnar appen lika ofta, och visas när minst ${MIN_YES} har sagt ja. <b>Med konto</b> är konton som har använts de senaste 1, 7 och 30 dygnen, även på hemsidan.</p></details></div>
+    <div class="card"><div class="tabs" role="group" aria-label="Period" style="margin:0 0 16px">${Object.entries(SPAN).map(([k, a]) => `<button type="button" aria-pressed="${k === span}" aria-selected="${k === span}" data-span="${k}">Per ${a.head.toLowerCase()}</button>`).join('')}</div>
+      ${bars(v[span].map((r) => ({ ...r, m: r.k })), [{ name: 'Öppningar', color: 'var(--ut)', of: (r) => r.open }, { name: 'Personer som sagt ja', color: 'var(--in)', of: (r) => r.people }], num, ax)}</div></section>`;
+}
+
+// Vad röst och AI har kostat för varje konto den här månaden (firebase/admin/overview.js). Beloppen är i ören med två decimaler.
+const small = (o) => (o > 0 && o < 1 ? 'under 1 öre' : o < 100 ? `${num(Math.round(o))} öre` : `${(o / 100).toFixed(2).replace('.', ',')} kr`);
+const KIND = { test: 'Testare', paid: 'Respass eller Premium', trial: 'Provar gratis' };
+function costsHtml() {
+  const c = data.costs, h = '<h2>Så mycket kostar användarna</h2><p class="small">Röst, AI och översättning hos Google den här månaden, det som Storiway betalar.</p>';
+  if (!c) return `<section>${h}<p class="info">Kostnaden per användare är inte upplagd på servern än.</p></section>`;
+  return `<section>${h}<div class="card">${table(['', 'Den här månaden'], [
+    ['Per användare i snitt', c.users ? small(c.theirs / c.users) : '–'], [`Alla användare, ${num(c.users)} st`, small(c.theirs)], ['Ditt eget konto', small(c.owner)],
+  ], ['Totalt', small(c.all)])}
+    ${c.top.length ? `<details><summary>${c.users > c.top.length ? `De ${c.top.length} som kostar mest` : 'Varje användare för sig'}</summary>${table(['', 'Den här månaden'], c.top.map((r, i) => [`Användare ${i + 1}<br><span class="small" style="color:var(--soft)">${KIND[r.kind]}</span>`, small(r.spent)]))}</details>` : ''}
+    <details><summary>Vad betyder siffrorna?</summary><p class="small" style="margin-top:8px">Bara den som har använt Storiways röst eller AI kostar något, och är med här. Den som har egna nycklar betalar själv, och telefonens egen röst är gratis. <b>Ditt eget konto</b> är det som inte hör till någon annan, även konton som har tagits bort. Databasen och servern kostar också lite, och de beloppen står bara på Googles faktura.</p></details></div></section>`;
+}
+
+// Så används appen, bara från dem som har sagt ja (firebase/admin/count.js). Nycklarna är desamma som i rakna.js.
+const VIEWS = { har: 'Här', historia: 'Historia', sevart: 'Sevärt', resa: 'Resa', mat: 'Mat', upplev: 'Upplev', skapa: 'Skapa', fraga: 'Fråga', land: 'Upplev landet' };
+const FEATURES = { guide: 'Reseguiden', korlage: 'Körläget', ai: 'Fråga till AI:n', foto: 'Vad är det där? (kameran)', rutt: 'Planera en resa', utflykt: 'Utflykt', promenad: 'Ljudguide till fots', quiz: 'Frågesporten', sparat: 'Sparat något', skapat: 'Börjat skapa en upplevelse', gruppspel: 'Startat ett gruppspel', inlogg: 'Fått rutan Logga in', konto: 'Loggat in i rutan' };
+const PLAYS = { barn: 'Spel och sagor för barn', flaskan: 'Snurra flaskan', vemsade: 'Vem sa det?', forfesten: 'Förfesten', dejten: 'Dejten', saganattbussen: 'Nattbussen', sagafyren: 'Den som svarar' };
+const LANGS = { sv: 'Svenska', en: 'Engelska', de: 'Tyska', es: 'Spanska', fr: 'Franska', pl: 'Polska', pt: 'Portugisiska', zh: 'Kinesiska', hi: 'Hindi', ar: 'Arabiska' };
+const clock = (s) => (s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1).replace('.', ',')} h`);
+let useMonth = '';
+// Hur långt folk kommer i varje upplevelse. steps[n] = öppningar där del n nåddes.
+function journeys(k) {
+  const by = {};
+  for (const [key, n] of Object.entries(k)) {
+    const [, id, step] = /^t\.(.+)\.(\d+|slut)$/.exec(key) || [];
+    if (!id) continue;
+    const t = (by[id] ||= { steps: [], end: 0 });
+    if (step === 'slut') t.end = n; else t.steps[step] = n;
+  }
+  return Object.entries(by).map(([id, { steps, end }]) => {
+    let at = -1, most = 0;
+    for (let i = 0; i < steps.length; i++) { const lost = (steps[i] || 0) - (i + 1 < steps.length ? steps[i + 1] || 0 : end); if (lost > most) { most = lost; at = i; } }
+    return { id, n: steps[0] || 0, end, at };
+  }).filter((t) => t.n || t.end).sort((a, b) => b.n - a.n);
+}
+function useHtml() {
+  const list = data.visits?.use, h = '<h2>Så används appen</h2>';
+  if (!list) return `<section>${h}<p class="info">Mätningen är inte upplagd på servern än.</p></section>`;
+  if (!list.length) return `<section>${h}<p class="info">Inget är mätt än. Siffrorna kommer när någon har svarat ja i appen och sedan använder den.</p></section>`;
+  const u = list.find((r) => r.m === useMonth) || list.at(-1), k = u.k, all = k['m.0'], { yes = 0, people = 0 } = data.visits.m.find((r) => r.k === u.m) || {};
+  const share = (n) => `${Math.round(Math.min(1, n / all) * 100)} %`;
+  const pick = (prefix, names) => Object.entries(names).map(([id, name]) => [name, k[`${prefix}.${id}`] || 0]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  const rows = (l) => l.map(([name, n]) => [name, num(n), share(n)]), HEAD = ['', 'Öppningar', 'Andel'];
+  const fold = (title, l, head = HEAD) => (l.length ? `<details><summary>${title}</summary>${table(head, l)}</details>` : '');
+  const m = [0, 1, 5, 15, 60].map((x) => k[`m.${x}`] || 0), long = ['Under 1 minut', '1–5 minuter', '5–15 minuter', '15–60 minuter', 'Över 1 timme'].map((name, i) => [name, Math.max(0, m[i] - (m[i + 1] || 0))]);
+  const title = (id) => (id === 'egen' ? 'Egna och inbjudnas' : esc(data.tours.find((t) => t.id === id)?.title || PLAYS[id] || id));
+  const trips = journeys(k).slice(0, 20), errors = Object.entries(k).filter(([key]) => key.startsWith('e.')).sort((a, b) => b[1] - a[1]).slice(0, 20);
+  const used = [...pick('v', VIEWS), ...pick('f', FEATURES)].sort((a, b) => b[1] - a[1]);
+  return `<section>${h}<p class="small">Bara från dem som har sagt ja i appen.</p>
+    ${list.length > 1 ? `<select id="usemonth" aria-label="Månad">${[...list].reverse().map((r) => `<option value="${r.m}"${r.m === u.m ? ' selected' : ''}>${monthName(r.m)}</option>`).join('')}</select>` : ''}
+    <div class="card">${table(['', monthName(u.m)], [['Tid per person', people ? clock(u.sec / people) : '–'], ['Tid per öppning', clock(u.sec / all)], ['Öppningar per person', people ? (yes / people).toFixed(1).replace('.', ',') : '–']])}
+      ${fold('Hur länge de stannar', rows(long))}</div>
+    <div class="card"><h3>Vad som används mest</h3>${used.length ? table(HEAD, rows(used.slice(0, 10))) : nothing('Inget än.')}${fold(`Visa ${used.length - 10} till`, rows(used.slice(10)))}${fold('Språk', rows(pick('l', LANGS)))}</div>
+    <div class="card"><h3>Upplevelser och spel</h3>${trips.length ? table(['Upplevelse', 'Startade', 'Kom till slutet', 'Flest slutar vid'], trips.map((t) => [title(t.id), num(t.n), t.n ? `${Math.round(Math.min(1, t.end / t.n) * 100)} %` : '–', t.at < 0 ? '–' : `del ${t.at + 1}`])) : nothing('Ingen har startat en upplevelse än.')}${fold('Spel', rows(pick('g', PLAYS)))}</div>
+    <div class="card"><h3>Fel i appen</h3>${errors.length ? `<p class="small">Skicka listan till Claude, så går det att hitta felet.</p>${table(['Var', 'Gånger'], errors.map(([key, n]) => [esc(key.slice(2)), num(n)]))}` : nothing('Inga fel har rapporterats.')}</div></section>`;
 }
 
 const LEVEL = { now: 'Gör nu', soon: 'Snart', idea: 'Idé' };
@@ -161,7 +242,7 @@ const VIEW = {
     const todo = [[i.tours, 'tur att granska', 'turer att granska'], [i.places, 'plats att granska', 'platser att granska'], [notes, 'oläst synpunkt', 'olästa synpunkter'], [r.partner || 0, 'partner som vill ha svar', 'partner som vill ha svar'], [i.unsure, 'obekräftad plats, utan brådska', 'obekräftade platser, utan brådska']].filter(([n]) => n);
     const list = tips(data, sums(PERIODS.year[1](data.months)));
     return `<div class="stats"><div><strong>${kr(s.in - s.out)}</strong>kvar före lön och skatt</div><div><strong>${kr(s.in)}</strong>intäkter</div><div><strong>${kr(s.out)}</strong>utgifter</div><div><strong>${num(data.users.total)}</strong>konton, ${num(data.users.active30)} aktiva senaste 30 dagarna</div></div>
-      <p class="small" style="margin-top:12px;color:var(--soft)">Intäkterna är utan moms och utan skaparnas del.</p>${closedNote()}
+      <p class="small" style="margin-top:12px;color:var(--soft)">Intäkterna är utan moms och utan skaparnas del.${data.visits?.d.length ? ` Appen har öppnats ${num(data.visits.d.at(-1).open)} gånger i dag och ${num(data.visits.m.at(-1).open)} gånger den här månaden, se fliken Användare.` : ''}</p>${closedNote()}
       <section class="todo"><h2>Väntar på dig</h2><div class="card">${todo.length ? `${todo.map(([n, one, more]) => `<p><b>${n}</b> ${n === 1 ? one : more}</p>`).join('')}<p style="margin-top:10px"><a href="${APP}">Granska i appen</a></p>` : nothing('Inget just nu.')}</div></section>
       <section><h2>Förslag</h2><p class="small">Räknas fram från siffrorna de senaste tolv månaderna.</p><div class="card" style="padding-block:4px">${list.length ? list.map((t) => `<div class="tip"><span class="state ${t.level}">${LEVEL[t.level]}</span><h3>${esc(t.title)}</h3><p>${esc(t.why)}</p></div>`).join('') : `<div class="tip">${nothing('Det finns för lite underlag för att ge råd än.')}</div>`}</div></section>
       <section><h2>Intäkter och utgifter per månad</h2><div class="card">${bars(data.months, [{ name: 'Intäkter', color: 'var(--in)', of: income }, { name: 'Utgifter', color: 'var(--ut)', of: cost }], kr)}</div></section>`;
@@ -201,8 +282,7 @@ const VIEW = {
   users() {
     const u = data.users;
     return `<div class="stats"><div><strong>${num(u.total)}</strong>konton</div><div><strong>${num(u.active7)}</strong>aktiva 7 dagar</div><div><strong>${num(u.active30)}</strong>aktiva 30 dagar</div><div><strong>${num(u.new30)}</strong>nya 30 dagar, ${num(u.prev30)} perioden innan</div></div>
-      <section id="testers"><p role="status">Hämtar testarna …</p></section>
-      <p class="info">Alla som använder appen utan konto saknas här. Appen räknar inte besök, och det står i integritetspolicyn.</p>
+      ${visitsHtml()}${useHtml()}${costsHtml()}<section id="testers"><p role="status">Hämtar testarna …</p></section>
       <section><h2>Nya konton per månad</h2><p class="small">Borttagna konton räknas inte.</p><div class="card">${bars(data.months, [{ name: 'Nya konton', color: 'var(--in)', of: (m) => m.users }], num)}</div></section>
       <section><h2>Turer som är publicerade</h2><div class="card">${data.tours.length ? table(['Tur', 'Pris', 'Betyg', 'Sålda'], [...data.tours].sort((a, b) => b.count - a.count).map((t) => [`${esc(t.title)}${t.city ? `<br><span class="small" style="color:var(--soft)">${esc(t.city)}</span>` : ''}`, t.price ? `${num(t.price)} kr` : 'Gratis', t.count ? `${(t.sum / t.count).toFixed(1).replace('.', ',')} ★ (${t.count})` : '–', num(t.sold)])) : nothing('Inga turer är publicerade.')}</div></section>`;
   },
@@ -234,6 +314,7 @@ async function drawCampaigns() {
 main.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.dataset.span) { span = b.dataset.span; draw(); main.querySelector(`[data-span=${span}]`).focus(); return; }
   if (b.dataset.tab) { tab = b.dataset.tab; draw(); main.querySelector(`[data-tab=${tab}]`).focus(); return; }
   const id = b.dataset.del || b.dataset.end;
   if (!id) return;
@@ -243,6 +324,7 @@ main.addEventListener('click', async (e) => {
   try { await call('adminLedger', { do: b.dataset.del ? 'remove' : 'end', id }); await load(); } catch { b.disabled = false; b.textContent = 'Gick inte, försök igen'; }
 });
 main.addEventListener('change', (e) => {
+  if (e.target.id === 'usemonth') { useMonth = e.target.value; draw(); document.getElementById('usemonth').focus(); return; }
   if (e.target.id === 'period') { period = e.target.value; draw(); }
   if (e.target.id === 'test') { test = e.target.checked; load(); }
 });

@@ -46,6 +46,15 @@ Här är ett förslag på en {}. {}. Ni är tillbaka ungefär klockan {}. Kom ih
 Här är ett förslag på en {}. {}. Ni är tillbaka ungefär klockan {}. Tryck på Öppna i Google Maps för att köra.
 Här är ett förslag på en {}. {}. {} Ni är tillbaka ungefär klockan {}. Kom ihåg att den som kör inte dricker.
 Här är ett förslag på en {}. {}. {} Ni är tillbaka ungefär klockan {}. Tryck på Öppna i Google Maps för att köra.
+Här är ett förslag på en {} för hela familjen. {}. Hela utflykten tar ungefär {}. Kom ihåg att den som kör inte dricker.
+Här är ett förslag på en {} för hela familjen. {}. Hela utflykten tar ungefär {}. Tryck på Öppna i Google Maps för att köra.
+Här är ett förslag på en {} för hela familjen. {}. {} Hela utflykten tar ungefär {}. Kom ihåg att den som kör inte dricker.
+Här är ett förslag på en {} för hela familjen. {}. {} Hela utflykten tar ungefär {}. Tryck på Öppna i Google Maps för att köra.
+Här är ett förslag på en {}. {}. Hela utflykten tar ungefär {}. Kom ihåg att den som kör inte dricker.
+Här är ett förslag på en {}. {}. Hela utflykten tar ungefär {}. Tryck på Öppna i Google Maps för att köra.
+Här är ett förslag på en {}. {}. {} Hela utflykten tar ungefär {}. Kom ihåg att den som kör inte dricker.
+Här är ett förslag på en {}. {}. {} Hela utflykten tar ungefär {}. Tryck på Öppna i Google Maps för att köra.
+Start
 Här är matställen {}. {}
 Inga träffar
 Ingen nyckel
@@ -212,3 +221,4 @@ Hitta {}
 [sv en de] Lägger in upplevelserna…
 [sv en de] Upplevelserna ligger nu här och väntar på dig.
 [sv en de] Filen gick inte att läsa.
+f.sparat

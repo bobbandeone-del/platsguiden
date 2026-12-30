@@ -13,9 +13,26 @@ export function sample() {
       byTour: { a: { title: 'Gamla hamnen på en timme', n: a, left: left(a) }, b: { title: 'Mordet på Nygatan', n: n - a, left: left(n - a) } },
     };
   });
+  // Dagar, veckor och månader som appen har räknats, se firebase/admin/count.js
+  const iso = (t) => new Date(t).toLocaleDateString('sv-SE'), mon = now - ((d.getDay() + 6) % 7) * DAY;
+  const seen = (k, open, per) => ({ k, open, yes: Math.round(open * 0.6), people: Math.round((open * 0.6) / per) });
+  const visits = {
+    d: Array.from({ length: 30 }, (_, i) => seen(iso(now - (29 - i) * DAY), 90 + i * 2 + [0, 6, 14, 9, 31, 58, 44][i % 7], 1.6)),
+    w: Array.from({ length: 12 }, (_, i) => seen(iso(mon - (11 - i) * 7 * DAY), 420 + i * 47 + (i % 3) * 30, 3.4)),
+    m: Array.from({ length: 9 }, (_, i) => seen(key(8 - i), 900 + i * 260 + (i % 2) * 120, 6.1)),
+  };
+  const use = (m, all) => ({ m, sec: all * 540, k: {
+    'm.0': all, 'm.1': Math.round(all * 0.84), 'm.5': Math.round(all * 0.51), 'm.15': Math.round(all * 0.22), 'm.60': Math.round(all * 0.05), 'l.sv': Math.round(all * 0.7), 'l.en': Math.round(all * 0.22), 'l.de': Math.round(all * 0.08),
+    'v.har': Math.round(all * 0.96), 'v.historia': Math.round(all * 0.31), 'v.sevart': Math.round(all * 0.44), 'v.resa': Math.round(all * 0.27), 'v.upplev': Math.round(all * 0.52), 'v.skapa': Math.round(all * 0.09), 'v.fraga': Math.round(all * 0.18),
+    'f.guide': Math.round(all * 0.2), 'f.korlage': Math.round(all * 0.12), 'f.ai': Math.round(all * 0.14), 'f.utflykt': Math.round(all * 0.07), 'f.quiz': Math.round(all * 0.06), 'f.inlogg': Math.round(all * 0.11), 'f.konto': Math.round(all * 0.05), 'f.skapat': Math.round(all * 0.03),
+    'g.barn': Math.round(all * 0.16), 'g.flaskan': Math.round(all * 0.05), 't.a.0': 140, 't.a.1': 128, 't.a.2': 121, 't.a.3': 88, 't.a.4': 84, 't.a.slut': 81, 't.b.0': 92, 't.b.1': 90, 't.b.2': 86, 't.b.slut': 79, 't.c.0': 61, 't.c.1': 33, 't.c.2': 30, 't.c.slut': 28,
+    'e.tours.js 54:1251 TypeError': 3 } });
+  visits.use = [use(key(1), 1700), use(key(0), 1980)];
+  const spent = [1320, 1180, 940, 610, 420, 395, 260, 180, 95, 40];
+  const costs = { all: 9870, users: 34, theirs: 7420, owner: 2450, top: spent.map((n, i) => ({ kind: i % 4 === 1 ? 'test' : i % 3 === 2 ? 'trial' : 'paid', spent: n })) };
   return {
-    at: now, test: false, vat: 0.25, months, hasTest: false, disputes: 1,
-    users: { total: 984, active7: 121, active30: 236, new30: 244, prev30: 168 }, campaigns: { 'black-week': { n: 21, total: 145530, full: 207900, left: 30240 } },
+    at: now, costs, test: false, visits, vat: 0.25, months, hasTest: false, disputes: 1,
+    users: { total: 984, active1: 38, active7: 121, active30: 236, new30: 244, prev30: 168 }, campaigns: { 'black-week': { n: 21, total: 145530, full: 207900, left: 30240 } },
     state: { sales: 'open', premium: 'open', sell: 'open' },
     creators: [{ name: 'Alex', sold: 136, owed: 210672, paid: 543312 }, { name: 'Kim', sold: 83, owed: 99792, paid: 360360 }],
     makers: { all: 31, live: 12, ready: 2 }, stuck: { n: 0, amount: 0 },
