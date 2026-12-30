@@ -19,6 +19,7 @@
 .tur-form > .primary, .tur-detail > .primary { margin-top: 14px; }
 .tur-nav button { min-width: 44px; }
 .tur-back { padding-top: 4px; }
+.link.inline.page-back { display: block; width: fit-content; min-height: 44px; margin: 10px auto; padding: 0 20px; border-radius: 999px; background: var(--accent-soft); }
 .card > .link { display: block; }
 .tur-card { display: flex; gap: 14px; align-items: center; width: 100%; text-align: start; padding: 12px 0; border-top: 1px solid var(--line); }
 .tur-card img, .tur-ph { width: 60px; height: 60px; border-radius: 16px; object-fit: cover; flex: 0 0 auto; }
@@ -31,9 +32,19 @@
 .badge.tur-rejected, .badge.tur-blocked { background: rgba(179, 64, 42, .12); color: #b3402a; }
 .badge.tur-approved { background: rgba(31, 138, 76, .14); color: #1c7a44; }
 .tur-del { color: #b3402a; }
+.tur-mine .tur-card { padding-bottom: 0; } .tur-mine .tur-del { display: block; min-height: 44px; margin-inline-start: 74px; }
 .tur-own { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; }
 .tur-cover { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 16px; margin: 0 0 14px; }
 .tur-cover[hidden] { display: none; }
+/* Bilder på den riktiga platsen eller personen. Hela bilden syns, två bilder bläddras i sidled. */
+.tur-pics { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.tur-pics figure { flex: 0 0 100%; min-width: 0; margin: 0 0 14px; scroll-snap-align: start; display: flex; flex-direction: column; }
+.tur-pics figure[hidden] { display: none; }
+.tur-pics figure:not(:only-child) { flex-basis: 88%; }
+.tur-pics img { display: block; width: 100%; height: auto; max-height: 46vh; object-fit: contain; border-radius: 16px; background: var(--surface-2); }
+.tur-pics figcaption { margin-top: 6px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.tur-pics small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.tur-pics small a { color: inherit; }
 .tur-detail h1, .tur-play h1, .tur-end h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
 .tur-pre { white-space: pre-line; overflow-wrap: anywhere; }
 .tur-story { font-size: 18px; line-height: 1.55; margin-top: 14px !important; }
@@ -72,26 +83,7 @@
 .tur-end-rate { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
 .tur-end-rate .tur-pick { margin: 4px 0; }
 .tur-txt .meta > span:not(.badge) { margin-inline-end: 8px; }
-.tur-money { display: flex; gap: 28px; }
-.tur-money p { margin: 0 0 8px; }
-.tur-money b { display: block; font-size: 22px; }
-.tur-table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; }
-.tur-table th, .tur-table td { padding: 8px 0; text-align: end; border-bottom: 1px solid var(--line); }
-.tur-table th:first-child, .tur-table td:first-child { text-align: start; }
-
-/* Presentkort */
-.tur-gift-card { text-align: center; padding: 18px 14px; border: 2px dashed var(--line); border-radius: 16px; }
-.tur-gift-card h1 { margin: 8px 0; }
-.tur-gift-bow { font-size: 44px; margin: 0; }
-.tur-gift-brand { font-weight: 700; letter-spacing: .04em; margin: 0 0 6px; }
-.tur-gift-link { font-size: 12px; overflow-wrap: anywhere; }
-.tur-gift-qr { width: 190px; height: 190px; image-rendering: pixelated; background: #fff; padding: 12px; border-radius: 10px; }
-.tur-regret { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
-@media print {
-  body:has(.tur-gift-card) * { visibility: hidden; }
-  body:has(.tur-gift-card) .tur-gift-card, body:has(.tur-gift-card) .tur-gift-card * { visibility: visible; color: #000; }
-  body:has(.tur-gift-card) .tur-gift-card { position: fixed; inset: 0 0 auto 0; margin: 10mm; background: #fff; }
-}
+.tur-here .meta > span:not(.badge):not(.tur-stars) { margin-inline-end: 0; white-space: nowrap; }
 /* Vem får se det, och personliga inbjudningar (tour-invite.js) */
 .badge.tur-invited { background: var(--accent-soft); }
 .tur-aud { border: 0; padding: 0; margin: 14px 0; min-width: 0; }
@@ -173,6 +165,8 @@
 .ar.nocam { background: linear-gradient(#0d1726 0 34%, #33465a 50%, #55585a 50.2%, #2f3233 100%); }
 .ar.nocam video { display: none; }
 .ar-top { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.ar-home { pointer-events: auto; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; }
+.ar-home img { border-radius: 12px; }
 .ar-count { background: rgba(8, 18, 24, .72); border-radius: 999px; padding: 9px 16px; font-weight: 750; }
 .ar-count:empty { visibility: hidden; }
 .ar-x { pointer-events: auto; width: 48px; height: 48px; border-radius: 50%; background: rgba(8, 18, 24, .72); color: #fff; font-size: 20px; }
@@ -237,3 +231,24 @@
 .idol-ic svg.i { width: 50px; height: 50px; transform: rotate(14deg); }
 .idol .primary { width: auto; margin: 0; background: #f0a53a; color: #241400; }
 .idol a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
+
+/* Vem som har gjort upplevelsen */
+.badge.tur-us { background: var(--accent); color: var(--accent-ink); }
+.badge.tur-creator { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--muted); }
+.tur-snd .primary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.tur-snd .meta { margin: 8px 0 0; }
+.tur-price { color: var(--ink); white-space: nowrap; }
+
+/* Skaparen: raden längst ner (Översikt och nästa plats) följer med när man rullar. .view har 110px luft över menyn, därav -88px. */
+.tur-foot { position: sticky; z-index: 3; bottom: -88px; display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 26px rgba(0, 0, 0, .16); }
+.tur-foot .primary { margin: 0; min-height: 52px; }
+.tur-foot-all { padding: 0 16px; border-radius: 16px; background: var(--accent-soft); color: var(--accent); font-weight: 750; }
+.tur-form .tur-search > .primary { margin: 0; }
+.tur-small .map { height: 190px; }
+.tur-small > .map { margin-top: 0; }
+.tur-form.tur-small > .map { margin-top: 12px; }
+.tur-no { font-size: 18px; font-weight: 800; }
+.tur-more .link:first-child { margin-top: 0; }
+.tur-cta { margin: 0 0 14px; }
+.fold-body > .tur-form fieldset:first-child { margin-top: 0; }
+body:has(.tur-foot) .toast { bottom: calc(var(--nav-h) + 108px + env(safe-area-inset-bottom)); }

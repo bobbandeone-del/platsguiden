@@ -26,7 +26,9 @@ export function quizStart(mode, pool) {
   Q = mode === 'one' ? { mode, step: 'names', pool, per: 3, names: [...x.names()], msg: '' } : { mode: 'new', pool, per: 3, msg: '' };
   x.draw(true);
 }
-export function quizLeave() { stop(); Q = null; }
+// Ett quiz med namn eller svar, eller ett rum man är med i. Inte bara startsidan för det.
+export const quizOngoing = () => !!Q && !Q.gone && (Q.mode === 'room' || (Q.mode === 'one' && !['names', 'end'].includes(Q.step)));
+export function quizLeave() { quizFront(false); stop(); Q = null; }
 export function quizBack() {
   // Mitt i ett quiz på en telefon skulle svaren försvinna, så då krävs två tryck.
   if (Q?.mode === 'one' && Q.step !== 'names' && Q.step !== 'end' && !Q.sure) { Q.sure = true; Q.msg = 'Tryck på tillbaka en gång till för att avsluta. Då försvinner svaren.'; return x.draw(); }
@@ -105,7 +107,7 @@ function stop() { gen++; unsub?.(); unsub = null; }
 async function enter(code, pid) {
   stop();
   const mine = gen;
-  store({ code, pid, at: Date.now() });
+  store({ code, pid, at: Date.now(), on: true });
   Q = { mode: 'room', code, pid, room: null, msg: '', per: 3, pool: [] };
   x.draw(true);
   const [f, r] = await db(code);
@@ -230,6 +232,9 @@ export function quizView(head) {
 
 // ---------- Tryck och formulär ----------
 
+// on = quizet låg framme. Laddas appen om då (telefonen gör det ibland när skärmen har släckts) öppnas quizet igen av sig självt.
+export function quizFront(on) { const s = quizStored(); if (s && Q?.mode === 'room' && Q.code === s.code) store({ ...s, on }); }
+export const quizWasOpen = () => { const s = quizStored(); return !!s?.on && Date.now() - s.at < 6 * 36e5; };
 // Utan kod: fortsätt det sparade quizet. Med kod: gå med, eller tillbaka in om man redan är med.
 export async function quizInvite(code) {
   const s = quizStored();
