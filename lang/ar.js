@@ -385,6 +385,8 @@ export default {
     "Spara eller dela bilderna": "احفظ الصور أو شاركها",
     "Bilderna finns bara i den här telefonen och tas bort när du trycker Klar.": "الصور موجودة في هذا الهاتف فقط وتُحذف عند الضغط على تم.",
     "Upplevelser": "تجارب",
+    "Upplevelser och spel": "تجارب وألعاب",
+    "Turer, quiz och berättelser som andra har gjort, och sällskapsspel att spela tillsammans var ni än är.": "جولات واختبارات وقصص صنعها آخرون، وألعاب جماعية تلعبونها معًا أينما كنتم.",
     "Upplevelser här": "تجارب هنا",
     "Upplevelser i närheten": "تجارب قريبة",
     "Gör något där du är": "شيء تفعله حيث أنت",

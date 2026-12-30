@@ -1533,7 +1533,7 @@ async function destroy(t) {
   return true;
 }
 function removeLocal(id) { offline.remove({ id, src: 'own' }); clearTimeout(timers[id]); const t = getMine(id); t?.steps.forEach((s) => { for (const k of ['img', 'aud']) if (s[k]) mediaDel(mediaKey({ id, src: 'own' }, s.id, k)); }); write('my-tours', getAll().filter((a) => a.id !== id)); }
-const showResa = () => { x.trip.mode = 'turer'; if (x.state.view !== 'resa') x.setView('resa'); };
+const showResa = () => { x.trip.mode = 'turer'; x.trip.exp = 'turer'; if (x.state.view !== 'resa') x.setView('resa'); };
 
 const actions = {
   ...invites.actions,

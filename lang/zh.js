@@ -377,6 +377,8 @@ export default {
     "Spara eller dela bilderna": "保存或分享照片",
     "Bilderna finns bara i den här telefonen och tas bort när du trycker Klar.": "照片只在这部手机里，点击“完成”后会被删除。",
     "Upplevelser": "体验",
+    "Upplevelser och spel": "体验和游戏",
+    "Turer, quiz och berättelser som andra har gjort, och sällskapsspel att spela tillsammans var ni än är.": "其他人制作的导览、问答和故事，以及随时随地可以一起玩的聚会游戏。",
     "Upplevelser här": "这里的体验",
     "Upplevelser i närheten": "附近的体验",
     "Gör något där du är": "就在你所在的地方玩",
