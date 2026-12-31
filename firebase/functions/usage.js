@@ -7,7 +7,8 @@
 //                             dayCap = högsta kostnad per dygn för hela appen, trialCap = per månad för alla prov (kronor)
 //                             rate = kronor per dollar, räkna högt. voices = { 'sv-SE': röstnamn } om en viss röst ska användas
 //   admins/{uid}              owner: true = ägaren, som har allt utan köp och utan pott. Bara dayCap gäller, som skydd mot fel
-//   access/{uid}              { test: när en testares fria tillgång tar slut (kostnaden tar oftast slut först, se paid.pot), paid: { id, plan, until, pot, spent, monthCap, month, monthSpent }, trial: { ms, last, used, story, spent } }
+//   access/{uid}              { test: när en testares fria tillgång tar slut (kostnaden tar oftast slut först, se paid.pot), paid: { id, plan, until, pot, spent, monthCap, month, monthSpent }, trial: { ms, last, used, story, spent },
+//                               extra: { id, until, pot, spent } = påfyllning, används när den vanliga potten eller månadens del är slut }
 //                             trial = provtimmen: ms = använd tid, last = senaste anropet, used = antal berättelser, story = senaste berättelsen
 //   grants/{id}               finns = betalningen eller gåvan är redan inlagd. added = tiden den gav, revoked = återkallad
 //   meter/{dag eller prov}_N  vad hela appen har kostat, delat på flera dokument så att många kan använda den samtidigt
@@ -22,6 +23,8 @@ export const PLANS = {
   month: { days: 31, pot: 15 * KR, monthCap: null },
   year: { days: 366, pot: 100 * KR, monthCap: 20 * KR },
 };
+// Påfyllning (Robert 31 december 2026): 29 kr ger 8 kr i pott. Efter moms, kortavgift och Google är ungefär 13 kr kvar.
+export const EXTRA = { days: 365, pot: 8 * KR };
 // Provet, en gång per konto: allt ingår i en timme. Tiden räknas mellan anropen, men en paus på mer än GAP räknas inte,
 // så att timmen inte går åt medan bilen står parkerad. stories och pot skyddar saldot. Samma tider finns i app.js.
 export const TRIAL = { ms: 3600000, gap: 30 * 60000, read: 2 * 60000, stories: 20, pot: 2 * KR };
@@ -69,12 +72,17 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
     const meters = [{ ref: doc('meter', `${day()}_${shard}`), cap: cfg.dayCap, reason: 'day' }];
     const update = {}, r = { uid: user.uid, kind, cost };
     const admin = await tx.get(doc('admins', user.uid));
+    // Räcker inte den betalda potten, eller är perioden slut, tas det ur påfyllningen om det finns en.
+    const x = a.extra, paid = a.paid?.until > now(), room = x?.until > now() && x.spent + cost <= x.pot;
+    const fresh = paid && a.paid.month !== month(), monthSpent = fresh ? 0 : a.paid?.monthSpent;
+    const full = !paid ? 'none' : a.paid.spent + cost > a.paid.pot ? 'pot' : a.paid.monthCap && monthSpent + cost > a.paid.monthCap ? 'month' : '';
     if (admin.data()?.owner === true) r.owner = true;
-    else if (a.paid && a.paid.until > now()) {
-      const p = { ...a.paid };
-      if (p.month !== month()) { p.month = month(); p.monthSpent = 0; }
-      if (p.spent + cost > p.pot) spentOut('pot');
-      if (p.monthCap && p.monthSpent + cost > p.monthCap) spentOut('month');
+    else if (full && room) {
+      update.extra = { ...x, spent: x.spent + cost };
+      r.extra = true;
+    } else if (paid) {
+      if (full) spentOut(full);
+      const p = { ...a.paid, month: month(), monthSpent };
       p.spent += cost; p.monthSpent += cost;
       update.paid = p;
       Object.assign(r, { paid: p.id, month: p.month });
@@ -109,6 +117,10 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
     const diff = (failed ? 0 : Math.ceil(actual)) - r.cost;
     for (const [m, spent] of meters) tx.set(m, { spent: Math.max(0, spent + diff), at: now() });
     if (r.owner) return null;
+    if (r.extra) {
+      if (a.extra) tx.set(ref, { extra: { ...a.extra, spent: Math.max(0, a.extra.spent + diff) } }, { merge: true });
+      return null;
+    }
     if (r.paid) {
       if (a.paid?.id !== r.paid) return null; // ny period hann börja
       const p = { ...a.paid, spent: Math.max(0, a.paid.spent + diff) };
@@ -140,6 +152,7 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
   // Lägger in en betald period. id är betalningens id, så att samma betalning aldrig räknas två gånger.
   // Köper man mer medan en period pågår läggs tid och pott ihop. Ett abonnemang anger själv när perioden slutar (until).
   const grant = async (uid, plan, id, { until, test } = {}) => {
+    if (plan === 'extra') return grantExtra(uid, id);
     if (!test && !Object.hasOwn(PLANS, plan)) fail('invalid-argument', 'plan');
     const p = test || PLANS[plan];
     return db.runTransaction(async (tx) => {
@@ -160,12 +173,31 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
     });
   };
 
+  // Påfyllningar läggs ihop i en egen pott, så att de inte försvinner när perioden förnyas.
+  const grantExtra = (uid, id) => db.runTransaction(async (tx) => {
+    const g = doc('grants', id), ref = doc('access', uid);
+    const [seen, cur] = [await tx.get(g), await tx.get(ref)];
+    if (seen.exists) return false;
+    const old = cur.data()?.extra, live = old?.until > now();
+    tx.set(g, { uid, plan: 'extra', at: now(), pot: EXTRA.pot });
+    tx.set(ref, { extra: { id, until: now() + EXTRA.days * DAY, pot: EXTRA.pot + (live ? old.pot : 0), spent: live ? old.spent : 0 } }, { merge: true });
+    return true;
+  });
+
   // Tar tillbaka en period, till exempel när pengarna betalas tillbaka. Svarar hur stor del av den som hann användas (0–1).
   // Går att köra igen: svaret är detsamma som första gången.
   const revoke = (id) => db.runTransaction(async (tx) => {
     const g = doc('grants', id), row = (await tx.get(g)).data();
     if (!row) return 0;
     if (row.revoked) return row.used;
+    if (row.plan === 'extra') {
+      const x = (await tx.get(doc('access', row.uid))).data()?.extra;
+      // Det som fanns kvar av andra påfyllningar räknas som använt först. Bara det oanvända tas bort.
+      const spent = x?.until > now() ? Math.min(row.pot, Math.max(0, x.spent - (x.pot - row.pot))) : row.pot;
+      if (x) tx.update(doc('access', row.uid), { 'extra.pot': x.pot - (row.pot - spent) });
+      tx.update(g, { revoked: now(), used: spent / row.pot });
+      return spent / row.pot;
+    }
     const ref = doc('access', row.uid), p = (await tx.get(ref)).data()?.paid, pot = row.pot || PLANS[row.plan].pot;
     let used = 1;
     if (p && p.until > now()) {

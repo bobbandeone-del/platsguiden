@@ -79,6 +79,8 @@ Gränsen på tre berättelser per dag i gratisversionen gäller först när båd
 
 ### Sälja respass och Premium
 
+Den som har använt upp sin pott kan fylla på (`plan: 'extra'`): 29 kr ger 8 kr i pott, som används efter den vanliga och gäller i ett år (Robert 31 december 2026). Testet "marginal" i `passes.test.js` stoppar en ändring av pris eller pott som skulle ge för lite kvar. Höj `dayCap` innan det öppnas, annars vilar rösten för alla när hela appen har kostat 50 kr på ett dygn. `costs` på adminsidan räknar inte påfyllningar till något konto än.
+
 Logiken ligger i `passes.js`. Den använder samma Stripe-konto och samma webhook som turerna, och reagerar bara på det som är märkt `metadata.kind = 'pass'`. Gör allt i Stripes testläge först.
 
 Priserna (39, 49 och 299 kr) är tre av prisnivåerna i `priser.js`, så köparen betalar nivåns belopp i sitt språks valuta, precis som för turer. `total` i `passes` är i ören, omräknat från det Stripe satte in. `charged` är vad köparen betalade.

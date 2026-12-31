@@ -5,7 +5,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { makePasses } from '../passes.js';
 import { makeSales } from '../sales.js';
-import { makeUsage, KR } from '../usage.js';
+import { makeUsage, KR, PLANS } from '../usage.js';
 import { fakeStripe } from './fake-stripe.js';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Kör bara mot emulatorn: sätt FIRESTORE_EMULATOR_HOST');
@@ -205,4 +205,69 @@ test('abonnemang i en annan valuta: varje faktura räknas om till kronor', async
   stripe.st.settled.set('pi_in_2', { amount: 500, currency: 'eur' });
   await event('invoice.paid', { ...invoice('in_2', 'month', 'subscription_cycle'), currency: 'eur', amount_paid: 500 });
   await assert.rejects(passes.settle());
+});
+
+// ---------- Påfyllning ----------
+
+async function extra(n) {
+  await passes.checkout(bo, '', { plan: 'extra' });
+  const s = { ...stripe.st.sessions.at(-1), id: `extra_${n}`, payment_intent: `pi_extra_${n}`, mode: 'payment' };
+  assert.equal(s.params.line_items[0].price_data.unit_amount, 2900); assert.equal(s.params.mode, 'payment');
+  await event('checkout.session.completed', s); await event('checkout.session.completed', s); // samma händelse två gånger
+}
+const extraOf = async () => (await get('access/bo')).extra;
+
+test('påfyllning: bara för den som har en betald period, och används först när potten är slut', async () => {
+  await assert.rejects(passes.checkout(bo, '', { plan: 'extra' }), reason('noplan'));
+  await usage.giveTest('bo');
+  await assert.rejects(passes.checkout(bo, '', { plan: 'extra' }), reason('noplan'));
+  await usage.endTest('bo');
+  await subscribe(); // går att köpa även med pågående abonnemang
+  await extra(1);
+  await spend(15);
+  assert.equal((await extraOf()).spent, 0);
+  await spend(5);
+  assert.deepEqual([(await extraOf()).spent, (await paidOf()).spent], [5 * KR, 15 * KR]);
+  await assert.rejects(spend(4), reason('pot'));
+  t += 31 * DAY;
+  await event('invoice.paid', invoice('in_2', 'month', 'subscription_cycle')); // förnyelsen rör inte påfyllningen
+  assert.deepEqual([(await extraOf()).pot, (await extraOf()).spent, (await paidOf()).pot], [8 * KR, 5 * KR, 15 * KR]);
+  t += 40 * DAY; await spend(3); // perioden är slut, men påfyllningen gäller i ett år
+  assert.equal((await extraOf()).spent, 8 * KR);
+  await assert.rejects(spend(1), reason('trial'));
+});
+
+test('påfyllning: hjälper den som har nått månadens del av årspotten, och kostnaden rättas', async () => {
+  await subscribe('year'); await spend(20);
+  await assert.rejects(spend(1), reason('month'));
+  await extra(1);
+  await usage.spend(bo, { kind: 'other', cost: 3 * KR }, async () => ({ cost: KR }));
+  assert.deepEqual([(await extraOf()).spent, (await paidOf()).spent], [KR, 20 * KR]);
+  const r = await Promise.allSettled(Array.from({ length: 12 }, () => spend(1)));
+  assert.ok(r.filter((x) => x.status === 'fulfilled').length <= 7);
+  assert.ok((await extraOf()).spent <= 8 * KR);
+  t += 368 * DAY; // både året och påfyllningen är slut
+  await assert.rejects(spend(1), reason('trial'));
+});
+
+test('påfyllning: ångras för sig, och bara det oanvända betalas tillbaka', async () => {
+  await week(); await spend(10); await extra(1); await extra(2);
+  await spend(5); await spend(5); // 8 kr ur den första, 2 kr ur den andra
+  assert.equal((await passes.regret(bo, 'extra')).back, 2175);
+  assert.deepEqual([(await extraOf()).pot, (await extraOf()).spent], [10 * KR, 10 * KR]);
+  await assert.rejects(passes.regret(bo, 'extra'), reason('purchase'));
+  assert.equal((await paidOf()).until, T0 + 7 * DAY); // respasset är kvar
+  assert.equal((await passes.regret(bo)).back, 0); // helt använt
+  await extra(3).catch((e) => assert.equal(e.reason, 'noplan'));
+});
+
+test('marginal: varje köp ger mer än vad Google får kosta, i alla valutor', async () => {
+  // ECB 16 december 2026, minus fem procent. Dyrast tänkbara kort (3,15 % + 1,80 kr), växling 2 %, Billing 0,7 % och 27 % moms.
+  const { PRICES: P } = await import('../priser.js'), { PRICES: OWN } = await import('../passes.js'), { EXTRA } = await import('../usage.js');
+  const FX = { SEK: 1, EUR: 11.37, USD: 10.62, PLN: 2.544, BRL: 1.846, CNY: 1.582, INR: 0.1153 };
+  for (const [plan, sek] of Object.entries(OWN)) for (const [cur, list] of Object.values(P)) {
+    const kr = list[P.sv[1].indexOf(sek)] * FX[cur] * (cur === 'SEK' ? 1 : 0.95), pot = (plan === 'extra' ? EXTRA : PLANS[plan]).pot / KR;
+    const left = kr / 1.27 - kr * 0.0585 - 1.8 - pot;
+    assert.ok(left / (kr / 1.27) > 0.4, `${plan} ${cur}: ${left.toFixed(1)} kr kvar`);
+  }
 });

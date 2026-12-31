@@ -1246,7 +1246,10 @@ function hidePlayer() { $('#player').hidden = true; updateDrive(); if (voice.pen
 // En egen nyckel går alltid före.
 const server = { access: { on: false }, quietUntil: 0, reason: '' };
 const serverOn = () => server.access.on && Date.now() > server.quietUntil && navigator.onLine !== false;
-const serverPaid = () => serverOn() && (server.access.owner || server.access.paid?.until > Date.now());
+// Påfyllningen gäller även när perioden är slut.
+const extraLeft = ({ extra: x } = server.access) => (x?.until > Date.now() ? Math.max(0, 1 - x.spent / x.pot) : 0);
+const hasPaid = () => server.access.paid?.until > Date.now() || extraLeft() > 0;
+const serverPaid = () => serverOn() && (server.access.owner || hasPaid());
 // Provet: en timmes användning med allt, en gång per konto. Samma tal som TRIAL i firebase/functions/usage.js.
 const TRIAL = { ms: 3600000, gap: 30 * 60000, read: 2 * 60000, stories: 20, pot: 2e6 };
 const trialOver = (t = {}) => t.ms >= TRIAL.ms || t.used >= TRIAL.stories || t.spent >= TRIAL.pot;
@@ -1265,7 +1268,7 @@ async function loadAccess() {
 // går att köpa (access.limit). Ägaren, den som har köpt, testare och den som har egna nycklar har ingen gräns.
 // Räknas i telefonen: anon = utan konto, acct = med konto (då räknar servern också).
 const FREE_PER_DAY = 3;
-const freeLimited = () => !!server.access.limit && !server.access.owner && !(server.access.paid?.until > Date.now()) && !aiKey() && !cloudCfg().gkey;
+const freeLimited = () => !!server.access.limit && !server.access.owner && !hasPaid() && !aiKey() && !cloudCfg().gkey;
 function freeUse() {
   let u = {};
   try { u = JSON.parse(localStorage.getItem('free-use')) || {}; } catch { /* börja om */ }
@@ -4308,10 +4311,12 @@ function accessHtml() {
   if (!on && !limit) return '';
   const row = (t) => `<p class="meta">${t}</p>`;
   if (owner) return row('Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.') + (server.reason === 'day' ? row('Dagens tak för hela appen är nått, så telefonens röst används.') : '');
+  const more = extraLeft() > 0 ? row(`${Math.max(1, Math.floor(extraLeft() * 100))} % av påfyllningen är kvar.`) : '';
+  if (more && !(paid?.until > Date.now())) return more;
   if (paid?.until > Date.now()) {
     const left = Math.max(0, Math.floor((1 - paid.spent / paid.pot) * 100));
     const stop = { pot: 'Potten är slut, så telefonens röst används.', month: 'Månadens del är slut, så telefonens röst används till månadsskiftet.', day: 'Naturlig röst och AI vilar just nu. Telefonens röst används.' }[server.reason];
-    return row(`Naturlig röst och AI ingår till ${esc(fmtDay(paid.until))}.`) + row(`${left} % av potten är kvar.`) + (stop ? row(stop) : '');
+    return row(`Naturlig röst och AI ingår till ${esc(fmtDay(paid.until))}.`) + row(`${left} % av potten är kvar.`) + more + (stop ? row(stop) : '');
   }
   const verify = server.reason === 'verify' ? row('Logga in med Google för att prova AI-berättelser med naturlig röst.') : '';
   const f = freeUse(), limited = freeLimited(), over = limited ? f.over : trialOver(trial);
@@ -4322,13 +4327,26 @@ function accessHtml() {
 // Köp, uppsägning och ånger. Betalningen sker på Stripes sida och servern lägger in den (firebase/functions/passes.js).
 // Priset är en prisnivå i kronor (priser.js) och visas i språkets valuta. Antal berättelser är ungefärligt.
 const PASSES = [['week', 39, (p) => `Respass 7 dagar, ${p}`, 250], ['month', 49, (p) => `Premium ${p} per månad`, 380], ['year', 299, (p) => `Premium ${p} per år`]];
+const EXTRA_PRICE = 29;
+// Påfyllning erbjuds när potten eller månadens del nästan är slut, även under ett abonnemang.
+function extraHtml(row) {
+  const { sell, paid, company } = server.access;
+  if (!sell || pass.waiting || !(paid?.until > Date.now()) || paid.plan === 'test' || extraLeft() > 0.2) return '';
+  const now = new Date().toLocaleDateString('sv-SE').slice(0, 7), month = paid.month === now ? paid.monthSpent : 0;
+  if (paid.spent < paid.pot * 0.8 && !(paid.monthCap && month >= paid.monthCap * 0.8)) return '';
+  return '<h3>Fyll på</h3>' + row('Din pott är slut eller snart slut. Fyll på, så fortsätter den naturliga rösten.')
+    + `<button type="button" class="primary small" data-pass="extra" ${pass.busy ? 'disabled' : ''}>${esc(`Fyll på för ${priceOf(EXTRA_PRICE)}`)}</button>`
+    + row('Räcker till ungefär 200 berättelser och gäller i ett år.') + row('Priset är med moms. Du betalar på Stripes säkra sida.')
+    + row('När du betalar ber du om att få börja direkt. Du kan ändå ångra köpet i 14 dagar och får då tillbaka pengarna för den del du inte har använt.')
+    + (company ? `<p class="meta"><span>Säljare:</span> <span class="no-i18n">${esc(company)}</span></p>` : '');
+}
 const pass = { busy: false, msg: '', waiting: 0 };
 function passHtml() {
   const { on, sell, company, paid, billing = {} } = server.access;
   if (!on) return '';
   const row = (t) => `<p class="meta">${t}</p>`;
-  const regret = billing.last && Date.now() - billing.last.at < 14 * 86400000;
-  let h = pass.msg ? row(esc(pass.msg)) : '';
+  const recent = (b) => b && Date.now() - b.at < 14 * 86400000, regret = recent(billing.last);
+  let h = (pass.msg ? row(esc(pass.msg)) : '') + extraHtml(row);
   if (sell && !billing.sub && !pass.waiting) {
     h += `<h3>${paid?.until > Date.now() ? 'Förläng eller byt' : 'Naturlig röst och AI utan egna nycklar'}</h3>` + row('Berättelser med mänsklig röst, svar på dina frågor och översättning.') + row('Ingen gräns för hur många berättelser du får höra per dag.')
       + PASSES.map(([k, sek, label, n]) => `<button type="button" class="primary small" data-pass="${k}" ${pass.busy ? 'disabled' : ''}>${esc(label(priceOf(sek)))}</button>${row(k === 'year' ? 'Räcker till ungefär 2 500 berättelser, högst 500 i månaden. Sedan tar telefonens röst över.' : `Räcker till ungefär ${n} berättelser. Sedan tar telefonens röst över.`)}`).join('')
@@ -4339,14 +4357,16 @@ function passHtml() {
   if (billing.sub) h += row(billing.ends ? `Premium är uppsagt och slutar ${esc(fmtDay(billing.ends))}.` : 'Premium förnyas automatiskt tills du säger upp det.');
   if (billing.customer) h += '<button type="button" class="link inline" data-pass="manage">Kvitton, kort och uppsägning</button>';
   if (regret) h += '<button type="button" class="link inline" data-pass="regret">Ångra köpet</button>';
+  if (recent(billing.lastExtra)) h += '<button type="button" class="link inline" data-pass="regretExtra">Ångra påfyllningen</button>';
   return h && `<div class="vault">${h}</div>`;
 }
 async function passAction(k, btn) {
-  if (pass.busy || (k === 'regret' && !confirmDelete(btn, 'Tryck igen för att ångra köpet'))) return;
+  const regret = k === 'regret' || k === 'regretExtra';
+  if (pass.busy || (regret && !confirmDelete(btn, 'Tryck igen för att ångra köpet'))) return;
   pass.busy = true; pass.msg = ''; btn.disabled = true;
   try {
-    if (k === 'regret') {
-      const { back, currency: code } = await cloud.callServer('regretPass');
+    if (regret) {
+      const { back, currency: code } = await cloud.callServer('regretPass', k === 'regretExtra' ? { what: 'extra' } : {});
       await refreshAccess();
       pass.msg = back ? `Köpet är ångrat. Du får tillbaka ${cash(back / 100, code.toUpperCase())} inom några dagar.` : 'Köpet är ångrat. Allt var redan använt, så det finns inget att betala tillbaka.';
     } else {
@@ -4360,10 +4380,11 @@ async function passAction(k, btn) {
 }
 // Tillbaka från Stripe. Betalningen kommer till servern några sekunder senare.
 async function waitForPass() {
-  const before = server.access.paid?.id;
+  const before = server.access.paid?.id, more = server.access.extra?.id, soon = (b) => b?.at > Date.now() - 300000;
   for (pass.waiting = 1; pass.waiting <= 15; pass.waiting++) {
     pass.msg = 'Betalningen behandlas'; await refreshAccess();
-    if (server.access.paid?.until > Date.now() && (server.access.paid.id !== before || server.access.billing?.last?.at > Date.now() - 300000)) { pass.msg = 'Klart. Nu berättar appen med naturlig röst.'; server.quietUntil = 0; server.reason = ''; break; }
+    const { paid, extra, billing: b } = server.access;
+    if ((paid?.until > Date.now() && (paid.id !== before || soon(b?.last))) || (extra && (extra.id !== more || soon(b?.lastExtra)))) { pass.msg = 'Klart. Nu berättar appen med naturlig röst.'; server.quietUntil = 0; server.reason = ''; break; }
     await new Promise((r) => setTimeout(r, 2000));
   }
   if (pass.waiting > 15) pass.msg = 'Betalningen syns inte än. Öppna inställningarna igen om en stund.';

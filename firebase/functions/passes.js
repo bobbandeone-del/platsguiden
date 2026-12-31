@@ -1,9 +1,9 @@
-// Betalning för röst och AI: respass (en gång) och Premium (abonnemang per månad eller år), via Stripe.
+// Betalning för röst och AI: respass (en gång), påfyllning (en gång) och Premium (abonnemang per månad eller år), via Stripe.
 // Ren logik utan Firebase-omslag, som sales.js. Hur mycket betalningen ger sköts av usage.js.
 //
 //   config/premium.sell   sant = går att köpa (för alla om on, annars bara för granskare)
 //   billing/{uid}         { customer, test, sub, plan, ends, last }  sub = pågående abonnemang, ends = uppsagt till,
-//                         last = senaste köpet som går att ångra
+//                         last = senaste köpet som går att ångra, lastExtra = senaste påfyllningen
 //   passes/{id}           en rad per betalning (Stripes session eller faktura). Tas aldrig bort, behövs i bokföringen
 //                         total och refunded är i öre. charged = vad köparen betalade i en annan valuta, settling = växlingen är inte klar
 //
@@ -12,8 +12,8 @@ import { fail } from './usage.js';
 import { priceIn } from './priser.js';
 import { balance } from './sales.js';
 
-export const PRICES = { week: 39, month: 49, year: 299 }; // prisnivåer i kronor, med moms (se priser.js). Visas också i app.js
-const NAMES = { week: 'Storiway respass, 7 dagar', month: 'Storiway Premium, månad', year: 'Storiway Premium, år' };
+export const PRICES = { week: 39, month: 49, year: 299, extra: 29 }; // prisnivåer i kronor, med moms (se priser.js). Visas också i app.js
+const NAMES = { week: 'Storiway respass, 7 dagar', month: 'Storiway Premium, månad', year: 'Storiway Premium, år', extra: 'Storiway påfyllning' };
 export const REGRET_DAYS = 14;
 const DAY = 86400000;
 const GRACE = 2 * DAY; // så att tillgången inte bryts medan Stripe drar nästa betalning
@@ -31,8 +31,11 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
     if (typeof plan !== 'string' || !Object.hasOwn(PRICES, plan)) fail('invalid-argument', 'plan');
     const currency = String(data.currency || 'sek'), price = priceIn(PRICES[plan], currency);
     if (!price) fail('invalid-argument', 'currency');
+    const once = plan === 'week' || plan === 'extra';
+    // Påfyllning är till för den som redan har betalat. Testares gräns höjer ägaren på adminsidan.
+    if (plan === 'extra') { const p = (await doc('access', user.uid).get()).data()?.paid; if (!(p?.until > now()) || p.plan === 'test') fail('failed-precondition', 'noplan'); }
     const b = await billingOf(user.uid);
-    if (plan !== 'week' && b.sub) fail('already-exists', 'bought');
+    if (!once && b.sub) fail('already-exists', 'bought');
     let { customer } = b;
     if (!customer) {
       customer = (await stripe.customers.create({ ...(email ? { email } : {}), metadata: { uid: user.uid } }, { idempotencyKey: `customer_${user.uid}` })).id;
@@ -43,7 +46,7 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
     const session = await stripe.checkout.sessions.create({
       customer, client_reference_id: user.uid, metadata,
       adaptive_pricing: { enabled: false }, // annars räknar Stripe om våra jämna priser
-      ...(plan === 'week'
+      ...(once
         ? { mode: 'payment', line_items: [{ quantity: 1, price_data }], payment_intent_data: { metadata } }
         : { mode: 'subscription', line_items: [{ quantity: 1, price_data: { ...price_data, recurring: { interval: plan } } }], subscription_data: { metadata } }),
       success_url: `${appUrl}?pass=klar`, cancel_url: appUrl,
@@ -64,8 +67,9 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
 
   // Ångra: hela beloppet om inget är använt, annars den del som är kvar. Tillgången tas bort först,
   // och går något fel hos Stripe kan samma knapp tryckas igen utan att något betalas tillbaka två gånger.
-  async function regret(user) {
-    const { last } = await billingOf(user.uid);
+  // what = 'extra' gäller påfyllningen, annars respasset eller abonnemanget.
+  async function regret(user, what) {
+    const key = what === 'extra' ? 'lastExtra' : 'last', { [key]: last } = await billingOf(user.uid);
     if (!last) fail('not-found', 'purchase');
     const ref = doc('passes', last.id), p = (await ref.get()).data();
     if (!['paid', 'refunding'].includes(p.status)) fail('failed-precondition', 'state');
@@ -76,7 +80,7 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
     if (p.sub) await stop(p.sub);
     if (back > 0) await refund(p.pi, back, `regret_${last.id}`);
     await ref.update({ status: 'refunded', refunded: Math.round(p.total * left), refundedAt: now() });
-    await billing(user.uid).update({ last: null, ...(p.sub ? { sub: null, ends: null } : {}) });
+    await billing(user.uid).update({ [key]: null, ...(p.sub ? { sub: null, ends: null } : {}) });
     return { ok: true, back, currency };
   }
 
@@ -117,7 +121,7 @@ export function makePasses({ db, stripe, usage, appUrl, live, userExists, now = 
       const ref = doc('passes', id);
       if ((await tx.get(ref)).exists) return;
       tx.set(ref, { ...row, status: 'paid', at: now(), test: !live });
-      if (row.first) tx.set(billing(row.uid), { last: { id, plan: row.plan, at: now() } }, { merge: true });
+      if (row.first) tx.set(billing(row.uid), { [row.plan === 'extra' ? 'lastExtra' : 'last']: { id, plan: row.plan, at: now() } }, { merge: true });
     });
     await usage.grant(row.uid, row.plan, id, { until });
   }

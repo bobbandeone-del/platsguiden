@@ -67,7 +67,7 @@ export async function premiumAccess() {
   const [a, billing] = await Promise.all([mine('access'), mine('billing')]);
   // Ägaren behöver inget köp, men kan prova att köpa så länge det bara är öppet för granskare.
   const open = c.sell === true && (c.on === true || account.admin);
-  return { owner: account.owner, limit: open, sell: c.sell === true && (c.on === true ? !account.owner : account.admin), company: c.company || '', billing, on: c.on === true || account.admin || a.paid?.until > Date.now(), paid: a.paid || null, trial: { ms: 0, used: 0, spent: 0, ...a.trial } };
+  return { owner: account.owner, limit: open, sell: c.sell === true && (c.on === true ? !account.owner : account.admin), company: c.company || '', billing, on: c.on === true || account.admin || a.paid?.until > Date.now() || a.extra?.until > Date.now(), paid: a.paid || null, extra: a.extra || null, trial: { ms: 0, used: 0, spent: 0, ...a.trial } };
 }
 async function load() {
   if (fb) return fb;

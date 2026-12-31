@@ -718,6 +718,10 @@ const ROWS = [
   ['Betalningen syns inte än. Öppna inställningarna igen om en stund.', 'The payment does not show yet. Open the settings again in a while.', 'Die Zahlung ist noch nicht sichtbar. Öffne die Einstellungen in einer Weile erneut.'],
   ['Vill du höra fler berättelser?', 'Want to hear more stories?', 'Möchtest du mehr Geschichten hören?'],
   ['Visa alternativen', 'Show the options', 'Optionen anzeigen'],
+  ['Fyll på', 'Top up', 'Aufladen'],
+  ['Din pott är slut eller snart slut. Fyll på, så fortsätter den naturliga rösten.', 'Your allowance has run out or will soon. Top up to keep the natural voice.', 'Dein Guthaben ist aufgebraucht oder geht bald zu Ende. Lade es auf, damit die natürliche Stimme weiterläuft.'],
+  ['Räcker till ungefär 200 berättelser och gäller i ett år.', 'Enough for about 200 stories and valid for one year.', 'Reicht für etwa 200 Geschichten und gilt ein Jahr.'],
+  ['Ångra påfyllningen', 'Cancel the top-up', 'Aufladung widerrufen'],
   ['Potten är slut, så telefonens röst används.', 'Your allowance is used up, so the phone\'s voice is used.', 'Dein Guthaben ist aufgebraucht, daher wird die Stimme des Telefons verwendet.'],
   ['Månadens del är slut, så telefonens röst används till månadsskiftet.', 'This month\'s share is used up, so the phone\'s voice is used until next month.', 'Der Anteil für diesen Monat ist aufgebraucht, daher wird bis zum Monatswechsel die Stimme des Telefons verwendet.'],
   ['Naturlig röst och AI vilar just nu. Telefonens röst används.', 'Natural voice and AI are resting right now. The phone\'s voice is used.', 'Natürliche Stimme und KI pausieren gerade. Die Stimme des Telefons wird verwendet.'],
@@ -1918,6 +1922,8 @@ const PATTERNS = [
   [/^Premium (.+) per år$/, 'Premium $1 per year', 'Premium $1 pro Jahr'],
   [/^Du har hört dagens tre gratis berättelser\. Med ett respass för (.+) fortsätter appen berätta i sju dagar\.$/, 'You have heard today\'s three free stories. With a travel pass for $1 the app keeps telling stories for seven days.', 'Du hast die drei kostenlosen Geschichten für heute gehört. Mit einem Reisepass für $1 erzählt die App sieben Tage lang weiter.'],
   [/^Naturlig röst och AI ingår till (.+)\.$/, 'Natural voice and AI are included until $1.', 'Natürliche Stimme und KI sind bis $1 enthalten.'],
+  [/^Fyll på för (.+)$/, 'Top up for $1', 'Für $1 aufladen'],
+  [/^(\d+) % av påfyllningen är kvar\.$/, '$1% of your top-up is left.', '$1 % deiner Aufladung sind übrig.'],
   [/^(\d+) % av potten är kvar\.$/, '$1% of your allowance is left.', '$1 % deines Guthabens sind übrig.'],
   [/^Du har (\d+) av (\d+) gratis berättelser kvar i dag\.$/, 'You have $1 of $2 free stories left today.', 'Du hast heute noch $1 von $2 kostenlosen Geschichten.'],
   [/^Du har (\d+) minuter kvar av provtimmen, utan gräns\.$/, 'Minutes left of your unlimited trial hour: $1.', 'Verbleibende Minuten deiner unbegrenzten Probestunde: $1.'],
@@ -2238,7 +2244,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 50; // höj när en fil i lang/ ändras
+const PACK_VERSION = 51; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

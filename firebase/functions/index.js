@@ -110,7 +110,7 @@ function setupPasses() {
 }
 export const buyPass = paidCall([KEY], (s, u, d) => setupPasses().checkout(u, u.email, d));
 export const managePass = paidCall([KEY], (s, u) => setupPasses().manage(u));
-export const regretPass = paidCall([KEY], (s, u) => setupPasses().regret(u));
+export const regretPass = paidCall([KEY], (s, u, d) => setupPasses().regret(u, d?.what));
 export const forgetPass = paidCall([KEY], async (s, u) => { await s.invites.forget(u.uid); return setupPasses().forget(u); });
 
 // När kontot tas bort och köp av respass inte är upplagda (annars forgetPass).
