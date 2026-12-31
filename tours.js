@@ -21,7 +21,7 @@ import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=3';
 import * as net from './room-cloud.js?v=8';
 import * as room from './room.js?v=10';
 import { rolegame } from './rollspel.js?v=1';
-import { sentences, marked, secondsOf, followClip, followVoice, stopFollow } from './follow.js?v=1';
+import { sentences, marked, secondsOf, followClip, followVoice, stopFollow, refollow } from './follow.js?v=1';
 import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=1';
 
 let x = null; // hjälpfunktioner från app.js
@@ -1327,6 +1327,7 @@ function endHtml(t) {
 
 const M = { el: null, m: null, layer: null, me: null };
 export async function mount() {
+  refollow();
   hydrate();
   const qr = $('#tur-qr');
   if (qr && P?.room) room.qrSvg(roomUrl(P.room.code)).then((svg) => { qr.innerHTML = svg; }).catch(() => qr.remove());

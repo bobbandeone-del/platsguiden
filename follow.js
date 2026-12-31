@@ -18,7 +18,7 @@ export function sentences(text) {
   return out;
 }
 const HTML = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-export const marked = (text) => sentences(text).map((s, i) => `<span data-line="${i}">${s.replace(/[&<>"']/g, (c) => HTML[c])}</span>`).join('');
+export const marked = (text) => sentences(text).map((s, i) => `${s.match(/^\s*/)[0]}<span data-line="${i}">${s.trimStart().replace(/[&<>"']/g, (c) => HTML[c])}</span>`).join('');
 
 // ---------- När varje mening börjar i ljudet ----------
 
@@ -49,7 +49,7 @@ export function align(rms, parts, extra = 0) {
   // Varje meningsslut läggs i en paus så att meningarna får rimlig längd. Långa pauser är troligare meningsslut än korta.
   const unit = speech / total, X = Math.round(extra / STEP), G = gaps.length;
   const prize = gaps.map(([a, b]) => 1.6 * Math.log2(Math.min(1.2, (b - a) * STEP) / 0.12));
-  const miss = (len, i) => { const want = w[i] * unit, off = (len * STEP - want) / (0.25 + 0.16 * want); return off * off; };
+  const miss = (len, i) => { const want = w[i] * unit, off = (len * STEP - want) / (0.25 + 0.3 * want); return off * off; };
   // best[k][g]: kostnaden när mening k slutar i paus g. Andra tabellen: det andra ljudet har redan spelats.
   const none = () => Array.from({ length: 2 }, () => new Float64Array(G).fill(Infinity));
   let prev = null; const back = [];
@@ -106,6 +106,8 @@ export function followVoice(id, text, ends, at) {
   begin({ id, parts: sentences(text), spot: () => { const c = at(); if (c == null || c < 0) return c; return c >= ends.at(-1) ? -1 : ends.findIndex((e) => c < e); } });
 }
 
+// Vyn har ritats om: markera direkt, så att det inte blinkar.
+export const refollow = () => { if (cur) tick(); };
 function tick() {
   const i = cur.spot();
   if (i == null) return;
@@ -125,7 +127,7 @@ function twin(i, lines) {
 for (const e of ['touchmove', 'wheel', 'pointerdown', 'keydown']) document.addEventListener(e, () => { touchedAt = Date.now(); if (e === 'touchmove' || e === 'wheel') held = true; }, { passive: true, capture: true });
 function scrollTo(el) {
   if (Date.now() - touchedAt < 1200 || document.querySelector('dialog[open]')) return;
-  const page = scroller(el), r = el.getBoundingClientRect(), { top, bottom } = free(page);
+  const page = scroller(el), r = el.getBoundingClientRect(), { top, bottom } = free(page, el);
   const fits = r.height < bottom - top, shown = fits ? r.top >= top && r.bottom <= bottom : r.top >= top && r.top < top + (bottom - top) / 2;
   if (shown) { held = false; seen = el.dataset.line; return; }
   if (held) { if (r.bottom > top && r.top < bottom) held = false; return; }
@@ -135,15 +137,17 @@ function scrollTo(el) {
   seen = el.dataset.line;
   page.scrollBy({ top: by, behavior: smooth() });
 }
-// Den del av sidan som inte ligger bakom spelaren eller menyn längst ner.
-function free(page) {
+// Den del av sidan som inte ligger bakom spelaren, menyn längst ner eller en fast rad överst.
+function free(page, el) {
   const box = page.getBoundingClientRect(), over = ['#player', '#tabs'].map((q) => document.querySelector(q)?.getBoundingClientRect()).filter((b) => b?.height).map((b) => b.top);
-  return { top: Math.max(0, box.top) + 12, bottom: Math.min(innerHeight, box.bottom, ...over) - 12 };
+  let bar = 0;
+  for (let a = el; a && a !== page; a = a.parentElement) for (let b = a.previousElementSibling; b; b = b.previousElementSibling) if (getComputedStyle(b).position === 'sticky') bar = Math.max(bar, b.offsetHeight);
+  return { top: Math.max(0, box.top) + bar + 12, bottom: Math.min(innerHeight, box.bottom, ...over) - 12 };
 }
 // Rullar fram något under texten när berättelsen är klar, om man har följt med ända dit.
 export function reveal(el) {
   if (!el || held || Date.now() - touchedAt < 1200) return;
-  const page = scroller(el), r = el.getBoundingClientRect(), { top, bottom } = free(page);
+  const page = scroller(el), r = el.getBoundingClientRect(), { top, bottom } = free(page, el);
   if (r.bottom > bottom) page.scrollBy({ top: Math.min(r.bottom - bottom, r.top - top), behavior: smooth() });
 }
 function scroller(el) {

@@ -3,7 +3,7 @@
 // Rösten är inspelad i förväg (firebase/startturer/rost.js) och ligger i market/{id}/media. Saknas den läser telefonen upp.
 // Allt är gratis, kräver inget konto och sparar bara i telefonen vilka slut man har hittat.
 import { icon } from './icons.js?v=2';
-import { marked, reveal } from './follow.js?v=1';
+import { marked, reveal, refollow } from './follow.js?v=1';
 import { tellStory, storyVoice, unlockVoice } from './tours.js?v=59';
 
 const SAGA_V = 3; // höj när en text eller ett ljud har gjorts om, annars spelas det gamla ur telefonens minne
@@ -249,6 +249,7 @@ function board(n) {
 }
 // Körs efter varje ritning
 export function sagaMounted() {
+  refollow();
   const P = c.P(), root = c.el(); if (!P?.saga || !P.ready || P.paused) return;
   const n = node(P), me = seat, on = () => me === seat && c.P() === P;
   if (n[3] === 'sok') {
