@@ -1,5 +1,7 @@
 // Påhittade siffror för admin.html#exempel. Samma form som svaret från adminOverview (firebase/admin/overview.js).
 const DAY = 86400000;
+// Listan över konton (adminAccounts)
+export const people = [['Robin Exempel', 'robin@example.com', 'SE', true], ['', 'alex@example.com', 'SE'], ['Kim Prov', 'kim@example.com', 'DE'], ['', 'charlie@example.com', ''], ['Sam Test', 'sam@example.com', 'NO'], ...Array.from({ length: 8 }, (_, i) => ['', `prov${i + 1}@example.com`, ['SE', 'DK', 'PL'][i % 3]])].map(([name, email, country, me = false]) => ({ name, email, country, me }));
 export function sample() {
   const now = Date.now(), d = new Date(now);
   const key = (back) => { const x = new Date(d.getFullYear(), d.getMonth() - back, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; };

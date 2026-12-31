@@ -20,6 +20,10 @@ Funktionen `countOpen` (`admin/count.js`) räknar öppningar och personer i `sta
 - Samla aldrig in id, IP-adress eller plats här. Ändras något ska `integritet.html` ändras samtidigt (svenska, engelska, datum).
 - `firestore.rules` behöver ingen ändring: `stats` finns inte där och är därför stängd för alla utom servern.
 
+## Vilka konton som finns
+
+`adminAccounts` ger namn, e-post och land för varje konto när ägaren fäller ut listan i fliken Användare. Landet sparas av appen i `users/{uid}.country` (`saveCountry` i `cloud.js`), och `storiway.com/land` (`web/worker.js`) talar om vilket det är. Visa aldrig kostnad eller användning i listan. Kostnaden var för sig visas först när minst `MIN_USERS` har kostat något.
+
 ## Testare
 
 Rutan Testare i fliken Användare (`web/admin-testare.js`) använder funktionen `testers` på servern för röst och AI. Koden till den finns i PR 25 (`firebase/functions`) och är inte sammanslagen med main. Rutan säger till om servern saknas.

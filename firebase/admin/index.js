@@ -11,15 +11,16 @@ import { makeCount } from './count.js';
 initializeApp();
 const origins = process.env.FUNCTIONS_EMULATOR === 'true' ? true : ['https://storiway.com'];
 
-// Bara tidpunkterna behövs, aldrig namn eller e-post.
+// Översikten använder bara tidpunkterna. Namn och e-post skickas bara ut av adminAccounts, när ägaren fäller ut listan.
 async function listUsers() {
   const out = [];
   let page;
   do {
     const r = await getAuth().listUsers(1000, page);
-    for (const { metadata: m } of r.users) {
+    for (const u of r.users) {
+      const m = u.metadata;
       const created = Date.parse(m.creationTime);
-      out.push({ created, seen: Math.max(created, Date.parse(m.lastSignInTime) || 0, Date.parse(m.lastRefreshTime) || 0) });
+      out.push({ uid: u.uid, name: u.displayName || '', email: u.email || '', created, seen: Math.max(created, Date.parse(m.lastSignInTime) || 0, Date.parse(m.lastRefreshTime) || 0) });
     }
     page = r.pageToken;
   } while (page);
@@ -29,7 +30,7 @@ async function listUsers() {
 const admin = makeAdmin({ db: getFirestore(), listUsers });
 const call = (fn) => onCall({ region: 'europe-north1', cors: origins, maxInstances: 2, timeoutSeconds: 60 }, async (r) => {
   if (!r.auth) throw new HttpsError('unauthenticated', 'login');
-  try { await admin.guard(r.auth.uid); return await fn(r.data); } catch (e) {
+  try { await admin.guard(r.auth.uid); return await fn(r.data, r.auth.uid); } catch (e) {
     if (e instanceof AdminError) throw new HttpsError(e.code, e.reason);
     logError(e);
     throw new HttpsError('internal', 'error');
@@ -37,6 +38,7 @@ const call = (fn) => onCall({ region: 'europe-north1', cors: origins, maxInstanc
 });
 
 export const adminOverview = call((d) => admin.overview({ test: d?.test === true }));
+export const adminAccounts = call((d, uid) => admin.accounts(uid));
 export const adminLedger = call((d) => admin.ledger(d));
 
 // Appen säger till när den öppnas, och hur den används om man har sagt ja (rakna.js). Öppen för alla, även utan konto. IP-adressen läses inte och sparas inte här,
