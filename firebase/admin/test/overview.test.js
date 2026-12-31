@@ -2,9 +2,8 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase-admin/app';
-import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { getFirestore } from 'firebase-admin/firestore';
 import { makeAdmin, ledgerMonths, cardFee } from '../overview.js';
-import { makeCount } from '../count.js';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Kör bara mot emulatorn: sätt FIRESTORE_EMULATOR_HOST');
 const projectId = 'demo-admin';
@@ -33,7 +32,7 @@ test('tom databas ger nollor och stängd försäljning', async () => {
   assert.deepEqual(o.state, { sales: 'closed', premium: 'closed', sell: 'closed' });
   assert.equal(o.months.at(-1).m, '2027-02');
   assert.equal(o.months.at(-1).tours.n, 0);
-  assert.deepEqual(o.users, { total: 2, active1: 0, active7: 1, active30: 1, new30: 1, prev30: 1 });
+  assert.deepEqual(o.users, { total: 2, active7: 1, active30: 1, new30: 1, prev30: 1 });
   assert.deepEqual(o.months.map((m) => [m.m, m.users]), [['2026-12', 1], ['2027-01', 0], ['2027-02', 1]]);
 });
 
@@ -114,52 +113,4 @@ test('väntande ärenden', async () => {
   assert.deepEqual(o.stuck, { n: 1, amount: 40000 });
   assert.equal(o.makers.all, 1);
   assert.equal(o.makers.ready, 1);
-});
-
-test('öppningar och personer räknas per dag, vecka och månad', async () => {
-  let t = Date.UTC(2027, 1, 7, 22, 30); // söndag 23.30 i Sverige
-  const c = makeCount({ db, inc: FieldValue.increment, now: () => t, cap: 5 });
-  assert.equal(await c.hit(''), true);
-  assert.equal(await c.hit('ydwm'), true);
-  assert.equal(await c.hit('y'), true);
-  assert.equal(await c.hit('jm'), true); // ingen ny öppning
-  t += 3600000; // måndag 00.30, ny vecka
-  assert.equal(await c.hit('ydw'), true);
-  for (const bad of ['x', 'dwm', 'yy', 'ydwmd', null, { a: 1 }]) assert.equal(await c.hit(bad), false);
-  const { visits: v } = await admin.overview();
-  assert.deepEqual(v.d, [{ k: '2027-02-07', open: 3, yes: 3, people: 1 }, { k: '2027-02-08', open: 1, yes: 1, people: 1 }, { k: '2027-02-09', open: 0, yes: 0, people: 0 }, { k: '2027-02-10', open: 0, yes: 0, people: 0 }]);
-  assert.deepEqual(v.w, [{ k: '2027-02-01', open: 3, yes: 3, people: 1 }, { k: '2027-02-08', open: 1, yes: 1, people: 1 }]);
-  assert.deepEqual(v.m, [{ k: '2027-02', open: 4, yes: 4, people: 2 }]);
-  for (let i = 0; i < 4; i++) assert.equal(await c.hit(''), true);
-  assert.equal(await c.hit(''), false); // taket för dagen
-  assert.equal((await db.collection('stats').get()).docs.every((d) => Object.keys(d.data()).every((k) => ['open', 'yes', 'people'].includes(k))), true);
-});
-
-test('användningen summeras, och bara kända nycklar och publika upplevelser sparas', async () => {
-  const c = makeCount({ db, inc: FieldValue.increment, now: () => T });
-  await put('market/publik', { status: 'live' });
-  await put('market/dold', { status: 'live', audience: 'invited' });
-  await put('market/stoppad', { status: 'blocked' });
-  await c.hit('ydwm');
-  const say = (s, k) => c.hit(`u${JSON.stringify({ s, k })}`);
-  assert.equal(await say(100, ['m.0', 'l.sv', 'v.har', 't.publik.0', 't.dold.0', 'e.app.js 139:12 TypeError']), true);
-  assert.equal(await say(50, ['m.0', 'v.har', 'v.hemligt', 'g.djurkoren', 't.stoppad.slut', 'f.ai', 'e.app.js 1:2 Något Robert skrev', '__proto__', 'a.b']), true);
-  assert.equal(await say(7, []), true); // bara tid: det som redan är räknat ska stå kvar
-  for (const bad of ['u', 'u{}', 'unull', 'u{"s":-1,"k":[]}', 'u{"s":1.5,"k":[]}', 'u{"s":99999,"k":[]}', 'u{"s":1,"k":[1]}', `u${JSON.stringify({ s: 1, k: Array(61).fill('m.0') })}`]) assert.equal(await c.hit(bad), false, bad);
-  const { visits: v } = await admin.overview();
-  assert.deepEqual(v.use, [{ m: v.m.at(-1).k, sec: 157, k: { 'm.0': 2, 'l.sv': 1, 'v.har': 2, 'f.ai': 1, 't.publik.0': 1, 't.egen.0': 1, 't.egen.slut': 1, 'e.app.js 139:12 TypeError': 1 } }]);
-  assert.equal(v.m.at(-1).open, 1); // användningen räknas inte som en öppning
-});
-
-test('kostnad per konto: bara den här månaden, ägaren för sig och inget om vem', async () => {
-  const month = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm' }).format(new Date(T)).slice(0, 7);
-  await put(`meter/${month}-01_0`, { spent: 6e6 });
-  await put(`meter/prov-${month}_0`, { spent: 1e6 });
-  await put('meter/2020-01-01_0', { spent: 9e6 });
-  await put('access/anna', { paid: { plan: 'test', month, monthSpent: 3e6 } });
-  await put('access/bo', { trial: { last: T, spent: 1e6 } });
-  await put('access/gammal', { paid: { plan: 'week', month: '2020-01', monthSpent: 5e6 }, trial: { last: 1, spent: 1e6 } });
-  const { costs } = await admin.overview();
-  assert.deepEqual(costs, { all: 600, users: 2, theirs: 400, owner: 200, top: [{ kind: 'test', spent: 300 }, { kind: 'trial', spent: 100 }] });
-  assert.equal(JSON.stringify(costs).includes('anna'), false);
 });

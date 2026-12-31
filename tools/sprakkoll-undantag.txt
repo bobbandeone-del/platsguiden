@@ -46,15 +46,6 @@ Här är ett förslag på en {}. {}. Ni är tillbaka ungefär klockan {}. Kom ih
 Här är ett förslag på en {}. {}. Ni är tillbaka ungefär klockan {}. Tryck på Öppna i Google Maps för att köra.
 Här är ett förslag på en {}. {}. {} Ni är tillbaka ungefär klockan {}. Kom ihåg att den som kör inte dricker.
 Här är ett förslag på en {}. {}. {} Ni är tillbaka ungefär klockan {}. Tryck på Öppna i Google Maps för att köra.
-Här är ett förslag på en {} för hela familjen. {}. Hela utflykten tar ungefär {}. Kom ihåg att den som kör inte dricker.
-Här är ett förslag på en {} för hela familjen. {}. Hela utflykten tar ungefär {}. Tryck på Öppna i Google Maps för att köra.
-Här är ett förslag på en {} för hela familjen. {}. {} Hela utflykten tar ungefär {}. Kom ihåg att den som kör inte dricker.
-Här är ett förslag på en {} för hela familjen. {}. {} Hela utflykten tar ungefär {}. Tryck på Öppna i Google Maps för att köra.
-Här är ett förslag på en {}. {}. Hela utflykten tar ungefär {}. Kom ihåg att den som kör inte dricker.
-Här är ett förslag på en {}. {}. Hela utflykten tar ungefär {}. Tryck på Öppna i Google Maps för att köra.
-Här är ett förslag på en {}. {}. {} Hela utflykten tar ungefär {}. Kom ihåg att den som kör inte dricker.
-Här är ett förslag på en {}. {}. {} Hela utflykten tar ungefär {}. Tryck på Öppna i Google Maps för att köra.
-Start
 Här är matställen {}. {}
 Inga träffar
 Ingen nyckel
@@ -210,15 +201,5 @@ Wikimedia Commons
 Hitta {}
 [sv en de] Granskare
 [sv en de] Utmaning:
-[sv en de] Storiways bibliotek att granska
-[sv en de] Bara du ser de här. Öppna, prova och godkänn dem en i taget.
-[sv en de] Godkänn för biblioteket
-[sv en de] Bara du ser den här än. När du godkänner syns den för alla.
-[sv en de] Den går att köpa först när försäljningen är öppen.
-[sv en de] Godkänn och visa för alla
-[sv en de] Den syns nu för alla.
-[sv en de] Lägg in upplevelser från en fil
-[sv en de] Lägger in upplevelserna…
-[sv en de] Upplevelserna ligger nu här och väntar på dig.
-[sv en de] Filen gick inte att läsa.
-f.sparat
+Gratis
+Konto:

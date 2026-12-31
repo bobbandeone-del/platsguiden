@@ -21,10 +21,6 @@ export async function createRoom(code, room, content, media) {
   await f.setDoc(f.doc(d, 'rooms', code, 'content', 'main'), content);
   for (const m of media.flatMap(splitMedia)) await f.setDoc(f.doc(d, 'rooms', code, 'media', m.id), { data: m.data });
 }
-export async function addMedia(code, m) {
-  const [f, , d] = await ref(code);
-  for (const p of splitMedia(m)) await f.setDoc(f.doc(d, 'rooms', code, 'media', p.id), { data: p.data });
-}
 export async function getRoom(code) {
   const [f, r] = await ref(code);
   try { const s = await f.getDoc(r); return s.exists() ? s.data() : null; } catch (e) { if (e.code === 'permission-denied') return null; throw e; }

@@ -2,11 +2,10 @@
 // Den behöver inga hemligheter och rör varken Stripe eller Google-tjänsterna.
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { FieldValue, getFirestore } from 'firebase-admin/firestore';
-import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https';
+import { getFirestore } from 'firebase-admin/firestore';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { error as logError } from 'firebase-functions/logger';
 import { makeAdmin, AdminError } from './overview.js';
-import { makeCount } from './count.js';
 
 initializeApp();
 const origins = process.env.FUNCTIONS_EMULATOR === 'true' ? true : ['https://storiway.com'];
@@ -38,12 +37,3 @@ const call = (fn) => onCall({ region: 'europe-north1', cors: origins, maxInstanc
 
 export const adminOverview = call((d) => admin.overview({ test: d?.test === true }));
 export const adminLedger = call((d) => admin.ledger(d));
-
-// Appen säger till när den öppnas, och hur den används om man har sagt ja (rakna.js). Öppen för alla, även utan konto. IP-adressen läses inte och sparas inte här,
-// men Google har den i serverns tekniska logg i 30 dagar, och det står i integritetspolicyn.
-const counter = makeCount({ db: getFirestore(), inc: FieldValue.increment });
-const appOrigins = process.env.FUNCTIONS_EMULATOR === 'true' ? true : ['https://bobbandeone-del.github.io', 'https://storiway.com'];
-export const countOpen = onRequest({ region: 'europe-north1', cors: appOrigins, maxInstances: 1, timeoutSeconds: 10 }, async (req, res) => {
-  if (req.method !== 'POST') return void res.status(405).end();
-  try { res.status(await counter.hit((req.rawBody?.length ?? 0) > 6000 ? 'x' : req.rawBody?.toString('utf8') ?? '') ? 204 : 400).end(); } catch (e) { logError(e); res.status(500).end(); }
-});
