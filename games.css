@@ -6,6 +6,7 @@
 .spel-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .spel .spel-head .link { width: auto; min-height: 44px; }
 .spel-head > b { min-width: 0; text-align: end; }
+.spel-head.end-row > b { text-align: start; padding-inline-start: 4px; }
 .spel-body { flex: 1 0 auto; width: 100%; }
 .spel h1 { margin: 6px 0; font-size: 30px; line-height: 1.12; }
 .spel h2 { margin: 0 0 8px; font-size: 18px; }

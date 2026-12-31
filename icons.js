@@ -117,3 +117,5 @@ export const kindIcon = (...words) => {
 };
 // Rutan till vänster i en lista när platsen saknar bild.
 export const tile = (k) => `<span class="item-ic" aria-hidden="true">${icon(k)}</span>`;
+// Avsluta ser likadan ut och ligger på samma ställe överallt: överst till höger, i raden .end-row som står kvar när man rullar.
+export const endBtn = (attrs) => `<button type="button" class="end-btn" ${attrs}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg><span>Avsluta</span></button>`;

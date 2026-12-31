@@ -1231,7 +1231,6 @@ const ROWS = [
   ['Nästa stopp', 'Next stop', 'Nächster Stopp'],
   ['Hemligt stopp', 'Secret stop', 'Geheimer Stopp'],
   ['Berättelsen startar av sig själv när du är framme. Låt appen vara öppen.', 'The story starts by itself when you arrive. Keep the app open.', 'Die Geschichte startet von selbst, wenn du da bist. Lass die App offen.'],
-  ['Avsluta och se resultatet', 'Finish and see the result', 'Beenden und Ergebnis sehen'],
   ['Hoppa över utmaningen', 'Skip the challenge', 'Herausforderung überspringen'],
   ['Inget lag klarade den.', 'No team made it.', 'Kein Team hat es geschafft.'],
   ['Inga poäng den här gången.', 'No points this time.', 'Diesmal keine Punkte.'],

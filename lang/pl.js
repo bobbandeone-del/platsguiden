@@ -1309,7 +1309,6 @@ export default {
     "Nästa stopp": "Następny przystanek",
     "Hemligt stopp": "Tajny przystanek",
     "Berättelsen startar av sig själv när du är framme. Låt appen vara öppen.": "Opowieść zacznie się sama, gdy dotrzesz. Nie zamykaj aplikacji.",
-    "Avsluta och se resultatet": "Zakończ i zobacz wynik",
     "Hoppa över utmaningen": "Pomiń wyzwanie",
     "Inget lag klarade den.": "Żadna drużyna nie dała rady.",
     "Inga poäng den här gången.": "Tym razem bez punktów.",

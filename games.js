@@ -6,12 +6,12 @@
 // Vem sa det? ligger i games-quiz.js. Gratisspelen där man gör något med telefonen ligger i games-fun.js,
 // och spökberättelserna i sagor.js.
 
-import { tile } from './icons.js?v=2';
+import { tile, endBtn } from './icons.js?v=3';
 import { used } from './rakna.js?v=2';
-import { shortList } from './lists.js?v=2';
+import { shortList } from './lists.js?v=3';
 import { FUN, isFun, initFun, loadFun, funStart, funStop, funPause, funAct, funDown, funClick, funMounted, viewFun } from './games-fun.js?v=1';
-import { SAGOR, isSaga, initSagor, loadSaga, sagaStart, sagaStop, sagaPause, sagaBack, sagaAct, sagaMounted, viewSagaPage, viewSaga } from './sagor.js?v=10';
-import { initQuiz, quizView, quizAction, quizForm, quizStart, quizBack, quizLeave, quizInvite, quizStored, quizAccount, quizOngoing, quizFront, quizWasOpen } from './games-quiz.js?v=3';
+import { SAGOR, isSaga, initSagor, loadSaga, sagaStart, sagaStop, sagaPause, sagaBack, sagaAct, sagaMounted, sagaDone, viewSagaPage, viewSaga } from './sagor.js?v=11';
+import { initQuiz, quizView, quizAction, quizForm, quizStart, quizBack, quizEnd, quizLeave, quizInvite, quizStored, quizAccount, quizOngoing, quizFront, quizWasOpen } from './games-quiz.js?v=4';
 
 let x = null; // { state, cloud, esc, render, setView, showList } från app.js
 const esc = (s) => x.esc(s);
@@ -166,6 +166,8 @@ function shopPanel(id) {
 
 // Rubriken med Tillbaka, som på en tur. Appens sidhuvud och meny finns kvar runt om.
 const head = (title, no = false) => `<div class="spel-head"><button type="button" class="link tur-back" data-g="back">‹ Tillbaka</button>${title ? `<b ${no ? 'class="no-i18n"' : ''}>${title}</b>` : ''}</div>`;
+// Medan man spelar: Avsluta i stället för Tillbaka.
+const playHead = (title) => `<div class="spel-head end-row"><b>${title}</b>${endBtn('data-g="end"')}</div>`;
 const people = (g) => (g.min === g.max ? g.min : `${g.min}–${g.max}`);
 const facts = (g) => `${isSaga(g.id) ? '' : `<span class="no-i18n">${people(g)}</span> <span>personer</span> · `}<span>ungefär</span> <span class="no-i18n">${g.mins} min</span> · <span>${FROM[g.from]}</span>`;
 const langNote = (id) => (['sv', 'en'].includes(x.state.lang) || !(owned(id) || (salesOn() && S.products[id])) ? '' : '<p class="meta">De betalda korten finns på svenska och engelska.</p>');
@@ -230,7 +232,7 @@ const NEVER = { sv: 'Jag har aldrig', en: 'Never have I ever', de: 'Ich habe noc
 function viewBottle() {
   const P = S.play, n = P.names.length;
   const seats = P.names.map((a, i) => { const v = (i / n) * 2 * Math.PI; return `<li class="no-i18n ${P.card && P.at === i ? 'on' : ''}" style="left:${50 + 43 * Math.sin(v)}%;top:${50 - 43 * Math.cos(v)}%">${esc(a)}</li>`; }).join('');
-  return `${head('Snurra flaskan')}<div class="spel-body spel-flaskan spel-play"><div class="spel-table ${P.card ? 'small' : ''}">${n ? `<ul>${seats}</ul>` : ''}<button type="button" class="spel-bottle" data-g="spin" aria-label="Snurra flaskan" style="transform:translate(-50%,-50%) rotate(${P.deg}deg)">${BOTTLE}</button></div>
+  return `${playHead('Snurra flaskan')}<div class="spel-body spel-flaskan spel-play"><div class="spel-table ${P.card ? 'small' : ''}">${n ? `<ul>${seats}</ul>` : ''}<button type="button" class="spel-bottle" data-g="spin" aria-label="Snurra flaskan" style="transform:translate(-50%,-50%) rotate(${P.deg}deg)">${BOTTLE}</button></div>
     ${P.card ? `<div class="spel-say" aria-live="polite">${n ? `<p class="spel-who no-i18n">${esc(P.names[P.at])}</p>` : '<p class="spel-who">Du som flaskan pekar på</p>'}<p class="spel-text no-i18n"><small>${NEVER[P.card.lang]}</small>${esc(P.card.t)}</p><p class="meta">Läs högt. Alla som har gjort det räcker upp handen, och du väljer vem som ska berätta.</p></div>
       <div class="spel-foot"><button type="button" class="primary" data-g="spin">Snurra igen</button><button type="button" class="link" data-g="swap">Byt kort</button></div>`
     : `<div class="spel-foot"><p class="spel-hint">${P.spinning ? '&nbsp;' : 'Tryck på flaskan'}</p></div>`}</div>`;
@@ -278,7 +280,7 @@ function nextParty() {
 }
 function viewParty() {
   const { card: c, rule } = S.play;
-  return `${head('Förfesten')}<div class="spel-body spel-forfesten spel-play"><div class="spel-say big spel-k${c.kind}" aria-live="polite"><p class="spel-who">${KINDS[c.kind]}</p>
+  return `${playHead('Förfesten')}<div class="spel-body spel-forfesten spel-play"><div class="spel-say big spel-k${c.kind}" aria-live="polite"><p class="spel-who">${KINDS[c.kind]}</p>
       ${c.kind === 'H' ? `<div class="spel-or">${c.text.split(' / ').map((o) => `<p class="spel-text no-i18n">${esc(o)}</p>`).join('<span>eller</span>')}</div>` : `<p class="spel-text no-i18n">${esc(c.text)}</p>`}
       ${HELP[c.kind] ? `<p class="meta">${HELP[c.kind]}</p>` : ''}</div>
     ${rule && c.kind !== 'R' ? `<p class="spel-rule"><span>Regel just nu:</span> <span class="no-i18n">${esc(rule)}</span></p>` : ''}
@@ -308,7 +310,7 @@ function nextDate(swap) {
 }
 function viewDate() {
   const P = S.play, k = P.card.k;
-  return `${head('Dejten')}<div class="spel-body spel-dejten spel-play"><div class="spel-bar" aria-hidden="true"><i style="width:${((P.i + 1) / P.plan.length) * 100}%"></i></div>
+  return `${playHead('Dejten')}<div class="spel-body spel-dejten spel-play"><div class="spel-bar" aria-hidden="true"><i style="width:${((P.i + 1) / P.plan.length) * 100}%"></i></div>
     <div class="spel-say big" aria-live="polite"><p class="spel-who">${PHASES[k]}</p><p class="spel-text no-i18n">${esc(P.card.t)}</p>
     ${k === 'uppdrag' ? '' : `<p class="meta"><b class="no-i18n">${esc(P.names[P.turn])}</b> <span>läser och svarar först.</span></p>`}</div>${msg()}
     <div class="spel-foot"><button type="button" class="primary" data-g="next">Nästa kort</button><button type="button" class="link" data-g="swap">Byt kort</button></div></div>`;
@@ -331,7 +333,7 @@ function viewLiar() {
     talk: () => `<p class="spel-who">Prata</p><p class="spel-text">Säg ett ord var</p><p><b class="no-i18n">${esc(P.names[P.first])}</b> <span>börjar. Gå två varv och rösta sedan om vem som ljuger.</span></p><button type="button" class="primary" data-g="reveal">Visa vem som ljög</button>`,
     end: () => `<p class="spel-who">Ljugaren var</p><p class="spel-text no-i18n">${esc(P.names[P.liar])}</p><p><span>Ordet var</span> <b class="no-i18n">${esc(P.word)}</b></p><button type="button" class="primary" data-g="next">Ny runda</button>`,
   }[P.step]();
-  return `${head('Vem ljuger?')}<div class="spel-body spel-vemljuger spel-play"><div class="spel-say big" aria-live="polite">${body}</div></div>`;
+  return `${playHead('Vem ljuger?')}<div class="spel-body spel-vemljuger spel-play"><div class="spel-say big" aria-live="polite">${body}</div></div>`;
 }
 
 // ---------- Spelets gång ----------
@@ -370,7 +372,7 @@ const PLAY = { flaskan: viewBottle, forfesten: viewParty, dejten: viewDate, veml
 const showing = () => !!root?.isConnected && x.state.view === 'spel';
 export function draw(top = false) {
   if (!showing()) return;
-  const html = S.screen === 'game' ? viewGame() : S.screen === 'end' ? viewEnd() : S.screen === 'quiz' ? quizView(head) : S.screen === 'play' ? (isFun(S.id) ? `${head(game(S.id).name)}<div class="spel-body spel-play fun-${S.id}">${viewFun(S.id)}</div>` : isSaga(S.id) ? `${head(game(S.id).name)}<div class="spel-body spel-play">${viewSaga()}</div>` : PLAY[S.id]()) : '';
+  const html = S.screen === 'game' ? viewGame() : S.screen === 'end' ? viewEnd() : S.screen === 'quiz' ? quizView(head, playHead) : S.screen === 'play' ? (isFun(S.id) ? `${playHead(game(S.id).name)}<div class="spel-body spel-play fun-${S.id}">${viewFun(S.id)}</div>` : isSaga(S.id) ? `${playHead(game(S.id).name)}<div class="spel-body spel-play">${viewSaga()}</div>` : PLAY[S.id]()) : '';
   // Det man håller på att skriva får inte försvinna när något ändras i bakgrunden.
   const typed = [...root.querySelectorAll('input[name],textarea[name]')].map((el) => ({ name: el.name, value: el.value, on: el === document.activeElement, a: el.selectionStart, b: el.selectionEnd }));
   const page = root.parentElement, y = page.scrollTop;
@@ -432,6 +434,12 @@ function toList() { S.screen = 'list'; x.showList(); }
 const ACTS = {
   open: (v) => openPage(v),
   list: () => { quit(); toList(); },
+  end: () => {
+    const P = S.play, end = () => { if (S.screen === 'quiz') quizEnd(); else if (S.play === P) ACTS.back(); };
+    if (P && (P.fun ? P.step === 'end' : P.saga && sagaDone())) return end();
+    if (P?.fun) { funPause(); draw(); } // klockan står still medan man svarar
+    x.askQuit(end);
+  },
   back: () => {
     S.msg = '';
     if (S.screen === 'quiz') return quizBack();
@@ -498,7 +506,7 @@ export function resumeGame() {
   show();
   if (S.play) awake();
 }
-export const parkedCard = () => (parked ? `<div class="card tur-resume"><h2>${game(parked.id).name}</h2><p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-games="resume">Fortsätt</button><button type="button" class="link inline" data-games="quit">Avsluta</button></div></div>` : '');
+export const parkedCard = () => (parked ? `<div class="card tur-resume"><h2>${game(parked.id).name}</h2><p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-games="resume">Fortsätt</button>${endBtn('data-games="quit"')}</div></div>` : '');
 export function dropGame() { quit(); quizLeave(); }
 // Ett spel pågår: då laddas appen inte om för en ny version.
 export const gamesBusy = () => showing() || !!parked;
