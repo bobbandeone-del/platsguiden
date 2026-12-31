@@ -46,10 +46,11 @@ export function align(rms, parts, extra = 0) {
   const speech = said * STEP - extra, perSec = total / speech, cjk = CJK.test(parts.join(''));
   if (!(speech > 0) || perSec < (cjk ? 2 : 6) || perSec > (cjk ? 9 : 26)) return null;
   if (n === 1) return [first * STEP];
-  // Varje meningsslut läggs i en paus så att meningarna får rimlig längd. Långa pauser är troligare meningsslut än korta.
-  const unit = speech / total, X = Math.round(extra / STEP), G = gaps.length;
-  const prize = gaps.map(([a, b]) => 1.6 * Math.log2(Math.min(1.2, (b - a) * STEP) / 0.12));
-  const miss = (len, i) => { const want = w[i] * unit, off = (len * STEP - want) / (0.25 + 0.3 * want); return off * off; };
+  // Varje meningsslut läggs i en paus så att meningarna får rimlig längd. Långa pauser är troligare meningsslut än korta, mest vid nytt stycke.
+  // Talen är utprovade mot en taligenkänning på 50 riktiga klipp på tio språk (31 dec 2026).
+  const base = Math.min(0.15, speech / n / 3), unit = (speech - base * n) / total, X = Math.round(extra / STEP), G = gaps.length;
+  const long = gaps.map(([a, b]) => 1.6 * Math.log2(Math.min(1.2, (b - a) * STEP) / 0.12)), prize = parts.map((p, k) => (/\n\s*$/.test(p) || /^\s*\n/.test(parts[k + 1] || '') ? 2 : 1));
+  const miss = (len, i) => { const want = base + w[i] * unit, off = (len * STEP - want) / (0.2 + 0.3 * want); return off * off; };
   // best[k][g]: kostnaden när mening k slutar i paus g. Andra tabellen: det andra ljudet har redan spelats.
   const none = () => Array.from({ length: 2 }, () => new Float64Array(G).fill(Infinity));
   let prev = null; const back = [];
@@ -57,10 +58,10 @@ export function align(rms, parts, extra = 0) {
     const now = none(), way = [new Int32Array(G).fill(-1), new Int32Array(G).fill(-1)];
     for (let g = k; g < G; g++) for (const u of X ? [0, 1] : [0]) for (const v of u ? [0, 1] : [0]) { // v: spelat före meningen, u: spelat när den är slut
       const skip = u && !v ? X : 0;
-      if (!k) { if (!v) { const c = miss(gaps[g][2] - skip, 0) - prize[g]; if (c < now[u][g]) { now[u][g] = c; way[u][g] = 0; } } continue; }
+      if (!k) { if (!v) { const c = miss(gaps[g][2] - skip, 0) - prize[0] * long[g]; if (c < now[u][g]) { now[u][g] = c; way[u][g] = 0; } } continue; }
       for (let h = g - 1; h >= 0; h--) {
         if (prev[v][h] === Infinity) continue;
-        const c = prev[v][h] + miss(gaps[g][2] - gaps[h][2] - skip, k) - prize[g];
+        const c = prev[v][h] + miss(gaps[g][2] - gaps[h][2] - skip, k) - prize[k] * long[g];
         if (c < now[u][g]) { now[u][g] = c; way[u][g] = h * 2 + v; }
       }
     }
@@ -74,7 +75,7 @@ export function align(rms, parts, extra = 0) {
   at[0] = first * STEP;
   return at;
   // Färre pauser än meningar: fördela efter längd
-  function spread() { let c = 0, i = 0, heard = 0; return w.map((v) => { const goal = c * unit / STEP; c += v; while (i < rms.length && heard < goal) if (rms[i++] > floor) heard++; return i * STEP; }); }
+  function spread() { let c = 0, i = 0, heard = 0; return w.map((v) => { const goal = c * speech / total / STEP; c += v; while (i < rms.length && heard < goal) if (rms[i++] > floor) heard++; return i * STEP; }); }
 }
 
 // ---------- Markera och rulla ----------

@@ -130,7 +130,7 @@ Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited`
 ### Följ med i texten
 
 `follow.js` markerar meningen som läses upp och rullar sidan när den inte syns. Vyn skriver texten med `marked()` i ett element med `data-follow="{stegets id}"`.
-- Ljudfilerna har inga tider. `align` räknar ut i telefonen när varje mening börjar, genom att passa ihop meningarnas längd med pauserna i ljudet. Inget behöver läsas in på nytt. Jämfört med en taligenkänning på riktiga klipp på tio språk (31 dec 2026) låg nästan alla meningar inom en sekund.
+- Ljudfilerna har inga tider. `align` räknar ut i telefonen när varje mening börjar, genom att passa ihop meningarnas längd med pauserna i ljudet. Inget behöver läsas in på nytt. Jämfört med en taligenkänning på riktiga klipp på tio språk (31 dec 2026) låg 95 procent av meningarna inom en sekund. Störst fel blir det där många mycket korta meningar följer på varandra.
 - Stämmer inte ljudets längd med texten, till exempel när en skapare talar fritt, markeras inget.
 - Appens egna röster säger själva hur långt de har kommit (`spokenAt` i `app.js`), annars räknas det ut från tiden.
 - Rullar man själv bort från texten slutar appen följa med tills meningen som läses syns igen.
