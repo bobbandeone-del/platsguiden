@@ -21,6 +21,7 @@ import { collect, buildZip, saveFile, needsTap } from './tour-export.js?v=3';
 import * as net from './room-cloud.js?v=8';
 import * as room from './room.js?v=10';
 import { rolegame } from './rollspel.js?v=1';
+import { sentences, marked, secondsOf, followClip, followVoice, stopFollow, refollow } from './follow.js?v=1';
 import { MAX_REC_S, MAX_FILE, REC_BITS, clock as fmtClock, dataToBlob, checkFile } from './tour-audio.js?v=1';
 
 let x = null; // hjälpfunktioner från app.js
@@ -571,7 +572,7 @@ function whoPanel(t) {
 }
 function inspectPanel(t) {
   return `<div class="card"><h2>Innehåll att granska</h2><p class="meta">Stoppa det som är olämpligt eller farligt, och den som utger sig för att vara någon annan. Att andra uppgifter inte går att bekräfta är inget skäl att neka.</p>${whoPanel(t)}${t.steps.map((s, i) => `<div class="tur-step"><h3><span>${i + 1}.</span> <span class="no-i18n">${esc(s.name)}</span></h3>
-      ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}${picsHtml(s)}<p class="no-i18n tur-pre">${esc(s.story)}</p>${s.aud ? listen(s.id) : ''}${room.inspectClues(t, s)}${s.ar ? s.ar.items.map(clueHtml).join('') : ''}
+      ${s.img ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}${picsHtml(s)}<p class="no-i18n tur-pre" data-follow="${esc(s.id)}">${marked(s.story)}</p>${s.aud ? listen(s.id) : ''}${room.inspectClues(t, s)}${s.ar ? s.ar.items.map(clueHtml).join('') : ''}
       ${s.ch ? `<p class="meta"><b>Utmaning:</b> <span class="no-i18n">${esc(s.ch.q)}${s.ch.type === 'quiz' ? ` (${s.ch.options.map((o, j) => (j === s.ch.correct ? `✓ ${esc(o)}` : esc(o))).join(' / ')})` : s.ch.type === 'order' ? ` (${orderItems(s.ch).map((j) => esc(s.ch.options[j])).join(' → ')})` : s.ch.answer ? ` (${esc(s.ch.answer)})` : ''}</span></p>` : ''}</div>`).join('')}${t.mole ? `<p class="meta"><b>Hemlig förrädare:</b> <span class="no-i18n">${esc(t.mole)}</span></p>` : ''}
     ${T.reject ? noteForm('reject', 'Vad behöver ändras? Skaparen ser texten.', 'Skicka tillbaka') : '<div class="tur-row"><button type="button" class="link inline" data-tur="ask-reject">Skicka tillbaka</button><button type="button" class="primary small" data-tur="approve">Godkänn och publicera</button></div>'}</div>`;
 }
@@ -907,7 +908,7 @@ const forgetSpot = () => { spot = { key: '', at: 0 }; };
 export function stopClip() {
   clipToken++;
   if (clipKey && !clip.paused && !clip.ended && clip.currentTime > 10) spot = { key: clipKey, at: clip.currentTime - 3 };
-  clip.pause(); clipKey = '';
+  clip.pause(); clipKey = ''; stopFollow();
 }
 // Hoppa tillbaka i ett inspelat ljud. Svarar false om det inte är ett sådant som hörs, då tar appens egen röst hand om det (speechBack i app.js).
 export function clipBack(secs) {
@@ -972,7 +973,10 @@ async function hear(t, s, after = '') {
   const say = async () => {
     const story = await storyText(t, s);
     if (token !== clipToken) return;
-    if (story.text) x.speakIn(story.text, s.name || 'Tur', story.lang);
+    if (story.text) {
+      const parts = sentences(story.text), at = x.speakIn(story.text, s.name || 'Tur', story.lang);
+      if (parts.length) followVoice(s.id, story.text, x.spokenEnds(parts, story.lang), at);
+    }
     if (after) { if (story.text) x.speakMore(after); else x.speak(after, 'Tur'); }
   };
   // På ett långsamt nät syns det att rösten hämtas, och frågan väntar (askAfter ser att något pågår). Dröjer det längre än 12 sekunder läser appen upp i stället.
@@ -987,7 +991,7 @@ async function hear(t, s, after = '') {
   // Den påhittade AI-berättaren i gratisturerna och Storiways egna upplevelser. Ljudet finns färdigt för varje språk (firebase/startturer/rost.js), annars läser appen upp.
   const from = teller(t), told = from ? await fetched(from, narrId(t.lang), s.id) : null;
   if (token !== clipToken) return;
-  if (told && /^data:audio\//.test(told)) { shareClip(t, s, told); return playClip(told, mediaKey(from, narrId(t.lang), s.id)); }
+  if (told && /^data:audio\//.test(told)) { shareClip(t, s, told); return playClip(told, mediaKey(from, narrId(t.lang), s.id), s.snd ? async () => { const v = await getMedia(t, s.id, 'snd'); return v ? secondsOf(dataToBlob(v)) : 0; } : undefined); }
   if (from && s.story.trim() && P && !P.noClip && !t.saga) { P.noClip = true; x.toast('Berättarens inspelade röst gick inte att hämta. Appens vanliga röst läser i stället.'); }
   // Är texten översatt läses översättningen upp. Skaparens egen röst hörs när man väljer originalets språk.
   if (!s.aud || (t.from && s.story.trim())) return say();
@@ -995,15 +999,15 @@ async function hear(t, s, after = '') {
   if (token !== clipToken) return;
   if (!v || !/^data:audio\//.test(v)) return say();
   return playClip(v, mediaKey(t, s.id, 'aud'));
-  async function playClip(data, key) {
+  async function playClip(data, key, extra) {
     if (clipUrl) URL.revokeObjectURL(clipUrl);
-    clip.src = clipUrl = URL.createObjectURL(dataToBlob(data));
+    const blob = dataToBlob(data); clip.src = clipUrl = URL.createObjectURL(blob);
     const from = spot.key === key ? spot.at : 0;
     clip.onloadedmetadata = from ? () => { clip.onloadedmetadata = null; clip.currentTime = from; } : null;
     forgetSpot(); clipKey = key; clipName = s.name || 'Tur';
     clip.onended = () => { x.hidePlayer(); if (after && token === clipToken) x.speak(after, 'Tur'); };
     clip.onerror = () => { if (token === clipToken) { x.hidePlayer(); say(); } };
-    try { await clip.play(); if (token === clipToken) x.showPlayer(s.name || 'Tur', true); } catch { /* onerror tar hand om det */ if (token === clipToken && !clip.error) say(); }
+    try { await clip.play(); if (token === clipToken) { x.showPlayer(s.name || 'Tur', true); if (s.story.trim()) followClip(clip, blob, s.id, s.story.trim(), extra); } } catch { /* onerror tar hand om det */ if (token === clipToken && !clip.error) say(); }
   }
 }
 // Till spökberättelserna (sagor.js), som har sin röst på samma ställe och spelar den i samma spelare.
@@ -1267,7 +1271,7 @@ function viewPlay() {
   const cover = s.img && !(hunt && s.ar.items.some((a) => a.k === 'photo'));
   const told = s.name || s.story || cover || s.aud, later = waits(t, s);
   return `<div class="tur-play">${bar}${!told ? '' : `<div class="card">${cover ? `<img class="tur-cover" data-tmedia="${esc(s.id)}" alt="" hidden>` : ''}${picsHtml(s)}<h1 class="no-i18n">${esc(tr?.[0] || s.name)}</h1>
-      ${s.story || s.aud ? listen(s.id) : ''}${s.story ? narrNote(t) : ''}<p class="no-i18n tur-pre tur-story">${esc(tr?.[1] || s.story)}</p></div>`}
+      ${s.story || s.aud ? listen(s.id) : ''}${s.story ? narrNote(t) : ''}<p class="no-i18n tur-pre tur-story" data-follow="${esc(s.id)}">${marked(tr?.[1] || s.story)}</p></div>`}
       ${s.snd ? soundCard(s) : ''}
       ${(t.from && t.owner !== HOUSE) || tr ? autoNote(t.from || t.lang) : ''}
       ${room.cluePanel(t, s, P.room && G, P.room, P.trClues?.[s.id])}${s.ar ? cluesHtml(s) : ''}${bookHtml()}${quiet ? `<p class="meta"><span>Frågorna är avstängda.</span> <button type="button" class="link inline" data-tur="quiz-on">Visa frågorna igen</button></p>` : s.ch && !hunt ? (later ? `<div class="card tur-ch"><p>${t.owner === START ? 'Frågan kommer när berättelsen är slut. Svaret finns i berättelsen.' : 'Frågan kommer när berättelsen är slut.'}</p><button type="button" class="link" data-tur="ask">Visa frågan nu</button></div>` : challengeHtml(s, tr)) : ''}
@@ -1323,6 +1327,7 @@ function endHtml(t) {
 
 const M = { el: null, m: null, layer: null, me: null };
 export async function mount() {
+  refollow();
   hydrate();
   const qr = $('#tur-qr');
   if (qr && P?.room) room.qrSvg(roomUrl(P.room.code)).then((svg) => { qr.innerHTML = svg; }).catch(() => qr.remove());

@@ -55,6 +55,9 @@
 .tur-detail h1, .tur-play h1, .tur-end h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
 .tur-pre { white-space: pre-line; overflow-wrap: anywhere; }
 .tur-story { font-size: 18px; line-height: 1.55; margin-top: 14px !important; }
+/* Meningen som läses upp just nu (follow.js) */
+[data-line] { border-radius: 5px; transition: background-color .2s; }
+[data-line].on { background: rgba(255, 205, 64, .5); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .tur-miss { margin: 0; padding-inline-start: 20px; }
 .tur-miss li { padding: 5px 0; }
 .tur-miss .link { text-align: start; }
@@ -80,6 +83,7 @@
 .tur-map .tur-pin { display: grid; place-items: center; border-radius: 50%; background: #fff; color: #0f5c6e; border: 2px solid #0f5c6e; font: 800 14px/1 system-ui, sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
 .tur-map .tur-pin.on { background: #f0a53a; color: #2b1a00; border-color: #fff; }
 @media (prefers-color-scheme: dark) {
+  [data-line].on { background: rgba(255, 205, 64, .3); }
   .tur-stars { color: var(--warm); }
   .tur-res.ok, .badge.tur-approved { color: #6fd39a; }
   .tur-del, .badge.tur-rejected, .badge.tur-blocked { color: #f08a72; }

@@ -3,7 +3,8 @@
 // Rösten är inspelad i förväg (firebase/startturer/rost.js) och ligger i market/{id}/media. Saknas den läser telefonen upp.
 // Allt är gratis, kräver inget konto och sparar bara i telefonen vilka slut man har hittat.
 import { icon } from './icons.js?v=3';
-import { tellStory, storyVoice, unlockVoice } from './tours.js?v=59';
+import { marked, reveal, refollow } from './follow.js?v=1';
+import { tellStory, storyVoice, unlockVoice } from './tours.js?v=60';
 
 const SAGA_V = 3; // höj när en text eller ett ljud har gjorts om, annars spelas det gamla ur telefonens minne
 const LANGS = ['sv', 'en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];
@@ -61,7 +62,7 @@ export const initSagor = (ctx) => { c = ctx; };
 const texts = {};
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* fullt */ } };
-const opt = { listen: read('saga-lyssna', true), text: read('saga-text', false), sound: read('saga-ljud', true) };
+const opt = { listen: read('saga-lyssna', true), text: read('saga-text', true), sound: read('saga-ljud', true) };
 const found = (id) => (read('saga-slut', {})[id] || []).filter((e) => ends(id).includes(e));
 const textLang = () => (LANGS.includes(c.lang()) ? c.lang() : 'en');
 export async function loadSaga(id) {
@@ -169,6 +170,7 @@ function tell() {
     if (!heard) P.mute = true;
     const auto = heard && !P.ready && n[3] === 'vidare' && !P.stopped;
     P.stopped = P.telling = false; P.ready = true; c.draw();
+    if (opt.text && heard) reveal(c.el().querySelector('.saga-text ~ .saga-do') || c.el().querySelector('.spel-foot')); // det man ska göra ligger under texten
     if (auto) later(1100, () => { if (me === seat) go(n[4]); });
   }, 400);
 }
@@ -197,7 +199,6 @@ export function sagaAct(k, v) {
 
 // ---------- Vyer ----------
 
-const say = (s) => c.esc(s).split(/\n\s*\n/).map((p) => `<p>${p}</p>`).join('');
 const scare = (g) => `<p class="saga-scare"><span>Så läskig är den:</span> <span class="no-i18n" role="img" aria-label="${g.scare}/3">${'👻'.repeat(g.scare)}<i>${'👻'.repeat(3 - g.scare)}</i></span></p>`;
 export function viewSagaPage(g, head, tile, facts, msg) {
   const got = found(g.id).length, all = ends(g.id).length, l = textLang();
@@ -218,7 +219,7 @@ export function viewSaga() {
   const act = P.ready && ['sok', 'tand', 'hall'].includes(n[3]);
   const pic = `<div class="saga-pic">${scene(n[0])}</div>`, task = act ? `<p class="saga-do no-i18n">${c.esc(v)}</p>${board(n)}` : '';
   return `<div class="saga ${P.telling ? 'telling' : ''}" dir="auto">${act && !show ? task : pic}
-    ${text && show ? `<div class="saga-text no-i18n" lang="${P.lang}">${say(text)}</div>${task}` : ''}
+    ${text && show ? `<div class="saga-text no-i18n" lang="${P.lang}" data-follow="${P.at}">${marked(text.trim())}</div>${task}` : ''}
     <div class="spel-foot">${P.paused ? '<button type="button" class="primary" data-g="s-hear">Fortsätt berättelsen</button>' : foot(n, P, v)}${P.back.length ? '<button type="button" class="saga-back" data-g="s-back">‹ <span>Tillbaka en sida</span></button>' : ''}<div class="saga-tools">${tools}</div></div></div>`;
 }
 function foot(n, P, v) {
@@ -249,6 +250,7 @@ function board(n) {
 }
 // Körs efter varje ritning
 export function sagaMounted() {
+  refollow();
   const P = c.P(), root = c.el(); if (!P?.saga || !P.ready || P.paused) return;
   const n = node(P), me = seat, on = () => me === seat && c.P() === P;
   if (n[3] === 'sok') {
