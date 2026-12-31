@@ -641,6 +641,8 @@ export default {
     "Det fanns inga nya platser i filen.": "لم تكن هناك أماكن جديدة في الملف.",
     "Filen gick inte att läsa. Den ska komma från Storiway.": "تعذرت قراءة الملف. يجب أن يكون من Storiway.",
     "Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.": "تُحفظ الإعدادات والمفضلة وأماكنك الخاصة في الحساب، فتجدها عند تسجيل الدخول من هاتف آخر.",
+    "Du är administratör.": "أنت المسؤول.",
+    "Öppna adminsidan": "فتح صفحة الإدارة",
     "Du är granskare.": "أنت مراجِع.",
     "Du har fått en inbjudan till en grupp. Logga in för att gå med.": "لقد دُعيت إلى مجموعة. سجّل الدخول للانضمام.",
     "Tryck igen: nycklarna i kontot tas bort (de i telefonen finns kvar)": "اضغط مرة أخرى: ستُحذف المفاتيح من الحساب (وتبقى التي في الهاتف)",

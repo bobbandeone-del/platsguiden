@@ -172,6 +172,7 @@ export default {
   kFrom: "Von der Prüfung:",
   kHi: "Hallo {n}",
   kBack: "Zurück zur Anmeldung",
+  kAdm: "Adminseite öffnen",
   kOut: "Abmelden",
   kPub: "veröffentlicht",
   kRat: "Bewertungen: {n}",

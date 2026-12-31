@@ -89,7 +89,7 @@ async function loadAccount(user) {
       sales = (await r.json()).result || null;
     } catch { /* visas som att intäkterna inte gick att hämta */ }
   }
-  return { name: me?.data?.['own-name'] || user.displayName || '', email: user.email || '', tours: tours.sort((a, b) => b.updatedAt - a.updatedAt), open, sales };
+  return { owner: admin?.owner === true, name: me?.data?.['own-name'] || user.displayName || '', email: user.email || '', tours: tours.sort((a, b) => b.updatedAt - a.updatedAt), open, sales };
 }
 
 // Skaparens version (t.review) och den publicerade (t.pub.status) kan skilja sig åt.
@@ -160,6 +160,7 @@ function viewAccount(d) {
   main.innerHTML = `<div class="row"><h1>${d.name ? T('kHi', { n: esc(d.name) }) : T('kH')}</h1>
       ${demo ? `<a class="txtbtn" href="#">${T('kBack')}</a>` : `<button class="txtbtn" id="out" type="button">${T('kOut')}</button>`}</div>
     <p class="small">${d.email ? T('inAs', { n: `<bdi>${esc(d.email)}</bdi>` }) : ''}</p>
+    ${d.owner ? `<p style="margin-top:16px"><a class="btn dark" href="admin.html">${T('kAdm')}</a></p>` : ''}
     <div class="stats"><div>${earn}</div>
       <div><strong>${live.length}</strong>${T('kPub')}</div>
       <div><strong>${stars(sum, count)}</strong>${T('kRat', { n: count })}</div></div>

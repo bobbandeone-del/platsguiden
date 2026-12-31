@@ -172,6 +172,7 @@ export default {
   kFrom: "De la vérification :",
   kHi: "Bonjour {n}",
   kBack: "Retour à la connexion",
+  kAdm: "Ouvrir la page d’administration",
   kOut: "Se déconnecter",
   kPub: "publié",
   kRat: "notes : {n}",

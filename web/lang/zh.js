@@ -172,6 +172,7 @@ export default {
   kFrom: "审核意见：",
   kHi: "你好，{n}",
   kBack: "返回登录",
+  kAdm: "打开管理页面",
   kOut: "退出登录",
   kPub: "已发布",
   kRat: "评分数：{n}",

@@ -172,6 +172,7 @@ export default {
   kFrom: "Od sprawdzającego:",
   kHi: "Cześć, {n}",
   kBack: "Wróć do logowania",
+  kAdm: "Otwórz stronę administratora",
   kOut: "Wyloguj się",
   kPub: "opublikowane",
   kRat: "oceny: {n}",
