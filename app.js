@@ -3,7 +3,7 @@
 //   OpenStreetMap Nominatim (adress / vilken ort du är i), Overpass (sevärdheter, närmaste ort),
 //   Wikipedia (texter, artiklar i närheten) och Wikidata (befolkning, historiska händelser).
 
-import * as cloud from './cloud.js?v=28';
+import * as cloud from './cloud.js?v=29';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=60';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=5';

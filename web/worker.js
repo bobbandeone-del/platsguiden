@@ -1,6 +1,7 @@
 // Två sorters sidor som måste byggas på servern, så att bild och namn syns när länken delas i ett meddelande:
 //   /t/{tur}      delningslänk för en tur     /t/{tur}.jpg      turens bild
 //   /k/{kreatör}  kreatörens sida             /k/{kreatör}.jpg  kreatörens bild
+//   /land         vilket land anropet kommer från, till den inloggades konto (cloud.js i appen). Inget sparas här.
 // Allt annat är vanliga filer. Läser Firestore utan inloggning, alltså bara det som reglerna gör öppet för alla.
 import { CONFIG, APP } from './config.js';
 import { texts, pick } from './delad-texter.js';
@@ -158,9 +159,18 @@ async function build(env, kind, id, jpg, lang) {
   return list.length ? creatorPage(id, who, list.map((x) => local(x, lang)), sure, lang, t) : missing(lang, t);
 }
 
+// Cloudflare vet landet utifrån IP-adressen. Bara appen får svaret i webbläsaren. XX och T1 betyder okänt.
+const APP_ORIGIN = new URL(APP).origin;
+function land(req) {
+  const c = req.cf?.country;
+  return Response.json({ land: /^[A-Z]{2}$/.test(c || '') && c !== 'XX' ? c : '' }, { headers: { 'access-control-allow-origin': APP_ORIGIN, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+}
+
 export default {
   async fetch(req, env, ctx) {
-    const url = new URL(req.url), m = /^\/([tk])\/([A-Za-z0-9]{6,128})(\.jpg)?\/?$/.exec(url.pathname);
+    const url = new URL(req.url);
+    if (url.pathname === '/land') return land(req);
+    const m = /^\/([tk])\/([A-Za-z0-9]{6,128})(\.jpg)?\/?$/.exec(url.pathname);
     if (!m || !['GET', 'HEAD'].includes(req.method)) return env.ASSETS.fetch(req);
     const lang = pick((req.headers.get('accept-language') || '').split(','));
     // Språket ingår i nyckeln, men inte resten av adressen, så att ingen kan tömma Firestore-kvoten med påhittade parametrar.

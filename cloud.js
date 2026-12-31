@@ -1,6 +1,7 @@
 // Konto och delning via Google Firebase.
 // Laddas bara när den behövs. Allt annat i appen fungerar utan konto.
 //   users/{uid}            dina nycklar, inställningar och egna platser (bara du kan läsa)
+//                          country, countryAt: landet appen används från, ungefär en gång i månaden. Ägaren ser det på adminsidan (firebase/admin)
 //                          leftGroups, reviewed och invited: grupper du lämnat, turer du betygsatt och turer du är inbjuden till, så att allt hittas när kontot tas bort
 //   groups/{kod}           grupper; koden är inbjudan. groups/{kod}/places = gruppens platser
 //   submissions/{id}       platser som har skickats in, med resultatet av granskningen (se firebase/places)
@@ -35,6 +36,7 @@ let loading = null;
 export const account = { user: null, admin: false, owner: false, ready: false, groups: [], subs: [], error: '', vault: 'none' }; // vault: none | locked | open
 let onChange = () => {};
 let accountOnly = false; // sant på sidan där man tar bort sitt konto: då hämtas inget från kontot till telefonen
+let countryAt = 0;       // när landet senast sparades på kontot
 let docSeen = false;     // sant när kontots dokument finns (se push)
 
 // Var egna platser och turer sparas: bara i telefonen, även i kontot, eller i telefonen tills kontot går att nå.
@@ -113,6 +115,7 @@ async function watch() {
     } else if (user) {
       localStorage.setItem('cloud-uid', user.uid);
       try { await pull(true); } catch (e) { account.error = msg(e); }
+      saveCountry(user.uid).catch(() => {}); // inget som någon behöver vänta på
       try { await loadShared(); } catch { /* offline */ }
       handlePendingJoin();
     } else {
@@ -230,7 +233,7 @@ async function pull(first) {
   const ref = f.doc(db, 'users', uid);
   const snap = await f.getDoc(ref);
   const cloud = snap.exists() ? snap.data() : null;
-  docSeen = !!cloud;
+  docSeen = !!cloud; countryAt = cloud?.countryAt || 0;
   const at = Number(localStorage.getItem('sync-at') || 0);
   const known = localStorage.getItem('sync-uid') === uid, langUnsent = !!localStorage.getItem(LANG_UNSENT), unsent = langUnsent || Object.values(UNSENT).some((x) => localStorage.getItem(x));
   if (cloud?.data && (!known || (cloud.at || 0) > at)) {
@@ -270,6 +273,15 @@ async function pull(first) {
   if (unsent) localStorage.setItem('sync-at', String(Date.now()));
   if (!cloud || !known || legacy || unsent || at > (cloud.at || 0)) { await push(); Object.values(UNSENT).forEach((x) => localStorage.removeItem(x)); }
   else localStorage.setItem('sync-at', String(cloud.at || Date.now()));
+}
+// Landet på kontot, så att vi ser var Storiway används. storiway.com (web/worker.js) svarar med landet utifrån IP-adressen.
+// Bara för inloggade, och bara landet sparas. Se integritet.html.
+const COUNTRY_DAYS = 30;
+async function saveCountry(uid) {
+  if (!docSeen || Date.now() - countryAt < COUNTRY_DAYS * 86400000) return;
+  const { land } = await (await fetch(localStorage.getItem('fb-emu') ? 'http://127.0.0.1:5001/land' : 'https://storiway.com/land', { credentials: 'omit', referrerPolicy: 'no-referrer' })).json();
+  if (!/^[A-Z]{2}$/.test(land || '') || account.user?.uid !== uid) return;
+  await fb.f.updateDoc(fb.f.doc(fb.db, 'users', uid), { country: land, countryAt: Date.now() }); // updateDoc: ett borttaget konto skapas inte på nytt
 }
 const LOGS = ['visits', 'diary'];
 // Besök på samma ort vid olika tillfällen är olika rader. Nyast först.

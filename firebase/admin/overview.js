@@ -2,7 +2,8 @@
 // Ren logik utan Firebase-omslag, så att den går att testa. index.js kopplar in den och kontrollerar vem som frågar.
 //
 // Läser det som servern för försäljning, röst och AI skriver (sales, payouts, passes, meter, access). Finns inget där blir det nollor,
-// och state talar om att försäljningen inte är öppen. Läser aldrig innehållet i användarnas konton (users).
+// och state talar om att försäljningen inte är öppen. Läser aldrig innehållet i
+// användarnas konton (users), bara landet till listan över konton.
 //
 //   ledger/{id}   { kind: 'in' | 'out', cat, text, amount, every: 'once' | 'month' | 'year', from: 'ÅÅÅÅ-MM-DD', end, at }
 //                 intäkter och utgifter som Robert skriver in själv. amount i öre utan moms. end = sista månaden, 'ÅÅÅÅ-MM'
@@ -12,6 +13,8 @@
 import { visits } from './count.js';
 
 const DAY = 86400000;
+// Kostnaden visas var för sig först när det är så här många, annars går det att räkna ut vem det är med hjälp av listan över konton.
+export const MIN_USERS = 5;
 // Moms om config/sales saknas. Respassens rader har ingen egen moms, så den räknas ut härifrån.
 const VAT = 0.25;
 // Uppskattad kortavgift: Stripes pris för vanliga kort inom EES, 1,5 % + 1,80 kr. Andra kort kostar mer (stripe.com/en-se/payments/pricing).
@@ -130,7 +133,7 @@ export function makeAdmin({ db, listUsers, now = () => Date.now() }) {
       spent: (a.paid?.month === thisMonth ? a.paid.monthSpent || 0 : 0) + (a.trial?.last && monthOf(a.trial.last) === thisMonth ? a.trial.spent || 0 : 0),
     })).filter((a) => a.spent > 0).sort((a, b) => b.spent - a.spent);
     const all = meter.filter((r) => /^\d{4}-\d\d-\d\d_/.test(r.id) && r.id.startsWith(thisMonth)).reduce((a, r) => a + r.spent, 0), theirs = perUser.reduce((a, r) => a + r.spent, 0);
-    const costs = { all: mk(all), users: perUser.length, theirs: mk(theirs), owner: mk(Math.max(0, all - theirs)), top: perUser.slice(0, 10).map((r) => ({ kind: r.kind, spent: mk(r.spent) })) };
+    const costs = { all: mk(all), users: perUser.length, theirs: mk(theirs), owner: mk(Math.max(0, all - theirs)), top: perUser.length < MIN_USERS ? [] : perUser.slice(0, 10).map((r) => ({ kind: r.kind, spent: mk(r.spent) })) };
 
     const ago = (ms, days) => ms > now() - days * DAY;
     const users = { total: accounts.length, active1: 0, active7: 0, active30: 0, new30: 0, prev30: 0 };
@@ -162,6 +165,18 @@ export function makeAdmin({ db, listUsers, now = () => Date.now() }) {
     };
   }
 
+  // ---------- Vilka konton som finns ----------
+
+  // Nyast först. Lägg aldrig kostnad eller användning här: de visas utan namn, och det har användarna fått löfte om (integritet.html).
+  async function accounts(me) {
+    const list = (await listUsers()).sort((a, b) => b.created - a.created), out = [];
+    for (let i = 0; i < list.length; i += 300) {
+      const part = list.slice(i, i + 300), docs = await db.getAll(...part.map((u) => col('users').doc(u.uid)), { fieldMask: ['country'] });
+      part.forEach((u, n) => { const c = docs[n].data()?.country; out.push({ name: u.name, email: u.email, country: /^[A-Z]{2}$/.test(c || '') ? c : '', me: u.uid === me }); });
+    }
+    return out;
+  }
+
   // ---------- Egna intäkter och utgifter ----------
 
   async function save(d) {
@@ -186,5 +201,5 @@ export function makeAdmin({ db, listUsers, now = () => Date.now() }) {
     return bad('do');
   }
 
-  return { guard, overview, ledger };
+  return { guard, overview, accounts, ledger };
 }

@@ -11,7 +11,7 @@ const projectId = 'demo-admin';
 initializeApp({ projectId });
 const db = getFirestore();
 const DAY = 86400000, T = Date.UTC(2027, 1, 10, 12);
-const admin = makeAdmin({ db, now: () => T, listUsers: async () => [{ created: T - 5 * DAY, seen: T - DAY }, { created: T - 45 * DAY, seen: T - 40 * DAY }] });
+const admin = makeAdmin({ db, now: () => T, listUsers: async () => [{ uid: 'a', name: '', email: 'a@x.se', created: T - 5 * DAY, seen: T - DAY }, { uid: 'b', name: 'Bo', email: 'b@x.se', created: T - 45 * DAY, seen: T - 40 * DAY }] });
 const put = (path, d) => db.doc(path).set(d);
 const reason = (r) => (e) => e.reason === r;
 const sale = (id, d) => put(`sales/${id}`, { buyer: 'k', seller: 'anna', tour: 'tur1', title: 'Haga', total: 9900, vat: 1980, creator: 5544, at: T - DAY, test: false, status: 'paid', ...d });
@@ -159,7 +159,15 @@ test('kostnad per konto: bara den här månaden, ägaren för sig och inget om v
   await put('access/anna', { paid: { plan: 'test', month, monthSpent: 3e6 } });
   await put('access/bo', { trial: { last: T, spent: 1e6 } });
   await put('access/gammal', { paid: { plan: 'week', month: '2020-01', monthSpent: 5e6 }, trial: { last: 1, spent: 1e6 } });
+  assert.deepEqual((await admin.overview()).costs, { all: 600, users: 2, theirs: 400, owner: 200, top: [] }); // för få för att visas var för sig
+  for (const n of [1, 2, 3]) await put(`access/u${n}`, { paid: { plan: 'week', month, monthSpent: n * 1e4 } });
   const { costs } = await admin.overview();
-  assert.deepEqual(costs, { all: 600, users: 2, theirs: 400, owner: 200, top: [{ kind: 'test', spent: 300 }, { kind: 'trial', spent: 100 }] });
+  assert.deepEqual(costs.top, [{ kind: 'test', spent: 300 }, { kind: 'trial', spent: 100 }, ...[3, 2, 1].map((n) => ({ kind: 'paid', spent: n }))]);
   assert.equal(JSON.stringify(costs).includes('anna'), false);
+});
+
+test('listan över konton: namn, e-post och land, inget annat ur kontot', async () => {
+  await put('users/a', { country: 'SE', countryAt: T, data: { diary: 'hemligt' } });
+  await put('users/b', { country: '<b>' });
+  assert.deepEqual(await admin.accounts('b'), [{ name: '', email: 'a@x.se', country: 'SE', me: false }, { name: 'Bo', email: 'b@x.se', country: '', me: true }]);
 });

@@ -1,7 +1,7 @@
 // Service worker: appens skal fungerar offline, och senast hämtade platsdata sparas.
-const SHELL = 'platsguiden-shell-v157';
+const SHELL = 'platsguiden-shell-v158';
 const DATA = 'platsguiden-data-v1';
-const FILES = ['./', 'index.html', 'start.js?v=2', 'styles.css?v=62', 'tours.css?v=30', 'tours.js?v=60', 'own-quiz.js?v=5', 'tour-invite.js?v=1', 'ar.js?v=2', 'mystery.js?v=1', 'innehall/mord.js?v=1', 'blocks.js?v=12', 'tour-lang.js?v=20', 'priser.js?v=1', 'vendor/qrcode/qrcode.js', 'rollspel.js?v=1', 'room-cloud.js?v=8', 'room.js?v=10', 'prep.js?v=1', 'tour-export.js?v=3', 'tour-offline.js?v=1', 'tour-map.js?v=1', 'tour-audio.js?v=1', 'follow.js?v=1', 'tours-cloud.js?v=13', 'games.css?v=8', 'games.js?v=22', 'games-fun.js?v=1', 'sagor.js?v=12', 'games/fun-sv.js?v=1', 'games/fun-en.js?v=1', 'games-quiz.js?v=4', 'games/free-sv.js?v=1', 'games/free-en.js?v=1', 'places.js?v=5', 'app.js?v=150', 'login.js?v=3', 'testa.js?v=2', 'rakna.js?v=2', 'icons.js?v=3', 'lists.js?v=3', 'i18n.js?v=86', 'land.js?v=6', 'lands.js?v=1', 'partners.js?v=4', 'goda.js?v=1', 'cloud.js?v=28', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+const FILES = ['./', 'index.html', 'start.js?v=2', 'styles.css?v=62', 'tours.css?v=30', 'tours.js?v=60', 'own-quiz.js?v=5', 'tour-invite.js?v=1', 'ar.js?v=2', 'mystery.js?v=1', 'innehall/mord.js?v=1', 'blocks.js?v=12', 'tour-lang.js?v=20', 'priser.js?v=1', 'vendor/qrcode/qrcode.js', 'rollspel.js?v=1', 'room-cloud.js?v=8', 'room.js?v=10', 'prep.js?v=1', 'tour-export.js?v=3', 'tour-offline.js?v=1', 'tour-map.js?v=1', 'tour-audio.js?v=1', 'follow.js?v=1', 'tours-cloud.js?v=13', 'games.css?v=8', 'games.js?v=22', 'games-fun.js?v=1', 'sagor.js?v=12', 'games/fun-sv.js?v=1', 'games/fun-en.js?v=1', 'games-quiz.js?v=4', 'games/free-sv.js?v=1', 'games/free-en.js?v=1', 'places.js?v=5', 'app.js?v=151', 'login.js?v=3', 'testa.js?v=2', 'rakna.js?v=2', 'icons.js?v=3', 'lists.js?v=3', 'i18n.js?v=86', 'land.js?v=6', 'lands.js?v=1', 'partners.js?v=4', 'goda.js?v=1', 'cloud.js?v=29', 'quizbank.js?v=1', 'manifest.webmanifest', 'icons/storiway.svg', 'icons/storiway-192.png', 'icons/storiway-512.png', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -18,6 +18,7 @@ self.addEventListener('fetch', (e) => {
   // Konto och delning (Firebase) ska alltid gå direkt mot nätet.
   if (/(^|\.)(firestore|identitytoolkit|securetoken)\.googleapis\.com$|firebaseapp\.com$|apis\.google\.com$/.test(url.hostname)) return;
   if (url.origin !== location.origin && /^(localhost|127\.0\.0\.1)$/.test(url.hostname)) return; // testdatabasen (fb-emu)
+  if (url.hostname === 'storiway.com' && url.pathname === '/land') return; // landet ska inte sparas i telefonen (cloud.js)
   if (req.mode === 'navigate') {
     // Själva sidan: alltid nätet först, så att nya versioner syns direkt. Sparad kopia om du är offline.
     // Bara startsidan sparas som './', annars skulle en annan sida (voices.html) visas i stället för appen utan nät.

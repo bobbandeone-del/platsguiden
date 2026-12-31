@@ -1,7 +1,7 @@
 {
-  // Hemsidan storiway.com hos Cloudflare (Workers). Statiska filer, och worker.js för /t/ och /k/. Rotmapp i Cloudflare: web
+  // Hemsidan storiway.com hos Cloudflare (Workers). Statiska filer, och worker.js för /t/, /k/ och /land. Rotmapp i Cloudflare: web
   "name": "storiway-web",
   "compatibility_date": "2026-12-01",
   "main": "worker.js",
-  "assets": { "directory": "./", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/t/*", "/k/*"] }
+  "assets": { "directory": "./", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/t/*", "/k/*", "/land"] }
 }

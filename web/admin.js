@@ -67,7 +67,7 @@ async function load() {
   try {
     const d = await call('adminOverview', { test });
     if (fb.auth.currentUser?.uid !== uid) return;
-    data = d;
+    data = d; accounts = null; // hämtas på nytt om listan är öppen
     draw();
   } catch (e) {
     if (fb.auth.currentUser?.uid !== uid) return;
@@ -170,6 +170,29 @@ function visitsHtml() {
 // Vad röst och AI har kostat för varje konto den här månaden (firebase/admin/overview.js). Beloppen är i ören med två decimaler.
 const small = (o) => (o > 0 && o < 1 ? 'under 1 öre' : o < 100 ? `${num(Math.round(o))} öre` : `${(o / 100).toFixed(2).replace('.', ',')} kr`);
 const KIND = { test: 'Testare', paid: 'Respass eller Premium', trial: 'Provar gratis' };
+// Vilka konton som finns. Hämtas först när listan fälls ut (adminAccounts), och visar aldrig kostnad eller användning.
+let accounts = null, accountsOpen = false, allAccounts = false;
+const region = new Intl.DisplayNames('sv', { type: 'region' });
+function accountsHtml() {
+  if (!accounts) return '<p role="status">Hämtar kontona …</p>';
+  if (accounts === 'fel') return nothing('Kontona gick inte att hämta. Stäng och öppna listan för att försöka igen.');
+  const list = allAccounts ? accounts : accounts.slice(0, 10), soft = (t) => `<span class="small" style="color:var(--soft)">${t}</span>`;
+  return `${table(['Konto', 'Land'], list.map((a) => [`${esc(a.name || a.email) || 'Utan namn och e-post'}${a.me ? ` ${soft('(du)')}` : ''}${a.name && a.email ? `<br>${soft(esc(a.email))}` : ''}`, a.country ? esc(region.of(a.country)) : soft('Okänt än')]))}
+    ${list.length < accounts.length ? `<button class="txtbtn" type="button" data-all>Visa alla ${num(accounts.length)}</button>` : ''}
+    <p class="small" style="margin-top:12px;color:var(--soft)">Nyast först. Landet är där appen används, och kommer när kontot öppnar appen nästa gång. Den som reser eller använder VPN kan få fel land.</p>`;
+}
+async function openAccounts() {
+  const show = () => { const el = document.getElementById('accountlist'); if (el) el.innerHTML = accountsHtml(); };
+  if (accounts === 'fel') accounts = null;
+  show();
+  if (accounts) return;
+  const uid = fb?.auth.currentUser?.uid;
+  let got;
+  try { got = demo ? (await import('./admin-exempel.js')).people : await call('adminAccounts'); } catch { got = 'fel'; }
+  if (fb?.auth.currentUser?.uid !== uid) return;
+  accounts = got; show();
+}
+
 function costsHtml() {
   const c = data.costs, h = '<h2>Så mycket kostar användarna</h2><p class="small">Röst, AI och översättning hos Google den här månaden, det som Storiway betalar.</p>';
   if (!c) return `<section>${h}<p class="info">Kostnaden per användare är inte upplagd på servern än.</p></section>`;
@@ -177,7 +200,7 @@ function costsHtml() {
     ['Per användare i snitt', c.users ? small(c.theirs / c.users) : '–'], [`Alla användare, ${num(c.users)} st`, small(c.theirs)], ['Ditt eget konto', small(c.owner)],
   ], ['Totalt', small(c.all)])}
     ${c.top.length ? `<details><summary>${c.users > c.top.length ? `De ${c.top.length} som kostar mest` : 'Varje användare för sig'}</summary>${table(['', 'Den här månaden'], c.top.map((r, i) => [`Användare ${i + 1}<br><span class="small" style="color:var(--soft)">${KIND[r.kind]}</span>`, small(r.spent)]))}</details>` : ''}
-    <details><summary>Vad betyder siffrorna?</summary><p class="small" style="margin-top:8px">Bara den som har använt Storiways röst eller AI kostar något, och är med här. Den som har egna nycklar betalar själv, och telefonens egen röst är gratis. <b>Ditt eget konto</b> är det som inte hör till någon annan, även konton som har tagits bort. Databasen och servern kostar också lite, och de beloppen står bara på Googles faktura.</p></details></div></section>`;
+    <details><summary>Vad betyder siffrorna?</summary><p class="small" style="margin-top:8px">Bara den som har använt Storiways röst eller AI kostar något, och är med här. Den som har egna nycklar betalar själv, och telefonens egen röst är gratis. <b>Ditt eget konto</b> är det som inte hör till någon annan, även konton som har tagits bort. Varje användare för sig visas när minst fem har kostat något, så att det inte går att se vem det är. Databasen och servern kostar också lite, och de beloppen står bara på Googles faktura.</p></details></div></section>`;
 }
 
 // Så används appen, bara från dem som har sagt ja (firebase/admin/count.js). Nycklarna är desamma som i rakna.js.
@@ -282,6 +305,7 @@ const VIEW = {
   users() {
     const u = data.users;
     return `<div class="stats"><div><strong>${num(u.total)}</strong>konton</div><div><strong>${num(u.active7)}</strong>aktiva 7 dagar</div><div><strong>${num(u.active30)}</strong>aktiva 30 dagar</div><div><strong>${num(u.new30)}</strong>nya 30 dagar, ${num(u.prev30)} perioden innan</div></div>
+      <div class="card"><details id="accounts"${accountsOpen ? ' open' : ''}><summary>Visa vilka kontona är</summary><div id="accountlist">${accountsHtml()}</div></details></div>
       ${visitsHtml()}${useHtml()}${costsHtml()}<section id="testers"><p role="status">Hämtar testarna …</p></section>
       <section><h2>Nya konton per månad</h2><p class="small">Borttagna konton räknas inte.</p><div class="card">${bars(data.months, [{ name: 'Nya konton', color: 'var(--in)', of: (m) => m.users }], num)}</div></section>
       <section><h2>Turer som är publicerade</h2><div class="card">${data.tours.length ? table(['Tur', 'Pris', 'Betyg', 'Sålda'], [...data.tours].sort((a, b) => b.count - a.count).map((t) => [`${esc(t.title)}${t.city ? `<br><span class="small" style="color:var(--soft)">${esc(t.city)}</span>` : ''}`, t.price ? `${num(t.price)} kr` : 'Gratis', t.count ? `${(t.sum / t.count).toFixed(1).replace('.', ',')} ★ (${t.count})` : '–', num(t.sold)])) : nothing('Inga turer är publicerade.')}</div></section>`;
@@ -314,6 +338,7 @@ async function drawCampaigns() {
 main.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
+  if ('all' in b.dataset) { allAccounts = true; document.getElementById('accountlist').innerHTML = accountsHtml(); return; }
   if (b.dataset.span) { span = b.dataset.span; draw(); main.querySelector(`[data-span=${span}]`).focus(); return; }
   if (b.dataset.tab) { tab = b.dataset.tab; draw(); main.querySelector(`[data-tab=${tab}]`).focus(); return; }
   const id = b.dataset.del || b.dataset.end;
@@ -323,6 +348,7 @@ main.addEventListener('click', async (e) => {
   b.disabled = true;
   try { await call('adminLedger', { do: b.dataset.del ? 'remove' : 'end', id }); await load(); } catch { b.disabled = false; b.textContent = 'Gick inte, försök igen'; }
 });
+main.addEventListener('toggle', (e) => { if (e.target.id === 'accounts') { accountsOpen = e.target.open; if (accountsOpen) openAccounts(); } }, true);
 main.addEventListener('change', (e) => {
   if (e.target.id === 'usemonth') { useMonth = e.target.value; draw(); document.getElementById('usemonth').focus(); return; }
   if (e.target.id === 'period') { period = e.target.value; draw(); }
