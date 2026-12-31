@@ -362,6 +362,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 /* Konto och delning */
 #account { margin-bottom: 6px; }
 #account .primary.small { margin: 6px 0 2px; }
+#account .admin-link { display: inline-block; text-decoration: none; }
 .login-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; margin-top: 12px; }
 .login-row .link { min-height: 44px; }
 #login-form { display: grid; gap: 8px; margin-top: 14px; }

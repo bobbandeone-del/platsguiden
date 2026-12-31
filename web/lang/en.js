@@ -171,6 +171,7 @@ export default {
   kFrom: "From the reviewer:",
   kHi: "Hi {n}",
   kBack: "Back to login",
+  kAdm: "Open the admin page",
   kOut: "Log out",
   kPub: "published",
   kRat: "ratings: {n}",

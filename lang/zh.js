@@ -633,6 +633,8 @@ export default {
     "Det fanns inga nya platser i filen.": "文件中没有新地点。",
     "Filen gick inte att läsa. Den ska komma från Storiway.": "无法读取该文件。文件必须来自 Storiway。",
     "Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.": "设置、收藏和自己的地点保存在账户中，在其他手机上登录后也能使用。",
+    "Du är administratör.": "您是管理员。",
+    "Öppna adminsidan": "打开管理页面",
     "Du är granskare.": "您是审核员。",
     "Du har fått en inbjudan till en grupp. Logga in för att gå med.": "您收到了群组邀请。请登录后加入。",
     "Tryck igen: nycklarna i kontot tas bort (de i telefonen finns kvar)": "再次点击：将删除账户中的密钥（手机中的会保留）",

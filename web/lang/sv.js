@@ -172,6 +172,7 @@ export default {
   kFrom: "Från granskaren:",
   kHi: "Hej {n}",
   kBack: "Tillbaka till inloggningen",
+  kAdm: "Öppna adminsidan",
   kOut: "Logga ut",
   kPub: "publicerat",
   kRat: "antal betyg: {n}",

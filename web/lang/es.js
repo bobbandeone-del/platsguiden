@@ -172,6 +172,7 @@ export default {
   kFrom: "De la revisión:",
   kHi: "Hola, {n}",
   kBack: "Volver al inicio de sesión",
+  kAdm: "Abrir la página de administración",
   kOut: "Cerrar sesión",
   kPub: "publicado",
   kRat: "valoraciones: {n}",

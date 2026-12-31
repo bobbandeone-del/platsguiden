@@ -450,6 +450,8 @@ const ROWS = [
   ['Det fanns inga nya platser i filen.', 'There were no new places in the file.', 'In der Datei waren keine neuen Orte.'],
   ['Filen gick inte att läsa. Den ska komma från Storiway.', 'The file could not be read. It must come from Storiway.', 'Die Datei konnte nicht gelesen werden. Sie muss aus Storiway stammen.'],
   ['Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.', 'Settings, favourites and your own places are saved in the account, so they follow you when you sign in on another phone.', 'Einstellungen, Favoriten und eigene Orte werden im Konto gespeichert und sind da, wenn du dich auf einem anderen Handy anmeldest.'],
+  ['Du är administratör.', 'You are the administrator.', 'Du bist Administrator.'],
+  ['Öppna adminsidan', 'Open the admin page', 'Adminseite öffnen'],
   ['Du är granskare.', 'You are a reviewer.', 'Du bist Prüfer.'],
   ['Du har fått en inbjudan till en grupp. Logga in för att gå med.', 'You have been invited to a group. Sign in to join.', 'Du wurdest in eine Gruppe eingeladen. Melde dich an, um beizutreten.'],
   ['Tryck igen: nycklarna i kontot tas bort (de i telefonen finns kvar)', 'Tap again: the keys in the account are deleted (those on the phone remain)', 'Erneut tippen: Die Schlüssel im Konto werden gelöscht (die auf dem Handy bleiben)'],
@@ -2435,7 +2437,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 78; // höj när en fil i lang/ ändras
+const PACK_VERSION = 79; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
