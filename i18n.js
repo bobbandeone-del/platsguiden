@@ -1093,6 +1093,7 @@ const ROWS = [
   ['Visa den igen', 'Show it again', 'Wieder anzeigen'],
   // Bilder på riktiga platser och personer i turerna
   ['Nyare bild', 'Recent picture', 'Neueres Bild'], ['Äldre bild', 'Older picture', 'Älteres Bild'], ['Förminskad', 'Resized', 'Verkleinert'],
+  ['Föregående bild', 'Previous picture', 'Vorheriges Bild'], ['Nästa bild', 'Next picture', 'Nächstes Bild'],
   // Kör utan internet (tour-offline.js)
   ['Kör utan internet', 'Use without internet', 'Ohne Internet nutzen'],
   ['Ladda ner allt innan du ger dig av: texter, frågor, bilder, ljud och karta.', 'Download everything before you set off: texts, questions, pictures, audio and map.', 'Lade alles herunter, bevor du losgehst: Texte, Fragen, Bilder, Ton und Karte.'],
@@ -2435,7 +2436,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 77; // höj när en fil i lang/ ändras
+const PACK_VERSION = 78; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

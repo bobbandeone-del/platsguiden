@@ -108,7 +108,7 @@ function hydrate() {
     el.dataset.ok = '1';
     const t = E ? { ...getMine(E.id), src: 'own' } : P && T.screen === 'play' ? P.tour : T.open;
     const v = t && await getMedia(t, el.dataset.tmedia, el.dataset.kind || 'img');
-    if (v && /^data:image\//.test(v) && el.isConnected) { el.src = v; (el.closest('figure') || el).hidden = false; }
+    if (v && /^data:image\//.test(v) && el.isConnected) { el.src = v; const fig = el.closest('figure'); if (fig) { fig.dataset.in = '1'; showPic(fig.parentElement); } else el.hidden = false; }
   });
 }
 const blobToData = (b) => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => fail(r.error); r.readAsDataURL(b); });
@@ -211,7 +211,18 @@ const cleanPics = (a) => (Array.isArray(a) ? a : []).slice(0, 2).map((p) => ({ k
 function picsHtml(s) {
   if (!s.pics?.length) return '';
   const a = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
-  return `<div class="tur-pics">${s.pics.map((p, i) => `<figure hidden><img data-tmedia="${esc(s.id)}" data-kind="b${i}" alt="${esc(p.n || s.name)}"><figcaption>${PIC_KINDS[p.k] ? `<span>${PIC_KINDS[p.k]}</span>` : ''}<span class="no-i18n">${p.n ? `${PIC_KINDS[p.k] ? ': ' : ''}${esc(p.n)}` : ''}${p.y ? `, ${esc(p.y)}` : ''}</span><small><span class="no-i18n">${p.by ? `${esc(p.by)} · ` : ''}${p.lu ? a(p.lu, p.l) : esc(p.l)} · ${a(`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(p.f.replace(/ /g, '_'))}`, 'Wikimedia Commons')}</span>${p.lu ? ' · <span>Förminskad</span>' : ''}</small></figcaption></figure>`).join('')}</div>`;
+  const turn = (d, label) => `<button type="button" class="tur-pic-${d < 0 ? 'prev' : 'next'}" data-tur="pic" data-d="${d}" aria-label="${label}" hidden>${icon('r')}</button>`;
+  return `<div class="tur-pics${s.pics.length > 1 ? ' many' : ''}" data-step="${esc(s.id)}">${s.pics.map((p, i) => `<figure hidden><img data-tmedia="${esc(s.id)}" data-kind="b${i}" alt="${esc(p.n || s.name)}"><figcaption>${PIC_KINDS[p.k] ? `<span>${PIC_KINDS[p.k]}</span>` : ''}<span class="no-i18n">${p.n ? `${PIC_KINDS[p.k] ? ': ' : ''}${esc(p.n)}` : ''}${p.y ? `, ${esc(p.y)}` : ''}</span><small><span class="no-i18n">${p.by ? `${esc(p.by)} · ` : ''}${p.lu ? a(p.lu, p.l) : esc(p.l)} · ${a(`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(p.f.replace(/ /g, '_'))}`, 'Wikimedia Commons')}</span>${p.lu ? ' · <span>Förminskad</span>' : ''}</small></figcaption></figure>`).join('')}${s.pics.length > 1 ? `${turn(-1, 'Föregående bild')}${turn(1, 'Nästa bild')}` : ''}</div>`;
+}
+// En bild i taget. Med flera bilder byter man med knapparna till vänster och höger, och den man valde ligger kvar när sidan ritas om.
+let picAt = { step: '', i: 0 };
+function showPic(box, d = 0) {
+  const all = [...box.querySelectorAll('figure')], here = all.filter((f) => f.dataset.in);
+  if (!here.length) return;
+  const was = here.indexOf(all[picAt.step === box.dataset.step ? picAt.i : 0]), now = here[(Math.max(0, was) + d + here.length) % here.length];
+  if (d) picAt = { step: box.dataset.step, i: all.indexOf(now) };
+  for (const f of all) f.hidden = f !== now;
+  for (const b of box.querySelectorAll('button')) b.hidden = here.length < 2;
 }
 function cleanStep(s) {
   const c = s?.ch, type = CHALLENGES.some(([k]) => k === c?.type) ? c.type : '';
@@ -1794,6 +1805,7 @@ const actions = {
   'ar-look': lookAround,
   'ar-show': () => { findAll(P.tour.steps[P.i]); draw(); },
   arrived: () => { unlockClip(); arrive(); },
+  pic: (b) => showPic(b.parentElement, Number(b.dataset.d)),
   'quiz-off': () => { setNoq(true); draw(); }, 'quiz-on': () => { setNoq(false); draw(); },
   ask: () => ask(P.tour.steps[P.i].id),
   skip: () => { unlockClip(); pageTap(nextStop); }, step: () => { unlockClip(); pageTap(nextStop); }, prev: () => { unlockClip(); pageTap(prevStep); },

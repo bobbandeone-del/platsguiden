@@ -1176,6 +1176,8 @@ export default {
     "Nyare bild": "صورة حديثة",
     "Äldre bild": "صورة قديمة",
     "Förminskad": "مصغّرة",
+    "Föregående bild": "الصورة السابقة",
+    "Nästa bild": "الصورة التالية",
     "Kör utan internet": "الاستخدام دون إنترنت",
     "Ladda ner allt innan du ger dig av: texter, frågor, bilder, ljud och karta.": "نزّل كل شيء قبل أن تنطلق: النصوص والأسئلة والصور والصوت والخريطة.",
     "Ladda ner allt innan du ger dig av: texter, frågor, bilder och ljud.": "نزّل كل شيء قبل أن تنطلق: النصوص والأسئلة والصور والصوت.",

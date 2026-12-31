@@ -127,6 +127,14 @@ Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited`
 - Skyddet sitter i `firebase/firestore.rules` (`canRead`) och gäller text, bild och ljud. En stängd tur kan inte delas med öppen länk, skickas in för granskning eller säljas.
 - Granskaren kan inte läsa utkast eller stängda turer. En stängd tur kan stoppas efter en anmälan, och går först då att läsa.
 
+### Följ med i texten
+
+`follow.js` markerar meningen som läses upp och rullar sidan när den inte syns. Vyn skriver texten med `marked()` i ett element med `data-follow="{stegets id}"`.
+- Ljudfilerna har inga tider. `align` räknar ut i telefonen när varje mening börjar, genom att passa ihop meningarnas längd med pauserna i ljudet. Inget behöver läsas in på nytt. Jämfört med en taligenkänning på riktiga klipp på tio språk (31 dec 2026) låg nästan alla meningar inom en sekund.
+- Stämmer inte ljudets längd med texten, till exempel när en skapare talar fritt, markeras inget.
+- Appens egna röster säger själva hur långt de har kommit (`spokenAt` i `app.js`), annars räknas det ut från tiden.
+- Rullar man själv bort från texten slutar appen följa med tills meningen som läses syns igen.
+
 ### Kör utan internet
 
 `tour-offline.js` laddar ner en hel upplevelse: texten på det valda språket, bilder, ljud och karta. Allt ligger i IndexedDB (`off:`, `kar:` och samma bild- och ljudnycklar som annars).
@@ -137,7 +145,7 @@ Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited`
 
 ### Bilder på riktiga platser och personer
 
-Storiways egna turer visar högst två bilder per stopp: platsen nu, hur den såg ut förr eller personen som berättelsen handlar om. Bilderna syns först när man är framme.
+Storiways egna turer visar högst två bilder per stopp: platsen nu, hur den såg ut förr eller personen som berättelsen handlar om. Bilderna syns först när man är framme. Finns det två byter man med knapparna till vänster och höger.
 - Bilderna kommer från Wikimedia Commons. Bara fria licenser används, och fotograf, licens och källa står alltid under bilden. Hellre ingen bild än fel bild.
 - En bild får inte avslöja svaret på en fråga. Undvik konstverk av nu levande eller nyligen avlidna konstnärer, och privata hem.
 - `firebase/startturer/bilder.js` hämtar, förminskar och sparar bilderna. Listan för gratisturerna är `bilder.json`. Listan för de betalda avslöjar innehåll och får aldrig ligga i repot.
