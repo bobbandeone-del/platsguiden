@@ -9,6 +9,10 @@ let x = null, changed = () => {};
 export function initTourLang(ctx, redraw) { x = ctx; changed = redraw; if (x.state.lang !== 'sv') pack(x.state.lang); }
 
 export const START = 'startturer'; // ägaren till gratisturerna
+// Storiways eget bibliotek (betalda och gratis). Texterna är skrivna av oss på varje språk som finns, inte maskinöversatta.
+// txt på kortet = { språk: { desc, country, head } }, så att beskrivningen syns även innan turen är köpt.
+export const HOUSE = 'storiway';
+export const byUs = (t) => t.owner === START || t.owner === HOUSE;
 const packs = {}; // språk => { id: översättning }, null medan den hämtas
 const failed = new Set(); // det som inte gick att hämta. Då visas originalet, med dess språk utskrivet, medan nya försök görs
 const texts = new Map(); // `${id}:${updatedAt}:${språk}` => översättning, null medan den hämtas
@@ -28,7 +32,8 @@ export const listLang = () => pick.list;
 export function setListLang(l) { pick.list = known(l) ? l : ''; pick.id = ''; }
 export function setTourLang(id, l) { pick.id = id; pick.lang = known(l) ? l : ''; }
 export const pickedLang = (t) => t.to || (pick.id === t.id ? pick.lang : langsOf(t).includes(pick.list) ? pick.list : '');
-const wanted = (t) => pickedLang(t) || x.state.lang;
+// Biblioteket finns på engelska även när det inte finns på appens språk, och det läser fler än svenska.
+const wanted = (t) => { const l = pickedLang(t) || x.state.lang; return t.owner === HOUSE && !langsOf(t).includes(l) && t.tr?.en ? 'en' : l; };
 
 function unpack(list) {
   return Object.fromEntries(Object.entries(list).map(([id, [title, desc, city, country, steps]]) => [id, { title, desc, city, country,
@@ -37,7 +42,7 @@ function unpack(list) {
 function pack(l) {
   if (!(l in packs)) {
     packs[l] = null;
-    import(`./innehall/turer-${l}.js?v=2`).then((m) => { packs[l] = unpack(m.default); changed(); }, () => { failed.add(l); changed(); setTimeout(() => { delete packs[l]; }, 15000); });
+    import(`./innehall/turer-${l}.js?v=5`).then((m) => { packs[l] = unpack(m.default); changed(); }, () => { failed.add(l); changed(); setTimeout(() => { delete packs[l]; }, 15000); });
   }
   return packs[l];
 }
@@ -56,15 +61,21 @@ function saved(t, l) {
   return texts.get(key);
 }
 // Det som har hämtats följer med i telefonen när man går turen, så att den fungerar utan nät.
-export function keepText(t) { const l = wanted(t); return t.src === 'market' && t.owner !== START && t.tr?.[l] ? { lang: l, text: saved(t, l) } : null; }
+export function keepText(t) {
+  const l = wanted(t);
+  if (t.src !== 'market' || l === t.lang) return null;
+  if (t.kept?.lang === l && t.kept.text) return t.kept;
+  if (t.owner === START) { const text = pack(l)?.[t.id]; return text ? { lang: l, text } : null; }
+  return t.tr?.[l] ? { lang: l, text: saved(t, l) } : null;
+}
 
 function textOf(t, l) {
   if (t.src !== 'market' || l === t.lang) return null;
-  if (t.owner === START) return pack(l)?.[t.id] || null;
+  if (t.owner === START) return pack(l)?.[t.id] || (t.kept?.lang === l && t.kept.text) || null;
   if (!Object.hasOwn(t.tr || {}, l)) return null;
   if (t.kept?.lang === l && t.kept.text) return t.kept.text;
   // I listan räcker titeln, som redan finns på kortet.
-  return t.steps ? saved(t, l) : { title: t.tr[l] };
+  return t.steps ? saved(t, l) : { title: t.tr[l], ...t.txt?.[l] };
 }
 // Föremålens texter och rollernas ledtrådar i ett steg, alltid i samma ordning. Och rollerna och det hemliga uppdraget i turen.
 const cluesOf = (s) => Object.keys(s.clues || {}).sort();

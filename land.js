@@ -10,8 +10,8 @@ export const LAND_CATS = [
 ];
 const WD = 'https://www.wikidata.org/w/api.php';
 
-import { icon, iconChip, tile } from './icons.js?v=2';
-import { shortList } from './lists.js?v=2';
+import { icon, iconChip, tile } from './icons.js?v=3';
+import { shortList } from './lists.js?v=3';
 let d; // det som lånas från app.js: state, getJSON, wikiApi, addThumbs, render, esc …
 export const land = { cc: '', chosen: '', cat: 'mat' };
 export function initLand(deps) { d = deps; }
