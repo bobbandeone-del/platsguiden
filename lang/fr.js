@@ -1168,6 +1168,8 @@ export default {
     "Nyare bild": "Image récente",
     "Äldre bild": "Image ancienne",
     "Förminskad": "Réduite",
+    "Föregående bild": "Image précédente",
+    "Nästa bild": "Image suivante",
     "Kör utan internet": "Utiliser sans internet",
     "Ladda ner allt innan du ger dig av: texter, frågor, bilder, ljud och karta.": "Télécharge tout avant de partir : textes, questions, images, sons et carte.",
     "Ladda ner allt innan du ger dig av: texter, frågor, bilder och ljud.": "Télécharge tout avant de partir : textes, questions, images et sons.",

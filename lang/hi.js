@@ -1168,6 +1168,8 @@ export default {
     "Nyare bild": "हाल की तस्वीर",
     "Äldre bild": "पुरानी तस्वीर",
     "Förminskad": "छोटा किया गया",
+    "Föregående bild": "पिछली तस्वीर",
+    "Nästa bild": "अगली तस्वीर",
     "Kör utan internet": "बिना इंटरनेट के इस्तेमाल करें",
     "Ladda ner allt innan du ger dig av: texter, frågor, bilder, ljud och karta.": "निकलने से पहले सब कुछ डाउनलोड करें: लेख, सवाल, तस्वीरें, ऑडियो और नक्शा।",
     "Ladda ner allt innan du ger dig av: texter, frågor, bilder och ljud.": "निकलने से पहले सब कुछ डाउनलोड करें: लेख, सवाल, तस्वीरें और ऑडियो।",
