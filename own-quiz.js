@@ -2,7 +2,7 @@
 // En egen frågesport sparas som en vanlig egen upplevelse av typen Quiz (tours.js). Därför följer den med i kontot
 // och går att dela, spela på flera telefoner och bygga ut med andra sorters frågor.
 
-import { shortList } from './lists.js?v=2';
+import { shortList } from './lists.js?v=3';
 
 let x = null; // { esc, tr, heading, play, changed, confirmDelete, mine } från app.js. mine = ownQuiz i tours.js
 let cur = null; // frågesporten i rutan. Sparas först när man har skrivit något

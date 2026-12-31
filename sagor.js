@@ -2,7 +2,7 @@
 // Här står hur delarna hänger ihop, bilderna, ljuden och det man gör. Texterna ligger i berattelser/{språk}.js.
 // Rösten är inspelad i förväg (firebase/startturer/rost.js) och ligger i market/{id}/media. Saknas den läser telefonen upp.
 // Allt är gratis, kräver inget konto och sparar bara i telefonen vilka slut man har hittat.
-import { icon } from './icons.js?v=2';
+import { icon } from './icons.js?v=3';
 import { marked, reveal, refollow } from './follow.js?v=1';
 import { tellStory, storyVoice, unlockVoice } from './tours.js?v=60';
 
@@ -134,6 +134,7 @@ export function sagaStop() { clear(); quiet(); if (c.P()?.saga) c.stopSpeaking()
 // Man går till en annan flik i appen: berättelsen väntar och delen börjar om när man kommer tillbaka.
 export function sagaPause() { sagaStop(); const P = c.P(); if (P) { P.paused = true; } }
 const node = (P) => NODES[P.saga][P.at];
+export const sagaDone = () => node(c.P())[3] === 'slut';
 const story = (P) => texts[P.lang][P.saga];
 export function sagaStart(id) {
   const P = c.P(); Object.assign(P, { saga: id, lang: textLang(), at: 's1', way: 1, back: [] });
