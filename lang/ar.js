@@ -1313,7 +1313,6 @@ export default {
     "Nästa stopp": "المحطة التالية",
     "Hemligt stopp": "محطة سرية",
     "Berättelsen startar av sig själv när du är framme. Låt appen vara öppen.": "تبدأ القصة تلقائيًا عند وصولك. أبقِ التطبيق مفتوحًا.",
-    "Avsluta och se resultatet": "إنهاء وعرض النتيجة",
     "Hoppa över utmaningen": "تخطي التحدي",
     "Inget lag klarade den.": "لم ينجح أي فريق.",
     "Inga poäng den här gången.": "لا نقاط هذه المرة.",

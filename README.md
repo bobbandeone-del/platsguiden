@@ -67,6 +67,8 @@ Berättarröster: fältet `narr` på en gratistur eller en av Storiways egna upp
 Förberedelser: `prep.js` säger vad man behöver ta fram innan man börjar (`NEEDS`, upplevelsens id och nycklar ur `ITEMS`). Listan visas på upplevelsens sida, innan turen startar och i väntrummet. Skriv bara det som verkligen krävs och avslöja inget av handlingen, filen är öppen.
 Hoppa tillbaka 10 sekunder (`speechBack` i `app.js`): inspelat ljud och molnrösten spolas, telefonens röst börjar om från en mening ungefär så långt bak.
 
+Avsluta: allt som pågår (turer, spel, spökberättelser, frågesport, ljudguiden) har samma runda knapp överst till höger, `endBtn` i `icons.js`. Raden `.end-row` står kvar när man rullar. Nya lägen använder samma knapp och frågar med `askQuit` om något försvinner.
+
 Tillbaka en sida (`prevStep` i `tours.js`): svaren sparas per del, så poängen räknas en gång. I gruppspel går rummets `i` bara framåt enligt databasreglerna, därför ligger sidan man tittar tillbaka på i fältet `hint` (se `lookOf` och `lookCode`).
 När gratisturerna i `start.json` ändras, till exempel deras teman, ska de läggas upp på nytt med `publicera.js`.
 

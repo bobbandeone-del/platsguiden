@@ -1305,7 +1305,6 @@ export default {
     "Nästa stopp": "अगला पड़ाव",
     "Hemligt stopp": "गुप्त पड़ाव",
     "Berättelsen startar av sig själv när du är framme. Låt appen vara öppen.": "पहुँचने पर कहानी अपने आप शुरू होगी। ऐप खुला रखें।",
-    "Avsluta och se resultatet": "समाप्त करें और नतीजा देखें",
     "Hoppa över utmaningen": "चुनौती छोड़ें",
     "Inget lag klarade den.": "कोई टीम इसे पूरा नहीं कर पाई।",
     "Inga poäng den här gången.": "इस बार कोई अंक नहीं।",

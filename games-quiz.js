@@ -32,9 +32,9 @@ export function quizLeave() { quizFront(false); stop(); Q = null; }
 export function quizBack() {
   // Mitt i ett quiz på en telefon skulle svaren försvinna, så då krävs två tryck.
   if (Q?.mode === 'one' && Q.step !== 'names' && Q.step !== 'end' && !Q.sure) { Q.sure = true; Q.msg = 'Tryck på tillbaka en gång till för att avsluta. Då försvinner svaren.'; return x.draw(); }
-  const id = Q?.mode === 'room' ? 'list' : 'game';
-  quizLeave(); x.leave(id);
+  quizEnd();
 }
+export function quizEnd() { const id = Q?.mode === 'room' ? 'list' : 'game'; quizLeave(); x.leave(id); }
 const fail = (e) => { console.warn('Quiz', e); if (Q) { Q.busy = false; Q.msg = 'Det gick inte. Kontrollera nätet och försök igen.'; x.draw(); } };
 
 // ---------- Gemensamt ----------
@@ -225,9 +225,10 @@ function roomView() {
   }
   return `<div class="spel-center"><span class="spel-big" aria-hidden="true">🏆</span><h1>Resultatet</h1></div>${board(l.map(([p, v]) => [v.name, r.score[p] || 0]))}${note()}${host ? '<button type="button" class="primary" data-g="again-room">Ny omgång</button><button type="button" class="link" data-g="q-end">Avsluta och ta bort svaren</button>' : '<p class="meta">Tack för spelet!</p><button type="button" class="link" data-g="q-quit">Avsluta</button>'}`;
 }
-export function quizView(head) {
+// Ett rum lämnar man med Tillbaka: det finns kvar i listan. På en telefon försvinner svaren, så där avslutar man.
+export function quizView(head, playHead) {
   const v = !Q ? '' : Q.mode === 'one' ? oneView() : Q.mode === 'new' ? newView() : Q.mode === 'join' ? joinView() : roomView();
-  return `${head('Vem sa det?')}<div class="spel-body spel-vemsade ${Q?.mode === 'one' && Q.step === 'write' ? 'spel-play' : ''}">${v}</div>`;
+  return `${(Q?.mode === 'one' && quizOngoing() ? playHead : head)('Vem sa det?')}<div class="spel-body spel-vemsade ${Q?.mode === 'one' && Q.step === 'write' ? 'spel-play' : ''}">${v}</div>`;
 }
 
 // ---------- Tryck och formulär ----------

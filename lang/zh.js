@@ -1309,7 +1309,6 @@ export default {
     "Nästa stopp": "下一站",
     "Hemligt stopp": "神秘站点",
     "Berättelsen startar av sig själv när du är framme. Låt appen vara öppen.": "到达后故事会自动开始。请保持应用打开。",
-    "Avsluta och se resultatet": "结束并查看结果",
     "Hoppa över utmaningen": "跳过挑战",
     "Inget lag klarade den.": "没有队伍完成。",
     "Inga poäng den här gången.": "这次没有得分。",

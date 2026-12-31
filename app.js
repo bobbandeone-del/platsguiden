@@ -5,15 +5,15 @@
 
 import * as cloud from './cloud.js?v=28';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=58';
-import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=4';
-import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=20';
-import * as i18n from './i18n.js?v=82';
-import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
-import * as places from './places.js?v=4';
+import * as tours from './tours.js?v=59';
+import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=5';
+import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=21';
+import * as i18n from './i18n.js?v=83';
+import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=6';
+import * as places from './places.js?v=5';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
-import { icon, iconChip, kindIcon, tile } from './icons.js?v=2';
-import { shortList, shortText, shortChips, resetLists, fold, reveal } from './lists.js?v=2';
+import { icon, iconChip, kindIcon, tile, endBtn } from './icons.js?v=3';
+import { shortList, shortText, shortChips, resetLists, fold, reveal } from './lists.js?v=3';
 import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=1';
 import { gate, askLogin, initLogin, loginChanged, loginDone } from './login.js?v=3';
 import { initTesta, testChanged, testForm } from './testa.js?v=1';
@@ -3838,11 +3838,11 @@ function walkCard() {
   if (!walk.on) return '';
   const x = walk.stops[walk.i];
   const d = x && walk.here ? distKm(walk.here.lat, walk.here.lon, x.lat, x.lon) : null;
-  return `<div class="card walk-card" id="walk-card"><div class="card-head">${heading('Ljudguide', 'play')}<span class="meta">Stopp ${Math.min(walk.i + 1, walk.stops.length)} av ${walk.stops.length}</span></div>
+  return `<div class="card walk-card" id="walk-card"><div class="card-head">${heading('Ljudguide', 'play')}${endBtn('data-walk="stop" aria-label="Avsluta ljudguiden"')}</div>
+    <p class="meta">Stopp ${Math.min(walk.i + 1, walk.stops.length)} av ${walk.stops.length}</p>
     ${x ? `<p class="walk-next">Nästa: <b>${esc(x.name)}</b>${d != null ? ` · ${fmtDist(d)} åt ${compassWord(bearing(walk.here.lat, walk.here.lon, x.lat, x.lon))}` : ''}</p>
     <div class="trip-buttons"><a class="primary small" href="${esc(`https://www.google.com/maps/dir/?api=1&destination=${x.lat.toFixed(5)},${x.lon.toFixed(5)}&travelmode=walking`)}" target="_blank" rel="noopener">Visa vägen</a>
-    <button type="button" class="link inline" data-walk="here">Jag är här</button><button type="button" class="link inline" data-walk="skip">Hoppa över</button></div>` : '<p>Klart!</p>'}
-    <button type="button" class="link" data-walk="stop">Avsluta ljudguiden</button></div>`;
+    <button type="button" class="link inline" data-walk="here">Jag är här</button><button type="button" class="link inline" data-walk="skip">Hoppa över</button></div>` : '<p>Klart!</p>'}</div>`;
 }
 
 // Tiden räknas från starten, så den visas bara när rutten är uträknad.
@@ -5667,10 +5667,11 @@ function renderQuiz() {
     ${quiz.error ? `<p class="meta err">${esc(quiz.error)}</p>` : ''}<button class="primary" data-quiz="start">Starta frågesporten</button></div>${ownQuizCard()}`;
   if (quiz.i >= quiz.qs.length) return `<div class="card quiz"><h2>Klart!</h2><p class="quiz-score">${quiz.score} av ${quiz.qs.length} rätt</p><div class="trip-buttons"><button class="link inline" data-quiz="menu">${quiz.custom ? 'Klar' : 'Byt tema'}</button>${quiz.custom ? `<button type="button" class="primary small" data-oq="play" data-id="${esc(quiz.custom.id)}">Spela igen</button>` : '<button class="primary small" data-quiz="start">Nya frågor</button>'}</div></div>`;
   const q = quiz.qs[quiz.i], a = quiz.answered, no = q.own ? ' no-i18n' : ''; // own = redan på språket
-  return `<div class="card quiz"><div class="card-head"><h2>Fråga ${quiz.i + 1} av ${quiz.qs.length}</h2><span class="meta">${quiz.score} rätt</span></div>
+  return `<div class="card quiz"><div class="card-head"><h2>Fråga ${quiz.i + 1} av ${quiz.qs.length}</h2>${endBtn('data-quiz="quit"')}</div>
+    <p class="meta">${quiz.score} rätt</p>
     <p class="quiz-q${no}">${esc(q.q)}</p>
     <div class="quiz-opts${no}">${q.options.map((o, i) => `<button class="quiz-opt ${a != null ? (i === q.answer ? 'right' : i === a ? 'wrong' : '') : ''}" data-quiz="ans" data-i="${i}" ${a != null ? 'disabled' : ''}><b>${LETTERS[i]}</b>${esc(o)}</button>`).join('')}</div>
-    ${a != null ? `<p class="meta${no}">${esc(q.fact || '')}</p><button class="primary" data-quiz="next">${quiz.i + 1 < quiz.qs.length ? 'Nästa fråga' : 'Se resultatet'}</button>` : `<button class="link inline" data-quiz="repeat">${ICON.speaker} Läs frågan igen</button>`}${quiz.custom ? '<button type="button" class="link" data-quiz="menu">Avsluta</button>' : ''}</div>`;
+    ${a != null ? `<p class="meta${no}">${esc(q.fact || '')}</p><button class="primary" data-quiz="next">${quiz.i + 1 < quiz.qs.length ? 'Nästa fråga' : 'Se resultatet'}</button>` : `<button class="link inline" data-quiz="repeat">${ICON.speaker} Läs frågan igen</button>`}</div>`;
 }
 // Spelar en egen frågesport (own-quiz.js).
 function playOwnQuiz(custom, qs) {
@@ -5710,7 +5711,8 @@ async function quizAction(btn) {
     else speak(`Slut! Ni fick ${quiz.score} av ${quiz.qs.length} rätt.${quiz.score === quiz.qs.length ? ' Alla rätt, snyggt!' : ''}`, 'Frågesport');
   } else if (a === 'repeat') sayQuiz(quizSpeech(quiz.qs[quiz.i]), quiz.qs[quiz.i], quizSpeech(quiz.qs[quiz.i]));
   else if (a === 'level' || a === 'theme') { quiz[a] = btn.dataset.v; localStorage.setItem(`quiz-${a}`, btn.dataset.v); quiz.error = ''; drawQuiz(); }
-  else if (a === 'menu') { if (quiz.custom) stopSpeaking(); quiz.qs = quiz.custom = null; drawQuiz(); }
+  else if (a === 'quit') askQuit(() => { stopSpeaking(); quiz.qs = quiz.custom = null; drawQuiz(); });
+  else if (a === 'menu') { stopSpeaking(); quiz.qs = quiz.custom = null; drawQuiz(); }
 }
 
 function emptyState() {
@@ -6371,7 +6373,7 @@ function init() {
   tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer, hushVoice,
     distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, askQuit, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, canTranslate, openQuiz: openOwnQuiz, gate, askLogin });
   initOwnQuiz({ esc, heading, tr: (s) => i18n.t(s, true), confirmDelete, play: playOwnQuiz, mine: tours.ownQuiz, changed: () => { if (!quiz.qs && !quiz.loading) drawQuiz(); } });
-  initGames({ state, cloud, esc, render, setView, isSpeaking, stopSpeaking, showList: () => { tours.leaveMake(); trip.mode = 'turer'; trip.exp = 'spel'; setView('resa'); } });
+  initGames({ state, askQuit, cloud, esc, render, setView, isSpeaking, stopSpeaking, showList: () => { tours.leaveMake(); trip.mode = 'turer'; trip.exp = 'spel'; setView('resa'); } });
   initLand({ state, getJSON, wikiApi, wikiUrl, addThumbs, translate, wdLangs, wdText, hasKey: canTranslate, cleanIntro, capFirst, esc, card, skeleton, listenBtn, moreBtn, render });
   initAccount();
   $('#account').addEventListener('toggle', (e) => { if (e.target.id === 'acct-mail') $('#acct-mail-box').innerHTML = e.target.open ? MAIL_FORM : ''; }, true);

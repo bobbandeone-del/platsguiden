@@ -327,6 +327,10 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .pick.on { background: var(--accent); color: var(--accent-ink); }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .card-head h2 { margin: 0; }
+/* Avsluta (endBtn i icons.js): samma runda knapp överst till höger i allt som pågår */
+.end-btn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-inline-start: auto; padding: 0 18px 0 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; white-space: nowrap; }
+.end-btn svg.i { width: 18px; height: 18px; stroke-width: 2.4; }
+.end-row { position: sticky; top: -6px; z-index: 5; margin-inline: -16px; padding: 8px 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 
 /* Intressen, favoriter, reseguide, egna platser */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }

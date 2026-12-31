@@ -7,8 +7,8 @@ import * as store from './tours-cloud.js?v=13';
 import * as invites from './tour-invite.js?v=1';
 import { usePrices, priceOf, cash, levels, PRICES } from './priser.js?v=1';
 import { START, HOUSE, byUs, initTourLang, loc, langsOf, nameOf, aiName, hasLang, listLang, setListLang, setTourLang, pickedLang, keepText, cost, tourNames, translateTour } from './tour-lang.js?v=20';
-import { icon, tile } from './icons.js?v=2';
-import { shortList, shortChips, fold } from './lists.js?v=2';
+import { icon, tile, endBtn } from './icons.js?v=3';
+import { shortList, shortChips, fold } from './lists.js?v=3';
 import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=12';
 import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=2';
 import { used } from './rakna.js?v=2';
@@ -1247,21 +1247,21 @@ function viewPlay() {
   if (!P) return viewList();
   const t = loc(P.tour), n = t.steps.length;
   if (t.waiting) return '<div class="card"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>';
-  const quit = '<button type="button" class="link" data-tur="quit">Avsluta</button>';
+  const quit = endBtn('data-tur="quit"'), top = (info) => `<div class="tur-bar end-row"><div class="tur-at">${info}</div>${quit}</div>`;
   const quizzes = t.steps.some((s) => s.ch);
   if (P.phase === 'setup') return `${back('quit')}${prepCard(t.id)}<div class="card"><h1 class="no-i18n">${esc(t.title)}</h1>${quizzes ? '<h2>Spelar ni i lag?</h2><p class="meta">Skriv lagens namn så räknar appen poäng för varje lag. Lämna tomt om ni spelar tillsammans.</p>' : ''}
       <form data-turform="teams" class="own-form">${(quizzes ? [1, 2, 3, 4] : []).map((i) => `<input name="t" maxlength="30" placeholder="Lag ${i}" aria-label="Lag ${i}">`).join('')}${t.steps.some((s) => asks(t, s)) ? `<label class="tur-check"><input type="checkbox" data-turbox="quizon" ${P.noq ? '' : 'checked'}><span>Ställ frågor om berättelserna</span></label>` : ''}<button class="primary">Börja</button></form></div>`;
   if (P.phase === 'end') return endHtml(t);
-  if (P.room && !G) return `<div class="card"><p class="meta" role="status">Ansluter till de andra…</p><button type="button" class="link" data-tur="resume">Försök igen</button>${quit}</div>`;
-  if (P.phase === 'lobby') return `${room.viewLobby(P.room, G, t, prepCard(P.room.from.id, { phones: true, guest: !P.room.host }))}${quit}`;
+  if (P.room && !G) return `${top('')}<div class="card"><p class="meta" role="status">Ansluter till de andra…</p><button type="button" class="link" data-tur="resume">Försök igen</button></div>`;
+  if (P.phase === 'lobby') return `${top('')}${room.viewLobby(P.room, G, t, prepCard(P.room.from.id, { phones: true, guest: !P.room.host }))}`;
   const s = t.steps[P.i], tr = t.from && !P.room ? null : P.tr?.[s.id], group = P.room ? room.molePanel(t, G, P.room) + room.teamPanel(t, G, P.room) : '';
-  const bar = `<div class="tur-bar"><span>${t.steps.some((a) => a.free) ? 'Del' : 'Stopp'} ${P.i + 1} av ${n}</span>${P.teams.length ? `<span class="no-i18n">${P.teams.map((a) => `${esc(a.name)} ${a.pts}`).join(' · ')}</span>` : t.steps.some((a) => a.ch && !muted(t, a)) ? `<b>${total()} poäng</b>` : ''}</div>`;
+  const bar = top(`<span>${t.steps.some((a) => a.free) ? 'Del' : 'Stopp'} ${P.i + 1} av ${n}</span>${P.teams.length ? `<span class="no-i18n">${P.teams.map((a) => `${esc(a.name)} ${a.pts}`).join(' · ')}</span>` : t.steps.some((a) => a.ch && !muted(t, a)) ? `<b>${total()} poäng</b>` : ''}`);
   if (P.phase === 'go') return `<div class="tur-play">${bar}<div class="card"><p class="eyebrow">Nästa stopp</p>${t.secret ? '<h1>Hemligt stopp</h1>' : `<h1 class="no-i18n">${esc(s.name)}</h1>`}
       <p class="tur-dist" id="tur-dist">${distHtml(s)}</p>
       <p class="meta">Berättelsen startar av sig själv när du är framme. Låt appen vara öppen.</p>
       <div class="tur-row">${t.secret ? '' : `<a class="primary small" href="${esc(`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}&travelmode=${t.mode === 'drive' ? 'driving' : 'walking'}`)}" target="_blank" rel="noopener">Visa vägen</a>`}<button type="button" class="link inline" data-tur="arrived">Jag är här</button><button type="button" class="link inline" data-tur="skip">Hoppa över</button></div></div>
-      ${prevHtml()}${bookHtml()}${t.secret ? '' : '<div class="tur-map-slot"></div>'}${group}${quit}</div>`;
-  const next = P.i === n - 1 ? 'Avsluta och se resultatet' : t.steps[P.i + 1].free ? 'Fortsätt' : 'Nästa stopp';
+      ${prevHtml()}${bookHtml()}${t.secret ? '' : '<div class="tur-map-slot"></div>'}${group}</div>`;
+  const next = P.i === n - 1 ? 'Se resultatet' : t.steps[P.i + 1].free ? 'Fortsätt' : 'Nästa stopp';
   const hunt = s.ar && missing(s) > 0, quiet = muted(t, s), waiting = hunt || (s.ch && !P.done[s.id] && !quiet);
   // Bilden är själv en ledtråd om den ska hittas i kameran.
   const cover = s.img && !(hunt && s.ar.items.some((a) => a.k === 'photo'));
@@ -1272,7 +1272,7 @@ function viewPlay() {
       ${(t.from && t.owner !== HOUSE) || tr ? autoNote(t.from || t.lang) : ''}
       ${room.cluePanel(t, s, P.room && G, P.room, P.trClues?.[s.id])}${s.ar ? cluesHtml(s) : ''}${bookHtml()}${quiet ? `<p class="meta"><span>Frågorna är avstängda.</span> <button type="button" class="link inline" data-tur="quiz-on">Visa frågorna igen</button></p>` : s.ch && !hunt ? (later ? `<div class="card tur-ch"><p>${t.owner === START ? 'Frågan kommer när berättelsen är slut. Svaret finns i berättelsen.' : 'Frågan kommer när berättelsen är slut.'}</p><button type="button" class="link" data-tur="ask">Visa frågan nu</button></div>` : challengeHtml(s, tr)) : ''}
       ${asks(t, s) && !quiet ? '<button type="button" class="link" data-tur="quiz-off">Inga fler frågor i turen</button>' : ''}
-      <button type="button" class="${waiting ? 'link' : 'primary'}" data-tur="step">${hunt ? 'Hoppa över stoppet' : waiting ? 'Hoppa över utmaningen' : next}</button>${prevHtml()}${group}${quit}</div>`;
+      <button type="button" class="${waiting ? 'link' : 'primary'}" data-tur="step">${hunt ? 'Hoppa över stoppet' : waiting ? 'Hoppa över utmaningen' : next}</button>${prevHtml()}${group}</div>`;
 }
 function challengeHtml(s, tr) {
   const c = s.ch, d = P.done[s.id];
@@ -1409,7 +1409,7 @@ export const busy = () => (T.screen === 'edit' && !!E) || (T.screen === 'room' &
 export function resumeCard(all = false) {
   if (!P || (!all && ['setup', 'end'].includes(P.phase))) return '';
   const now = loc(P.tour);
-  return `<div class="card tur-resume">${now.waiting ? '<div class="skeleton"></div>' : `<h2 class="no-i18n">${esc(now.title)}</h2>`}<p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button><button type="button" class="link inline" data-tur="quit">Avsluta</button></div></div>`;
+  return `<div class="card tur-resume">${now.waiting ? '<div class="skeleton"></div>' : `<h2 class="no-i18n">${esc(now.title)}</h2>`}<p class="meta">Du är mitt i den här.</p><div class="tur-row"><button type="button" class="primary small" data-tur="resume">Fortsätt</button>${endBtn('data-tur="quit"')}</div></div>`;
 }
 // Förslag på fliken Här: det som går att göra där man är, det närmaste först. Det som går att göra var som helst
 // kommer bara med när inget finns i närheten. Betalt föreslås bara för den som kan öppna det, se canOpen.

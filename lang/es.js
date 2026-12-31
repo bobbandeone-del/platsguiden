@@ -1308,7 +1308,6 @@ export default {
     "Nästa stopp": "Siguiente parada",
     "Hemligt stopp": "Parada secreta",
     "Berättelsen startar av sig själv när du är framme. Låt appen vara öppen.": "La historia empieza sola cuando llegas. Mantén la app abierta.",
-    "Avsluta och se resultatet": "Terminar y ver el resultado",
     "Hoppa över utmaningen": "Saltar el reto",
     "Inget lag klarade den.": "Ningún equipo lo logró.",
     "Inga poäng den här gången.": "Esta vez sin puntos.",
