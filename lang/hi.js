@@ -633,6 +633,8 @@ export default {
     "Det fanns inga nya platser i filen.": "फ़ाइल में कोई नई जगह नहीं थी।",
     "Filen gick inte att läsa. Den ska komma från Storiway.": "फ़ाइल नहीं पढ़ी जा सकी। वह Storiway से होनी चाहिए।",
     "Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.": "सेटिंग, पसंदीदा और अपनी जगहें खाते में सहेजी जाती हैं, इसलिए दूसरे फ़ोन पर लॉग इन करने पर भी मिलती हैं।",
+    "Du är administratör.": "आप व्यवस्थापक हैं।",
+    "Öppna adminsidan": "एडमिन पेज खोलें",
     "Du är granskare.": "आप समीक्षक हैं।",
     "Du har fått en inbjudan till en grupp. Logga in för att gå med.": "आपको एक समूह का न्योता मिला है। शामिल होने के लिए लॉग इन करें।",
     "Tryck igen: nycklarna i kontot tas bort (de i telefonen finns kvar)": "फिर दबाएँ: खाते की कुंजियाँ हट जाएँगी (फ़ोन की बनी रहेंगी)",

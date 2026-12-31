@@ -8,7 +8,7 @@ import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=60';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=5';
 import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=22';
-import * as i18n from './i18n.js?v=83';
+import * as i18n from './i18n.js?v=84';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=6';
 import * as places from './places.js?v=5';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -4453,7 +4453,7 @@ function renderAccount() {
   const err = a.error ? `<p class="meta err">${esc(a.error)}</p>` : '';
   if (!a.ready) { el.innerHTML = '<p class="meta">Ansluter till ditt konto…</p>'; return; }
   if (a.user) {
-    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.admin ? ' Du är granskare.' : ''}</p>${accessHtml()}${a.owner || a.tester ? '' : testForm()}${vaultHtml(a)}${err}
+    el.innerHTML = `<p class="meta">Inloggad som <b>${esc(a.user.name || a.user.email)}</b>${a.user.name && a.user.email ? ` (${esc(a.user.email)})` : ''}. Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.${a.owner ? ' Du är administratör.' : a.admin ? ' Du är granskare.' : ''}</p>${a.owner ? '<p><a class="primary small admin-link" href="https://storiway.com/admin" target="_blank" rel="noopener">Öppna adminsidan</a></p>' : ''}${accessHtml()}${a.owner || a.tester ? '' : testForm()}${vaultHtml(a)}${err}
       <button type="button" class="link inline" id="acct-out">Logga ut</button> · <a class="link inline" href="ta-bort-konto.html">Ta bort mitt konto</a>`;
     return;
   }

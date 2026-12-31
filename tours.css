@@ -43,11 +43,13 @@
 .tur-pics img { display: block; width: 100%; height: auto; max-height: 46vh; object-fit: contain; border-radius: 16px; background: var(--surface-2); }
 .tur-pics.many { --pic-h: min(46vh, 320px); }
 .tur-pics.many img { height: var(--pic-h); }
-.tur-pics button { position: absolute; top: calc(var(--pic-h) / 2 - 22px); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(15, 26, 30, .72); color: #fff; }
+.tur-pics button { position: absolute; top: calc(var(--pic-h) + 8px); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .tur-pics button svg { width: 22px; height: 22px; }
-.tur-pic-prev { inset-inline-start: 8px; } .tur-pic-next { inset-inline-end: 8px; }
+.tur-pic-prev { inset-inline-start: 0; } .tur-pic-next { inset-inline-end: 0; }
 .tur-pic-prev svg, [dir="rtl"] .tur-pic-next svg { transform: scaleX(-1); } [dir="rtl"] .tur-pic-prev svg { transform: none; }
 .tur-pics figcaption { margin-top: 6px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+/* Knapparna ligger under bilden, på var sin sida om bildtexten, så att de inte täcker något. */
+.tur-pics.many figcaption { margin: 8px 54px 0; min-height: 44px; text-align: center; }
 .tur-pics small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
 .tur-pics small a { color: inherit; }
 .tur-detail h1, .tur-play h1, .tur-end h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }

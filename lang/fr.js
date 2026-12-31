@@ -633,6 +633,8 @@ export default {
     "Det fanns inga nya platser i filen.": "Il n'y avait aucun nouveau lieu dans le fichier.",
     "Filen gick inte att läsa. Den ska komma från Storiway.": "Impossible de lire le fichier. Il doit provenir de Storiway.",
     "Inställningar, favoriter och egna platser sparas i kontot, så de följer med när du loggar in på en annan telefon.": "Les réglages, favoris et lieux personnels sont enregistrés dans le compte et te suivent sur un autre téléphone.",
+    "Du är administratör.": "Tu es administrateur.",
+    "Öppna adminsidan": "Ouvrir la page d’administration",
     "Du är granskare.": "Tu es relecteur.",
     "Du har fått en inbjudan till en grupp. Logga in för att gå med.": "Tu es invité dans un groupe. Connecte-toi pour le rejoindre.",
     "Tryck igen: nycklarna i kontot tas bort (de i telefonen finns kvar)": "Touche à nouveau : les clés du compte seront supprimées (celles du téléphone restent)",
