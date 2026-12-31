@@ -1,5 +1,5 @@
 // Kreatörens konto: turer, status, betyg och (när försäljningen är på) intäkter. Turerna ändras i appen.
-import { T, num, money as sek, example as local, prices, lang, withLang } from './lang.js';
+import { T, num, money as sek, example as local, prices, lang, withLang, OUT } from './lang.js';
 import { PRICES, START, split, even, priceOf } from './priser.js';
 import { profile } from './profil.js';
 import { known } from './kand.js';
@@ -89,7 +89,7 @@ async function loadAccount(user) {
       sales = (await r.json()).result || null;
     } catch { /* visas som att intäkterna inte gick att hämta */ }
   }
-  return { name: me?.data?.['own-name'] || user.displayName || '', email: user.email || '', tours: tours.sort((a, b) => b.updatedAt - a.updatedAt), open, sales };
+  return { owner: admin?.owner === true, name: me?.data?.['own-name'] || user.displayName || '', email: user.email || '', tours: tours.sort((a, b) => b.updatedAt - a.updatedAt), open, sales };
 }
 
 // Skaparens version (t.review) och den publicerade (t.pub.status) kan skilja sig åt.
@@ -101,6 +101,42 @@ function state(t) {
   if (live) return ['live', T('sLive')];
   if (t.pub?.status === 'hidden') return ['', T('sHidden')];
   return ['', T('sDraft')];
+}
+const isDraft = (t) => !t.pub && t.review === 'none';
+
+// ---------- Ta bort ett utkast ----------
+
+// Samma ordning som deleteTour i appens tours-cloud.js: gästerna före inbjudningarna, annars säger reglerna nej.
+// Statusen läses på nytt, eftersom utkastet kan ha skickats in eller godkänts i appen sedan sidan hämtades.
+async function erase(id) {
+  const { db, f } = fb, ref = f.doc(db, 'tours', id);
+  const [cur, pub] = await Promise.all([f.getDocFromServer(ref), f.getDocFromServer(f.doc(db, 'market', id))]);
+  if (!cur.exists()) return;
+  if (pub.exists() || cur.data().review !== 'none') throw Object.assign(new Error('changed'), { code: 'changed' });
+  for (const sub of ['guests', 'invites', 'media']) for (const x of (await f.getDocs(f.collection(db, 'tours', id, sub))).docs) await f.deleteDoc(x.ref);
+  await f.deleteDoc(ref);
+}
+function askDelete(t, done) {
+  const box = document.createElement('dialog');
+  box.className = 'ask'; box.setAttribute('aria-labelledby', 'ask-h');
+  box.innerHTML = `<button class="x" type="button" data-a="no" aria-label="${T('kClose')}">✕</button><h2 id="ask-h">${T('kDelH')}</h2>
+    <p>${T('kDelP', { t: `<b><bdi>${esc(t.title) || T('kNoName')}</bdi></b>` })}</p>${t.shared || t.audience === 'invited' ? `<p>${T('kDelS')}</p>` : ''}
+    <p class="msg err" role="alert" hidden></p>
+    <div class="btns"><button class="btn red" type="button" data-a="yes">${T('kDel')}</button><button class="btn line" type="button" data-a="no" autofocus>${T('kKeep')}</button></div>`;
+  let busy = false;
+  box.onclick = async (e) => {
+    const a = e.target === box ? 'no' : e.target.closest('[data-a]')?.dataset.a; // utanför rutan räknas som nej
+    if (busy || !a) return;
+    if (a === 'no') return box.close();
+    const err = box.querySelector('.msg'), all = box.querySelectorAll('button');
+    busy = true; err.hidden = true; all.forEach((b) => { b.disabled = true; });
+    try { await erase(t.id); box.close(); done(); } catch (e2) { err.textContent = T(e2.code === 'changed' ? 'kPubd' : 'kDelErr'); err.hidden = false; }
+    busy = false; all.forEach((b) => { b.disabled = false; });
+  };
+  box.oncancel = (e) => { if (busy) e.preventDefault(); };
+  box.onclose = () => box.remove();
+  document.body.append(box);
+  box.showModal();
 }
 const stars = (sum, n) => (n ? `${num(sum / n, 1)} ★` : '–');
 
@@ -117,19 +153,22 @@ function viewAccount(d) {
     const facts = [t.city, T('stops', { n }), t.price ? priceOf(t.price, lang) : T('kFree'),
       t.pub?.ratingCount ? `${stars(t.pub.ratingSum, t.pub.ratingCount)} (${t.pub.ratingCount})` : '', sold ? T('kSold', { n: sold.sold, a: money(sold.creator) }) : ''].filter(Boolean);
     return `<div class="item"><div><h3>${esc(t.title) || T('kNoName')}</h3><p><span class="state ${cls}">${label}</span>${facts.map((x) => `<bdi>${esc(x)}</bdi>`).join(lang === 'ar' ? '، ' : ', ')}</p></div>
-      ${demo ? '' : `<a class="txtbtn" href="${esc(withLang(`${APP}?tur=${encodeURIComponent(t.id)}`))}">${T('kOpen')}</a>`}
+      ${demo ? '' : `<div class="acts"><a class="txtbtn" href="${esc(withLang(`${APP}?tur=${encodeURIComponent(t.id)}`))}">${T('kOpen')}${OUT}</a>${isDraft(t) ? `<button class="txtbtn del" type="button" data-del="${esc(t.id)}">${T('kDel')}</button>` : ''}</div>`}
       ${t.note && ['rejected', 'blocked'].includes(t.review) ? `<p class="note">${T('kFrom')} ${esc(t.note)}</p>` : ''}</div>`;
   };
   const how = T('kEmptyP');
   main.innerHTML = `<div class="row"><h1>${d.name ? T('kHi', { n: esc(d.name) }) : T('kH')}</h1>
       ${demo ? `<a class="txtbtn" href="#">${T('kBack')}</a>` : `<button class="txtbtn" id="out" type="button">${T('kOut')}</button>`}</div>
-    <p class="small">${esc(d.email)}</p>
+    <p class="small">${d.email ? T('inAs', { n: `<bdi>${esc(d.email)}</bdi>` }) : ''}</p>
+    ${d.owner ? `<p style="margin-top:16px"><a class="btn dark" href="admin.html">${T('kAdm')}</a></p>` : ''}
     <div class="stats"><div>${earn}</div>
       <div><strong>${live.length}</strong>${T('kPub')}</div>
       <div><strong>${stars(sum, count)}</strong>${T('kRat', { n: count })}</div></div>
-    <div class="row"><h2>${T('kTours')}</h2>${d.tours.length ? `<a class="btn dark" href="${esc(withLang(APP))}">${T('kMore')}</a>` : ''}</div>
-    <div class="list">${d.tours.length ? d.tours.map(item).join('') : `<div class="empty"><h3>${T('kEmptyH')}</h3><p>${how}</p><a class="btn" href="${esc(withLang(APP))}">${T('nApp')}</a></div>`}</div>
+    <div class="row"><h2>${T('kTours')}</h2>${d.tours.length ? `<a class="btn dark" href="${esc(withLang(`${APP}?skapa`))}">${T('kMore')}${OUT}</a>` : ''}</div>
+    ${demo ? '' : `<p class="small">${T('kApp')}</p>`}<p class="msg" id="gone" role="status" tabindex="-1" hidden>${T('kGone')}</p>
+    <div class="list">${d.tours.length ? d.tours.map(item).join('') : `<div class="empty"><h3>${T('kEmptyH')}</h3><p>${how}</p><a class="btn" href="${esc(withLang(APP))}">${T('nApp')}${OUT}</a></div>`}</div>
     ${reviews.length ? `<h2 class="sub">${T('kRev')}</h2><div class="list">${reviews.map((r) => `<div class="item"><div><h3>${'★'.repeat(Math.max(0, Math.min(5, r.stars | 0)))} ${esc(r.byName)}</h3><p>${esc(r.text)}</p><p class="small">${esc(r.tour)}</p></div></div>`).join('')}</div>` : ''}`;
+  main.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => { const t = d.tours.find((x) => x.id === b.dataset.del); askDelete(t, () => { viewAccount({ ...d, tours: d.tours.filter((x) => x !== t) }); const g = document.getElementById('gone'); g.hidden = false; g.focus(); }); }; });
   const out = document.getElementById('out');
   if (out) out.onclick = () => fb.a.signOut(fb.auth);
   if (!demo) { const el = document.createElement('div'); main.append(el); profile(el, { fb, uid: fb.auth.currentUser.uid, live: live.length > 0, lang });
