@@ -5,9 +5,9 @@
 
 import * as cloud from './cloud.js?v=28';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=57';
+import * as tours from './tours.js?v=58';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=4';
-import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=19';
+import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=20';
 import * as i18n from './i18n.js?v=81';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=5';
 import * as places from './places.js?v=4';
@@ -1132,6 +1132,7 @@ function speak(text, label = 'Läser upp') {
   speakNow(state.lang !== 'sv' ? i18n.applySpoken(text) : text, label);
 }
 function speakNow(text, label) {
+  speechId++;
   if (voiceFor() && navigator.onLine !== false) return cloudSpeak(text, label);
   deviceSpeak(text, label);
 }
@@ -1140,6 +1141,24 @@ function speakNow(text, label) {
 function speakIn(text, label, lang) {
   speechOverride = lang && lang !== state.lang ? lang : '';
   try { speakNow(text, label); } finally { speechOverride = ''; }
+  const id = speechId;
+  return () => (id === speechId ? spokenAt() : -1);
+}
+// Till markeringen av texten som läses (follow.js). Var varje mening slutar i det som sägs, räknat i tecken efter tvätten.
+function spokenEnds(parts, lang) {
+  speechOverride = lang && lang !== state.lang ? lang : '';
+  try { let n = 0; return parts.map((p) => { const c = cleanForSpeech(p); return (n += c ? c.length + 1 : 0); }); } finally { speechOverride = ''; }
+}
+// Hur många tecken appens röst har läst. null: har inte börjat, -1: tyst.
+let speechId = 0; // ökar för varje ny uppläsning, men inte för tillägg
+const PER_SEC = (lang) => (lang.startsWith('zh') ? 4.5 : 14); // telefonens röst, tecken i sekunden
+const deviceChars = (d) => d.pos || (d.at ? Math.min(d.list[d.i].c.length - 1, (Date.now() - d.at) / 1000 * PER_SEC(d.list[d.i].lang)) : 0);
+const lengthOf = (list) => list.reduce((n, a) => n + a.length, 0);
+function spokenAt() {
+  if (!isSpeaking()) return -1;
+  if (device) return device.at && !device.wait ? device.base + lengthOf(device.list.slice(0, device.i).map((l) => l.c)) + deviceChars(device) : null;
+  if (!cloudNow?.dur) return null;
+  return lengthOf(cloudPast.map((p) => p.text)) + Math.min(1, audio.currentTime / cloudNow.dur) * cloudNow.text.length;
 }
 
 function speakMore(text) {
@@ -1184,7 +1203,7 @@ function deviceSpeak(text, label = 'Läser upp') {
   }
   const lang = speechLang();
   const voice = pickVoice(lang);
-  const d = device = { list: chunks.map((c) => ({ c, lang, voice })), i: 0, at: 0, pos: 0, run: 0, wait: false };
+  const d = device = { list: chunks.map((c) => ({ c, lang, voice })), base: 0, i: 0, at: 0, pos: 0, run: 0, wait: false };
   showPlayer(label);
   devicePlay(d, 0, wasBusy);
 }
@@ -1218,8 +1237,7 @@ function deviceLine(d, i) {
 function deviceBack(secs) {
   const d = device;
   if (!d?.at || d.wait || deviceHeld) return;
-  const perSec = d.list[d.i].lang.startsWith('zh') ? 4.5 : 14; // tecken i sekunden
-  let i = d.i, at = (d.pos || Math.min(d.list[i].c.length, (Date.now() - d.at) / 1000 * perSec)) - secs * perSec;
+  let i = d.i, at = deviceChars(d) - secs * PER_SEC(d.list[i].lang);
   while (at < 0 && i > 0) at += d.list[--i].c.length;
   const part = d.list[i];
   let cut = 0;
@@ -1245,7 +1263,7 @@ function deviceSpeakMore(text) {
   const going = device && !$('#player').hidden;
   voiceAlive();
   $('#player').hidden = false;
-  if (!going) { device = { list: [line], i: 0, at: 0, pos: 0, run: 0, wait: false }; devicePlay(device, 0); return; }
+  if (!going) { device = { list: [line], base: 0, i: 0, at: 0, pos: 0, run: 0, wait: false }; devicePlay(device, 0); return; }
   device.list.push(line);
   if (!device.wait) deviceQueue([deviceLine(device, device.list.length - 1)]);
 }
@@ -1471,9 +1489,11 @@ async function cloudPlayNext(from = 0) {
     console.warn('Molnröst', e);
     setStatus(e?.reason && server.reason ? 'Naturlig röst är slut för tillfället, så telefonens röst används.' : /not allowed|user didn|NotAllowed/i.test(String(e?.message || e?.name)) ? 'Tryck på knappen igen för att starta ljudet.' : `Molnrösten svarade inte (${String(e.message).slice(0, 60)}), så telefonens röst används.`);
     const rest = [item.text, ...cloudQueue.filter((q) => q.gen === item.gen).map((q) => q.text)].join(' ');
+    const read = lengthOf(cloudPast.map((p) => p.text));
     cloudQueue = [];
     cloudPlaying = false;
     deviceSpeak(rest, $('#player-label').textContent);
+    if (device) device.base = read;
   }
 }
 
@@ -6368,7 +6388,7 @@ function init() {
 
   places.initPlaces({ esc, mapsUrl });
   initGoda({ state, esc, card, setView, distKm, bookBtn, partnerOn, city: () => cityName() || state.settlement?.name || '', games: guideGames, loadGames: loadGameShop, openGame, render, paidTours: tours.forSale, hasPaidTours: tours.hasPaid, openTour: tours.show });
-  tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer, hushVoice,
+  tours.initTours({ godaCard, state, trip, esc, cloud, ICON, render, setView, toast, speak, speakIn, spokenEnds, speakMore, stopSpeaking, isSpeaking, unlockSpeech, silentWav, showPlayer, hidePlayer, hushVoice,
     distKm, fmtDist, bearing, compassWord, walkDir, confirmDelete, askQuit, loadLeaflet, nominatim, getJSON, getPosition, translate, overpass: overpassNet, localVoice: (l) => { const v = voicesFor(i18n.LANGS[l]?.speech || l); return !v.length || v.some((a) => a.localService); }, tr: (s) => i18n.t(s, true), langs: i18n.LANGS, gkey: () => cloudCfg().gkey, canTranslate, openQuiz: openOwnQuiz, gate, askLogin });
   initOwnQuiz({ esc, heading, tr: (s) => i18n.t(s, true), confirmDelete, play: playOwnQuiz, mine: tours.ownQuiz, changed: () => { if (!quiz.qs && !quiz.loading) drawQuiz(); } });
   initGames({ state, cloud, esc, render, setView, isSpeaking, stopSpeaking, showList: () => { tours.leaveMake(); trip.mode = 'turer'; trip.exp = 'spel'; setView('resa'); } });

@@ -150,8 +150,7 @@
 .saga-scare i { font-style: normal; opacity: .22; }
 .saga-pic { border-radius: 26px; overflow: hidden; aspect-ratio: 9 / 5; max-height: 44dvh; box-shadow: var(--shadow); flex: 0 0 auto; background: #0a0d16; }
 .saga-pic svg { display: block; width: 100%; height: 100%; }
-.saga-text { font-size: 18.5px; line-height: 1.55; user-select: text; -webkit-user-select: text; }
-.spel .saga-text p { margin: 0 0 12px; }
+.saga-text { white-space: pre-line; font-size: 18.5px; line-height: 1.55; user-select: text; -webkit-user-select: text; }
 .spel .saga-do { font-size: 20px; font-weight: 750; text-align: center; margin: 4px 0; text-wrap: balance; }
 .saga-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; margin-top: 6px; }
 .saga-back { display: block; min-height: 44px; margin: 10px auto 0; padding: 0 20px; border-radius: 999px; background: var(--accent-soft); color: var(--ton); font-weight: 700; }
