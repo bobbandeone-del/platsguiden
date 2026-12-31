@@ -16,34 +16,29 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/storiway.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/storiway-apple-180.png">
-  <link rel="stylesheet" href="styles.css?v=61">
-  <link rel="stylesheet" href="tours.css?v=28">
-  <link rel="stylesheet" href="games.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=50">
+  <link rel="stylesheet" href="tours.css?v=19">
+  <link rel="stylesheet" href="games.css?v=1">
 </head>
 <body>
   <div class="app">
     <header class="bar">
-      <button type="button" class="brand" data-home aria-label="Storiway, till startsidan"><img src="icons/storiway.svg" alt="" width="30" height="30"><span>Storiway</span></button>
-      <div class="hop"><b class="no-i18n">App</b><a data-site="" aria-label="Till hemsidan" title="Till hemsidan"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9.5h18M6.5 7h.01M9.5 7h.01"/></svg></a></div>
-      <div class="bar-btns"><label class="lang-pick icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><b class="lang-code no-i18n" aria-hidden="true"></b><select data-lang-pick aria-label="Innehållsspråk"></select></label><button id="btn-help" class="icon" aria-label="Så fungerar appen"><b aria-hidden="true">?</b></button>
+      <div class="brand"><img src="icons/storiway.svg" alt="" width="30" height="30"><span>Storiway</span></div>
+      <div class="bar-btns"><label class="lang-pick icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><b class="lang-code no-i18n" aria-hidden="true"></b><select data-lang-pick aria-label="Innehållsspråk"></select></label><button id="btn-create" class="icon" aria-label="Skapa eget"><b aria-hidden="true">+</b></button><button id="btn-help" class="icon" aria-label="Så fungerar appen"><b aria-hidden="true">?</b></button>
       <button id="btn-settings" class="icon" aria-label="Inställningar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     </header>
-
 
     <main id="view" class="view" aria-live="polite"></main>
 
     <div id="player" class="player" hidden>
       <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span id="player-label">Läser upp</span>
-      <button id="player-back" type="button" aria-label="Hoppa tillbaka 10 sekunder"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5h5"/><path d="M4.6 9A8 8 0 1 1 4 13"/></svg><b class="no-i18n" aria-hidden="true">10</b></button>
-      <button id="player-pause" type="button" hidden>Paus</button>
       <button id="player-stop" aria-label="Sluta läsa upp">Stopp</button>
     </div>
 
     <section id="drive" class="drive" hidden aria-label="Körläge">
       <div id="dsc-map" class="dsc-map" aria-hidden="true"></div>
       <header class="drive-head">
-        <button type="button" class="drive-home" data-home aria-label="Storiway, till startsidan"><img src="icons/storiway.svg" alt="" width="44" height="44"></button>
         <div class="drive-where"><p class="drive-eyebrow">Du är nära</p><h1 id="drive-place">…</h1></div>
         <button id="drive-mic" class="drive-x mic" data-drive="mic" aria-label="Prata med appen" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button class="drive-x" data-drive="close" aria-label="Stäng körläget"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -81,8 +76,6 @@
       <button data-view="historia" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10M2.5 10h19L12 3z"/></svg>Historia</button>
       <button data-view="sevart" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Sevärt</button>
       <button data-view="resa" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg>Resa</button>
-      <button data-view="upplev" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span id="tab-upplev" class="no-i18n">Upplev</span></button>
-      <button data-view="skapa" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Skapa</button>
       <button data-view="fraga" role="tab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.7A8 8 0 1 1 21 12z"/></svg>Fråga</button>
     </nav>
   </div>
@@ -116,11 +109,10 @@
     <h2>Inställningar</h2>
     <details class="fold in-sheet" open><summary><i data-ic="me"></i><span class="fold-t"><b>Ditt konto</b></span></summary><div class="fold-body">
     <div id="account"></div>
-    <p class="meta"><span>Det här är appen. På hemsidan storiway.com ser du också det du har skapat.</span> <a class="link inline" data-site="konto.html" target="_blank" rel="noopener">Till hemsidan</a></p>
     <label class="row"><span>Namn när du delar</span><input id="own-name-set" type="text" autocomplete="off" placeholder="Valfritt" aria-label="Ditt namn när du delar platser"></label>
     <details class="howto beta">
       <summary>Ny betatestare? Börja här</summary>
-      <p>Du kan prova Storiway direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:</p>
+      <p>Storiway fungerar direkt, gratis och utan konto. Med två egna nycklar blir den mycket bättre:</p>
       <ul>
         <li><b>Google-nyckel</b>: naturlig röst, betyg på matställen och översättning av engelska texter. Gratiskvoten räcker för de flesta, så det kostar oftast 0 kr.</li>
         <li><b>AI-nyckel</b>: svar på frågor du ställer med rösten. Ungefär 1–2 öre per fråga.</li>
@@ -139,7 +131,7 @@
       </select>
     </label>
     <div id="google-settings">
-      <label class="row"><span>Nyckel</span><input id="google-key" type="text" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Google API-nyckel" aria-label="Google API-nyckel"></label>
+      <label class="row"><span>Nyckel</span><input id="google-key" type="password" autocomplete="off" placeholder="Google API-nyckel" aria-label="Google API-nyckel"></label>
       <p id="google-key-status" class="meta key-status" aria-live="polite"></p>
       <label class="row"><span>Röst</span><select id="google-voice"></select></label>
       <button type="button" id="google-key-clear" class="link inline">Ta bort nyckeln från telefonen</button>
@@ -160,7 +152,7 @@
       </details>
     </div>
     <div id="azure-settings" hidden>
-    <label class="row"><span>Nyckel</span><input id="azure-key" type="text" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Azure-nyckel" aria-label="Azure-nyckel"></label>
+    <label class="row"><span>Nyckel</span><input id="azure-key" type="password" autocomplete="off" placeholder="Azure-nyckel" aria-label="Azure-nyckel"></label>
     <label class="row"><span>Region</span>
       <select id="azure-region">
         <option value="swedencentral">Sweden Central</option>
@@ -180,7 +172,7 @@
     </div></details>
     <details class="fold in-sheet"><summary><i data-ic="spark"></i><span class="fold-t"><b>AI-svar på frågor</b></span></summary><div class="fold-body">
     <p class="meta">Med en Gemini-nyckel svarar en AI på det du frågar, skrivet eller med rösten, utifrån allt appen vet om platsen. Kostar ungefär 1–2 öre per fråga. Nyckeln sparas i telefonen, och krypterad i kontot om du har valt en nyckelkod.</p>
-    <label class="row"><span>AI-nyckel</span><input id="ai-key" type="text" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gemini API-nyckel" aria-label="Gemini API-nyckel"></label>
+    <label class="row"><span>AI-nyckel</span><input id="ai-key" type="password" autocomplete="off" placeholder="Gemini API-nyckel" aria-label="Gemini API-nyckel"></label>
     <p id="ai-key-status" class="meta key-status" aria-live="polite"></p>
     <label class="row"><span>Berättarstil</span>
       <select id="story-style">
@@ -256,8 +248,6 @@
     <p class="meta sources">Källor: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bidragsgivare</a>,
       <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) och
       <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>. Kartan visas med <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>.</p>
-    <label class="row"><span>Dela hur jag använder appen</span><input id="count-me" type="checkbox"></label>
-    <p class="meta">Vi ser hur länge appen används, vad som används och om något går fel. Vi ser bara antal, inte vem du är. Telefonen sparar när du senast räknades.</p>
     <a class="link" href="integritet.html">Integritetspolicy</a><br>
     <button id="btn-intro" class="link">Visa introduktionen igen</button>
     <a class="link" href="voices.html">🔊 Jämför röster (test för betatestare)</a>
@@ -278,14 +268,6 @@
     <div id="own-quiz-body" class="tur-form"></div>
   </dialog>
 
-  <dialog id="ask-quit" class="sheet" aria-labelledby="ask-quit-title">
-    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
-    <h2 id="ask-quit-title">Vill du avsluta?</h2>
-    <p>Då försvinner det du har gjort hittills.</p>
-    <button type="button" id="ask-quit-yes" class="primary">Avsluta</button>
-    <button type="button" class="link" data-sheet-close>Avbryt</button>
-  </dialog>
-
   <dialog id="tur-leave" class="sheet" aria-labelledby="tur-leave-title">
     <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
     <h2 id="tur-leave-title">Upplevelsen är inte klar än</h2>
@@ -295,18 +277,6 @@
     <button type="button" class="primary" data-leave="save">Spara utkast och avsluta</button>
     <div class="tur-row"><button type="button" class="link inline" data-leave="stay">Fortsätt redigera</button>
       <button type="button" class="link inline tur-del" data-leave="drop">Kasta utkastet</button></div>
-  </dialog>
-
-  <dialog id="login" class="sheet" aria-labelledby="login-title">
-    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
-    <h2 id="login-title">Logga in</h2>
-    <div id="login-body"></div>
-  </dialog>
-
-  <dialog id="testa" class="sheet" aria-labelledby="testa-title">
-    <button type="button" class="sheet-x" data-sheet-close aria-label="Stäng">✕</button>
-    <h2 id="testa-title"></h2>
-    <div id="testa-body" aria-live="polite"></div>
   </dialog>
 
   <dialog id="help" class="sheet help" aria-label="Så fungerar appen">
@@ -320,19 +290,19 @@
       <dt>Historia</dt><dd>Händelser och historiska platser i närheten. Tryck på ett kort för att läsa mer, eller på <b>Hör mer</b> för att få det uppläst.</dd>
       <dt>Sevärt</dt><dd>Karta och lista över sevärdheter runt dig. <b>Hitta hit</b> öppnar vägbeskrivningen i Google Maps.</dd>
       <dt>Resa</dt><dd>Skriv vart du ska. Appen visar sevärt, mat och pauser (laddning, toaletter, rastplatser) längs vägen. <b>+ Stopp</b> lägger till ett stopp, och hela rutten öppnas i Google Maps. Du kan också ladda ner resan så att den fungerar utan nät.</dd>
-      <dt>Upplevelser och spel</dt><dd>Turer, quiz och berättelser som andra har gjort, och sällskapsspel att spela tillsammans var ni än är.</dd>
-      <dt>Skapa</dt><dd>Gör en egen tur, ett spel eller en berättelse. Välj en mall och lägg till platserna en i taget. Dela med vänner via en länk, eller skicka in för granskning så att alla kan hitta det du gjort.</dd>
+      <dt>Upplevelser</dt><dd>Finns under <b>Resa</b>. Under <b>Upplev andras</b> hittar du turer, spel, quiz och berättelser som andra har gjort. Under <b>Skapa eget</b> bygger du egna av berättelser, frågor, uppdrag och foton, med eller utan platser. Dela med vänner via en länk, eller skicka in för granskning så att alla kan hitta det du gjort.</dd>
+      <dt>Spela tillsammans</dt><dd>Sällskapsspel som fungerar var som helst. De finns under <b>Resa</b> och <b>Upplevelser</b>, längst ner i listan.</dd>
       <dt>Fråga</dt><dd>Ställ en fråga om platsen, skriv eller prata. Där finns också bilfrågesporten med teman för barn och vuxna.</dd>
     </dl>
     </div></details>
     <details class="fold in-sheet"><summary><i data-ic="car"></i><span class="fold-t"><b>Knappar och lägen</b></span></summary><div class="fold-body">
     <dl>
-      <dt>Storiway-ikonen</dt><dd>Tar dig alltid tillbaka till startsidan. Är du mitt i en upplevelse eller ett spel kan du fortsätta därifrån.</dd>
+      <dt>+ Skapa eget</dt><dd>Högst upp i appen. Välj en mall eller börja tomt. Appen leder dig steg för steg.</dd>
       <dt>Tjäna pengar</dt><dd>Det är gratis att skapa. När försäljningen öppnar kan du sätta ett pris på det du har publicerat, och hälften av det som är kvar efter moms och kortavgift går till dig.</dd>
       <dt>Reseguiden</dt><dd>Slå på den när du kör. Appen säger då själv till när du närmar dig något intressant och frågar om du vill åka dit. Skärmen behöver vara tänd.</dd>
       <dt>Körläge</dt><dd>En enkel skärm med karta och stora knappar: <b>Berätta</b>, <b>Reseguiden</b>, <b>Åk dit</b> och <b>Tyst</b>. Gjord för att vara lätt att använda i bilen. <span>Medan appen berättar visas en karta och en bild på platsen. Frågan om du vill åka dit försvinner av sig själv efter 15 sekunder om du inte svarar.</span></dd>
       <dt>☆ Stjärnan</dt><dd>Sparar platsen bland dina favoriter.</dd>
-      <dt>Vad ska vi göra?</dt><dd>Finns under <b>Upplevelser</b> när det finns något att föreslå. Svara på tre frågor och få förslag på en dejt eller något kul. Förslagen är sådant som Storiway tjänar på, från oss själva och våra partner.</dd>
+      <dt>Vad ska vi göra?</dt><dd>Finns under <b>Resa</b> och <b>Upplevelser</b> när det finns något att föreslå. Svara på tre frågor och få förslag på en dejt eller något kul. Förslagen är sådant som Storiway tjänar på, från oss själva och våra partner.</dd>
       <dt>Annons</dt><dd>Knappar märkta <b>Annons</b> går till en partner, till exempel för biljetter. Bokar du där får Storiway provision. Det påverkar aldrig vad guiden berättar eller i vilken ordning platser visas. När du kör sparas bokningen till senare.</dd>
       <dt>Tyck till</dt><dd>Saknar du något, eller kan något bli bättre? Tryck på <b>Tyck till</b> längst ner på startsidan eller här nedanför. Är fakta fel om en plats finns <b>Rapportera fel</b> i varje öppnat kort.</dd>
     </dl>
@@ -370,6 +340,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=147" type="module"></script>
+  <script src="app.js?v=108" type="module"></script>
 </body>
 </html>
