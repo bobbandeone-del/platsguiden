@@ -94,7 +94,13 @@ export default {
     "Koden finns inte. Kontrollera att du har skrivit den rätt.": "该代码不存在。请检查输入是否正确。",
     "Inbjudan gäller inte längre. Be om en ny.": "邀请已失效。请索取新的邀请。",
     "Alla platser i inbjudan är tagna. Be om en ny.": "邀请名额已满。请索取新的邀请。",
-    "Din testtid på den här koden är slut. Be om en ny.": "您使用此代码的测试时间已结束。请索取新的代码。",
+    "Du har redan använt den här koden. Be om en ny.": "您已使用过此代码。请索取新的代码。",
+    "Du får testa allt i Storiway gratis: naturlig röst, AI och alla betalda upplevelser.": "您可以免费测试 Storiway 的全部内容：自然语音、AI 和所有付费体验。",
+    "Naturlig röst, AI och översättning kostar pengar för oss, så de stängs av när din testbudget är slut. Allt annat fortsätter att fungera.": "自然语音、AI 和翻译会产生费用，因此测试额度用完后将关闭。其他功能继续可用。",
+    "Din testbudget är slut": "您的测试额度已用完",
+    "Tack för att du testar! Naturlig röst, AI och översättning kostar pengar för oss, så de är nu avstängda för dig.": "感谢您参与测试！自然语音、AI 和翻译会产生费用，因此现已为您关闭。",
+    "Allt annat fungerar som vanligt: upplevelser, resor, spel och berättelser. Det som läses upp direkt i appen läses av telefonens egen röst.": "其他功能照常使用：体验、行程、游戏和故事。应用即时朗读的内容将使用手机自带的语音。",
+    "Din testbudget är slut, så naturlig röst, AI och översättning är avstängda. Allt annat fungerar som vanligt.": "您的测试额度已用完，因此自然语音、AI 和翻译已关闭。其他功能照常使用。",
     "Du har skrivit fel kod för många gånger. Försök igen i morgon.": "您输错代码的次数过多。请明天再试。",
     "Öppnar allt för dig…": "正在为您开启全部内容…",
     "Det tar några sekunder.": "需要几秒钟。",
@@ -2102,7 +2108,7 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
-    "Until $1 you can test everything in Storiway for free: natural voice, AI and all paid experiences.": "在 $1 之前，您可以免费测试 Storiway 的全部内容：自然语音、AI 和所有付费体验。",
+    "Natural voice, AI and translation are included until your test budget runs out. $1% is left.": "自然语音、AI 和翻译可使用至测试额度用完。剩余 $1%。",
     "Starts from where you are now: $1.": "从你现在的位置出发：$1。",
     "The whole outing takes about $1": "全程约 $1",
     "$1 left to do": "还有 $1 个待完成",

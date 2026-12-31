@@ -94,7 +94,13 @@ export default {
     "Koden finns inte. Kontrollera att du har skrivit den rätt.": "यह कोड मौजूद नहीं है। देखें कि आपने इसे सही लिखा है।",
     "Inbjudan gäller inte längre. Be om en ny.": "यह निमंत्रण अब मान्य नहीं है। नया माँगें।",
     "Alla platser i inbjudan är tagna. Be om en ny.": "निमंत्रण की सभी जगहें भर चुकी हैं। नया माँगें।",
-    "Din testtid på den här koden är slut. Be om en ny.": "इस कोड पर आपका परीक्षण समय समाप्त हो गया है। नया कोड माँगें।",
+    "Du har redan använt den här koden. Be om en ny.": "आप यह कोड पहले ही इस्तेमाल कर चुके हैं। नया कोड माँगें।",
+    "Du får testa allt i Storiway gratis: naturlig röst, AI och alla betalda upplevelser.": "आप Storiway में सब कुछ मुफ़्त आज़मा सकते हैं: प्राकृतिक आवाज़, AI और सभी सशुल्क अनुभव।",
+    "Naturlig röst, AI och översättning kostar pengar för oss, så de stängs av när din testbudget är slut. Allt annat fortsätter att fungera.": "प्राकृतिक आवाज़, AI और अनुवाद पर हमारा पैसा लगता है, इसलिए आपका परीक्षण बजट ख़त्म होने पर ये बंद हो जाते हैं। बाकी सब चलता रहता है।",
+    "Din testbudget är slut": "आपका परीक्षण बजट ख़त्म हो गया है",
+    "Tack för att du testar! Naturlig röst, AI och översättning kostar pengar för oss, så de är nu avstängda för dig.": "परीक्षण करने के लिए धन्यवाद! प्राकृतिक आवाज़, AI और अनुवाद पर हमारा पैसा लगता है, इसलिए ये अब आपके लिए बंद हैं।",
+    "Allt annat fungerar som vanligt: upplevelser, resor, spel och berättelser. Det som läses upp direkt i appen läses av telefonens egen röst.": "बाकी सब पहले की तरह चलता है: अनुभव, यात्राएँ, खेल और कहानियाँ। ऐप जो तुरंत पढ़कर सुनाता है, वह फ़ोन की अपनी आवाज़ में होगा।",
+    "Din testbudget är slut, så naturlig röst, AI och översättning är avstängda. Allt annat fungerar som vanligt.": "आपका परीक्षण बजट ख़त्म हो गया है, इसलिए प्राकृतिक आवाज़, AI और अनुवाद बंद हैं। बाकी सब पहले की तरह चलता है।",
     "Du har skrivit fel kod för många gånger. Försök igen i morgon.": "आपने बहुत बार ग़लत कोड लिखा है। कल फिर कोशिश करें।",
     "Öppnar allt för dig…": "आपके लिए सब कुछ खोला जा रहा है…",
     "Det tar några sekunder.": "इसमें कुछ सेकंड लगते हैं।",
@@ -2102,7 +2108,7 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
-    "Until $1 you can test everything in Storiway for free: natural voice, AI and all paid experiences.": "$1 तक आप Storiway में सब कुछ मुफ़्त आज़मा सकते हैं: प्राकृतिक आवाज़, AI और सभी सशुल्क अनुभव।",
+    "Natural voice, AI and translation are included until your test budget runs out. $1% is left.": "प्राकृतिक आवाज़, AI और अनुवाद आपका परीक्षण बजट ख़त्म होने तक शामिल हैं। $1% बाकी है।",
     "Starts from where you are now: $1.": "जहाँ आप अभी हैं वहीं से शुरू होगी: $1।",
     "The whole outing takes about $1": "पूरी सैर में लगभग $1 लगेंगे",
     "$1 left to do": "$1 बाकी",

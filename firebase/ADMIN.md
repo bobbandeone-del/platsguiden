@@ -24,7 +24,7 @@ Funktionen `countOpen` (`admin/count.js`) räknar öppningar och personer i `sta
 
 Rutan Testare i fliken Användare (`web/admin-testare.js`) använder funktionen `testers` på servern för röst och AI. Koden till den finns i PR 25 (`firebase/functions`) och är inte sammanslagen med main. Rutan säger till om servern saknas.
 
-Inbjudningar: ägaren skapar en kod och skickar länken `#testa=kod`. Appen (`testa.js`) löser in den med funktionen `joinTest`. Koden gäller i 30 dagar och för högst 50 personer. Allt sparas i samlingen `invites`, som bara servern når.
+Inbjudningar: ägaren skapar en kod och skickar länken `#testa=kod`. Appen (`testa.js`) löser in den med funktionen `joinTest`. Koden gäller i 30 dagar och för högst 50 personer. Varje person får kosta högst 20 kr (går att ändra per inbjudan), sedan stängs röst, AI och översättning av. Upplevelserna är öppna tills ägaren avslutar, dock högst ett år. Allt sparas i samlingen `invites`, som bara servern når.
 
 ## Testa
 

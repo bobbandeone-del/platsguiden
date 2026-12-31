@@ -8,7 +8,13 @@ const ROWS = [
   ['Koden finns inte. Kontrollera att du har skrivit den rätt.', 'The code does not exist. Check that you typed it correctly.', 'Diesen Code gibt es nicht. Prüfe, ob du ihn richtig geschrieben hast.'],
   ['Inbjudan gäller inte längre. Be om en ny.', 'The invitation is no longer valid. Ask for a new one.', 'Die Einladung ist nicht mehr gültig. Bitte um eine neue.'],
   ['Alla platser i inbjudan är tagna. Be om en ny.', 'All places in the invitation are taken. Ask for a new one.', 'Alle Plätze der Einladung sind vergeben. Bitte um eine neue.'],
-  ['Din testtid på den här koden är slut. Be om en ny.', 'Your test time with this code is over. Ask for a new one.', 'Deine Testzeit mit diesem Code ist vorbei. Bitte um einen neuen.'],
+  ['Du har redan använt den här koden. Be om en ny.', 'You have already used this code. Ask for a new one.', 'Du hast diesen Code schon verwendet. Bitte um einen neuen.'],
+  ['Du får testa allt i Storiway gratis: naturlig röst, AI och alla betalda upplevelser.', 'You can test everything in Storiway for free: natural voice, AI and all paid experiences.', 'Du kannst alles in Storiway gratis testen: natürliche Stimme, KI und alle kostenpflichtigen Erlebnisse.'],
+  ['Naturlig röst, AI och översättning kostar pengar för oss, så de stängs av när din testbudget är slut. Allt annat fortsätter att fungera.', 'Natural voice, AI and translation cost us money, so they are switched off when your test budget runs out. Everything else keeps working.', 'Natürliche Stimme, KI und Übersetzung kosten uns Geld, daher werden sie abgeschaltet, wenn dein Testbudget aufgebraucht ist. Alles andere funktioniert weiter.'],
+  ['Din testbudget är slut', 'Your test budget has run out', 'Dein Testbudget ist aufgebraucht'],
+  ['Tack för att du testar! Naturlig röst, AI och översättning kostar pengar för oss, så de är nu avstängda för dig.', 'Thank you for testing! Natural voice, AI and translation cost us money, so they are now switched off for you.', 'Danke fürs Testen! Natürliche Stimme, KI und Übersetzung kosten uns Geld, daher sind sie für dich jetzt abgeschaltet.'],
+  ['Allt annat fungerar som vanligt: upplevelser, resor, spel och berättelser. Det som läses upp direkt i appen läses av telefonens egen röst.', 'Everything else works as usual: experiences, trips, games and stories. What the app reads aloud as you go is read by the phone\'s own voice.', 'Alles andere funktioniert wie gewohnt: Erlebnisse, Reisen, Spiele und Geschichten. Was die App unterwegs vorliest, liest die Stimme des Telefons.'],
+  ['Din testbudget är slut, så naturlig röst, AI och översättning är avstängda. Allt annat fungerar som vanligt.', 'Your test budget has run out, so natural voice, AI and translation are switched off. Everything else works as usual.', 'Dein Testbudget ist aufgebraucht, daher sind natürliche Stimme, KI und Übersetzung abgeschaltet. Alles andere funktioniert wie gewohnt.'],
   ['Du har skrivit fel kod för många gånger. Försök igen i morgon.', 'You have entered the wrong code too many times. Try again tomorrow.', 'Du hast zu oft einen falschen Code eingegeben. Versuche es morgen noch einmal.'],
   ['Öppnar allt för dig…', 'Unlocking everything for you…', 'Alles wird für dich freigeschaltet…'],
   ['Det tar några sekunder.', 'It takes a few seconds.', 'Das dauert ein paar Sekunden.'],
@@ -2120,7 +2126,7 @@ const PATTERNS = [
   [/^Utgår från där du är nu: (.+)\.$/, 'Starts from where you are now: $1.', 'Beginnt dort, wo du gerade bist: $1.'],
   [/^Hela utflykten tar ca (.+)$/, 'The whole outing takes about $1', 'Der ganze Ausflug dauert ca. $1'],
   [/^(\d+) kvar att göra$/, '$1 left to do', '$1 noch offen'],
-  [/^Till (.+) får du testa allt i Storiway gratis: naturlig röst, AI och alla betalda upplevelser\.$/, 'Until $1 you can test everything in Storiway for free: natural voice, AI and all paid experiences.', 'Bis $1 kannst du alles in Storiway gratis testen: natürliche Stimme, KI und alle kostenpflichtigen Erlebnisse.'],
+  [/^Naturlig röst, AI och översättning ingår tills din testbudget är slut\. (\d+) % är kvar\.$/, 'Natural voice, AI and translation are included until your test budget runs out. $1% is left.', 'Natürliche Stimme, KI und Übersetzung sind enthalten, bis dein Testbudget aufgebraucht ist. $1 % sind übrig.'],
   [/^Naturlig röst och AI ingår till (.+)\.$/, 'Natural voice and AI are included until $1.', 'Natürliche Stimme und KI sind bis $1 enthalten.'],
   [/^(\d+) % av potten är kvar\.$/, '$1% of your allowance is left.', '$1 % deines Guthabens sind übrig.'],
   [/^Du har (\d+) minuter kvar av provtimmen, utan gräns\.$/, 'Minutes left of your unlimited trial hour: $1.', 'Verbleibende Minuten deiner unbegrenzten Probestunde: $1.'],
@@ -2437,7 +2443,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 79; // höj när en fil i lang/ ändras
+const PACK_VERSION = 80; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

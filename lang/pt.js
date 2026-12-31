@@ -94,7 +94,13 @@ export default {
     "Koden finns inte. Kontrollera att du har skrivit den rätt.": "O código não existe. Confira se você digitou certo.",
     "Inbjudan gäller inte längre. Be om en ny.": "O convite não é mais válido. Peça um novo.",
     "Alla platser i inbjudan är tagna. Be om en ny.": "Todas as vagas do convite já foram usadas. Peça um novo.",
-    "Din testtid på den här koden är slut. Be om en ny.": "Seu tempo de teste com este código acabou. Peça um novo.",
+    "Du har redan använt den här koden. Be om en ny.": "Você já usou este código. Peça um novo.",
+    "Du får testa allt i Storiway gratis: naturlig röst, AI och alla betalda upplevelser.": "Você pode testar tudo no Storiway de graça: voz natural, IA e todas as experiências pagas.",
+    "Naturlig röst, AI och översättning kostar pengar för oss, så de stängs av när din testbudget är slut. Allt annat fortsätter att fungera.": "Voz natural, IA e tradução custam dinheiro para nós, então são desligadas quando seu orçamento de teste acaba. Todo o resto continua funcionando.",
+    "Din testbudget är slut": "Seu orçamento de teste acabou",
+    "Tack för att du testar! Naturlig röst, AI och översättning kostar pengar för oss, så de är nu avstängda för dig.": "Obrigado por testar! Voz natural, IA e tradução custam dinheiro para nós, então agora estão desligadas para você.",
+    "Allt annat fungerar som vanligt: upplevelser, resor, spel och berättelser. Det som läses upp direkt i appen läses av telefonens egen röst.": "Todo o resto funciona normalmente: experiências, viagens, jogos e histórias. O que o aplicativo lê na hora é lido pela voz do telefone.",
+    "Din testbudget är slut, så naturlig röst, AI och översättning är avstängda. Allt annat fungerar som vanligt.": "Seu orçamento de teste acabou, então voz natural, IA e tradução estão desligadas. Todo o resto funciona normalmente.",
     "Du har skrivit fel kod för många gånger. Försök igen i morgon.": "Você digitou o código errado muitas vezes. Tente de novo amanhã.",
     "Öppnar allt för dig…": "Liberando tudo para você…",
     "Det tar några sekunder.": "Leva alguns segundos.",
@@ -2102,7 +2108,7 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
-    "Until $1 you can test everything in Storiway for free: natural voice, AI and all paid experiences.": "Até $1 você pode testar tudo no Storiway de graça: voz natural, IA e todas as experiências pagas.",
+    "Natural voice, AI and translation are included until your test budget runs out. $1% is left.": "Voz natural, IA e tradução estão incluídas até seu orçamento de teste acabar. Restam $1%.",
     "Starts from where you are now: $1.": "Começa onde você está agora: $1.",
     "The whole outing takes about $1": "O passeio todo leva cerca de $1",
     "$1 left to do": "$1 por fazer",

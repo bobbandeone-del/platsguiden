@@ -8,7 +8,7 @@ import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=60';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=5';
 import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=22';
-import * as i18n from './i18n.js?v=84';
+import * as i18n from './i18n.js?v=85';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=6';
 import * as places from './places.js?v=5';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -16,7 +16,7 @@ import { icon, iconChip, kindIcon, tile, endBtn } from './icons.js?v=3';
 import { shortList, shortText, shortChips, resetLists, fold, reveal } from './lists.js?v=3';
 import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=1';
 import { gate, askLogin, initLogin, loginChanged, loginDone } from './login.js?v=3';
-import { initTesta, testChanged, testForm } from './testa.js?v=1';
+import { initTesta, testChanged, testForm, testSpent } from './testa.js?v=2';
 import { initCount, countAnswer, setCount, used } from './rakna.js?v=2';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
@@ -1296,7 +1296,17 @@ function hidePlayer() { $('#player').hidden = true; updateDrive(); if (voice.pen
 // håller reda på hur mycket som är kvar. Nekar den används telefonens röst och de vanliga texterna i stället.
 // En egen nyckel går alltid före.
 const server = { access: { on: false }, quietUntil: 0, reason: '' };
-const serverOn = () => server.access.on && Date.now() > server.quietUntil && navigator.onLine !== false;
+// Testare har en kostnadsgräns. När den är nådd stängs allt som kostar av på en gång, tills ägaren fyller på (då får potten nytt id).
+const TEST_OUT = 'test-out', TEST_TOLD = 'test-told';
+const testOut = () => { const p = server.access.paid; return p?.plan === 'test' && !server.access.owner && (p.spent >= p.pot * 0.99 || localStorage.getItem(TEST_OUT) === p.id); };
+// Berättar det en gång, men aldrig under körning eller mitt i en upplevelse. Då kommer det nästa gång appen öppnas.
+function tellTestOut() {
+  const id = testOut() && server.access.paid.id;
+  if (!id || localStorage.getItem(TEST_TOLD) === id || isDriving() || tours.busy() || document.querySelector('dialog[open]')) return;
+  localStorage.setItem(TEST_TOLD, id);
+  testSpent();
+}
+const serverOn = () => server.access.on && !testOut() && Date.now() > server.quietUntil && navigator.onLine !== false;
 const serverPaid = () => serverOn() && (server.access.owner || server.access.paid?.until > Date.now());
 // Provet: en timmes användning med allt, en gång per konto. Samma tal som TRIAL i firebase/functions/usage.js.
 const TRIAL = { ms: 3600000, gap: 30 * 60000, read: 2 * 60000, stories: 20, pot: 2e6 };
@@ -1308,7 +1318,7 @@ async function loadAccess() {
   const n = server.load = (server.load || 0) + 1;
   server.quietUntil = 0; server.reason = '';
   const x = await cloud.premiumAccess().catch(() => ({ on: false }));
-  if (n === server.load) server.access = x;
+  if (n === server.load) { server.access = x; tellTestOut(); }
 }
 
 // Hämtar hur mycket som är kvar, utan att börja fråga servern igen om den nyss sa nej.
@@ -1324,7 +1334,8 @@ async function askServer(name, data, ms) {
     if (['closed', 'login', 'verify', 'paid', 'trial', 'trials', 'pot', 'month', 'day'].includes(e.reason)) {
       server.reason = e.reason;
       server.quietUntil = Date.now() + 15 * 60000;
-      refreshAccess();
+      if (e.reason === 'pot' && server.access.paid?.plan === 'test') localStorage.setItem(TEST_OUT, server.access.paid.id);
+      refreshAccess().then(tellTestOut);
     }
     throw e;
   }
@@ -4470,6 +4481,11 @@ function accessHtml() {
   if (!on) return '';
   const row = (t) => `<p class="meta">${t}</p>`;
   if (owner) return row('Du är ägare, så naturlig röst och AI ingår utan köp och utan pott.') + (server.reason === 'day' ? row('Dagens tak för hela appen är nått, så telefonens röst används.') : '');
+  if (paid?.until > Date.now() && paid.plan === 'test') {
+    return row('Du är testare, så Storiways betalda upplevelser är öppna utan att du betalar.') + (testOut()
+      ? row('Din testbudget är slut, så naturlig röst, AI och översättning är avstängda. Allt annat fungerar som vanligt.')
+      : row(`Naturlig röst, AI och översättning ingår tills din testbudget är slut. ${Math.max(1, Math.floor((1 - paid.spent / paid.pot) * 100))} % är kvar.`) + (server.reason === 'day' ? row('Naturlig röst och AI vilar just nu. Telefonens röst används.') : ''));
+  }
   if (paid?.until > Date.now()) {
     const left = Math.max(0, Math.floor((1 - paid.spent / paid.pot) * 100));
     const stop = { pot: 'Potten är slut, så telefonens röst används.', month: 'Månadens del är slut, så telefonens röst används till månadsskiftet.', day: 'Naturlig röst och AI vilar just nu. Telefonens röst används.' }[server.reason];
@@ -6366,7 +6382,7 @@ function init() {
   $('#help-close').addEventListener('click', () => $('#help').close());
   initReports();
   initLogin({ cloud, esc });
-  initTesta({ cloud, esc, askLogin, day: fmtDay, opened: () => loadAccess().then(() => { renderAccount(); render(); }) });
+  initTesta({ cloud, askLogin, spent: testOut, opened: () => loadAccess().then(() => { renderAccount(); render(); }) });
   $('#count-me').checked = countAnswer() === 'ja';
   $('#count-me').addEventListener('change', (e) => { setCount(e.target.checked); render(); });
   initSheets();

@@ -102,7 +102,13 @@ export default {
     "Koden finns inte. Kontrollera att du har skrivit den rätt.": "الرمز غير موجود. تأكد من كتابته بشكل صحيح.",
     "Inbjudan gäller inte längre. Be om en ny.": "لم تعد الدعوة صالحة. اطلب دعوة جديدة.",
     "Alla platser i inbjudan är tagna. Be om en ny.": "جميع أماكن الدعوة محجوزة. اطلب دعوة جديدة.",
-    "Din testtid på den här koden är slut. Be om en ny.": "انتهت مدة تجربتك بهذا الرمز. اطلب رمزًا جديدًا.",
+    "Du har redan använt den här koden. Be om en ny.": "لقد استخدمت هذا الرمز من قبل. اطلب رمزًا جديدًا.",
+    "Du får testa allt i Storiway gratis: naturlig röst, AI och alla betalda upplevelser.": "يمكنك تجربة كل شيء في Storiway مجانًا: الصوت الطبيعي والذكاء الاصطناعي وكل التجارب المدفوعة.",
+    "Naturlig röst, AI och översättning kostar pengar för oss, så de stängs av när din testbudget är slut. Allt annat fortsätter att fungera.": "الصوت الطبيعي والذكاء الاصطناعي والترجمة تكلفنا مالًا، لذا تتوقف عند نفاد ميزانية الاختبار الخاصة بك. كل ما عدا ذلك يستمر في العمل.",
+    "Din testbudget är slut": "نفدت ميزانية الاختبار الخاصة بك",
+    "Tack för att du testar! Naturlig röst, AI och översättning kostar pengar för oss, så de är nu avstängda för dig.": "شكرًا لمشاركتك في الاختبار! الصوت الطبيعي والذكاء الاصطناعي والترجمة تكلفنا مالًا، لذا أصبحت متوقفة لديك الآن.",
+    "Allt annat fungerar som vanligt: upplevelser, resor, spel och berättelser. Det som läses upp direkt i appen läses av telefonens egen röst.": "كل ما عدا ذلك يعمل كالمعتاد: التجارب والرحلات والألعاب والقصص. وما يقرؤه التطبيق مباشرة يُقرأ بصوت الهاتف.",
+    "Din testbudget är slut, så naturlig röst, AI och översättning är avstängda. Allt annat fungerar som vanligt.": "نفدت ميزانية الاختبار الخاصة بك، لذا توقف الصوت الطبيعي والذكاء الاصطناعي والترجمة. كل ما عدا ذلك يعمل كالمعتاد.",
     "Du har skrivit fel kod för många gånger. Försök igen i morgon.": "أدخلت رمزًا خاطئًا مرات كثيرة. حاول مرة أخرى غدًا.",
     "Öppnar allt för dig…": "جارٍ فتح كل شيء لك…",
     "Det tar några sekunder.": "يستغرق ذلك بضع ثوانٍ.",
@@ -2110,7 +2116,7 @@ export default {
   },
   // Meningar med platser och siffror: det engelska mönstret i i18n.js → språket
   templates: {
-    "Until $1 you can test everything in Storiway for free: natural voice, AI and all paid experiences.": "حتى $1 يمكنك تجربة كل شيء في Storiway مجانًا: الصوت الطبيعي والذكاء الاصطناعي وكل التجارب المدفوعة.",
+    "Natural voice, AI and translation are included until your test budget runs out. $1% is left.": "الصوت الطبيعي والذكاء الاصطناعي والترجمة متاحة حتى نفاد ميزانية الاختبار. المتبقي $1%.",
     "Starts from where you are now: $1.": "تبدأ من حيث أنت الآن: $1.",
     "The whole outing takes about $1": "تستغرق النزهة كلها نحو $1",
     "$1 left to do": "$1 متبقية",
