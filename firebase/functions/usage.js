@@ -7,7 +7,7 @@
 //                             dayCap = högsta kostnad per dygn för hela appen, trialCap = per månad för alla prov (kronor)
 //                             rate = kronor per dollar, räkna högt. voices = { 'sv-SE': röstnamn } om en viss röst ska användas
 //   admins/{uid}              owner: true = ägaren, som har allt utan köp och utan pott. Bara dayCap gäller, som skydd mot fel
-//   access/{uid}              { test: när en testares fria tillgång tar slut, paid: { id, plan, until, pot, spent, monthCap, month, monthSpent }, trial: { ms, last, used, story, spent } }
+//   access/{uid}              { test: när en testares fria tillgång tar slut (kostnaden tar oftast slut först, se paid.pot), paid: { id, plan, until, pot, spent, monthCap, month, monthSpent }, trial: { ms, last, used, story, spent } }
 //                             trial = provtimmen: ms = använd tid, last = senaste anropet, used = antal berättelser, story = senaste berättelsen
 //   grants/{id}               finns = betalningen eller gåvan är redan inlagd. added = tiden den gav, revoked = återkallad
 //   meter/{dag eller prov}_N  vad hela appen har kostat, delat på flera dokument så att många kan använda den samtidigt
@@ -25,8 +25,9 @@ export const PLANS = {
 // Provet, en gång per konto: allt ingår i en timme. Tiden räknas mellan anropen, men en paus på mer än GAP räknas inte,
 // så att timmen inte går åt medan bilen står parkerad. stories och pot skyddar saldot. Samma tider finns i app.js.
 export const TRIAL = { ms: 3600000, gap: 30 * 60000, read: 2 * 60000, stories: 20, pot: 2 * KR };
-// Testare som ägaren ger fri tillgång. Potten växer med antalet dagar.
-export const TEST_DAYS = 60, testPot = (days) => Math.min(40, Math.ceil(days * 10 / 7)) * KR;
+// Testare som ägaren ger fri tillgång. Gränsen är kostnaden: TEST_KR kronor per person om inget annat är valt.
+// När potten är slut nekas det som kostar. Upplevelserna är öppna tills ägaren avslutar, dock högst ett år.
+export const TEST_KR = 20, TEST_MAX = 50, TEST_DAYS = 365;
 const DEFAULTS = { dayCap: 50, trialCap: 100, rate: 12 };
 export const SHARDS = 10;
 
@@ -153,7 +154,7 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
         until: to,
         pot: p.pot + (active ? Math.max(0, old.pot - old.spent) : 0), spent: 0,
         monthCap: active && !old.monthCap ? null : p.monthCap,
-        month: month(), monthSpent: 0,
+        month: month(), monthSpent: test && active && old.month === month() ? old.monthSpent : 0, // adminsidan visar månadens kostnad
       } }, { merge: true });
       return true;
     });
@@ -181,10 +182,10 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
 
   // ---------- Testare ----------
 
-  // Fri tillgång i ett antal dagar. Ges den igen förlängs den. Den tar slut av sig själv.
-  async function giveTest(uid, days, id = `test_${uid}_${now()}`) {
-    if (!Number.isInteger(days) || days < 1 || days > TEST_DAYS) fail('invalid-argument', 'days');
-    await grant(uid, 'test', id, { test: { days, pot: testPot(days), monthCap: null } });
+  // Fri tillgång för högst kr kronor. Ges den igen fylls potten på.
+  async function giveTest(uid, kr = TEST_KR, id = `test_${uid}_${now()}`) {
+    if (!Number.isInteger(kr) || kr < 1 || kr > TEST_MAX) fail('invalid-argument', 'kr');
+    await grant(uid, 'test', id, { until: now() + TEST_DAYS * DAY, test: { days: TEST_DAYS, pot: kr * KR, monthCap: null } });
     await markTest(uid);
   }
   const testGrants = async () => (await db.collection('grants').where('plan', '==', 'test').get()).docs.filter((d) => !d.data().revoked);
@@ -199,14 +200,14 @@ export function makeUsage({ db, now = () => Date.now(), random = Math.random }) 
     const ref = doc('access', uid);
     if ((await ref.get()).exists) await ref.set({ test: Math.max(0, ...ends) }, { merge: true });
   }
-  // Pågående testare: { uid, until, spent } där spent är den del av potten som är använd (0–1).
+  // Pågående testare: { uid, until, spent, left } där spent är den del av potten som är använd (0–1) och left är kronorna som är kvar.
   async function listTests() {
     const ends = {}, out = [];
     for (const d of await testGrants()) { const g = d.data(); ends[g.uid] = Math.max(ends[g.uid] || 0, g.from + g.added); }
     for (const [uid, until] of Object.entries(ends)) {
       if (until <= now()) continue;
       const p = (await doc('access', uid).get()).data()?.paid;
-      if (p) out.push({ uid, until, spent: p.pot ? Math.min(1, p.spent / p.pot) : 1 });
+      if (p) out.push({ uid, until, spent: p.pot ? Math.min(1, p.spent / p.pot) : 1, left: Math.max(0, p.pot - p.spent) / KR });
     }
     return out.sort((a, b) => a.until - b.until);
   }

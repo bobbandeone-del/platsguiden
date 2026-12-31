@@ -70,7 +70,7 @@ Firebase-projektet måste ha betalplanen Blaze för att köra servern, och Googl
 4. Kör `firebase deploy --only functions --project platsguiden`. Det kräver att `STRIPE_KEY` och `STRIPE_WEBHOOK` finns. Utan dem: `--only functions:aiText,functions:aiSpeak,functions:aiTranslate,functions:testers,functions:forgetAccess`.
 5. Publicera `firestore.rules`.
 6. Skapa `config/premium`: `test: true`, `on: false`, `dayCap: 50`, `trialCap: 100`, `rate: 12` (kronor per dollar, räkna högt). Nu fungerar det bara för granskare, ägaren och testare.
-7. Ge testare fri tillgång på `storiway.com/admin`, fliken Användare. Testaren skapar kontot själv. Bara ägaren kan ge den, 1 till 60 dagar, med en kostnadsgräns på ungefär 10 kr i veckan. Den tar slut av sig själv.
+7. Ge testare fri tillgång på `storiway.com/admin`, fliken Användare. Testaren skapar kontot själv. Bara ägaren kan ge den. Varje testare får kosta högst 20 kr (går att välja, 1 till 50). Därefter nekas röst, AI och översättning, men upplevelserna är öppna tills ägaren avslutar, dock högst ett år.
 8. Jämför `meter` i databasen med Googles faktura efter några dagar. Priserna i `ai.js` måste stämma.
 9. Sätt fältet `owner` till `true` (boolean) i ägarens dokument under `admins`, om det inte redan är gjort för adminsidan. Ägaren har då röst och AI utan köp och utan pott. Bara `dayCap` gäller, som skydd om något blir fel.
 10. Sätt `on: true`. Då får alla inloggade med bekräftad e-post en timmes prov med allt, högst 20 berättelser och 2 kr per person. Tiden räknas medan appen används, inte när den ligger stilla. `trialCap` räcker till minst 50 prov i månaden, så höj den när fler kommer.

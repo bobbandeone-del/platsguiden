@@ -151,29 +151,35 @@ test('provet: högst 20 berättelser och 2 kr, även inom timmen', async () => {
   await assert.rejects(one(), reason('trial'));
 });
 
-test('testare: fri tillgång som tar slut av sig själv, kan förlängas och avslutas', async () => {
+test('testare: får kosta högst 20 kr, kan fyllas på och avslutas', async () => {
   await db.doc('config/premium').set({ test: true, rate: 10 });
-  for (const d of [0, 61, 1.5, '7', undefined]) await assert.rejects(usage.giveTest('bo', d), reason('days'));
-  await usage.giveTest('bo', 7);
+  const YEAR = 365 * DAY, one = (kr) => usage.spend(bo, { kind: 'other', cost: kr * KR }, run(kr * KR));
+  for (const d of [0, 51, 1.5, '7', null]) await assert.rejects(usage.giveTest('bo', d), reason('kr'));
+  await usage.giveTest('bo');
   for (let i = 0; i < 30; i++) await ai.generate(bo, story);
   let [x] = await usage.listTests();
-  assert.equal((await get('access/bo')).test, T0 + 7 * DAY);
-  assert.equal(x.uid, 'bo'); assert.equal(x.until, T0 + 7 * DAY); assert.ok(x.spent > 0 && x.spent < 1);
-  await assert.rejects(usage.spend(bo, { kind: 'other', cost: 10 * KR }, run(KR)), reason('pot'));
-  t += DAY; await usage.giveTest('bo', 7);
-  assert.equal((await usage.listTests())[0].until, T0 + 14 * DAY);
-  assert.equal((await get('access/bo')).test, T0 + 14 * DAY);
+  assert.equal((await get('access/bo')).test, T0 + YEAR);
+  assert.equal(x.uid, 'bo'); assert.equal(x.until, T0 + YEAR); assert.ok(x.spent > 0 && x.spent < 1 && x.left < 20);
+  await db.doc('config/premium').update({ dayCap: 1000 });
+  for (let i = 0; i < 9; i++) await one(2);
+  t += 40 * DAY; // tiden ändrar inget, bara kostnaden
+  await assert.rejects(one(2), reason('pot'));
+  assert.ok((await usage.listTests())[0].left < 2);
+  assert.ok((await get('access/bo')).test > t); // upplevelserna är fortfarande öppna
+  await usage.giveTest('bo', 5); await one(2); await one(2);
+  await assert.rejects(one(5), reason('pot'));
+  assert.equal((await usage.listTests())[0].until, t + YEAR);
   t += DAY; await usage.endTest('bo');
   assert.deepEqual(await usage.listTests(), []);
   await assert.rejects(ai.generate(bo, story), reason('closed'));
-  await usage.giveTest('bo', 7);
-  t += 7 * DAY + 1;
+  await usage.giveTest('bo');
+  t += YEAR + 1;
   assert.deepEqual(await usage.listTests(), []);
   await assert.rejects(ai.generate(bo, story), reason('closed'));
 });
 
 test('borttaget konto: inget finns kvar om testaren', async () => {
-  await usage.giveTest('bo', 7); await usage.giveTest('eva', 7);
+  await usage.giveTest('bo'); await usage.giveTest('eva');
   await usage.forget('bo');
   assert.equal(await get('access/bo'), undefined);
   assert.deepEqual((await db.collection('grants').get()).docs.map((d) => d.data().uid), ['eva']);
@@ -181,7 +187,7 @@ test('borttaget konto: inget finns kvar om testaren', async () => {
 });
 
 test('testare som har köpt: köpet är kvar när testet avslutas', async () => {
-  await usage.giveTest('bo', 7);
+  await usage.giveTest('bo');
   await usage.spend(bo, { kind: 'other', cost: 4 * KR }, run(4 * KR));
   t += 2 * DAY; await usage.grant('bo', 'week', 'köp');
   t += DAY; await usage.endTest('bo');
@@ -252,25 +258,26 @@ const invites = () => makeInvites({ db, usage, now: () => t });
 
 test('inbjudan: koden ger fri tillgång en gång per konto och tar slut när platserna är fyllda', async () => {
   await db.doc('config/premium').set({ test: true, rate: 10 });
-  const inv = invites(), code = await inv.create({ days: 7, max: 2, note: 'Kompisar' });
+  const inv = invites(), code = await inv.create({ kr: 15, max: 2, note: 'Kompisar' });
   assert.match(code, /^[A-HJKMNP-Z2-9]{10}$/);
   const typed = ` ${code.slice(0, 5).toLowerCase()}-${code.slice(5)} `;
-  assert.deepEqual(await inv.join('bo', typed), { until: T0 + 7 * DAY });
-  assert.deepEqual(await inv.join('bo', code), { until: T0 + 7 * DAY }); // en gång till ändrar inget
+  assert.deepEqual(await inv.join('bo', typed), { until: T0 + 365 * DAY });
+  assert.deepEqual(await inv.join('bo', code), { until: T0 + 365 * DAY }); // en gång till ändrar inget
   await ai.generate(bo, story);
   await inv.join('eva', code);
   await assert.rejects(inv.join('kim', code), reason('full'));
   assert.equal(await get('access/kim'), undefined);
   const [i] = await inv.list();
-  assert.deepEqual([i.uses, i.uids, i.pot, i.note], [2, ['bo', 'eva'], 10, 'Kompisar']);
+  assert.deepEqual([i.uses, i.uids, i.kr, i.note], [2, ['bo', 'eva'], 15, 'Kompisar']);
   assert.equal((await usage.listTests()).length, 2);
-  t += 7 * DAY + 1;
+  assert.equal((await get('access/bo')).paid.pot, 15 * KR);
+  t += 365 * DAY + 1;
   await assert.rejects(inv.join('bo', code), reason('used'));
   await assert.rejects(ai.generate(bo, story), reason('closed'));
 });
 
 test('inbjudan: många samtidigt går inte över antalet platser', async () => {
-  const inv = invites(), code = await inv.create({ days: 1, max: 3 });
+  const inv = invites(), code = await inv.create({ max: 3 });
   const r = await Promise.allSettled(Array.from({ length: 8 }, (_, n) => inv.join(`p${n}`, code)));
   assert.equal(r.filter((x) => x.status === 'fulfilled').length, 3);
   assert.equal((await inv.list())[0].uses, 3);
@@ -278,7 +285,7 @@ test('inbjudan: många samtidigt går inte över antalet platser', async () => {
 });
 
 test('inbjudan: avstängd, för gammal och avslutad testare', async () => {
-  const inv = invites(), a = await inv.create({ days: 7, max: 5 }), b = await inv.create({ days: 7, max: 5 });
+  const inv = invites(), a = await inv.create({ max: 5 }), b = await inv.create({ max: 5 });
   await inv.join('bo', a); await inv.close(a);
   await assert.rejects(inv.join('eva', a), reason('closed'));
   assert.equal((await usage.listTests()).length, 1); // den som redan är med är kvar
@@ -292,16 +299,18 @@ test('inbjudan: avstängd, för gammal och avslutad testare', async () => {
 });
 
 test('inbjudan: gissningar stoppas, och felaktiga val nekas', async () => {
-  const inv = invites(), code = await inv.create({ days: 7, max: 5 });
+  const inv = invites(), code = await inv.create({ max: 5 });
   for (let n = 0; n < TRIES; n++) await assert.rejects(inv.join('bo', n ? `FEL${n}` : undefined), reason('code'));
   await assert.rejects(inv.join('bo', code), reason('tries'));
   t += DAY; await inv.join('bo', code);
-  for (const d of [0, 61, '7', undefined]) await assert.rejects(inv.create({ days: d, max: 1 }), reason('days'));
-  for (const m of [0, MAX_USES + 1, 1.5, undefined]) await assert.rejects(inv.create({ days: 7, max: m }), reason('max'));
+  for (const kr of [0, 51, '7', 1.5]) await assert.rejects(inv.create({ kr, max: 1 }), reason('kr'));
+  await db.doc('invites/GAMMAL').set({ days: 7, max: 2, uses: 0, uids: [], at: t, expires: t + DAY, off: false }); // från före kostnadstaket
+  await inv.join('eva', 'gammal'); assert.equal((await get('access/eva')).paid.pot, 20 * KR);
+  for (const m of [0, MAX_USES + 1, 1.5, undefined]) await assert.rejects(inv.create({ max: m }), reason('max'));
 });
 
 test('inbjudan: borttaget konto lämnar inget efter sig men platsen är använd', async () => {
-  const inv = invites(), code = await inv.create({ days: 7, max: 1 });
+  const inv = invites(), code = await inv.create({ max: 1 });
   await inv.join('bo', code); await inv.forget('bo'); await usage.forget('bo');
   assert.deepEqual([(await get(`invites/${code}`)).uids, (await get(`invites/${code}`)).uses], [[], 1]);
   await assert.rejects(inv.join('bo2', code), reason('full'));

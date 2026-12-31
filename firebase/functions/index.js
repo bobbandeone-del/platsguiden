@@ -117,13 +117,13 @@ export const forgetPass = paidCall([KEY], async (s, u) => { await s.invites.forg
 export const forgetAccess = paidCall([], async (s, u) => { await s.invites.forget(u.uid); await s.usage.forget(u.uid); return { ok: true }; });
 
 // Testare med fri tillgång. Bara ägaren, från adminsidan (web/admin-testare.js):
-// { do: 'list' }, { do: 'give', email, days }, { do: 'end', uid }, { do: 'invite', days, max, note } eller { do: 'close', code }.
+// { do: 'list' }, { do: 'give', email, kr }, { do: 'end', uid }, { do: 'invite', kr, max, note } eller { do: 'close', code }.
 // Svarar alltid med listorna över testare och inbjudningar.
 export const testers = paidCall([], async (s, u, d) => {
   if ((await getFirestore().collection('admins').doc(u.uid).get()).data()?.owner !== true) throw new UsageError('permission-denied', 'owner');
   if (d?.do === 'give') {
     const to = await getAuth().getUserByEmail(String(d.email || '').trim()).catch((e) => { if (['auth/user-not-found', 'auth/invalid-email'].includes(e.code)) throw new UsageError('not-found', 'user'); throw e; });
-    await s.usage.giveTest(to.uid, d.days);
+    await s.usage.giveTest(to.uid, d.kr);
   } else if (d?.do === 'end') await s.usage.endTest(String(d.uid));
   else if (d?.do === 'close') await s.invites.close(d.code);
   const code = d?.do === 'invite' ? await s.invites.create(d) : undefined;
