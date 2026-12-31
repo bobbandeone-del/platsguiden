@@ -137,7 +137,7 @@ Skaparen väljer vem som får se en tur (`audience`: `''` = inte valt, `invited`
 
 ### Bilder på riktiga platser och personer
 
-Storiways egna turer visar högst två bilder per stopp: platsen nu, hur den såg ut förr eller personen som berättelsen handlar om. Bilderna syns först när man är framme.
+Storiways egna turer visar högst två bilder per stopp: platsen nu, hur den såg ut förr eller personen som berättelsen handlar om. Bilderna syns först när man är framme. Finns det två byter man med knapparna till vänster och höger.
 - Bilderna kommer från Wikimedia Commons. Bara fria licenser används, och fotograf, licens och källa står alltid under bilden. Hellre ingen bild än fel bild.
 - En bild får inte avslöja svaret på en fråga. Undvik konstverk av nu levande eller nyligen avlidna konstnärer, och privata hem.
 - `firebase/startturer/bilder.js` hämtar, förminskar och sparar bilderna. Listan för gratisturerna är `bilder.json`. Listan för de betalda avslöjar innehåll och får aldrig ligga i repot.

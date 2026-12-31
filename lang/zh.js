@@ -1172,6 +1172,8 @@ export default {
     "Nyare bild": "近期图片",
     "Äldre bild": "旧时图片",
     "Förminskad": "已缩小",
+    "Föregående bild": "上一张图片",
+    "Nästa bild": "下一张图片",
     "Kör utan internet": "离线使用",
     "Ladda ner allt innan du ger dig av: texter, frågor, bilder, ljud och karta.": "出发前全部下载好：文字、问题、图片、音频和地图。",
     "Ladda ner allt innan du ger dig av: texter, frågor, bilder och ljud.": "出发前全部下载好：文字、问题、图片和音频。",
