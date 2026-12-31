@@ -12,7 +12,7 @@ import { fail } from './usage.js';
 import { priceIn } from './priser.js';
 import { balance } from './sales.js';
 
-export const PRICES = { week: 39, month: 49, year: 299, extra: 29 }; // prisnivåer i kronor, med moms (se priser.js). Visas också i app.js
+export const PRICES = { week: 69, month: 99, year: 299, extra: 29 }; // prisnivåer i kronor, med moms (se priser.js). Visas också i app.js
 const NAMES = { week: 'Storiway respass, 7 dagar', month: 'Storiway Premium, månad', year: 'Storiway Premium, år', extra: 'Storiway påfyllning' };
 export const REGRET_DAYS = 14;
 const DAY = 86400000;

@@ -83,7 +83,7 @@ Den som har använt upp sin pott kan fylla på (`plan: 'extra'`): 29 kr ger 8 kr
 
 Logiken ligger i `passes.js`. Den använder samma Stripe-konto och samma webhook som turerna, och reagerar bara på det som är märkt `metadata.kind = 'pass'`. Gör allt i Stripes testläge först.
 
-Priserna (39, 49 och 299 kr) är tre av prisnivåerna i `priser.js`, så köparen betalar nivåns belopp i sitt språks valuta, precis som för turer. `total` i `passes` är i ören, omräknat från det Stripe satte in. `charged` är vad köparen betalade.
+Priserna (69, 99 och 299 kr) är tre av prisnivåerna i `priser.js`, så köparen betalar nivåns belopp i sitt språks valuta, precis som för turer. `total` i `passes` är i ören, omräknat från det Stripe satte in. `charged` är vad köparen betalade.
 
 1. Lägg till händelserna `invoice.paid`, `customer.subscription.updated` och `customer.subscription.deleted` i webhooken, utöver dem som turerna behöver.
 2. Spara inställningarna för kundportalen i Stripe: uppsägning vid periodens slut på, byte av plan av.

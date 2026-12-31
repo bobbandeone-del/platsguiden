@@ -4326,7 +4326,7 @@ function accessHtml() {
 }
 // Köp, uppsägning och ånger. Betalningen sker på Stripes sida och servern lägger in den (firebase/functions/passes.js).
 // Priset är en prisnivå i kronor (priser.js) och visas i språkets valuta. Antal berättelser är ungefärligt.
-const PASSES = [['week', 39, (p) => `Respass 7 dagar, ${p}`, 250], ['month', 49, (p) => `Premium ${p} per månad`, 380], ['year', 299, (p) => `Premium ${p} per år`]];
+const PASSES = [['week', 69, (p) => `Respass 7 dagar, ${p}`, 250], ['month', 99, (p) => `Premium ${p} per månad`, 380], ['year', 299, (p) => `Premium ${p} per år`]];
 const EXTRA_PRICE = 29;
 // Påfyllning erbjuds när potten eller månadens del nästan är slut, även under ett abonnemang.
 function extraHtml(row) {
@@ -5236,7 +5236,7 @@ function renderHomeContent() {
   if (!state.lat) return tours.homeCard() + renderMine() + feedbackCard();
   // Nycklar när de behövs: tips om mänsklig röst först när man har använt uppläsningen några gånger.
   if (freeSpent() && !localStorage.getItem('hint-pass-off')) {
-    html += `<div class="card hint"><h2>Vill du höra fler berättelser?</h2><p>Du har hört dagens tre gratis berättelser. Med ett respass för ${esc(priceOf(39))} fortsätter appen berätta i sju dagar.</p>
+    html += `<div class="card hint"><h2>Vill du höra fler berättelser?</h2><p>Du har hört dagens tre gratis berättelser. Med ett respass för ${esc(priceOf(PASSES[0][1]))} fortsätter appen berätta i sju dagar.</p>
       <div class="trip-buttons"><button type="button" class="primary small" data-hint="pass">Visa alternativen</button><button type="button" class="link inline" data-hint="pass-off">Inte nu</button></div></div>`;
   } else if (!cloudEnabled() && Number(localStorage.getItem('reads') || 0) >= 2 && !localStorage.getItem('hint-voice-off')) {
     html += `<div class="card hint"><h2>Vill du ha en mer mänsklig röst?</h2><p>Telefonens röst kan låta robotaktig. Med en egen gratis Google-nyckel läser appen upp med en naturlig röst. Det tar ungefär 10 minuter att ordna, enklast på en dator.</p>

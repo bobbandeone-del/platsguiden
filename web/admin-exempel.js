@@ -5,10 +5,10 @@ export function sample() {
   const key = (back) => { const x = new Date(d.getFullYear(), d.getMonth() - back, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; };
   const fee = (n, price) => n * (Math.round(price * 0.015) + 180);
   const months = [2, 5, 9, 14, 17, 31, 44, 39, 58].map((n, i) => {
-    const p = Math.round(n * 0.8), total = n * 9900, vat = n * 1980, creator = n * 5544, pt = p * 4900, a = Math.ceil(n * 0.6);
+    const p = Math.round(n * 0.8), total = n * 9900, vat = n * 1980, creator = n * 5544, pt = p * 9900, a = Math.ceil(n * 0.6);
     const left = (k) => k * (9900 - 1980 - 5544) - fee(k, 9900);
     return {
-      m: key(8 - i), users: 12 + n * 4, tours: { n, total, vat, creator, fee: fee(n, 9900) }, passes: { n: p, total: pt, vat: Math.round(pt * 0.2), fee: fee(p, 4900) },
+      m: key(8 - i), users: 12 + n * 4, tours: { n, total, vat, creator, fee: fee(n, 9900) }, passes: { n: p, total: pt, vat: Math.round(pt * 0.2), fee: fee(p, 9900) },
       back: { n: i % 3 === 2 ? 1 : 0, total: i % 3 === 2 ? 9900 : 0 }, api: p * 620 + 900, in: i > 3 ? { partner: 9000 + i * 2500 } : {}, out: { drift: 12000, ...(i === 5 ? { reklam: 150000 } : {}) },
       byTour: { a: { title: 'Gamla hamnen på en timme', n: a, left: left(a) }, b: { title: 'Mordet på Nygatan', n: n - a, left: left(n - a) } },
     };
