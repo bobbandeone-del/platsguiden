@@ -48,12 +48,14 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 
 .app { height: var(--app-h); display: flex; flex-direction: column; max-width: 680px; margin: 0 auto; position: relative; }
 
+html { touch-action: manipulation; } /* dubbeltryck zoomar inte, men det går att zooma med två fingrar */
+
 /* Toppen */
 .bar { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 18px 6px; }
 .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; color: inherit; font-weight: 750; font-size: 17px; letter-spacing: -0.01em; }
 .brand img { border-radius: 9px; }
 /* App eller hemsida: samma lilla växel som i hemsidans sidhuvud. Den ifyllda delen är där man är. */
-.hop { display: flex; align-items: center; margin-inline: 8px auto; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
+.hop { display: flex; align-items: center; flex: 0 0 auto; margin-inline: 8px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
 .hop b, .hop a { position: relative; display: grid; place-items: center; height: 28px; padding: 0 8px; border-radius: 9px; font-size: 13px; font-weight: 750; }
 .hop b { background: var(--accent); color: var(--surface); } .hop svg.i { width: 18px; height: 18px; }
 .hop a::after { content: ""; position: absolute; inset: -8px -4px -8px 0; } [dir=rtl] .hop a::after { inset: -8px 0 -8px -4px; }
@@ -134,7 +136,8 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 }
 .listen svg.i { width: 18px; height: 18px; }
 .link { color: var(--accent); font-weight: 700; padding: 10px 0; }
-.link.inline { padding: 0; font-size: inherit; }
+.link.inline { padding: 0; font-size: inherit; position: relative; }
+.link.inline::after { content: ""; position: absolute; inset: -8px -4px; } /* större tryckyta utan att raden växer */
 .answer { font-size: 18px; line-height: 1.55; }
 
 /* Formulär */
@@ -290,7 +293,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
   .welcome li .ic { width: 36px; height: 36px; border-radius: 12px; }
 }
 /* "Kom igång" syns alltid, även när texten inte får plats */
-.welcome #welcome-start { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 -12px 28px 8px rgba(7,30,38,.55); }
+.welcome #welcome-start { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 26px 0 24px #08242d, 0 0 26px 26px rgba(8,36,45,.85); }
 
 /* Hör mer */
 .item-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; flex: 0 0 auto; align-self: center; }
@@ -558,7 +561,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 }
 
 /* Hjälp, rapporter, välkomst */
-.bar-btns { display: flex; gap: 8px; }
+.bar-btns { display: flex; gap: 8px; margin-inline-start: auto; }
 #btn-help b { font-size: 19px; font-weight: 800; }
 .help dl { margin: 0; }
 .help dt { font-weight: 800; margin-top: 10px; }
@@ -568,7 +571,9 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 #report input[hidden] { display: none; }
 .report-kinds { margin-bottom: 12px; }
 .report-link { color: var(--muted) !important; font-size: 13px; }
-.hero-report { display: block; margin: 10px 0 0; background: none; border: 0; padding: 0; color: rgba(255,255,255,.75); font-size: 13px; text-decoration: underline; }
+.hero-find { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 12px 0 0; padding: 0 16px; border-radius: 999px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); color: #fff; font-size: 14.5px; font-weight: 700; }
+.hero-find svg.i { width: 18px; height: 18px; }
+.hero-report { display: block; margin: 4px 0 -6px; background: none; border: 0; padding: 8px 0; color: rgba(255,255,255,.75); font-size: 13px; text-decoration: underline; }
 .welcome-h2 { font-size: 20px; margin: 18px 0 2px; }
 .welcome .chips .chip { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.3); }
 .welcome .chips .chip.on { background: #f0a53a; color: #2b1a00; border-color: #f0a53a; }
@@ -692,14 +697,14 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .lang-pick.on-dark { align-self: flex-end; margin-inline-end: 52px; margin-bottom: -42px; z-index: 1; height: 42px; padding: 0 13px; border-radius: 14px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); }
 .lang-pick.on-dark:focus-within { outline-color: #fff; }
 /* Smala telefoner: bara språkkoden, så att alla knappar får plats */
-@media (max-width: 389px) {
+@media (max-width: 399px) {
   .bar { padding-inline: 14px; }
   .bar-btns { gap: 6px; }
   .brand { gap: 7px; font-size: 16px; } .hop { margin-inline-start: 6px; } .hop b, .hop a { padding: 0 6px; }
   .lang-pick.icon { padding: 0 6px; }
   .lang-pick.icon .i { display: none; }
 }
-@media (max-width: 339px) { .brand img { display: none; } }
+@media (max-width: 349px) { .brand img { display: none; } }
 
 /* Vad ska vi göra? */
 .goda-q { padding: 4px 2px; }
@@ -748,8 +753,11 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .ic-tabs button > span { max-width: 100%; overflow-wrap: anywhere; }
 .ic-tabs button[aria-selected="true"]:not([aria-checked]) svg.i, .segmented.four.ic-tabs button[aria-selected="true"] svg.i { color: var(--accent); }
 .segmented.four.ic-tabs button[aria-selected="true"], .segmented.three.ic-tabs button[aria-selected="true"] { border-color: var(--accent); }
-.segmented.land-cats { display: grid; grid-template-columns: repeat(5, 1fr); overflow: visible; }
-.segmented.land-cats button { padding: 9px 2px; font-size: 12.5px; }
+/* Bredden följer orden, så att långa ord inte bryts mitt i. */
+.segmented.land-cats { overflow: visible; gap: 5px; }
+.segmented.land-cats button { flex: 1 1 auto; padding: 9px 3px; font-size: 12.5px; }
+.segmented.land-cats button > span { overflow-wrap: normal; }
+@media (max-width: 379px) { .segmented.land-cats { gap: 3px; } .segmented.land-cats button { padding-inline: 1px; font-size: 11.5px; letter-spacing: -.01em; } }
 
 /* Korta listor och hopfällda avdelningar (lists.js) */
 .ll-part[hidden] { display: none; }
@@ -791,4 +799,4 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .trip-clear { justify-self: center; min-height: 44px; padding: 0 16px; }
 
 /* Smala telefoner: låt långa ord få plats på knapparna */
-@media (max-width: 389px) { .trip-add button { flex-direction: column; gap: 2px; font-size: 13px; } }
+@media (max-width: 399px) { .trip-add button { flex-direction: column; gap: 2px; font-size: 13px; } }

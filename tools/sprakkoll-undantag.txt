@@ -222,3 +222,4 @@ Hitta {}
 [sv en de] Upplevelserna ligger nu här och väntar på dig.
 [sv en de] Filen gick inte att läsa.
 f.sparat
+bilder
