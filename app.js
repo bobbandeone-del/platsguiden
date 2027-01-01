@@ -8,7 +8,7 @@ import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=60';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=5';
 import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=22';
-import * as i18n from './i18n.js?v=86';
+import * as i18n from './i18n.js?v=87';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=6';
 import * as places from './places.js?v=5';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -1608,11 +1608,15 @@ const CMD = {
   more: /(berätta mer|mer om|mera|mer\b|tell me more|more|mehr|erzähl mehr)/i,
   no: /^(nej|nä+|inte|no|nope|nein|nicht jetzt|tyst|stopp|sluta|stop|quiet|ruhe)(?!\p{L})/iu,
   not: /(^|[^\p{L}])(inte|aldrig|nej|not|don['’]?t|never|nicht|kein\p{L}*)(?!\p{L})/iu, // "jag vill inte" är ett nej
+  // Hela svaret är ett nej. Telefonen hör ofta ett kort "nej" som "hej" eller "ej".
+  onlyNo: /^((hej|ej|nix|näpp|nej ?då|nej ?tack|nehej|tack|hoppa över( den)?|skippa( den)?|strunta i (det|den)|(vi )?(kör|åk|åker) vidare|fortsätt|nästa|en annan gång|skip( it)?|keep (going|driving)|next|never ?mind|weiter|weiterfahren)([\s,.!]+|$))+$/iu,
   where: /(var är jag|berätta om platsen|where am i|wo bin ich)/i,
   guideOn: /(starta|slå på|sätt på) (reseguiden|guiden)|(start|turn on) the guide/i,
   guideOff: /(stäng av|stoppa|slå av) (reseguiden|guiden)|(stop|turn off) the guide/i,
 };
-function listenCommand(kind = 'free') {
+const LISTEN_MS = 10000;
+// again: andra försöket på samma fråga, när det första bara gav tystnad, radioprat eller något appen inte förstod.
+function listenCommand(kind = 'free', again = false) {
   if (!SR || voice.rec) return;
   const rec = new SR();
   voice.rec = rec;
@@ -1621,20 +1625,26 @@ function listenCommand(kind = 'free') {
   rec.interimResults = false;
   rec.maxAlternatives = 3;
   setListening(true);
-  let heard = false, err = '';
-  const stopAt = setTimeout(() => { try { rec.stop(); } catch { /* ok */ } }, 10000);
+  let heard = false, missed = false, err = '';
+  const offer = kind === 'offer' && guide.offer;
+  const stopAt = setTimeout(() => { try { rec.stop(); } catch { /* ok */ } }, LISTEN_MS);
   rec.onresult = (e) => {
     heard = true;
     const alts = Array.from(e.results[0]).map((a) => a.transcript.trim().toLowerCase());
     voiceNote(`Jag hörde: "${alts[0] || ''}"`);
-    handleCommand(alts, kind);
+    missed = handleCommand(alts, kind) === MISSED;
   };
   const done = () => {
     clearTimeout(stopAt);
     if (voice.rec !== rec) return;
     voice.rec = null;
     setListening(false);
-    if (heard) return;
+    if (heard && !missed) return;
+    if (offer && !again && (missed || !err || err === 'no-speech')) {
+      setTimeout(() => { if (guide.offer === offer && !isSpeaking()) listenCommand(kind, true); }, 400);
+      return;
+    }
+    if (missed) return;
     if (/not-allowed|service-not-allowed/.test(err)) voiceNote('Appen får inte använda mikrofonen. Tryck på 🎤 och välj Tillåt.');
     else if (err !== 'aborted' && kind !== 'free' && guide.offer) voiceNote('Jag hörde inget svar. Tryck på Åk dit, eller på 🎤 och säg ja.');
     else updateDrive();
@@ -1665,6 +1675,12 @@ function saidYes(a) {
   if (CMD.onlyYes.test(a) || /^jag[.!]?$/i.test(a)) return true;
   return !['sv', 'en', 'de'].includes(state.lang) && CMD.yes.test(a) && a.split(/\s+/).length <= 4;
 }
+// Ett nej mitt i ett kort svar räknas också: "jag sa nej", "men nej tack".
+function saidNo(a) {
+  if (CMD.no.test(a) || (CMD.onlyNo.test(a) && !/^tack[.!]?$/i.test(a))) return true;
+  return CMD.not.test(a) && !/(varför inte|why not|warum nicht)/i.test(a) && (a.split(/\s+/).length <= 5 || CMD.yes.test(a) || CMD.more.test(a) || /^(jag|vi) (vill|ska) /i.test(a));
+}
+const MISSED = 'missed'; // svaret på frågan gick inte att förstå
 function handleCommand(alts, kind) {
   const t = alts[0] || '';
   const heard = alts.map((a) => i18n.hear(a));
@@ -1672,7 +1688,11 @@ function handleCommand(alts, kind) {
   if (guide.offer) {
     // Den tolkning som telefonen är säkrast på gäller först.
     for (const a of heard) {
-      if (CMD.no.test(a) || (CMD.not.test(a) && (CMD.yes.test(a) || CMD.more.test(a) || /^(jag|vi) (vill|ska) /i.test(a)))) { tasteFeedback(guide.offer, -1); hideOffer(); stopSpeaking(); return; }
+      if (saidNo(a)) {
+        tasteFeedback(guide.offer, -1); hideOffer(); stopSpeaking();
+        speak('Okej, då fortsätter vi.', 'Reseguide'); // annars märks det inte att svaret gick fram
+        return;
+      }
       if (CMD.more.test(a)) return tellMore(guide.offer);
       if (saidYes(a)) return goOffer(true);
     }
@@ -1697,6 +1717,7 @@ function handleCommand(alts, kind) {
     return ask(t, { read: true }).then(() => { if (back) { $('#drive').hidden = false; updateDrive(); } });
   }
   if (kind === 'free') speak('Jag uppfattade inte det. Säg till exempel ja, berätta mer eller var är jag.', 'Röst');
+  return MISSED;
 }
 async function tellMore(o) {
   if (!o?.toldMore) tasteFeedback(o, 0.5);
@@ -1717,7 +1738,7 @@ async function tellMore(o) {
   if (drive.scene) drive.scene.hold = false;
   if (id !== narrationId || guide.offer !== o) return; // svarade nej, tryckte Tyst eller åkte medan texten hämtades
   voice.pending = voiceReplyOn() ? 'offer' : null;
-  speak(`${body}${near} Vill du åka dit? Säg ja eller nej.`, o.name);
+  speak(`${body}${near} Vill du åka dit?`, o.name);
   updateDrive();
 }
 
@@ -4702,11 +4723,13 @@ const guideCfg = () => ({
   only: localStorage.getItem('guide-only') === '1',
   km: Number(localStorage.getItem('guide-km')) || 2.5,
 });
+// Frågan kommer sist, för man svarar direkt på den och mikrofonen öppnas först när rösten har tystnat.
+const offerAsk = (listen) => (listen ? 'Säg ja, nej eller berätta mer. Vill du åka dit?' : 'Vill du åka dit? Tryck på Åk dit.');
 async function guideSay(text, title, at, scene) {
   const { mode } = guideCfg();
   const offer = at?.lat != null && at?.lon != null ? { name: at.name || title, lat: Number(at.lat), lon: Number(at.lon), kind: at.kind || '', eta: at.eta ?? null, sec: at.sec ?? null, extra: at.detour ? at.extra : null, wiki: at.wiki || '' } : null;
   const listen = offer && mode !== 'notify' && voiceReplyOn();
-  if (offer) { showOffer(offer); text = `${text.trim()} Vill du åka dit? ${listen ? 'Säg ja, nej eller berätta mer.' : 'Tryck på Åk dit.'}`; }
+  if (offer) { showOffer(offer); text = `${text.trim()} ${offerAsk(listen)}`; }
   else if (scene) setScene(scene);
   if (mode !== 'notify') speak(text, 'Reseguide');
   if (listen) voice.pending = 'offer';

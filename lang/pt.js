@@ -2238,6 +2238,7 @@ export default {
     "💬 $1 new feedback": "💬 Novas opiniões: $1",
     "Next:": "Próxima:",
     "to the $1": "para o $1",
+    "Okay, we carry on.": "Certo, vamos em frente.",
     "I heard: $1": "Ouvi: $1",
     "in about $1": "em cerca de $1",
     "$1 min drive": "$1 min de carro",

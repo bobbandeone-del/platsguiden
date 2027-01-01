@@ -2246,6 +2246,7 @@ export default {
     "💬 $1 new feedback": "💬 آراء جديدة: $1",
     "Next:": "التالي:",
     "to the $1": "نحو $1",
+    "Okay, we carry on.": "حسنًا، نتابع الطريق.",
     "I heard: $1": "سمعت: $1",
     "in about $1": "خلال نحو $1",
     "$1 min drive": "$1 دقيقة بالسيارة",

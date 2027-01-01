@@ -2238,6 +2238,7 @@ export default {
     "💬 $1 new feedback": "💬 नई राय: $1",
     "Next:": "अगला:",
     "to the $1": "$1 की ओर",
+    "Okay, we carry on.": "ठीक है, हम आगे बढ़ते हैं।",
     "I heard: $1": "मैंने सुना: $1",
     "in about $1": "लगभग $1 में",
     "$1 min drive": "कार से $1 मिनट",
