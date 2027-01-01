@@ -12,6 +12,7 @@ import { shortList, shortChips, fold } from './lists.js?v=3';
 import { earnCard, idolCard, BLOCKS, TEMPLATES, CHALLENGES, MAX_ORDER, newChallenge, blockOf, buildSteps, toNumber, closeEnough, orderItems, rightOrder, shuffled, challengeReady } from './blocks.js?v=12';
 import { AR_ITEMS, arItem, openAR, preloadAR } from './ar.js?v=2';
 import { used } from './rakna.js?v=2';
+import { makePlayer } from './player.js?v=1';
 import { hasPrep, prepCard, tick as tickPrep } from './prep.js?v=1';
 import { mystery } from './mystery.js?v=1';
 import { mordPack } from './innehall/mord.js?v=1';
@@ -900,7 +901,7 @@ function stopRec(keep) {
 
 // ---------- Uppläsning och egen röst ----------
 
-const clip = new Audio();
+const clip = makePlayer();
 let clipToken = 0;
 // Ett långt klipp som stoppas fortsätter där det var nästa gång, inte från början.
 let clipKey = '', clipUrl = '', clipName = '', spot = { key: '', at: 0 };
