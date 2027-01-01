@@ -5,9 +5,9 @@
 
 import * as cloud from './cloud.js?v=29';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=60';
+import * as tours from './tours.js?v=61';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=5';
-import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=22';
+import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=23';
 import * as i18n from './i18n.js?v=88';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=6';
 import * as places from './places.js?v=5';
@@ -17,6 +17,7 @@ import { shortList, shortText, shortChips, resetLists, fold, reveal } from './li
 import { initGoda, godaCard, renderGoda, godaClick } from './goda.js?v=1';
 import { gate, askLogin, initLogin, loginChanged, loginDone } from './login.js?v=3';
 import { initTesta, testChanged, testForm, testSpent } from './testa.js?v=2';
+import { makePlayer } from './player.js?v=1';
 import { initCount, countAnswer, setCount, used } from './rakna.js?v=2';
 // Talspråk för röst och taligenkänning.
 const L = () => i18n.LANGS[state.lang] || i18n.LANGS.sv;
@@ -1377,7 +1378,7 @@ const plainText = (t) => t.replace(/[*#_`]/g, '').trim();
 // Nyckeln skrivs in under inställningar och sparas bara i telefonen (localStorage), aldrig i koden.
 // Texten delas i bitar som hämtas samtidigt, så att uppläsningen kan börja efter första biten.
 
-const audio = new Audio();
+const audio = makePlayer();
 audio.preload = 'auto';
 audio.addEventListener('timeupdate', () => voiceAlive());
 let cloudQueue = [];   // [{ promise: Promise<url> }]

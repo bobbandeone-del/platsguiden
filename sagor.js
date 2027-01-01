@@ -4,7 +4,7 @@
 // Allt är gratis, kräver inget konto och sparar bara i telefonen vilka slut man har hittat.
 import { icon } from './icons.js?v=3';
 import { marked, reveal, refollow } from './follow.js?v=1';
-import { tellStory, storyVoice, unlockVoice } from './tours.js?v=60';
+import { tellStory, storyVoice, unlockVoice } from './tours.js?v=61';
 
 const SAGA_V = 3; // höj när en text eller ett ljud har gjorts om, annars spelas det gamla ur telefonens minne
 const LANGS = ['sv', 'en', 'de', 'es', 'fr', 'pl', 'pt', 'zh', 'hi', 'ar'];
