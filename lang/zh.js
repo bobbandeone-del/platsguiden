@@ -2238,6 +2238,7 @@ export default {
     "💬 $1 new feedback": "💬 $1 条新意见",
     "Next:": "下一站：",
     "to the $1": "向$1",
+    "Okay, we carry on.": "好的，我们继续。",
     "I heard: $1": "我听到：$1",
     "in about $1": "约 $1后",
     "$1 min drive": "车程 $1 分钟",

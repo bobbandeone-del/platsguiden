@@ -2344,6 +2344,7 @@ const SPOKEN = [
   [/Vill du lägga till det som stopp\?/g, 'Do you want to add it as a stop?', 'Möchtest du es als Stopp hinzufügen?'],
   [/Vill du åka dit\? Säg ja eller nej\./g, 'Do you want to go there? Say yes or no.', 'Möchtest du hinfahren? Sag ja oder nein.'],
   [/Vill du åka dit\?/g, 'Do you want to go there?', 'Möchtest du hinfahren?'],
+  [/Okej, då fortsätter vi\./g, 'Okay, we carry on.', 'Okay, dann fahren wir weiter.'],
   [/Säg ja, nej eller berätta mer\./g, 'Say yes, no or tell me more.', 'Sag ja, nein oder mehr.'],
   [/Tryck på Åk dit\./g, 'Tap Go there.', 'Tippe auf Hinfahren.'],
   [/Det ligger (.+?)\./g, 'It is $1.', 'Es ist $1.'],
@@ -2443,7 +2444,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 80; // höj när en fil i lang/ ändras
+const PACK_VERSION = 81; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
