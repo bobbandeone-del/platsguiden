@@ -2313,6 +2313,7 @@ export default {
     " kilometres from here": " 公里外",
     " metres from here": " 米外",
     "very close by": "就在附近",
+    "Further ahead: ": "前方：",
     "On your route: ": "在你的路线上：",
     "Nearby: ": "就在附近：",
     "You are now arriving in $1 in $2. ": "你正在进入$1，位于$2。",

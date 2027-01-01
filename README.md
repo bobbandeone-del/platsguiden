@@ -38,6 +38,7 @@ Artiklar och beskrivningar som bara finns på svenska visas inte på andra språ
 
 ## Körläget
 `drive` i `app.js`. Kartan ligger bakom hela vyn (`driveMap`), knapparna i en panel längst ner. Berätta och Tyst delar plats. Medan appen berättar visas en bild och `#drive-scene` med svarsknappar (`setScene`, `closeScene`). `.dsc-gap` är den fria delen av kartan, som `sceneFit` lägger bilen och platsen i.
+- Under körning föreslår reseguiden bara det som ligger framför bilen (`laneAt`): 80 till 320 sekunder bort i färdriktningen, eller längs rutten om bilen följer den. Läget kontrolleras igen före uppläsningen (`LEAD_LATE_S`), och frågan stängs när platsen är passerad (`dropPassed`). Platsen nämns kort, och berättelsen kommer vid "berätta mer". Till fots gäller det som ligger närmast, åt alla håll.
 - Röstsvar på frågan "Vill du åka dit?": frågan sägs sist, eftersom mikrofonen öppnas först när rösten har tystnat. Hörs inget eller går svaret inte att förstå lyssnar appen en gång till. Ett nej (`saidNo`) bekräftas med rösten.
 - Frågan "Vill du åka dit?" stängs 15 sekunder efter att appen har slutat prata och lyssna (`SCENE_ASK_MS`), annars 6 sekunder. "Berätta mer" börjar om nedräkningen. Tiden ska vara kortare än `GUIDE_PAUSE_MS`.
 - Bilden kommer från platsens egen Wikipedia-artikel och visas bara om artikeln ligger högst 3 km från platsen (15 km för en ort). Annars visas bara kartan.

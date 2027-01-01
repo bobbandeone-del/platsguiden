@@ -2313,6 +2313,7 @@ export default {
     " kilometres from here": " किलोमीटर दूर",
     " metres from here": " मीटर दूर",
     "very close by": "बिल्कुल पास",
+    "Further ahead: ": "आगे: ",
     "On your route: ": "आपके रास्ते में: ",
     "Nearby: ": "पास में: ",
     "You are now arriving in $1 in $2. ": "अब आप $2 में $1 पहुँच रहे हैं। ",

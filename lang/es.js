@@ -2312,6 +2312,7 @@ export default {
     " kilometres from here": " kilómetros de aquí",
     " metres from here": " metros de aquí",
     "very close by": "muy cerca",
+    "Further ahead: ": "Más adelante: ",
     "On your route: ": "En tu ruta: ",
     "Nearby: ": "Cerca de aquí: ",
     "You are now arriving in $1 in $2. ": "Estás llegando a $1, en $2. ",
