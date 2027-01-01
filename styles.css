@@ -503,7 +503,7 @@ html { touch-action: manipulation; } /* dubbeltryck zoomar inte, men det går at
 .dsc-text { margin: 0 4px; min-width: 0; }
 .dsc-text h2 { margin: 0; font-size: 30px; line-height: 1.12; letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .dsc-text p { margin: 8px 0 0; font-size: 18px; color: #cfdee2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.dsc-dist { padding: 3px 12px; border-radius: 999px; font-weight: 700; color: #ffd49a; background: rgba(240, 165, 58, .17); }
+.dsc-dist { unicode-bidi: plaintext; padding: 3px 12px; border-radius: 999px; font-weight: 700; color: #ffd49a; background: rgba(240, 165, 58, .17); }
 .dsc-dist:empty { display: none; }
 .dsc-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .drive-btn { border: 0; border-radius: 24px; min-height: 84px; padding: 12px 20px; display: flex; align-items: center; gap: 16px; text-align: start; position: relative; overflow: hidden; color: #f4f8f9; background: #1d3037; transition: transform .12s; }
@@ -535,6 +535,13 @@ html { touch-action: manipulation; } /* dubbeltryck zoomar inte, men det går at
 @keyframes dsc-left { to { transform: scaleX(0); } }
 @media (prefers-color-scheme: dark) { .dsc-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.6) brightness(.95) contrast(.88); } .dsc-credit { color: #dbe7ea; background: rgba(11, 21, 24, .7); } }
 @media (prefers-reduced-motion: reduce) { .dsc-photo { animation: none; } }
+/* Närmaste restaurang, rastplats, affär: smala knappar på rad */
+.near-head { margin: 0 4px 6px; font-size: 14px; font-weight: 600; color: #a9c6cd; }
+.near-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.near-btn { border: 0; border-radius: 20px; min-height: 72px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #f4f8f9; background: #1d3037; }
+.near-btn b { max-width: 100%; font-size: 15px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.near-btn.more { color: #a9c6cd; background: none; box-shadow: inset 0 0 0 1.5px #2c444c; }
+.near-btn.on { color: #05222a; background: #45bfd2; }
 /* Låga skärmar: mindre luft, så att bild och karta får plats */
 @media (orientation: portrait) and (max-height: 700px) {
   .drive-head h1, .dsc-text h2 { font-size: 23px; }
@@ -542,6 +549,9 @@ html { touch-action: manipulation; } /* dubbeltryck zoomar inte, men det går at
   .drive-scene { gap: 10px; }
   .drive-btn, .dsc-btns .drive-btn { min-height: 66px; }
   .drive-btn.tell, .drive-grid .quiet, .dsc-btns .dgo { min-height: 72px; }
+  .near-row { gap: 6px; }
+  .near-btn { min-height: 62px; padding-inline: 2px; }
+  .near-btn b { font-size: 13px; }
 }
 /* Liggande: bilden till vänster, kartan i mitten och panelen till höger */
 @media (orientation: landscape) {
@@ -556,6 +566,14 @@ html { touch-action: manipulation; } /* dubbeltryck zoomar inte, men det går at
   .drive-said { font-size: 16px; }
   .drive-btn, .dsc-btns .drive-btn { min-height: 68px; }
   .drive-btn.tell, .drive-grid .quiet, .dsc-btns .dgo { min-height: 78px; }
+  .near-head { display: none; }
+  .near-row { gap: 6px; }
+  .near-btn { min-height: 54px; padding-inline: 1px; border-radius: 16px; }
+  .near-btn b { font-size: 11.5px; }
+  .drive-grid .guide { min-height: 60px; padding-block: 8px; }
+  .drive-grid .guide b { font-size: 18px; }
+  .drive-grid .guide small { display: none; }
+  .near:has([aria-expanded=true]) ~ .guide { display: none; } /* alla sju valen får plats i stället */
   .drive-btn.tell b, .drive-grid .quiet b, .dsc-btns .dgo b { font-size: 24px; }
   .dsc-btns .drive-btn:not(.dgo) b { font-size: 15px; }
 }
