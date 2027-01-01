@@ -2,6 +2,23 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  ['Närmaste', 'Nearest', 'In der Nähe'],
+  ['Affär', 'Shop', 'Geschäft'],
+  ['Tanka', 'Fuel', 'Tanken'],
+  ['Ladda', 'Charge', 'Laden'],
+  ['Bensinmack', 'Petrol station', 'Tankstelle'],
+  ['Snabbmat', 'Fast food', 'Schnellimbiss'],
+  ['Kafé', 'Café', 'Café'],
+  ['Mer', 'More', 'Mehr'],
+  ['Färre', 'Fewer', 'Weniger'],
+  ['Stängt', 'Closed', 'Geschlossen'],
+  ['Öppet dygnet runt', 'Open 24 hours', 'Rund um die Uhr geöffnet'],
+  ['Öppettider saknas', 'Opening hours unknown', 'Öffnungszeiten unbekannt'],
+  ['🎤 Lyssnar: säg ja, nej eller nästa', '🎤 Listening: say yes, no or next', '🎤 Ich höre zu: sag ja, nein oder nächste'],
+  ['Jag lyssnar… Säg ja, nej eller nästa.', 'I am listening… Say yes, no or next.', 'Ich höre zu… Sag ja, nein oder nächste.'],
+  ['Jag lyssnar… Säg till exempel "närmaste restaurang", "närmaste rastplats" eller "var är jag".', 'I am listening… Say for example "nearest restaurant", "nearest rest area" or "where am I".', 'Ich höre zu… Sag zum Beispiel „nächstes Restaurant“, „nächster Rastplatz“ oder „wo bin ich“.'],
+  ['Ett ögonblick, jag letar.', 'One moment, I am searching.', 'Einen Moment, ich suche.'],
+  ['Det var alla jag hittade.', 'Those were all I found.', 'Das waren alle, die ich gefunden habe.'],
   // Inbjudan att testa (testa.js)
   ['Du får testa allt gratis', 'You get to test everything for free', 'Du darfst alles gratis testen'],
   ['Logga in, så öppnas naturlig röst, AI och alla betalda upplevelser. Kontot är gratis och du behöver inget kort.', 'Sign in to unlock the natural voice, AI and all paid experiences. The account is free and you do not need a card.', 'Melde dich an, dann werden natürliche Stimme, KI und alle kostenpflichtigen Erlebnisse freigeschaltet. Das Konto ist kostenlos und du brauchst keine Karte.'],
@@ -2123,6 +2140,7 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^Öppet till ([\d:]+)$/, 'Open until $1', 'Geöffnet bis $1'],
   [/^Utgår från där du är nu: (.+)\.$/, 'Starts from where you are now: $1.', 'Beginnt dort, wo du gerade bist: $1.'],
   [/^Hela utflykten tar ca (.+)$/, 'The whole outing takes about $1', 'Der ganze Ausflug dauert ca. $1'],
   [/^(\d+) kvar att göra$/, '$1 left to do', '$1 noch offen'],
@@ -2260,6 +2278,16 @@ const PATTERNS = [
 
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
 const SPOKEN = [
+  [/Närmast framför dig: /g, 'Nearest ahead of you: ', 'Als Nächstes vor dir: '],
+  [/Närmast, men bakom dig: /g, 'Nearest, but behind you: ', 'Am nächsten, aber hinter dir: '],
+  [/(^|[.。] ?)Nästa: /g, '$1Next: ', '$1Nächster Vorschlag: '],
+  [/: (Restaurang|Rastplats|Affär|Bensinmack|Laddstolpe|Toalett|Kafé), /g, ': {1}, ', ': {1}, '],
+  [/Enligt kartan öppet till ([\d:]+)\./g, 'Open until $1 according to the map.', 'Laut Karte geöffnet bis $1.'],
+  [/Enligt kartan öppet dygnet runt\./g, 'Open 24 hours according to the map.', 'Laut Karte rund um die Uhr geöffnet.'],
+  [/Enligt kartan stängt när du kommer fram\./g, 'According to the map it is closed when you arrive.', 'Laut Karte bei deiner Ankunft geschlossen.'],
+  [/Säg ja, nej eller nästa\./g, 'Say yes, no or next.', 'Sag ja, nein oder nächste.'],
+  [/Säg ja eller nej\./g, 'Say yes or no.', 'Sag ja oder nein.'],
+  [/Jag hittade inget inom (\d+) kilometer\./g, 'I found nothing within $1 kilometres.', 'Ich habe im Umkreis von $1 Kilometern nichts gefunden.'],
   [/Hela utflykten tar ungefär ([^.]+)\./g, 'The whole outing takes about $1.', 'Der ganze Ausflug dauert etwa $1.'],
   [/Leta efter ledtrådar med kameran\./g, 'Search for clues with the camera.', 'Suche mit der Kamera nach Hinweisen.'],
   [/Resan tar ungefär (\d+) minuter, kortare än tiden du valde\. Därför visas ställen längs hela vägen\./g, 'The trip takes about $1 minutes, less than the time you chose. So these are places along the whole route.', 'Die Fahrt dauert etwa $1 Minuten, kürzer als die gewählte Zeit. Deshalb siehst du Orte entlang der ganzen Strecke.'],
@@ -2445,7 +2473,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 82; // höj när en fil i lang/ ändras
+const PACK_VERSION = 83; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

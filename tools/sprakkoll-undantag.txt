@@ -223,3 +223,7 @@ Hitta {}
 [sv en de] Filen gick inte att läsa.
 f.sparat
 bilder
+Närmast, men bakom dig:
+Närmast framför dig:
+Närmast:
+{}{}, om ungefär {}, {} härifrån. {}{}

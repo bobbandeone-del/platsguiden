@@ -8,7 +8,8 @@ import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=61';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=5';
 import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=23';
-import * as i18n from './i18n.js?v=88';
+import * as i18n from './i18n.js?v=89';
+import { NEAR, NEAR_FIRST, NEAR_MORE, nearKind, openAt, LESS } from './near.js?v=1';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=6';
 import * as places from './places.js?v=5';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -1611,6 +1612,7 @@ const CMD = {
   not: /(^|[^\p{L}])(inte|aldrig|nej|not|don['’]?t|never|nicht|kein\p{L}*)(?!\p{L})/iu, // "jag vill inte" är ett nej
   // Hela svaret är ett nej. Telefonen hör ofta ett kort "nej" som "hej" eller "ej".
   onlyNo: /^((hej|ej|nix|näpp|nej ?då|nej ?tack|nehej|tack|hoppa över( den)?|skippa( den)?|strunta i (det|den)|(vi )?(kör|åk|åker) vidare|fortsätt|nästa|en annan gång|skip( it)?|keep (going|driving)|next|never ?mind|weiter|weiterfahren)([\s,.!]+|$))+$/iu,
+  next: /(^|[^\p{L}])(nästa|en annan|ett annat|något annat|next|another( one)?|nächste[rs]?|andere[rs]?)(?!\p{L})/iu,
   where: /(var är jag|berätta om platsen|where am i|wo bin ich)/i,
   guideOn: /(starta|slå på|sätt på) (reseguiden|guiden)|(start|turn on) the guide/i,
   guideOff: /(stäng av|stoppa|slå av) (reseguiden|guiden)|(stop|turn off) the guide/i,
@@ -1667,8 +1669,8 @@ function setListening(on) {
   const m = $('#drive-mic');
   if (m) { m.classList.toggle('on', on); m.setAttribute('aria-pressed', String(on)); }
   const hint = $('#offer-listen');
-  if (hint && on) { hint.textContent = '🎤 Lyssnar: säg ja, nej eller berätta mer'; hint.hidden = false; }
-  if (on && drive.on) $('#drive-said').textContent = 'Jag lyssnar… Säg till exempel "ja", "berätta mer", "nej" eller "var är jag".';
+  if (hint && on) { hint.textContent = guide.offer?.near ? '🎤 Lyssnar: säg ja, nej eller nästa' : '🎤 Lyssnar: säg ja, nej eller berätta mer'; hint.hidden = false; }
+  if (on && drive.on) $('#drive-said').textContent = guide.offer?.near ? 'Jag lyssnar… Säg ja, nej eller nästa.' : guide.offer ? 'Jag lyssnar… Säg till exempel "ja", "berätta mer", "nej" eller "var är jag".' : 'Jag lyssnar… Säg till exempel "närmaste restaurang", "närmaste rastplats" eller "var är jag".';
 }
 // Telefonen hör ofta ett kort "ja" som "jag", så det räknas när det är hela svaret. På språk med egen ordlista
 // (se i18n.hear) är bara ja-ordet översatt, så där räcker det att svaret är kort och börjar med ja.
@@ -1686,7 +1688,12 @@ function handleCommand(alts, kind) {
   const t = alts[0] || '';
   const heard = alts.map((a) => i18n.hear(a));
   const any = (re) => heard.some((a) => re.test(a));
-  if (guide.offer) {
+  const o = guide.offer;
+  // "Nästa" säger nej till ett föreslaget ställe men vill höra om nästa. Annars betyder det att guiden ska fortsätta.
+  if (o?.near && heard.some((a) => !CMD.not.test(a) && (CMD.next.test(a) || CMD.more.test(a)))) return nextNear();
+  const seek = drive.on && heard.map(nearKind).find(Boolean);
+  if (seek) return findNear(seek);
+  if (o) {
     // Den tolkning som telefonen är säkrast på gäller först.
     for (const a of heard) {
       if (saidNo(a)) {
@@ -1721,6 +1728,7 @@ function handleCommand(alts, kind) {
   return MISSED;
 }
 async function tellMore(o) {
+  if (o?.near) return nextNear();
   if (!o?.toldMore) tasteFeedback(o, 0.5);
   stopSpeaking();
   armOffer();
@@ -4719,7 +4727,7 @@ function guideKind(text) {
 }
 const taste = JSON.parse(localStorage.getItem('guide-taste') || '{}');
 function tasteFeedback(o, delta) {
-  if (!o) return;
+  if (!o || o.near) return; // en mack säger inget om vad man vill höra om
   const cat = o.cat || guideCat(`${o.name} ${o.kind || ''} ${o.desc || ''}`).cat;
   taste[cat] = Math.max(-3, Math.min(3, (taste[cat] || 0) + delta));
   localStorage.setItem('guide-taste', JSON.stringify(taste));
@@ -4770,7 +4778,7 @@ function armOffer() {
   clearTimeout(offerTimer);
   offerTimer = setTimeout(() => (isSpeaking() || voice.rec ? armOffer() : hideOffer()), 120000);
 }
-function hideOffer() { const el = $('#offer'); if (el) el.hidden = true; guide.offer = null; clearTimeout(offerTimer); if (drive.scene?.offer) closeScene(); updateDrive(); }
+function hideOffer() { if (guide.offer?.near) drive.said = '';  const el = $('#offer'); if (el) el.hidden = true; guide.offer = null; clearTimeout(offerTimer); if (drive.scene?.offer) closeScene(); updateDrive(); }
 function goOffer(byVoice = false) {
   const o = guide.offer;
   if (!o) return;
@@ -4938,7 +4946,7 @@ async function onGuidePos(lat, lon) {
   const now = Date.now();
   // Medan appen pratar eller lyssnar väntar guiden, men sträckan räknas inte som genomsökt.
   if (voice.rec && now - voice.at > 20000) voice.rec = null; // telefonen sa aldrig att den slutat lyssna
-  if (isSpeaking() || voice.rec || drive.scene?.hold) { guide.quietAt = now; return; }
+  if (isSpeaking() || voice.rec || drive.scene?.hold || near.busy) { guide.quietAt = now; return; }
   if (now - guide.quietAt < GUIDE_PAUSE_MS || now < guide.retryAt) return;
   if (guide.last && distKm(guide.last.lat, guide.last.lon, lat, lon) < (onFoot() ? GUIDE_STEP_FOOT : GUIDE_STEP_KM)) return;
   if (!onFoot() && !laneAt(lat, lon)) return; // färdriktningen är inte känd än
@@ -4948,6 +4956,7 @@ async function onGuidePos(lat, lon) {
     // Hämtningen kan ha tagit tid: är det för sent nu sägs inget, och guiden letar vidare direkt.
     const lane = r?.at?.ahead && laneAt(guide.at.lat, guide.at.lon);
     if (lane && !lane.inTime(r.at)) { untell(r.key); return; }
+    if (near.busy || guide.offer?.near) { if (r?.key) untell(r.key); return; } // man letar efter något just nu
     // Till fots kan flera saker ligga på samma ställe, så då letar guiden vidare efter pausen.
     guide.last = r?.close ? null : { lat, lon };
     const text = typeof r === 'string' ? r : r?.text;
@@ -5234,7 +5243,7 @@ function reportsCard() {
 // ---------- Körläge: en avskalad skärm med några få stora knappar ----------
 // Läget sparas i sessionStorage: det överlever en omladdning (t.ex. en uppdatering under körning), men när
 // appen har stängts och öppnas på nytt visas startsidan.
-const drive = { on: false, said: '', lock: null, scene: null };
+const drive = { on: false, said: '', lock: null, scene: null, watch: null, at: null };
 async function openDrive() {
   drive.on = true;
   used('f.korlage');
@@ -5246,9 +5255,12 @@ async function openDrive() {
   if (guide.offer && !drive.scene) setScene({ ...guide.offer, offer: true });
   updateDrive();
   driveMap();
+  watchDrive();
 }
 function closeDrive() {
   drive.on = false;
+  watchDrive();
+  near.run++; near.busy = '';
   closeScene();
   sessionStorage.removeItem('drive');
   $('#drive').hidden = true;
@@ -5261,7 +5273,8 @@ function updateDrive() {
   const el = $('#drive');
   if (!el) return;
   $('#drive-place').textContent = state.settlement?.name || (state.lat ? 'Okänd plats' : 'Tryck på Berätta');
-  if (drive.scene) { if (!voice.rec) $('#drive-said').textContent = ''; } // namnet, bilden och kartan räcker
+  if (near.busy) $('#drive-said').textContent = 'Letar…';
+  else if (drive.scene) { if (!voice.rec) $('#drive-said').textContent = ''; } // namnet, bilden och kartan räcker
   else $('#drive-said').textContent = drive.said ? firstSentences(drive.said, 2) : 'Tryck på Berätta så läser jag upp om platsen. Starta reseguiden så säger jag till om sevärt på vägen.';
   const g = $('#drive-guide');
   g.classList.toggle('on', guide.on);
@@ -5274,6 +5287,7 @@ function updateDrive() {
   // Berätta och Tyst delar plats: samma knapp startar och stoppar rösten.
   $('#drive-quiet').hidden = $('#player').hidden;
   $('#drive-tell').hidden = !$('#player').hidden;
+  renderNear();
   const mic = $('#drive-mic');
   if (mic) mic.hidden = !SR;
   updateScene();
@@ -5284,7 +5298,7 @@ function updateDrive() {
 const SCENE_ASK_MS = 15000; // tid att svara på "Vill du åka dit?" när rösten har tystnat (kortare än GUIDE_PAUSE_MS)
 const SCENE_END_MS = 6000;  // utan fråga
 const smap = { m: null, layer: null, me: null };
-const scenePos = () => (guide.on && guide.at) || (state.lat != null ? { lat: state.lat, lon: state.lon } : null);
+const scenePos = () => (guide.on && guide.at) || (drive.on && !state.manual && drive.at) || (state.lat != null ? { lat: state.lat, lon: state.lon } : null);
 // sc: { name, lat, lon, wiki, offer, town, at }. Har platsen ingen säker bild visas reserven, om den finns och har en.
 function setScene(sc, spare) {
   if (!drive.on || !sc) return;
@@ -5313,10 +5327,11 @@ function updateScene() {
   const sc = drive.scene;
   if (!sc) return;
   const p = scenePos();
-  $('#dsc-dist').textContent = sc.lat != null && p ? fmtDist(distKm(p.lat, p.lon, sc.lat, sc.lon)) : '';
-  $('#dsc-q').textContent = !sc.offer ? '' : 'Vill du åka dit?';
+  $('#dsc-dist').textContent = sc.near ? sc.road : sc.lat != null && p ? fmtDist(distKm(p.lat, p.lon, sc.lat, sc.lon)) : '';
+  $('#dsc-q').innerHTML = sc.near ? sc.info.map((x) => `<span>${esc(x)}</span>`).join(' · ') : !sc.offer ? '' : 'Vill du åka dit?';
+  $('#dsc-more').innerHTML = sc.near ? `${icon('r')}<b>Nästa</b>` : `${ICON.speaker}<b>Berätta mer</b>`;
   $('#drive-scene').classList.toggle('asking', !!sc.offer);
-  $('#dsc-more').disabled = !!guide.offer?.toldMore;
+  $('#dsc-more').disabled = sc.near ? near.end : !!guide.offer?.toldMore;
   $('#dsc-quiet').disabled = $('#player').hidden;
   sceneClock();
 }
@@ -5394,6 +5409,159 @@ function sceneMove() {
   const f = freeMap(), c = smap.m.latLngToContainerPoint([p.lat, p.lon]);
   if (c.x < f.l + 24 || c.x > f.w - f.r - 24 || c.y < f.t + 24 || c.y > f.h - f.b - 24) sceneFit();
 }
+// ---------- Närmaste restaurang, rastplats, affär ... i körläget ----------
+// Knapparna och rösten ("närmaste restaurang") gör samma sak: letar i OpenStreetMap, räknar körtiden och föreslår ett
+// ställe i taget med samma fråga som reseguiden. Under körning kommer det som ligger framför bilen först.
+const near = { busy: '', run: 0, kind: '', list: [], i: 0, step: 0, seen: null, end: false, unsure: false, open: false };
+const NEAR_TURN_S = 15; // närmare än så hinner man inte svänga av
+// Medan körläget är öppet följs positionen även utan reseguiden, så att färdriktningen är känd när man frågar.
+function watchDrive() {
+  if (drive.watch != null) { navigator.geolocation.clearWatch(drive.watch); drive.watch = null; }
+  if (!drive.on || !navigator.geolocation) { drive.at = null; return; }
+  drive.watch = navigator.geolocation.watchPosition((p) => {
+    drive.at = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() };
+    if (guide.on) return; // reseguiden följer redan med
+    noteSpeed(p.coords);
+    noteTrack(drive.at.lat, drive.at.lon, drive.at.t);
+    sceneMove();
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+}
+function renderNear() {
+  const row = $('#drive-near');
+  const btn = (k) => `<button class="near-btn${near.busy === k ? ' on' : ''}" data-drive="near" data-near="${k}">${NEAR[k].svg || icon(NEAR[k].ic)}<b>${NEAR[k].label}</b></button>`;
+  const html = NEAR_FIRST.map(btn).join('') + `<button class="near-btn more" data-drive="near-more" aria-expanded="${near.open}">${near.open ? LESS : icon('plus')}<b>${near.open ? 'Färre' : 'Mer'}</b></button>` + (near.open ? NEAR_MORE.map(btn).join('') : '');
+  if (row.dataset.html !== html) { row.innerHTML = html; row.dataset.html = html; } // ritas inte om i onödan, då kan ett tryck gå förlorat
+}
+async function nearPos() {
+  if (drive.at && Date.now() - drive.at.t < 15000) return drive.at;
+  if (state.manual && onFoot()) return { lat: state.lat, lon: state.lon };
+  try { return await getPosition(10000); } catch (e) { const p = scenePos(); if (p) return p; throw e; }
+}
+async function findNear(kind) {
+  hideOffer();
+  closeScene();
+  stopSpeaking();
+  Object.assign(near, { kind, list: [], i: 0, step: 0, seen: new Set(), end: false });
+  speak('Ett ögonblick, jag letar.', 'Söker'); // direkt i trycket, det låser upp rösten på iPhone
+  return searchNear();
+}
+function nextNear() {
+  stopSpeaking();
+  hideOffer();
+  if (near.i + 1 < near.list.length) { near.i++; return nearSay(); }
+  return searchNear();
+}
+// Letar vidare utåt tills något hittas. Fel och tomma svar sägs också, annars vet den som kör inte vad som hände.
+async function searchNear() {
+  const run = ++near.run, def = NEAR[near.kind], old = near.list.length;
+  near.busy = near.kind;
+  near.unsure = false;
+  updateDrive();
+  let problem = '';
+  try {
+    const here = await nearPos();
+    while (near.step < def.km.length && near.list.length === old) {
+      const found = await nearStep(def, here, def.km[near.step], near.step === def.km.length - 1);
+      if (run !== near.run) return;
+      near.step++;
+      near.list.push(...found);
+    }
+  } catch (e) { problem = /HTTP|timeout|abort|Failed|fetch|network|JSON|svarar inte/i.test(`${e.name} ${e.message}`) ? 'Kartdatabasen svarar inte just nu. Försök igen om en liten stund.' : plainError(e); }
+  if (run !== near.run) return;
+  if (isSpeaking()) await waitFor(() => !isSpeaking() || run !== near.run, 4000);
+  if (run !== near.run) return;
+  near.busy = '';
+  if (near.list.length > old) { near.i = old; return nearSay(); }
+  if (near.unsure) problem ||= 'Kartdatabasen svarar inte just nu. Försök igen om en liten stund.';
+  if (!problem) near.end = true;
+  updateDrive();
+  const text = problem || (old ? 'Det var alla jag hittade.' : `Jag hittade inget inom ${def.km[def.km.length - 1]} kilometer.`);
+  drive.said = text;
+  speak(text, 'Närmaste');
+  updateDrive();
+}
+// Ett steg i sökningen. Det som ligger bakom bilen tas bara med i det sista steget, och kommer då sist.
+async function nearStep(def, here, km, last) {
+  const lane = laneAt(here.lat, here.lon);
+  // Under körning flyttas cirkeln framåt, så att den räcker längre åt rätt håll.
+  const b = lane && guide.dir.brg * Math.PI / 180, fwd = lane && !last ? km * 0.7 : 0;
+  const c = { lat: here.lat + fwd / 111.2 * Math.cos(b), lon: here.lon + fwd / (111.2 * Math.cos(here.lat * Math.PI / 180)) * Math.sin(b) };
+  const on = lane?.sec != null && trip.route;
+  const seen = near.seen, list = [];
+  for (const el of await nearFetch(def, c, km)) {
+    const t = el.tags || {}, lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+    if (lat == null || /^(private|no)$/.test(t.access || '') || t.disused === 'yes') continue;
+    const x = { name: t.name || t.brand || t.operator || def.kind, kind: t.amenity === 'fast_food' ? 'Snabbmat' : def.kind, lat, lon, hours: def.hours ? t.opening_hours || '' : '', known: !!def.hours, d: distKm(here.lat, here.lon, lat, lon) };
+    if (on) { const n = nearestOnRoute(trip.route, lat, lon); if (n.d < 3) x.sec = n.sec; }
+    x.behind = !!lane && lane.lead(x) < NEAR_TURN_S;
+    if (x.behind && !last) continue;
+    list.push(x);
+  }
+  list.sort((a, z) => a.behind - z.behind || a.d - z.d);
+  const pick = [];
+  for (const x of list) {
+    if (pick.length >= 12) break;
+    // Samma ställe kan vara ritat flera gånger, till exempel en laddplats med en punkt per stolpe.
+    const k = `${x.lat.toFixed(5)},${x.lon.toFixed(5)}`;
+    if (seen.has(k) || [...near.list, ...pick].some((p) => p.name === x.name && distKm(p.lat, p.lon, x.lat, x.lon) < 0.15)) continue;
+    pick.push(x);
+  }
+  await nearTimes(here, lane && guide.dir.brg, pick);
+  const now = Date.now();
+  for (const x of pick) { seen.add(`${x.lat.toFixed(5)},${x.lon.toFixed(5)}`); x.state = openAt(x.hours, new Date(now + x.min * 60000)); }
+  // Det som är stängt när man kommer fram hamnar efter det som är öppet.
+  const shut = (x) => x.state?.open === false;
+  return pick.filter((x) => x.min < Infinity).sort((a, z) => a.behind - z.behind || shut(a) - shut(z) || a.min - z.min);
+}
+async function nearFetch(def, c, km) {
+  const at = `(around:${Math.round(km * 1000)},${c.lat.toFixed(3)},${c.lon.toFixed(3)})`;
+  const main = overpass(`[out:json][timeout:20];(${def.q.map((f) => `nwr${at}${f};`).join('')});out tags center 1500;`, 12000, 1).then((r) => r.elements || []);
+  // Svarar kartservrarna långsamt frågas Nominatim också. Den har färre ställen, så är det tomt letar appen vidare
+  // längre bort, och hittas inget alls sägs det att kartan inte svarar.
+  const spare = async () => {
+    const dy = km / 111.2, dx = dy / Math.cos(c.lat * Math.PI / 180);
+    const r = await nominatim(`search?format=jsonv2&${def.osm}&viewbox=${c.lon - dx},${c.lat + dy},${c.lon + dx},${c.lat - dy}&bounded=1&limit=40&extratags=1`);
+    if (!r.length) return Promise.race([main, waitMs(6000).then(() => { throw new Error('HTTP 504'); })]).catch(() => { near.unsure = true; return []; });
+    return r.map((x) => ({ lat: Number(x.lat), lon: Number(x.lon), tags: { ...(x.extratags || {}), name: x.name, amenity: x.type } }));
+  };
+  let done = false;
+  main.then(() => { done = true; }, () => {});
+  await Promise.race([main.catch(() => {}), waitMs(7000)]);
+  return done ? main : Promise.any([main, spare()]).catch(() => { throw new Error('HTTP 504'); });
+}
+// Körtid och körsträcka till varje ställe. Färdriktningen skickas med, så att en rastplats på andra sidan motorvägen
+// får den tid det tar att vända. Svarar inte vägtjänsten används avståndet.
+async function nearTimes(here, brg, list) {
+  for (const x of list) { x.road = x.d * 1.3; x.min = Math.max(1, Math.round(x.road * (x.d > 10 ? 0.9 : 1.5))); }
+  if (!list.length) return;
+  const path = [here, ...list].map((p) => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`).join(';');
+  const url = `https://router.project-osrm.org/table/v1/driving/${path}?sources=0&annotations=duration,distance`;
+  const get = (u) => getJSON(u, {}, 5000);
+  let r = null;
+  try { r = await (brg == null ? get(url) : get(`${url}&bearings=${Math.round(brg) % 360},60${';'.repeat(list.length)}`).catch(() => get(url))); } catch { return; }
+  list.forEach((x, i) => {
+    const s = r.durations?.[0]?.[i + 1], m = r.distances?.[0]?.[i + 1];
+    if (s == null) { x.min = Infinity; return; } // ingen bilväg dit, till exempel en ö
+    x.min = Math.max(1, Math.round(s / 60));
+    if (m != null) x.road = Math.max(m / 1000, x.d);
+  });
+}
+function nearSay() {
+  const x = near.list[near.i], st = x.state;
+  const moving = !!laneAt(x.lat, x.lon);
+  const lead = x.behind ? 'Närmast, men bakom dig: ' : near.i ? 'Nästa: ' : moving ? 'Närmast framför dig: ' : 'Närmast: ';
+  const open = !st ? '' : !st.open ? 'Enligt kartan stängt när du kommer fram. ' : st.until ? `Enligt kartan öppet till ${st.until}. ` : 'Enligt kartan öppet dygnet runt. ';
+  const dist = fmtDist(x.road).replace(' km', ' kilometer').replace(' m', ' meter');
+  near.end = near.i + 1 >= near.list.length && near.step >= NEAR[near.kind].km.length;
+  const info = [x.kind, ...(!x.known ? [] : [!st ? 'Öppettider saknas' : !st.open ? 'Stängt' : st.until ? `Öppet till ${st.until}` : 'Öppet dygnet runt'])];
+  const listen = voiceReplyOn();
+  showOffer({ name: x.name === x.kind ? i18n.t(x.kind, true) : x.name, lat: x.lat, lon: x.lon, kind: x.kind, wiki: '', near: true, ahead: moving && !x.behind, road: `${fmtMin(x.min)} · ${fmtDist(x.road)}`, info });
+  const ask = !listen ? 'Vill du åka dit? Tryck på Åk dit.' : near.end ? 'Säg ja eller nej. Vill du åka dit?' : 'Säg ja, nej eller nästa. Vill du åka dit?';
+  const what = x.name === x.kind ? x.name : `${x.name}, ${x.kind.toLowerCase()}`;
+  speak(`${lead}${what}, om ungefär ${spokenMin(x.min)}, ${dist} härifrån. ${open}${ask}`, 'Närmaste');
+  if (listen) voice.pending = 'offer';
+  updateDrive();
+}
 // "Berätta": det som ligger närmast visas om det har en säker bild, annars orten.
 function hereScene() {
   if (!drive.on || state.lat == null) return;
@@ -5413,7 +5581,9 @@ document.addEventListener('click', (e) => {
   else if (a === 'go') goOffer();
   else if (a === 'more') { if (guide.offer) tellMore(guide.offer); }
   else if (a === 'no') { tasteFeedback(guide.offer, -1); hideOffer(); stopSpeaking(); }
-  else if (a === 'quiet') { stopSpeaking(); if (drive.scene && !drive.scene.offer) closeScene(); updateDrive(); }
+  else if (a === 'near') findNear(b.dataset.near);
+  else if (a === 'near-more') { near.open = !near.open; renderNear(); sceneFit(); }
+  else if (a === 'quiet') { near.run++; near.busy = ''; stopSpeaking(); if (drive.scene && !drive.scene.offer) closeScene(); updateDrive(); }
   else if (a === 'mic') { if (voice.rec) voice.rec.stop(); else { stopSpeaking(); listenCommand('free'); } }
 });
 
