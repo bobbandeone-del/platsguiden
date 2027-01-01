@@ -2337,6 +2337,7 @@ const SPOKEN = [
   [/ kilometer härifrån/g, ' kilometres from here', ' Kilometer von hier'],
   [/ meter härifrån/g, ' metres from here', ' Meter von hier'],
   [/alldeles i närheten/g, 'very close by', 'ganz in der Nähe'],
+  [/Längre fram: /g, 'Further ahead: ', 'Weiter vorn: '],
   [/På din rutt: /g, 'On your route: ', 'Auf deiner Route: '],
   [/Här i närheten: /g, 'Nearby: ', 'In der Nähe: '],
   [/Nu kommer du till (.+?) i (.+?)\. /g, 'You are now arriving in $1 in $2. ', 'Du kommst jetzt nach $1 in $2. '],
@@ -2444,7 +2445,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 81; // höj när en fil i lang/ ändras
+const PACK_VERSION = 82; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

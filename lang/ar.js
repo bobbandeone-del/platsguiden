@@ -2321,6 +2321,7 @@ export default {
     " kilometres from here": " كيلومتر من هنا",
     " metres from here": " متر من هنا",
     "very close by": "قريب جدًا",
+    "Further ahead: ": "أمامك: ",
     "On your route: ": "على مسارك: ",
     "Nearby: ": "بالقرب منك: ",
     "You are now arriving in $1 in $2. ": "أنت تصل الآن إلى $1 في $2. ",
