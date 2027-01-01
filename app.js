@@ -8,7 +8,7 @@ import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=60';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=5';
 import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=22';
-import * as i18n from './i18n.js?v=87';
+import * as i18n from './i18n.js?v=88';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=6';
 import * as places from './places.js?v=5';
 import { PARTNERS, partnerOn, partnerUrl } from './partners.js?v=4';
@@ -1731,14 +1731,19 @@ async function tellMore(o) {
   let text = '';
   try {
     const w = o.wiki ? parseWikiUrl(o.wiki) : null;
-    text = await spokenSummary(w || { lang: state.lang, title: o.name });
+    text = !w && o.about ? o.about : await spokenSummary(w || { lang: state.lang, title: o.name });
   } catch { /* ingen text */ }
-  const near = state.lat != null ? ` Det ligger ${spokenDist(distKm(state.lat, state.lon, o.lat, o.lon))}.` : '';
+  text ||= o.about || '';
   const body = text ? (storyOn() ? await maybeStory(`${o.name}. ${text}`) : `${o.name}. ${text}`) : `Jag hittade inte mer om ${o.name}.`;
   if (drive.scene) drive.scene.hold = false;
   if (id !== narrationId || guide.offer !== o) return; // svarade nej, tryckte Tyst eller åkte medan texten hämtades
-  voice.pending = voiceReplyOn() ? 'offer' : null;
-  speak(`${body}${near} Vill du åka dit?`, o.name);
+  // Hinner man köra förbi medan texten läses ställs inte frågan igen.
+  const here = scenePos(), lane = o.ahead && here && laneAt(here.lat, here.lon);
+  if (lane && !lane.inTime(o, body.length / 14 + 20)) speak(body, o.name);
+  else {
+    voice.pending = voiceReplyOn() ? 'offer' : null;
+    speak(`${body}${here ? ` Det ligger ${spokenDist(distKm(here.lat, here.lon, o.lat, o.lon))}.` : ''} Vill du åka dit?`, o.name);
+  }
   updateDrive();
 }
 
@@ -3320,17 +3325,18 @@ function offlineCard() {
 function offlineNext(lat, lon, cfg, wanted) {
   const p = getOffline();
   if (!p) return null;
-  const s = p.sights.map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => c.d <= Math.max(cfg.km, 3) && !guide.told.has('r' + c.x.name)).sort((a, b) => a.d - b.d)[0];
-  if (s) { guide.told.add('r' + s.x.name); return { title: s.x.name, at: s.x, text: `På din rutt: ${s.x.name}, ${spokenDist(s.d)}. ${s.x.text}` }; }
-  const far = p.sights.find((x) => x.detour && detourDue(x, lat, lon) && (isPicked(x) || wanted(x)));
+  const lane = laneAt(lat, lon);
+  const s = p.sights.map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => (lane ? !c.x.detour && lane.sees(c.x, Math.max(cfg.km, 3)) : c.d <= Math.max(cfg.km, 3)) && !guide.told.has('r' + c.x.name)).sort((a, b) => a.d - b.d)[0];
+  if (s) { guide.told.add('r' + s.x.name); if (lane) return aheadAsk(s.x, s.x.name, s.d, s.x.text, 'r' + s.x.name, true); return { title: s.x.name, at: s.x, text: `På din rutt: ${s.x.name}, ${spokenDist(s.d)}. ${s.x.text}` }; }
+  const far = p.sights.find((x) => x.detour && detourDue(x, lat, lon, lane) && (isPicked(x) || wanted(x)));
   if (far) return detourStory(far, far.text);
   if (!cfg.only) {
     const t = p.towns.map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => c.d < 4 && c.x.name !== guide.town && !guide.told.has('t' + c.x.name)).sort((a, b) => a.d - b.d)[0];
     if (t) { guide.town = t.x.name; guide.told.add('t' + t.x.name); return { title: t.x.name, text: `Nu kommer du till ${t.x.name}${t.x.muni && t.x.muni !== t.x.name ? ` i ${t.x.muni}` : ''}. ${t.x.text}` }; }
   }
   const pl = p.places.filter((x) => !guide.told.has(x.name) && GUIDE_WORTHY.test(`${x.name} ${x.description} ${x.text.slice(0, 200)}`) && wanted({ name: x.name, description: `${x.description} ${x.text.slice(0, 200)}` }))
-    .map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => c.d <= cfg.km).sort((a, b) => a.d - b.d)[0];
-  if (pl) { guide.told.add(pl.x.name); return { title: pl.x.name, at: pl.x, text: `${pl.x.name}, ${spokenDist(pl.d)}. ${pl.x.text}` }; }
+    .map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon) })).filter((c) => (lane ? lane.sees(c.x, cfg.km) : c.d <= cfg.km)).sort((a, b) => a.d - b.d)[0];
+  if (pl) { guide.told.add(pl.x.name); if (lane) return aheadAsk({ ...pl.x, desc: pl.x.description }, pl.x.name, pl.d, pl.x.text, pl.x.name); return { title: pl.x.name, at: pl.x, text: `${pl.x.name}, ${spokenDist(pl.d)}. ${pl.x.text}` }; }
   return null;
 }
 
@@ -4727,7 +4733,7 @@ const guideCfg = () => ({
 const offerAsk = (listen) => (listen ? 'Säg ja, nej eller berätta mer. Vill du åka dit?' : 'Vill du åka dit? Tryck på Åk dit.');
 async function guideSay(text, title, at, scene) {
   const { mode } = guideCfg();
-  const offer = at?.lat != null && at?.lon != null ? { name: at.name || title, lat: Number(at.lat), lon: Number(at.lon), kind: at.kind || '', eta: at.eta ?? null, sec: at.sec ?? null, extra: at.detour ? at.extra : null, wiki: at.wiki || '' } : null;
+  const offer = at?.lat != null && at?.lon != null ? { name: at.name || title, lat: Number(at.lat), lon: Number(at.lon), kind: at.kind || '', eta: at.eta ?? null, sec: at.sec ?? null, extra: at.detour ? at.extra : null, wiki: at.wiki || '', cat: at.cat, ahead: !!at.ahead, about: at.about || '' } : null;
   const listen = offer && mode !== 'notify' && voiceReplyOn();
   if (offer) { showOffer(offer); text = `${text.trim()} ${offerAsk(listen)}`; }
   else if (scene) setScene(scene);
@@ -4860,22 +4866,87 @@ function noteTrack(lat, lon, now) {
   const old = track.find((p) => now - p.t >= 15000);
   if (old && distKm(old.lat, old.lon, lat, lon) / ((now - old.t) / 3600000) > 10) lastFast = now;
   track.push({ lat, lon, t: now });
+  const from = track.findLast((p) => distKm(p.lat, p.lon, lat, lon) >= 0.12);
+  if (from) guide.dir = { brg: bearing(from.lat, from.lon, lat, lon), at: now };
 }
 const onFoot = () => Date.now() - lastFast > 90000;
+// ---------- Framför bilen: under körning föreslås bara det man hinner svänga av till ----------
+const LEAD_MIN_S = 80;  // så långt före måste frågan komma: ungefär 20 s för fråga och svar, och minst en minut kvar
+const LEAD_MAX_S = 320; // längre fram än så är det för tidigt att fråga
+const LEAD_LATE_S = 50; // gränsen precis innan uppläsningen, när hämtningen har tagit tid
+// Vägen framåt: null till fots och innan färdriktningen är känd. Ligger bilen på den uträknade rutten räknas tiden
+// längs den, annars rakt fram i färdriktningen.
+function laneAt(lat, lon) {
+  const dir = guide.dir, now = Date.now();
+  if (onFoot() || !dir || now - dir.at > 600000) return null;
+  // Snittet över den senaste minuten och telefonens egen fart, den högsta gäller så att frågan inte kommer för sent.
+  const old = track[0], secs = old ? (now - old.t) / 1000 : 0;
+  const avg = secs >= 10 ? distKm(old.lat, old.lon, lat, lon) / secs * 3600 : 0;
+  const kmh = Math.min(150, Math.max(30, avg, now - lastSpeed.at < 15000 ? lastSpeed.kmh : 0));
+  const angle = (b) => Math.abs(((b - dir.brg + 540) % 360) - 180);
+  const min = kmh * LEAD_MIN_S / 3600, max = Math.max(3, Math.min(10, kmh * LEAD_MAX_S / 3600));
+  let sec = null;
+  if (trip.route) {
+    const n = nearestOnRoute(trip.route, lat, lon), next = trip.route.coords[trip.route.t.findIndex((t) => t > n.sec + 30)];
+    if (n.d < 0.5 && next && angle(bearing(lat, lon, next.lat, next.lon)) < 90) sec = n.sec;
+  }
+  const lane = {
+    min, max, sec,
+    at(x) {
+      const d = distKm(lat, lon, x.lat, x.lon), a = angle(bearing(lat, lon, x.lat, x.lon)) * Math.PI / 180;
+      return { d, along: d * Math.cos(a), across: d * Math.sin(a) };
+    },
+    // Sekunder tills man är vid platsen. Negativt: den är passerad.
+    lead: (x) => (sec != null && x.sec != null ? x.sec - sec : lane.at(x).along / kmh * 3600),
+    // Går platsen att föreslå nu? side: så långt från vägen får den ligga.
+    sees(x, side) {
+      const lead = lane.lead(x);
+      if (sec != null && x.sec != null) return lead >= LEAD_MIN_S && lead <= LEAD_MAX_S;
+      const { along, across } = lane.at(x);
+      return lead >= LEAD_MIN_S && along <= max && across <= Math.min(side, along);
+    },
+    inTime: (x, secs = LEAD_LATE_S) => lane.lead(x) >= secs && (x.sec != null || lane.at(x).across <= lane.at(x).along),
+    // Mitten av sträckan framför, så att en sökning räcker åt rätt håll även i en stad.
+    mid() {
+      const km = (min + max) / 2, b = dir.brg * Math.PI / 180;
+      return { lat: lat + km / 111.2 * Math.cos(b), lon: lon + km / (111.2 * Math.cos(lat * Math.PI / 180)) * Math.sin(b), km: max > 6 ? 10 : 5 };
+    },
+  };
+  return lane;
+}
+// Under körning nämns platsen bara kort före frågan. Hela berättelsen (about) kommer vid "berätta mer".
+function aheadAsk(x, name, d, about, key, route) {
+  const first = firstSentences(x.desc || about || '', 1);
+  const short = first.length > 160 ? '' : capFirst(first);
+  return { title: name, key, at: { ...x, name, ahead: true, about }, text: `${route ? 'På din rutt' : 'Längre fram'}: ${name}, ${spokenDist(d)}. ${short}${short && !/[.!?。！？।؟]$/.test(short) ? '.' : ''}` };
+}
+function untell(key) { guide.told.delete(key); delete toldStore[key]; }
+// Frågan försvinner när platsen är passerad, men aldrig mitt i ett svar eller en berättelse.
+function dropPassed(lat, lon) {
+  const o = guide.offer;
+  if (!o?.ahead) return;
+  const d = distKm(lat, lon, o.lat, o.lon);
+  o.closest = Math.min(o.closest ?? d, d);
+  const lane = laneAt(lat, lon);
+  if (lane && lane.at(o).along < 0 && d > o.closest + 0.2 && !isSpeaking() && !voice.rec && !voice.pending) hideOffer();
+}
 async function onGuidePos(lat, lon) {
-  if (guide.on) { guide.at = { lat, lon }; notePassed(lat, lon); sceneMove(); }
+  if (guide.on) { guide.at = { lat, lon }; noteTrack(lat, lon, Date.now()); notePassed(lat, lon); dropPassed(lat, lon); sceneMove(); }
   if (!guide.on || guide.busy) return;
   collectNearby(lat, lon, (trip.sights || []).map((x) => ({ name: x.name, lat: x.lat, lon: x.lon, kind: x.kind })));
   const now = Date.now();
-  noteTrack(lat, lon, now);
   // Medan appen pratar eller lyssnar väntar guiden, men sträckan räknas inte som genomsökt.
   if (voice.rec && now - voice.at > 20000) voice.rec = null; // telefonen sa aldrig att den slutat lyssna
   if (isSpeaking() || voice.rec || drive.scene?.hold) { guide.quietAt = now; return; }
   if (now - guide.quietAt < GUIDE_PAUSE_MS || now < guide.retryAt) return;
   if (guide.last && distKm(guide.last.lat, guide.last.lon, lat, lon) < (onFoot() ? GUIDE_STEP_FOOT : GUIDE_STEP_KM)) return;
+  if (!onFoot() && !laneAt(lat, lon)) return; // färdriktningen är inte känd än
   guide.busy = true;
   try {
     const r = await guideNext(lat, lon);
+    // Hämtningen kan ha tagit tid: är det för sent nu sägs inget, och guiden letar vidare direkt.
+    const lane = r?.at?.ahead && laneAt(guide.at.lat, guide.at.lon);
+    if (lane && !lane.inTime(r.at)) { untell(r.key); return; }
     // Till fots kan flera saker ligga på samma ställe, så då letar guiden vidare efter pausen.
     guide.last = r?.close ? null : { lat, lon };
     const text = typeof r === 'string' ? r : r?.text;
@@ -4889,7 +4960,7 @@ async function guideNext(lat, lon) {
   if (!navigator.onLine) return offlineNext(lat, lon, cfg, wanted);
   try { return await guideOnline(lat, lon, cfg, wanted); } catch (e) { const o = offlineNext(lat, lon, cfg, wanted); if (o) return o; throw e; }
 }
-const detourDue = (x, lat, lon) => x.leave && !guide.told.has('r' + x.name) && distKm(lat, lon, x.leave.lat, x.leave.lon) < 3;
+const detourDue = (x, lat, lon, lane) => x.leave && !(lane?.sec != null && lane.lead(x) < LEAD_MIN_S) && !guide.told.has('r' + x.name) && distKm(lat, lon, x.leave.lat, x.leave.lon) < 3;
 function detourStory(x, about) {
   guide.told.add('r' + x.name);
   return { title: x.name, at: x, text: `Snart kan du göra en avstickare till ${x.name}. Den tar ungefär ${spokenMin(x.extra)} extra. ${about}` };
@@ -4897,7 +4968,9 @@ function detourStory(x, about) {
 async function guideOnline(lat, lon, cfg, wanted) {
   // 1. Egna och delade platser
   // Tips från andra användare tas bara när du är nära, så att de inte tränger undan det som är känt.
-  const own = ownNear(lat, lon, Math.min(cfg.km, 2)).find((o) => (o.src !== 'public' || o.dist <= 0.5) && !guide.told.has('o' + o.id));
+  const lane = laneAt(lat, lon);
+  const own = ownNear(lat, lon, lane ? lane.max * 1.5 : Math.min(cfg.km, 2)).find((o) => (lane ? lane.sees(o, o.src === 'public' ? 0.5 : Math.min(cfg.km, 2)) : o.src !== 'public' || o.dist <= 0.5) && !guide.told.has('o' + o.id));
+  if (own && lane) { guide.told.add('o' + own.id); return aheadAsk(own, own.name, own.dist, own.desc || '', 'o' + own.id); }
   if (own) { guide.told.add('o' + own.id); return { title: own.name, at: own, text: `Här i närheten: ${own.name}. ${own.desc || ''}` }; }
   // Till fots: det som ligger allra närmast först, även små platser
   const foot = onFoot();
@@ -4907,17 +4980,18 @@ async function guideOnline(lat, lon, cfg, wanted) {
     const near = trip.sights
       .filter((x) => x.lat != null && !guide.told.has('r' + x.name) && (trip.picked.some((p) => p.name === x.name) || wanted(x)))
       .map((x) => ({ x, d: distKm(lat, lon, x.lat, x.lon), picked: trip.picked.some((p) => p.name === x.name) }))
-      .filter((c) => c.d <= Math.max(cfg.km, 3))
-      .sort((a, b) => (b.picked - a.picked) || a.d - b.d)[0];
+      .filter((c) => (lane ? !c.x.detour && lane.sees(c.x, Math.max(cfg.km, 3)) : c.d <= Math.max(cfg.km, 3)))
+      .sort((a, b) => (b.picked - a.picked) || (lane ? lane.lead(a.x) - lane.lead(b.x) : a.d - b.d))[0];
     if (near) {
       guide.told.add('r' + near.x.name);
       let about = near.x.desc || '';
       if (!about && near.x.wiki) { try { const w = parseWikiUrl(near.x.wiki); if (w) about = firstSentences(await spokenSummary(w), 2); } catch { /* utan text */ } }
+      if (lane) return aheadAsk(near.x, near.x.name, near.d, about, 'r' + near.x.name, true);
       return { title: `Snart: ${near.x.name}`, at: near.x, text: `På din rutt: ${near.x.name}, ${spokenDist(near.d)}. ${about}` };
     }
   }
   // En längre avstickare säger guiden till om innan man passerar avfarten, inte när man är nära platsen.
-  const far = (trip.sights || []).find((x) => x.detour && detourDue(x, lat, lon) && (isPicked(x) || wanted(x)));
+  const far = (trip.sights || []).find((x) => x.detour && detourDue(x, lat, lon, lane) && (isPicked(x) || wanted(x)));
   if (far) {
     let about = far.desc || '';
     if (!about && far.wiki) { try { const w = parseWikiUrl(far.wiki); if (w) about = firstSentences(await spokenSummary(w), 2); } catch { /* utan text */ } }
@@ -4944,7 +5018,7 @@ async function guideOnline(lat, lon, cfg, wanted) {
   // 4. Något intressant i närheten
   // Valt språk först. Finns inget där provas engelska Wikipedia, och texten översätts om det går.
   for (const wl of state.lang === 'en' ? ['en'] : [state.lang, 'en']) {
-    const hit = await guideNearby(wl, lat, lon, foot ? { ...cfg, km: Math.min(cfg.km, 1) } : cfg, wanted);
+    const hit = await guideNearby(wl, lat, lon, foot ? { ...cfg, km: Math.min(cfg.km, 1) } : cfg, wanted, lane);
     if (hit) return hit;
   }
   return '';
@@ -5011,9 +5085,9 @@ async function guideTexts(wl, items) {
   // Hänvisningar som "För teatern i Göteborg, se Folkteatern" ska inte läsas upp.
   need.forEach((x) => { x.text = (got.get(x.title) || '').replace(/^(?:(?:För|For) [^\n]*(?:, se |, see )[^\n]*\n+)+/, ''); });
 }
-async function guideNearby(wl, lat, lon, cfg, wanted) {
-  const km = Math.min(cfg.km, 10);
-  const pool = await guidePool(wl, lat, lon, km);
+async function guideNearby(wl, lat, lon, cfg, wanted, lane) {
+  const km = Math.min(cfg.km, 10), mid = lane?.mid();
+  const pool = mid ? await guidePool(wl, mid.lat, mid.lon, mid.km) : await guidePool(wl, lat, lon, km);
   const near = Math.max(Math.min(km, pool.reach), 0.5);
   // Poäng: typ av plats, hur mycket som finns skrivet, dina intressen, vad du har gillat förut, minus avståndet.
   // Smaken påverkar bara ordningen, så att några nej aldrig gör guiden tyst.
@@ -5021,30 +5095,34 @@ async function guideNearby(wl, lat, lon, cfg, wanted) {
     const text = `${x.title} ${kindOf(x.desc)} ${(x.text || '').slice(0, 200)}`;
     const d = distKm(lat, lon, x.lat, x.lon);
     const { cat, base } = guideKind(text);
+    const p = lane?.at(x), away = p ? (p.along - lane.min) / (lane.max - lane.min) + p.across / km : (d / near) * 2;
     const known = Math.max(0, Math.min(3, Math.log2(Math.max(x.len, 1) / 4000)));
-    const worth = base + known * 0.8 + interestBoost({ name: x.title, description: x.desc, kind: '' }) * 1.5 - (d / near) * 2;
+    const worth = base + known * 0.8 + interestBoost({ name: x.title, description: x.desc, kind: '' }) * 1.5 - away;
     const ok = GUIDE_WORTHY.test(text) || cat !== 'annat' || x.len >= 8000;
-    return { x, d, cat, ok, worth, sc: worth + (taste[cat] || 0) * 0.4 - (cat === guide.lastCat ? 0.6 : 0) };
+    return { x, d, cat, ok, worth, step: p ? Math.floor(p.along * 2) : 0, sc: worth + (taste[cat] || 0) * 0.4 - (cat === guide.lastCat ? 0.6 : 0) };
   };
   const rank = (list) => list.map(rate).sort((a, b) => b.sc - a.sc);
-  const fresh = pool.list.filter((x) => !guide.told.has(x.title) && !guide.told.has('r' + x.title) && !guideDull(x) && distKm(lat, lon, x.lat, x.lon) <= km);
+  const fresh = pool.list.filter((x) => !guide.told.has(x.title) && !guide.told.has('r' + x.title) && !guideDull(x) && (lane ? lane.sees(x, km) : distKm(lat, lon, x.lat, x.lon) <= km));
   const wants = (x) => wanted({ name: x.title, description: `${x.desc} ${(x.text || '').slice(0, 200)}` });
   // Det bästa som redan syns på titeln först, sedan resten, så att texter bara hämtas för de tjugo mest lovande.
   const top = rank(fresh).sort((a, b) => (b.ok && wants(b.x)) - (a.ok && wants(a.x)) || b.sc - a.sc).slice(0, 20).map((c) => c.x);
   await guideTexts(wl, top);
-  const best = rank(top).find((c) => c.ok && c.worth >= 0 && wants(c.x) && (c.x.text || c.x.desc));
+  // Under körning kommer det som ligger närmast framför bilen först, i steg om en halv kilometer.
+  const best = rank(top).filter((c) => c.ok && c.worth >= 0 && wants(c.x) && (c.x.text || c.x.desc)).sort((a, b) => a.step - b.step)[0];
   if (!best) return '';
   guide.lastCat = best.cat;
   const { title } = best.x;
   guide.told.add(title);
-  let about = cleanIntro(best.x.text || capFirst(best.x.desc));
+  let about = cleanIntro(best.x.text || capFirst(best.x.desc)), desc = best.x.desc;
   const name = title;
   if (wl !== state.lang) {
     // Utan Google-nyckel läses bara namnet, eftersom den engelska texten inte passar rösten.
     let done = false;
-    if (canTranslate()) { try { about = (await translate([about], wl, state.lang, [title]))[0]; done = true; } catch { /* bara namnet */ } }
+    if (canTranslate()) { try { [about, desc] = await translate([about, desc || about], wl, state.lang, [title]); done = true; } catch { /* bara namnet */ } }
     about = done ? `${about} Översatt från engelska.` : 'Det finns bara en engelsk artikel om det här.';
+    if (!done) desc = '';
   }
+  if (lane) return aheadAsk({ lat: best.x.lat, lon: best.x.lon, cat: best.cat, wiki: wikiUrl(wl, title), desc }, name, best.d, about, title);
   return { title: name, at: { name, cat: best.cat, lat: best.x.lat, lon: best.x.lon, wiki: wikiUrl(wl, title) }, text: `${name}, ${spokenDist(best.d)}. ${about}` };
 }
 

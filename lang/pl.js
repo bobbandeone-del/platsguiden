@@ -2313,6 +2313,7 @@ export default {
     " kilometres from here": " km stąd",
     " metres from here": " m stąd",
     "very close by": "bardzo blisko",
+    "Further ahead: ": "Dalej na trasie: ",
     "On your route: ": "Na twojej trasie: ",
     "Nearby: ": "W pobliżu: ",
     "You are now arriving in $1 in $2. ": "Wjeżdżasz do miejscowości $1, gmina $2. ",

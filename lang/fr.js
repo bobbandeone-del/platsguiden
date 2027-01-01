@@ -2313,6 +2313,7 @@ export default {
     " kilometres from here": " kilomètres d’ici",
     " metres from here": " mètres d’ici",
     "very close by": "tout près",
+    "Further ahead: ": "Plus loin : ",
     "On your route: ": "Sur ton trajet : ",
     "Nearby: ": "Tout près : ",
     "You are now arriving in $1 in $2. ": "Tu arrives maintenant à $1, $2. ",
