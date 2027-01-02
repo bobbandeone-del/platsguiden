@@ -8,7 +8,7 @@ import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
 import * as tours from './tours.js?v=62';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=5';
 import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=24';
-import * as i18n from './i18n.js?v=93';
+import * as i18n from './i18n.js?v=94';
 import { NEAR, NEAR_FIRST, NEAR_MORE, nearKind, openAt, LESS } from './near.js?v=1';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=6';
 import * as places from './places.js?v=5';
@@ -374,11 +374,27 @@ async function wholeTown(ent) {
   return parent && isA(parent, MUNICIPALITY) && titles.some((l) => names.some((n) => l === n || l.startsWith(`${n} `) || l.startsWith(`${n}s `))) ? parent : ent;
 }
 
+// Orter där en granskad felrapport har visat att kartan pekar på fel område (firebase/places/reports.js). Saknas listan gäller kartan.
+async function corrected(qid) {
+  const url = 'https://firestore.googleapis.com/v1/projects/platsguiden/databases/(default)/documents/config/corrections', key = 'https://cache.platsguiden/corrections';
+  let use = 'caches' in window ? await cacheGet(key, 6 * 3600 * 1000) : undefined;
+  if (!use) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(4000) });
+      if (!r.ok && r.status !== 404) return qid;
+      use = Object.fromEntries(Object.entries((r.ok ? await r.json() : {}).fields?.use?.mapValue?.fields || {}).map(([k, v]) => [k, v.stringValue]));
+      if ('caches' in window) cachePut(key, use);
+    } catch { return qid; }
+  }
+  return /^Q\d+$/.test(use[qid] || '') ? use[qid] : qid;
+}
+
 async function loadCity() {
   const run = placeRun, stale = () => run !== placeRun;
   let qid = state.settlement?.wikidata;
   let title = null, lang = state.lang;
   if (qid) {
+    qid = await corrected(qid);
     const wd = await getJSON(entityUrl(qid));
     const ent = wd.entities?.[qid] && await wholeTown(wd.entities[qid]);
     if (stale()) return;
@@ -5388,13 +5404,24 @@ function reportHead(x) {
   const own = rest || (kind ? '' : x.place);
   return [kind && `<span>${kind}</span>`, own && `<span class="${/^(Tur|Intresse): /.test(own) ? '' : 'no-i18n'}">${esc(own)}</span>`].filter(Boolean).join(': ') || 'Allmänt';
 }
+// Vad den automatiska kontrollen kom fram till. Den är till för granskaren, den som skickade in rapporten ser den inte.
+const VERDICTS = {
+  fixed: '✅ Rapporten stämmer. Rättat automatiskt.', right: '⚠️ Rapporten stämmer, men är inte rättad.', solved: '✅ Källan säger som rapporten, och appen visar det nu.',
+  both: 'ℹ️ Båda uppgifterna finns i källan, men de gäller olika områden.', wrong: '❌ Källan stöder inte rapporten.', app: '🛠 Gäller appen, inte fakta. Behöver läsas av en person.', unclear: '❔ Gick inte att kontrollera automatiskt.',
+};
+function verdictHtml(a) {
+  if (!VERDICTS[a?.verdict]) return '';
+  const num = (x) => `${esc(x.name)}: ${a.about === 'founded' ? esc(x.value) : fmtNum(x.value)}${x.year ? ` (${esc(x.year)})` : ''}`;
+  const src = (a.sources || []).filter((s) => /^https:\/\//.test(s.url)).map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}: ${esc(s.title)}</a>`).join(' · ');
+  return `<div class="verdict"><p><b>${VERDICTS[a.verdict]}</b></p>${[a.shown, a.found].filter((x) => x?.value != null).map((x) => `<p class="meta no-i18n">${num(x)}</p>`).join('')}${a.quote ? `<p class="meta no-i18n">”${esc(a.quote)}”</p>` : ''}${src ? `<p class="meta no-i18n">${src}</p>` : ''}</div>`;
+}
 function reportsCard() {
   const r = reports.list;
   const notifyOn = 'Notification' in window && Notification.permission === 'granted';
   const d = (t) => new Date(t).toLocaleString(dateLang(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return `<div class="card" id="reports-card"><div class="card-head"><h2>Synpunkter och felrapporter</h2><button class="link inline" data-rep="load">${r ? 'Uppdatera' : 'Visa'}</button></div>
     ${reports.loading ? '<p class="meta">Hämtar…</p>' : ''}${reports.error ? `<p class="meta err">${esc(reports.error)}</p>` : ''}
-    ${r ? (r.length ? shortList('rapporter', r.map((x) => `<div class="item nofold"><div class="item-main"><h3>${reportHead(x)}</h3><div class="meta">${x.byName ? `<span class="no-i18n">${esc(x.byName)}</span>` : '<span>anonym</span>'} · <span class="no-i18n">${d(x.at)}</span> · <span>${esc(REPORT_VIEWS[x.view] || x.view)}</span>${x.lat ? ` · <a href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">plats</a>` : ''}</div><p class="no-i18n">${esc(x.text)}</p></div>
+    ${r ? (r.length ? shortList('rapporter', r.map((x) => `<div class="item nofold"><div class="item-main"><h3>${reportHead(x)}</h3><div class="meta">${x.byName ? `<span class="no-i18n">${esc(x.byName)}</span>` : '<span>anonym</span>'} · <span class="no-i18n">${d(x.at)}</span> · <span>${esc(REPORT_VIEWS[x.view] || x.view)}</span>${x.lat ? ` · <a href="${esc(mapsUrl(x.lat, x.lon))}" target="_blank" rel="noopener">plats</a>` : ''}</div><p class="no-i18n">${esc(x.text)}</p>${verdictHtml(x.auto)}</div>
       <div class="item-actions"><button class="link inline" data-rep="done" data-id="${esc(x.id)}">Klar</button></div></div>`), 5) : '<p class="meta">Inga nya rapporter.</p>') : '<p class="meta">Det testarna rapporterar hamnar här.</p>'}
     <p class="meta">${notifyOn ? '🔔 Du får en notis när en ny rapport kommer, så länge appen är öppen eller ligger i bakgrunden.' : '<button class="link inline" data-rep="notify">🔔 Få en notis vid nya rapporter</button>'}</p></div>`;
 }
