@@ -40,6 +40,7 @@ export const blockOf = (s) => BLOCKS.find((b) => b.k === kindOf(s)) || BLOCKS[0]
 // steps: [byggsten, tillägg till steget]. ch i tillägget läggs ihop med byggstenens. Texterna översätts till skaparens språk.
 export const TEMPLATES = [
   { k: 'tour', icon: 'play', label: 'Guidad tur', help: 'Visa runt i en stad, längs en stig eller i ditt eget kvarter.', types: ['guide'], steps: [['story']] },
+  { k: 'dayout', icon: 'cal', label: 'Utflyktsdag', help: 'En hel dag med ställen du gillar: saker att göra, mat och sevärdheter.', types: ['utflykt'], mode: 'drive', steps: [['story']] },
   { k: 'idol', icon: 'feet', label: 'I en idols fotspår', help: 'Platserna som formade någon du beundrar. Eller ditt eget liv, om det är dig de följer.', types: ['guide'], themes: ['fotspar'],
     steps: ['Barndomen', 'Där drömmen började', 'Genombrottet', 'Platsen som fansen vill se'].map((name) => ['story', { name }]) },
   { k: 'quiz', icon: 'quiz', label: 'Quiz', help: 'Skriv egna frågor och svar, för festen, bilen eller soffan.', types: ['quiz'],

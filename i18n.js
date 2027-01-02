@@ -1140,6 +1140,25 @@ const ROWS = [
   ['Upptäck', 'Discover', 'Entdecken'],
   ['Turer & äventyr', 'Tours & adventures', 'Touren & Abenteuer'],
   ['Guidad tur', 'Guided tour', 'Geführte Tour'],
+  ['Utflyktsdag', 'Day out', 'Ausflugstag'],
+  ['En hel dag med ställen du gillar: saker att göra, mat och sevärdheter.', 'A whole day of places you like: things to do, food and sights.', 'Ein ganzer Tag mit Orten, die du magst: Aktivitäten, Essen und Sehenswürdigkeiten.'],
+  ['Gör om till en egen utflyktsdag', 'Turn into your own day out', 'Zu deinem eigenen Ausflugstag machen'],
+  ['Byt ställen, lägg till tips och dela med andra.', 'Swap places, add tips and share with others.', 'Orte austauschen, Tipps ergänzen und mit anderen teilen.'],
+  ['Stanna', 'Stay', 'Aufenthalt'],
+  ['Så ser dagen ut', 'The plan for the day', 'So sieht der Tag aus'],
+  ['Restiderna är uppskattade.', 'Travel times are estimates.', 'Die Fahrzeiten sind geschätzt.'],
+  ['Ingen har delat en utflyktsdag än. Bli först!', 'No one has shared a day out yet. Be the first!', 'Noch hat niemand einen Ausflugstag geteilt. Sei die erste Person!'],
+  ['Egna utflyktsdagar', 'Make your own day out', 'Eigene Ausflugstage'],
+  ['Sätt ihop en dag med ställen du gillar. Dela den med vänner, eller låt alla hitta den och ge den betyg.', 'Put together a day of places you like. Share it with friends, or let everyone find it and rate it.', 'Stell einen Tag mit Orten zusammen, die du magst. Teile ihn mit Freunden, oder lass ihn alle finden und bewerten.'],
+  ['Skapa en utflyktsdag', 'Create a day out', 'Ausflugstag erstellen'],
+  ['Dina utflyktsdagar', 'Your days out', 'Deine Ausflugstage'],
+  ['Andras utflyktsdagar', 'Days out by others', 'Ausflugstage von anderen'],
+  ['Har ni varit på utflykten? Då kan du ge den betyg.', 'Have you been on this day out? Then you can rate it.', 'Habt ihr den Ausflug gemacht? Dann kannst du ihn bewerten.'],
+  ['Vi har gjort den', 'We have done it', 'Wir haben ihn gemacht'],
+  ['T.ex. En heldag i skärgården', 'E.g. A full day in the archipelago', 'Z. B. Ein ganzer Tag in den Schären'],
+  ['Tips (valfritt)', 'Tips (optional)', 'Tipps (optional)'],
+  ['Vad ska man göra här? Vad är bra att veta?', 'What should people do here? What is good to know?', 'Was macht man hier? Was sollte man wissen?'],
+  ['Hur länge stannar man?', 'How long do you stay?', 'Wie lange bleibt man?'],
   ['Spel', 'Game', 'Spiel'],
   ['Kul', 'Fun', 'Spaß'],
   ['Upplevelse', 'Experience', 'Erlebnis'],
@@ -2569,7 +2588,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 86; // höj när en fil i lang/ ändras
+const PACK_VERSION = 87; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
