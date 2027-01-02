@@ -61,17 +61,17 @@ test('kartan pekar på en stadsdel: rättas när Wikidata och OpenStreetMap är 
   const r = await send({ place: 'Storby', what: '🐞 Fel: Storby' });
   assert.deepEqual([r.verdict, r.shown.value, r.found.value], ['fixed', 20000, 248000]);
   assert.deepEqual(await get('config/corrections'), { use: { Q5: 'Q2' } });
-  assert.equal((await send({ place: 'Storby' })).verdict, 'solved');
+  assert.equal((await send({ place: 'Storby', what: '🐞 Fel: Storby' })).verdict, 'solved');
 });
 test('utan fix: true rättas inget', async () => {
   await db.doc('config/places').set({ reports: true });
   storby(240000, 'Q5'); read.claimed = 250000;
-  assert.equal((await send({ place: 'Storby' })).verdict, 'right');
+  assert.equal((await send({ place: 'Storby', what: '🐞 Fel: Storby' })).verdict, 'right');
   assert.equal(await get('config/corrections'), undefined);
 });
 test('tätort och kommun är båda rätt, så en rapport kan inte byta ut den ena mot den andra', async () => {
   storby(177000); read.claimed = 248000;
-  assert.equal((await send({ place: 'Storby' })).verdict, 'both');
+  assert.equal((await send({ place: 'Storby', what: '🐞 Fel: Storby' })).verdict, 'both');
   assert.equal(await get('config/corrections'), undefined);
 });
 test('sakuppgift kräver ett ordagrant citat', async () => {
@@ -82,6 +82,13 @@ test('sakuppgift kräver ett ordagrant citat', async () => {
   assert.deepEqual([r.verdict, r.sources[0].title], ['right', 'Huddinge kyrka']);
   verdict.quote = 'Kyrkan byggdes av utomjordingar år 1200';
   assert.equal((await send(over)).verdict, 'unclear');
+});
+test('årtal för en kyrka jämförs med artikeln om kyrkan, aldrig med ortens årtal', async () => {
+  read = { about: 'founded', claimed: 1200 };
+  verdict = { verdict: 'report_right', source: 1, quote: 'Kyrkans äldsta delar byggdes omkring år 1200' };
+  const r = await send({ what: '🐞 Fel: Huddinge kyrka', text: 'Kyrkan är från 1200-talet, inte 1850' });
+  assert.deepEqual([r.verdict, r.about, r.sources[0].title], ['right', '', 'Huddinge kyrka']);
+  assert.ok(!calls.some((c) => c.url.includes('nominatim')));
 });
 test('fel i appen går till en person, önskemål och turer rörs inte, och namnet skickas aldrig till AI:n', async () => {
   read = { about: 'app', claimed: 0 };

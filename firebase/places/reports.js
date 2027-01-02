@@ -52,7 +52,7 @@ export function judge({ about, claimed, shown, cands, osm, linked }) {
   const part = about === 'founded' ? 0.001 : 0.05;
   if (shown && near(claimed, shown.value, part)) return { verdict: 'solved' };
   const hit = cands.filter((c) => near(claimed, c.value, part)).sort((a, b) => Math.abs(a.value - claimed) - Math.abs(b.value - claimed))[0];
-  if (!hit) return { verdict: shown && claimed ? 'wrong' : 'unclear' };
+  if (!hit) return { verdict: shown && claimed && about === 'population' ? 'wrong' : 'unclear' }; // årtal och höjd kan menas på flera sätt
   if (!shown) return { verdict: 'right', hit, fix: linked === hit.id };
   if (about !== 'population') return { verdict: 'both', hit };
   // Håller kartan med om det andra talet och inte om appens är det fel område som visas. Annars är det två riktiga uppgifter om olika områden.
@@ -129,9 +129,7 @@ export function makeReportChecker({ db, key, fetch: get = fetch, now = () => Dat
     return best.length ? { name: 'Wikipedia', title: hit.title, url: `https://sv.wikipedia.org/?curid=${hit.pageid}`, text: best.map((b) => b.x).join('\n').slice(0, 5000) } : null;
   }
 
-  async function facts(r) {
-    // "🐞 Fel: Tempeludden" gäller platsen Tempeludden
-    const name = String(r.what || '').replace(/^[^:]*: /, '') || r.place;
+  async function facts(r, name) {
     const near = (await findSources({ name, lat: r.lat, lon: r.lon }, { fetch: get, wait })).sources.filter((s) => s.text && s.same);
     const own = await article(name, r.text).catch(() => null);
     const sources = [own, ...near].filter(Boolean);
@@ -153,9 +151,12 @@ export function makeReportChecker({ db, key, fetch: get = fetch, now = () => Dat
     try {
       // Namnet och kontot skickas aldrig till AI:n.
       const read = await askGemini({ fetch: get, key, system: READ, schema: READ_SCHEMA, input: { place: r.place, view: r.view, what: r.what, text: r.text } });
+      // "🐞 Fel: Tempeludden" gäller platsen Tempeludden. Ortens siffror gäller bara när rapporten är om själva orten.
+      const name = (/^[^:]*: (.+)/.exec(r.what) || [])[1] || r.place, aboutTown = norm(name) === norm(r.place);
+      if (!aboutTown && PROPS[read.about]) read.about = 'fact';
       if (read.about === 'app' || read.about === 'unclear') out = { verdict: read.about };
       else if (!r.lat && !r.lon) out = { verdict: 'unclear' };
-      else out = PROPS[read.about] ? await numbers(r, read, cfg) : await facts(r);
+      else out = PROPS[read.about] ? await numbers(r, read, cfg) : await facts(r, name);
       if (PROPS[read.about]) out.about = read.about;
     } catch (e) { log(e); out = { verdict: 'unclear' }; }
     const auto = { at: now(), verdict: out.verdict, about: out.about || '', shown: out.shown || null, found: out.found || null, quote: out.quote || '', sources: out.sources || [] };
