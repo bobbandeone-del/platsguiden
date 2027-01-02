@@ -226,7 +226,7 @@ function getPosition(maxAge = 60000) {
 // Hela platsen sparas också som en ögonblicksbild per ruta på ungefär en kilometer.
 // Kommer man tillbaka visas och läses den upp direkt, utan att vänta på nätet.
 const SNAP_FIELDS = ['place', 'settlement', 'admin', 'nearestTowns', 'cityEntity', 'cityArticle', 'nearby', 'spots', 'wide', 'spotsAt', 'sights', 'events', 'happenings', 'oldPhotos'];
-const snapKey = (lat, lon) => `https://cache.platsguiden/snap5/${state.lang}/${lat.toFixed(2)}/${lon.toFixed(2)}`;
+const snapKey = (lat, lon) => `https://cache.platsguiden/snap6/${state.lang}/${lat.toFixed(2)}/${lon.toFixed(2)}`;
 function saveSnap(lat, lon) {
   if (!('caches' in window) || state.lat !== lat || state.lon !== lon) return;
   if (!state.settlement || !(state.cityArticle || state.nearby.length)) return; // spara inte en misslyckad hämtning
@@ -360,14 +360,28 @@ async function loadNearestTowns() {
   render();
 }
 
+// Flera orter i OpenStreetMap pekar på ett distrikt i Wikidata, som är den gamla församlingen och bara en del av orten (Huddinge: 45 000
+// i stället för 115 000). Heter kommunen som orten är det kommunens uppgifter som gäller. En by i en annan kommun behåller sitt distrikt.
+const DISTRICT = 'Q18333556', MUNICIPALITY = 'Q127448';
+const isA = (ent, type) => claimValues(ent, 'P31').some((c) => c.mainsnak.datavalue.value.id === type);
+const entityUrl = (qid) => `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(qid)}&props=claims|sitelinks|labels|descriptions&languages=${wdLangs().join('|')}&format=json&origin=*`;
+async function wholeTown(ent) {
+  const up = isA(ent, DISTRICT) && claimValues(ent, 'P131')[0]?.mainsnak.datavalue.value.id;
+  if (!up) return ent;
+  const parent = (await getJSON(entityUrl(up)).catch(() => null))?.entities?.[up];
+  const names = [state.settlement?.name, ...(state.settlement?.names || [])].filter(Boolean).map((n) => n.toLowerCase());
+  const titles = [...Object.values(parent?.labels || {}).map((l) => l.value), parent?.sitelinks?.svwiki?.title].filter(Boolean).map((n) => n.toLowerCase());
+  return parent && isA(parent, MUNICIPALITY) && titles.some((l) => names.some((n) => l === n || l.startsWith(`${n} `) || l.startsWith(`${n}s `))) ? parent : ent;
+}
+
 async function loadCity() {
   const run = placeRun, stale = () => run !== placeRun;
   let qid = state.settlement?.wikidata;
   let title = null, lang = state.lang;
   if (qid) {
-    const wd = await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(qid)}&props=claims|sitelinks|labels|descriptions&languages=${wdLangs().join('|')}&format=json&origin=*`);
+    const wd = await getJSON(entityUrl(qid));
+    const ent = wd.entities?.[qid] && await wholeTown(wd.entities[qid]);
     if (stale()) return;
-    const ent = wd.entities?.[qid];
     if (ent) {
       state.cityEntity = parseEntity(ent);
       const sl = ent.sitelinks || {};
@@ -453,12 +467,12 @@ function claimValues(ent, prop) {
 }
 
 function parseEntity(ent) {
-  const out = { label: wdText(ent.labels), description: wdText(ent.descriptions) };
+  const out = { label: wdText(ent.labels), description: wdText(ent.descriptions), municipality: isA(ent, MUNICIPALITY) };
   // Befolkning: välj senaste mätningen
   const pops = claimValues(ent, 'P1082').map((c) => ({
     value: Number(c.mainsnak.datavalue.value.amount),
-    year: c.qualifiers?.P585?.[0]?.datavalue?.value?.time?.slice(1, 5) || null,
-  })).sort((a, b) => (b.year || 0) - (a.year || 0));
+    at: c.qualifiers?.P585?.[0]?.datavalue?.value?.time || '',
+  })).sort((a, b) => b.at.localeCompare(a.at)).map(({ value, at }) => ({ value, year: at.slice(1, 5) || null })); // flera mätningar kan vara från samma år
   if (pops.length) { out.population = pops[0]; out.populationHistory = pops.filter((p) => p.year).reverse(); }
   const area = claimValues(ent, 'P2046')[0];
   if (area) {
@@ -1876,7 +1890,7 @@ async function ask(question, opts = {}) {
   else if (it === 'grundad' && state.cityEntity?.founded) {
     const f = state.cityEntity.founded;
     const yr = /^\d{4}-\d\d-\d\d$/.test(f) ? f.slice(0, 4) : f;
-    spoken = state.settlement?.type === 'kommun'
+    spoken = state.settlement?.type === 'kommun' || state.cityEntity.municipality
       ? `${state.cityEntity.label || state.settlement.name} blev kommun i nuvarande form ${/talet$/.test(yr) ? 'på ' : ''}${yr}.`
       : `${state.cityEntity.label || state.settlement?.name} grundades ${/talet$/.test(yr) ? 'på ' : ''}${yr.replace(/\.$/, '')}.`;
   }
@@ -5769,7 +5783,7 @@ function factsHtml() {
   const f = [];
   if (e.population) f.push([fmtNum(e.population.value), `invånare${e.population.year ? ' (' + e.population.year + ')' : ''}`]);
   if (e.areaKm2) f.push([`${fmtNum(Math.round(e.areaKm2 * 10) / 10)} km²`, 'yta']);
-  if (e.founded) f.push([/^\d{4}-\d\d-\d\d$/.test(e.founded) ? e.founded.slice(0, 4) : e.founded, state.settlement?.type === 'kommun' ? 'blev kommun' : 'grundad']);
+  if (e.founded) f.push([/^\d{4}-\d\d-\d\d$/.test(e.founded) ? e.founded.slice(0, 4) : e.founded, state.settlement?.type === 'kommun' || e.municipality ? 'blev kommun' : 'grundad']);
   if (e.elevation != null) f.push([`${e.elevation} m`, 'över havet']);
   return f.length ? `<div class="facts">${f.map(([b, s]) => `<div class="fact"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}</div>` : '';
 }
