@@ -2,6 +2,44 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  ['Action och lek', 'Action and play', 'Action und Spaß'],
+  ['action och lek', 'action and play', 'Action und Spaß'],
+  ['Äventyr', 'Adventure', 'Abenteuer'],
+  ['äventyr', 'adventure', 'Abenteuer'],
+  ['sport', 'sports', 'Sport'],
+  ['Spel och LAN', 'Games and LAN', 'Spiele und LAN'],
+  ['spel och LAN', 'games and LAN', 'Spiele und LAN'],
+  ['Djur', 'Animals', 'Tiere'],
+  ['djur', 'animals', 'Tiere'],
+  ['Bad och spa', 'Swimming and spa', 'Baden und Spa'],
+  ['bad och spa', 'swimming and spa', 'Baden und Spa'],
+  ['Bio och teater', 'Cinema and theatre', 'Kino und Theater'],
+  ['bio och teater', 'cinema and theatre', 'Kino und Theater'],
+  ['Loppis och antikt', 'Flea markets and antiques', 'Flohmarkt und Antikes'],
+  ['loppis och antikt', 'flea markets and antiques', 'Flohmarkt und Antikes'],
+  ['Trädgårdar', 'Gardens', 'Gärten'],
+  ['trädgårdar', 'gardens', 'Gärten'],
+  ['Trampolinpark', 'Trampoline park', 'Trampolinpark'],
+  ['Laserspel', 'Laser tag', 'Lasertag'],
+  ['Paintball', 'Paintball', 'Paintball'],
+  ['Gokart', 'Go-karting', 'Kartbahn'],
+  ['Höghöjdsbana', 'High ropes course', 'Kletterwald'],
+  ['Zipline', 'Zip line', 'Seilrutsche'],
+  ['Klättring', 'Climbing', 'Klettern'],
+  ['Racketsport', 'Racket sports', 'Schlägersport'],
+  ['Minigolf', 'Mini golf', 'Minigolf'],
+  ['Skatepark', 'Skatepark', 'Skatepark'],
+  ['Skidbacke', 'Ski slope', 'Skihang'],
+  ['Spelhall', 'Arcade', 'Spielhalle'],
+  ['LAN och gaming', 'LAN and gaming', 'LAN und Gaming'],
+  ['Brädspelskafé', 'Board game café', 'Brettspielcafé'],
+  ['Ridning', 'Horse riding', 'Reiten'],
+  ['Fågeltorn', 'Bird hide', 'Vogelbeobachtung'],
+  ['Båt och kajak', 'Boats and kayaks', 'Boot und Kajak'],
+  ['Biograf', 'Cinema', 'Kino'],
+  ['Teater', 'Theatre', 'Theater'],
+  ['Loppis', 'Flea market', 'Flohmarkt'],
+  ['Boka gärna innan, det kan vara fullt.', 'It is a good idea to book ahead, it may be full.', 'Am besten vorher buchen, es kann voll sein.'],
   ['Restid och kostnad', 'Travel time and cost', 'Fahrzeit und Kosten'],
   ['Öl, vin och destillerier går inte att välja med barn.', 'Beer, wine and distilleries cannot be chosen with children.', 'Bier, Wein und Destillerien sind mit Kindern nicht wählbar.'],
   ['Den utflykten passar inte med barn. Välj ett annat tema.', 'That outing is not suitable with children. Choose another theme.', 'Dieser Ausflug passt nicht mit Kindern. Wähle ein anderes Thema.'],
@@ -2321,6 +2359,7 @@ const PATTERNS = [
 
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
 const SPOKEN = [
+  [/Boka gärna innan, det kan vara fullt\./g, 'It is a good idea to book ahead, it may be full.', 'Am besten vorher buchen, es kann voll sein.'],
   [/Det ska inte kosta något inträde\./g, 'There should be no entrance fees.', 'Es sollte keinen Eintritt kosten.'],
   [/Något av ställena saknar prisuppgift\./g, 'One or more of the places have no price information.', 'Für mindestens einen Ort fehlt die Preisangabe.'],
   [/Det gäller en vuxen, barn betalar ofta mindre\./g, 'That is for an adult, children often pay less.', 'Das gilt für Erwachsene, Kinder zahlen oft weniger.'],
@@ -2530,7 +2569,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 85; // höj när en fil i lang/ ändras
+const PACK_VERSION = 86; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 
