@@ -5,10 +5,10 @@
 
 import * as cloud from './cloud.js?v=29';
 import { QUIZ_BANK, QUIZ_THEMES } from './quizbank.js?v=1';
-import * as tours from './tours.js?v=61';
+import * as tours from './tours.js?v=62';
 import { initOwnQuiz, ownQuizCard, openOwnQuiz } from './own-quiz.js?v=5';
-import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=23';
-import * as i18n from './i18n.js?v=91';
+import { initGames, gamesCard, gamesFromLink, gamesAccount, guideGames, openGame, loadGameShop, parkGame, parkedCard, mountGames, gamesTap, gamesBusy } from './games.js?v=24';
+import * as i18n from './i18n.js?v=92';
 import { NEAR, NEAR_FIRST, NEAR_MORE, nearKind, openAt, LESS } from './near.js?v=1';
 import { landCard, renderLand, land, initLand, toggleDone, retryLand, speakableLand, LAND_RE } from './land.js?v=6';
 import * as places from './places.js?v=5';
@@ -3933,10 +3933,11 @@ function renderOuting() {
     ${outing.walk ? `<button type="button" class="primary go-wide" data-walk="start">${icon('play')}<span>Starta ljudguiden</span></button><p class="meta">Ljudguiden berättar om varje stopp när du kommer fram och säger sedan vart du ska gå. Låt appen vara öppen.</p>` : ''}
     <a class="${outing.walk ? 'link' : 'primary go-wide'}" href="${esc(outingUrl())}" target="_blank" rel="noopener">Öppna i Google Maps</a>
     ${saveOutingBtn()}
+    <button type="button" class="link" data-out="own">Gör om till en egen utflyktsdag</button><p class="meta">Byt ställen, lägg till tips och dela med andra.</p>
     ${isAlcoholTour() ? tourStays() : ''}
     </div>`;
   }
-  return html + savedOutingsCard();
+  return html + savedOutingsCard() + tours.dayCard(outing.plan?.start || (other && outing.place) || null);
 }
 
 // ---------- Sparade utflykter: en att göra-lista som man kan öppna igen och bocka av ----------
@@ -6732,6 +6733,7 @@ function init() {
     const ob = e.target.closest('[data-out]');
     if (ob) {
       const k = ob.dataset.out;
+      if (k === 'own') return tours.dayFromPlan({ walk: outing.walk, kids: outing.kids, stops: outingTimeline().filter((r) => r.x).map((r) => ({ ...r.x, stay: r.stay })) });
       if (k === 'save') return gate('save', () => { saveOuting(); render(); });
       readOutPlace();
       if (k === 'h') outing.hours = Number(ob.dataset.v);

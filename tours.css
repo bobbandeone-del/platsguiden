@@ -264,3 +264,8 @@
 .tur-cta { margin: 0 0 14px; }
 .fold-body > .tur-form fieldset:first-child { margin-top: 0; }
 body:has(.tur-foot) .toast { bottom: calc(var(--nav-h) + 108px + env(safe-area-inset-bottom)); }
+
+/* Utflyktsdagar: dagens plan, och kortet på sidan Utflykt */
+.tur-day .timeline li > .tur-pre { margin: 4px 0 0; overflow-wrap: anywhere; }
+.card > h3 + .meta { margin-top: 4px; }
+.tur-cta + h3, .card > .primary + h3, .card > .ll + h3, .card > .tur-card + h3 { margin-top: 20px; }
