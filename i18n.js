@@ -2,6 +2,29 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  ['Restid och kostnad', 'Travel time and cost', 'Fahrzeit und Kosten'],
+  ['Öl, vin och destillerier går inte att välja med barn.', 'Beer, wine and distilleries cannot be chosen with children.', 'Bier, Wein und Destillerien sind mit Kindern nicht wählbar.'],
+  ['Den utflykten passar inte med barn. Välj ett annat tema.', 'That outing is not suitable with children. Choose another theme.', 'Dieser Ausflug passt nicht mit Kindern. Wähle ein anderes Thema.'],
+  ['Ingen tidsgräns', 'No time limit', 'Kein Zeitlimit'],
+  ['Hur många aktiviteter?', 'How many activities?', 'Wie viele Aktivitäten?'],
+  ['Flera', 'Several', 'Mehrere'],
+  ['Bara en', 'Just one', 'Nur eine'],
+  ['Visa nytt förslag', 'Show a new suggestion', 'Neuen Vorschlag zeigen'],
+  ['Får utflykten kosta pengar?', 'Can the outing cost money?', 'Darf der Ausflug etwas kosten?'],
+  ['Får kosta', 'Can cost', 'Darf kosten'],
+  ['Bara gratis', 'Free only', 'Nur kostenlos'],
+  ['Högsta kostnad per person', 'Maximum cost per person', 'Höchstkosten pro Person'],
+  ['Ingen gräns', 'No limit', 'Kein Limit'],
+  ['pris okänt', 'price unknown', 'Preis unbekannt'],
+  ['gratis', 'free', 'kostenlos'],
+  ['Det ska inte kosta något inträde.', 'There should be no entrance fees.', 'Es sollte keinen Eintritt kosten.'],
+  ['Något av ställena saknar prisuppgift.', 'One or more of the places have no price information.', 'Für mindestens einen Ort fehlt die Preisangabe.'],
+  ['Det gäller en vuxen, barn betalar ofta mindre.', 'That is for an adult, children often pay less.', 'Das gilt für Erwachsene, Kinder zahlen oft weniger.'],
+  ['Maten är inte medräknad.', 'Food is not included.', 'Das Essen ist nicht eingerechnet.'],
+  ['Kolla priset innan ni åker.', 'Check the price before you go.', 'Prüft den Preis, bevor ihr losfahrt.'],
+  ['Ta med egen matsäck.', 'Bring your own packed lunch.', 'Nehmt euch etwas zu essen mit.'],
+  ['Jag hittade inget gratis inom räckhåll. Prova längre tid, eller låt utflykten kosta lite.', 'I found nothing free within reach. Try more time, or let the outing cost a little.', 'Ich habe nichts Kostenloses in Reichweite gefunden. Nehmt euch mehr Zeit oder lasst den Ausflug etwas kosten.'],
+  ['Jag hittade inget till det priset. Höj gränsen eller prova längre tid.', 'I found nothing at that price. Raise the limit or try more time.', 'Ich habe nichts zu diesem Preis gefunden. Erhöhe das Limit oder nimm mehr Zeit.'],
   ['Spelar ingen roll', 'Any distance', 'Egal'],
   ['Hur långt får det vara dit?', 'How far can it be to get there?', 'Wie weit darf die Anfahrt sein?'],
   ['Jag hittade inget så nära. Välj längre restid.', 'I found nothing that close. Choose a longer travel time.', 'Ich habe nichts so nah gefunden. Wähle eine längere Fahrzeit.'],
@@ -2157,6 +2180,8 @@ const PATTERNS = [
   [/^Just nu är det (-?\d+) °C\.$/, 'Right now it is $1 °C.', 'Gerade sind es $1 °C.'],
   [/^Det närmaste dygnet blir det som mest (-?\d+) °C\.$/, 'The next 24 hours will reach $1 °C at most.', 'In den nächsten 24 Stunden werden es höchstens $1 °C.'],
   [/^Högst (\d+) min$/, 'At most $1 min', 'Höchstens $1 Min.'],
+  [/^Inträden: ca (.+?) per person\.$/, 'Entrance fees: about $1 per person.', 'Eintritt: etwa $1 pro Person.'],
+  [/^Högst (\D*\d[\d\s.,]*\D{0,4})$/, 'At most $1', 'Höchstens $1'],
   [/^Öppet till ([\d:]+)$/, 'Open until $1', 'Geöffnet bis $1'],
   [/^Utgår från där du är nu: (.+)\.$/, 'Starts from where you are now: $1.', 'Beginnt dort, wo du gerade bist: $1.'],
   [/^Hela utflykten tar ca (.+)$/, 'The whole outing takes about $1', 'Der ganze Ausflug dauert ca. $1'],
@@ -2291,10 +2316,18 @@ const PATTERNS = [
   [/^Rätt! (\d+) poäng\.$/, 'Right! $1 points.', 'Richtig! $1 Punkte.'],
   [/^(\d+) av (\d+) poäng$/, '$1 of $2 points', '$1 von $2 Punkten'],
   [/^mot (norr|nordost|öster|sydost|söder|sydväst|väster|nordväst)$/, 'to the {1}', 'Richtung {1}'],
+  [/^ca (\D*\d[\d.,\s]*\D{0,4})$/, 'about $1', 'ca. $1'],
 ];
 
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
 const SPOKEN = [
+  [/Det ska inte kosta något inträde\./g, 'There should be no entrance fees.', 'Es sollte keinen Eintritt kosten.'],
+  [/Något av ställena saknar prisuppgift\./g, 'One or more of the places have no price information.', 'Für mindestens einen Ort fehlt die Preisangabe.'],
+  [/Det gäller en vuxen, barn betalar ofta mindre\./g, 'That is for an adult, children often pay less.', 'Das gilt für Erwachsene, Kinder zahlen oft weniger.'],
+  [/Maten är inte medräknad\./g, 'Food is not included.', 'Das Essen ist nicht eingerechnet.'],
+  [/Kolla priset innan ni åker\./g, 'Check the price before you go.', 'Prüft den Preis, bevor ihr losfahrt.'],
+  [/Ta med egen matsäck\./g, 'Bring your own packed lunch.', 'Nehmt euch etwas zu essen mit.'],
+  [/Inträden: ca (.+?) per person\./g, 'Entrance fees: about $1 per person.', 'Eintritt: etwa $1 pro Person.'],
   [/Jag kunde inte hämta vädret och gick efter årstiden\./g, 'I could not get the weather, so I went by the season.', 'Ich konnte das Wetter nicht abrufen und habe mich nach der Jahreszeit gerichtet.'],
   [/Regn eller snö väntas\./g, 'Rain or snow is expected.', 'Es wird Regen oder Schnee erwartet.'],
   [/Det är inget badväder, så jag letade efter simhallar i stället\./g, 'It is not swimming weather, so I looked for indoor pools instead.', 'Es ist kein Badewetter, deshalb habe ich nach Hallenbädern gesucht.'],
@@ -2497,7 +2530,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 84; // höj när en fil i lang/ ändras
+const PACK_VERSION = 85; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

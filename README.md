@@ -57,6 +57,9 @@ i telefonen och följer med kontot. Hela förslaget sparas (högst 100), så det
 Förslaget följer vädret där utflykten börjar (`weather.js`, MET Norway, ingen nyckel, ska anges som källa). Bad utomhus föreslås bara när det är badsäsong, minst 20 °C
 och uppehåll. Under 8 °C eller vid nederbörd kommer det som är inomhus först, och för barn hämtas simhallar, lekland, bowling, isbanor och bibliotek från kartan.
 Saknas prognos gäller årstiden. "Hur långt får det vara dit?" (`outing.reach`) är längsta restid enkel väg och kontrolleras med OSRM.
+"Får utflykten kosta pengar?" (`outing.free`, `outing.max` i kronor) gäller alla inträden tillsammans, per person och utan mat (`cost.js`). Priset kommer från kartan (`fee`, `charge`),
+annars ett vanligt pris för den sortens ställe, alltid skrivet som "ca". `outing.hours` 0 är ingen tidsgräns och `outing.single` ger en enda aktivitet.
+Okända priser sägs rakt ut och tas inte med när allt ska vara gratis.
 Vad en sida gör står direkt under rubriken, med `lead`.
 
 ## Upplevelser: byggstenar och mallar
