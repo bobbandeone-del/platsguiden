@@ -237,3 +237,10 @@ simhall äventyrsbad
 biograf teater
 loppis antikaffär
 botanisk trädgård
+[sv en de] ✅ Rapporten stämmer. Rättat automatiskt.
+[sv en de] ⚠️ Rapporten stämmer, men är inte rättad.
+[sv en de] ✅ Källan säger som rapporten, och appen visar det nu.
+[sv en de] ℹ️ Båda uppgifterna finns i källan, men de gäller olika områden.
+[sv en de] ❌ Källan stöder inte rapporten.
+[sv en de] 🛠 Gäller appen, inte fakta. Behöver läsas av en person.
+[sv en de] ❔ Gick inte att kontrollera automatiskt.

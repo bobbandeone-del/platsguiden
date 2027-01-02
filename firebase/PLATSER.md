@@ -18,6 +18,14 @@ Utan servern fungerar inskick som förut: allt väntar på en granskare.
 
 Kostnad: ett Gemini-anrop per plats. `dayCalls` (200) och `perUser` (10) i `config/places` är högsta antal per dygn. När gränsen är nådd går platserna till granskaren. Google-kontot måste ha saldo, annars gör allt det.
 
+## Felrapporter
+
+`checkReport` i samma del kontrollerar varje ny felrapport (typen 🐞 Fel, inte önskemål eller turer). Omdömet visas under rapporten i appen. Siffror om orten (invånare, yta, årtal, höjd) jämförs med Wikidata utan AI. Andra uppgifter jämförs med Wikipedia och kräver ett ordagrant citat. Fel i själva appen går till en person.
+
+Ett fel rättas bara när både Wikidata och OpenStreetMap säger emot appen. Då skrivs `config/corrections`, och appen läser det rätta området från och med nästa gång listan hämtas (högst sex timmar). Ta bort raden i `use` för att ångra.
+
+Slå på med `reports: true` i `config/places`, och `fix: true` för att låta den rätta. Högst `reportCalls` (50) rapporter per dygn. Ett till två korta Gemini-anrop per rapport. Inga ändringar i `firestore.rules` behövs.
+
 ## Testa
 
 Starta Firestore-emulatorn och kör `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 npm test` i `places/`.

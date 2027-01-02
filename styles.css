@@ -822,3 +822,5 @@ html { touch-action: manipulation; } /* dubbeltryck zoomar inte, men det går at
 
 /* Smala telefoner: låt långa ord få plats på knapparna */
 @media (max-width: 399px) { .trip-add button { flex-direction: column; gap: 2px; font-size: 13px; } }
+.verdict { margin-top: 8px; padding: 8px 12px; border-inline-start: 3px solid var(--muted); }
+.verdict p { margin: 2px 0; }
