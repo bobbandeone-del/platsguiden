@@ -2,6 +2,20 @@
 // Varje rad: [svenska, engelska, tyska]. Text som inte finns här visas på svenska (kör tools/sprakkoll.mjs), eller översätts med
 // Google (om användaren har en egen nyckel).
 const ROWS = [
+  ['Spelar ingen roll', 'Any distance', 'Egal'],
+  ['Hur långt får det vara dit?', 'How far can it be to get there?', 'Wie weit darf die Anfahrt sein?'],
+  ['Jag hittade inget så nära. Välj längre restid.', 'I found nothing that close. Choose a longer travel time.', 'Ich habe nichts so nah gefunden. Wähle eine längere Fahrzeit.'],
+  ['Simhall', 'Swimming pool', 'Hallenbad'],
+  ['Lekland', 'Indoor play centre', 'Indoorspielplatz'],
+  ['Bowling', 'Bowling', 'Bowling'],
+  ['Isbana', 'Ice rink', 'Eisbahn'],
+  ['Bibliotek', 'Library', 'Bibliothek'],
+  ['Väder: MET Norway', 'Weather: MET Norway', 'Wetter: MET Norway'],
+  ['Jag kunde inte hämta vädret och gick efter årstiden.', 'I could not get the weather, so I went by the season.', 'Ich konnte das Wetter nicht abrufen und habe mich nach der Jahreszeit gerichtet.'],
+  ['Regn eller snö väntas.', 'Rain or snow is expected.', 'Es wird Regen oder Schnee erwartet.'],
+  ['Det är inget badväder, så jag letade efter simhallar i stället.', 'It is not swimming weather, so I looked for indoor pools instead.', 'Es ist kein Badewetter, deshalb habe ich nach Hallenbädern gesucht.'],
+  ['Klä er efter vädret.', 'Dress for the weather.', 'Zieht euch wettergerecht an.'],
+  ['Därför föreslår jag helst sådant som är inomhus, och inga badplatser.', 'So I prefer to suggest indoor places, and no outdoor swimming.', 'Deshalb schlage ich lieber etwas drinnen vor und keine Badestellen.'],
   ['Närmaste', 'Nearest', 'In der Nähe'],
   ['Affär', 'Shop', 'Geschäft'],
   ['Tanka', 'Fuel', 'Tanken'],
@@ -2140,6 +2154,9 @@ const ROWS = [
 
 // Delar av text som byggs med siffror, t.ex. "om ca 12 min". [mönster, engelska, tyska]
 const PATTERNS = [
+  [/^Just nu är det (-?\d+) °C\.$/, 'Right now it is $1 °C.', 'Gerade sind es $1 °C.'],
+  [/^Det närmaste dygnet blir det som mest (-?\d+) °C\.$/, 'The next 24 hours will reach $1 °C at most.', 'In den nächsten 24 Stunden werden es höchstens $1 °C.'],
+  [/^Högst (\d+) min$/, 'At most $1 min', 'Höchstens $1 Min.'],
   [/^Öppet till ([\d:]+)$/, 'Open until $1', 'Geöffnet bis $1'],
   [/^Utgår från där du är nu: (.+)\.$/, 'Starts from where you are now: $1.', 'Beginnt dort, wo du gerade bist: $1.'],
   [/^Hela utflykten tar ca (.+)$/, 'The whole outing takes about $1', 'Der ganze Ausflug dauert ca. $1'],
@@ -2278,6 +2295,13 @@ const PATTERNS = [
 
 // Meningar i uppläsningen. Ordningen spelar roll: längre mönster först.
 const SPOKEN = [
+  [/Jag kunde inte hämta vädret och gick efter årstiden\./g, 'I could not get the weather, so I went by the season.', 'Ich konnte das Wetter nicht abrufen und habe mich nach der Jahreszeit gerichtet.'],
+  [/Regn eller snö väntas\./g, 'Rain or snow is expected.', 'Es wird Regen oder Schnee erwartet.'],
+  [/Det är inget badväder, så jag letade efter simhallar i stället\./g, 'It is not swimming weather, so I looked for indoor pools instead.', 'Es ist kein Badewetter, deshalb habe ich nach Hallenbädern gesucht.'],
+  [/Klä er efter vädret\./g, 'Dress for the weather.', 'Zieht euch wettergerecht an.'],
+  [/Därför föreslår jag helst sådant som är inomhus, och inga badplatser\./g, 'So I prefer to suggest indoor places, and no outdoor swimming.', 'Deshalb schlage ich lieber etwas drinnen vor und keine Badestellen.'],
+  [/Just nu är det (-?\d+) °C\./g, 'Right now it is $1 °C.', 'Gerade sind es $1 °C.'],
+  [/Det närmaste dygnet blir det som mest (-?\d+) °C\./g, 'The next 24 hours will reach $1 °C at most.', 'In den nächsten 24 Stunden werden es höchstens $1 °C.'],
   [/Närmast framför dig: /g, 'Nearest ahead of you: ', 'Als Nächstes vor dir: '],
   [/Närmast, men bakom dig: /g, 'Nearest, but behind you: ', 'Am nächsten, aber hinter dir: '],
   [/(^|[.。] ?)Nästa: /g, '$1Next: ', '$1Nächster Vorschlag: '],
@@ -2473,7 +2497,7 @@ export const LANGS = {
   hi: { ui: 'हिन्दी', speech: 'hi-IN', ai: 'hindi', and: ' और ', point: true, pack: true },
   ar: { ui: 'العربية', speech: 'ar-SA', tts: 'ar-XA', ai: 'arabiska', and: ' و', point: true, rtl: true, pack: true },
 };
-const PACK_VERSION = 83; // höj när en fil i lang/ ändras
+const PACK_VERSION = 84; // höj när en fil i lang/ ändras
 const dict = { en: new Map(), de: new Map() };
 for (const [sv, en, de] of ROWS) { dict.en.set(sv, en); dict.de.set(sv, de); }
 

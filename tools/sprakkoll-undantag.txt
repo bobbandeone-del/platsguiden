@@ -227,3 +227,4 @@ Närmast, men bakom dig:
 Närmast framför dig:
 Närmast:
 {}{}, om ungefär {}, {} härifrån. {}{}
+bad(?!minton|rum)|simma|simhall|swim
