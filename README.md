@@ -58,7 +58,8 @@ Förslaget följer vädret där utflykten börjar (`weather.js`, MET Norway, ing
 och uppehåll. Under 8 °C eller vid nederbörd kommer det som är inomhus först, och för barn hämtas simhallar, lekland, bowling, isbanor och bibliotek från kartan.
 Saknas prognos gäller årstiden. "Hur långt får det vara dit?" (`outing.reach`) är längsta restid enkel väg och kontrolleras med OSRM.
 "Får utflykten kosta pengar?" (`outing.free`, `outing.max` i kronor) gäller alla inträden tillsammans, per person och utan mat (`cost.js`). Priset kommer från kartan (`fee`, `charge`),
-annars ett vanligt pris för den sortens ställe, alltid skrivet som "ca". `outing.hours` 0 är ingen tidsgräns och `outing.single` ger en enda aktivitet.
+annars ett vanligt pris för den sortens ställe, alltid skrivet som "ca". Teman med saker att göra (action, äventyr, sport, spel, djur, bad, scen, loppis, trädgårdar) ligger i `fun.js`: sökningen på kartan, sorten, tiden och ikonen. Google söks bara när kartan ger färre än tre ställen och det finns en nyckel.
+`outing.hours` 0 är ingen tidsgräns och `outing.single` ger en enda aktivitet.
 Okända priser sägs rakt ut och tas inte med när allt ska vara gratis.
 Vad en sida gör står direkt under rubriken, med `lead`.
 
