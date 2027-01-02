@@ -2,8 +2,10 @@
 // 1) uppgiften på kartan (OpenStreetMap: fee och charge), 2) ett vanligt pris för den sortens ställe, 3) okänt.
 // Vanliga priser är uppskattade för en vuxen i Sverige (jan 2027) och ska alltid visas som "ca". Belopp räknas i kronor.
 
-const FREE = /lekplats|badplats|strand|bibliotek|kyrka|ruin|fornborg|fornlämning|utsikt|nationalpark|naturreservat|^natur|vattenfall|fyr\b|monument|minnes|runsten|filmplats|butik|marknad|mejeri|biodlare|oljepress|hantverk|galleri/i;
+const FREE = /lekplats|badplats|strand|bibliotek|kyrka|ruin|fornborg|fornlämning|utsikt|nationalpark|naturreservat|^natur|vattenfall|fyr\b|monument|minnes|runsten|filmplats|butik|marknad|mejeri|biodlare|oljepress|hantverk|galleri|skatepark|fågeltorn|loppis|trädgård/i;
 const USUAL = [
+  [/höghöjd/i, 350], [/zipline/i, 300], [/trampolin/i, 200], [/laserspel/i, 160], [/paintball/i, 350], [/gokart/i, 250], [/escape/i, 280], [/klättring/i, 180], [/racket/i, 150], [/minigolf/i, 90],
+  [/skidbacke/i, 400], [/spelhall/i, 150], [/gaming/i, 100], [/brädspel/i, 100], [/ridning/i, 400], [/kajak/i, 250], [/^spa$/i, 400], [/biograf/i, 150], [/teater/i, 350],
   [/nöjespark/i, 550], [/djurpark/i, 350], [/badland/i, 300], [/akvarium/i, 300], [/lekland/i, 200], [/friluftsmuseum/i, 150], [/muse/i, 180],
   [/bowling/i, 150], [/simhall/i, 130], [/isbana/i, 80], [/slott|borg|fästning|herrgård/i, 150], [/kloster/i, 80], [/bryggeri|vingård|destilleri/i, 250],
   [/restaurang/i, 180], [/pub/i, 120], [/kafé|glass/i, 80],

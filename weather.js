@@ -26,19 +26,19 @@ export const coldSeason = (lat, month) => { const m = northMonth(lat, month); re
 // Vad vädret betyder för förslagen. Utan prognos gäller årstiden.
 export function conditions(wx, lat, date = new Date()) {
   const month = date.getMonth(), cold = wx ? wx.max < COLD_TEMP : coldSeason(lat, month), wet = !!wx?.wet;
-  return { wx, cold, wet, bad: cold || wet, swim: swimSeason(lat, month) && !wet && (!wx || wx.max >= SWIM_TEMP) };
+  return { wx, cold, wet, winter: cold || coldSeason(lat, month), bad: cold || wet, swim: swimSeason(lat, month) && !wet && (!wx || wx.max >= SWIM_TEMP) };
 }
 
 const BATH_KIND = /badplats|strand|beach|bathing/i;
 const BATH_NAME = /badplats|havsbad|strandbad|friluftsbad|utomhusbad|badstrand|badvik|(^|\s)beach$/i;
 const SWIM_HALL = /simhall|badhus|äventyrsbad/i;
 export const isOutdoorBath = (x) => !x.indoor && !SWIM_HALL.test(`${x.kind || ''} ${x.name || ''}`) && (BATH_KIND.test(x.kind || '') || BATH_NAME.test(x.name || '') || x.kind === 'Badland');
-const INDOOR = /museum|akvarium|aquarium|simhall|badhus|badland|lekland|bowling|isbana|bibliotek|galleri|gallery|library/i;
+const INDOOR = /museum|akvarium|aquarium|simhall|badhus|badland|lekland|bowling|isbana|bibliotek|galleri|gallery|library|trampolin|laserspel|escape|spelhall|gaming|brädspel|biograf|teater|^spa$|klättring|racket/i;
 export const isIndoor = (x) => !!x.indoor || (INDOOR.test(x.kind || '') && !/friluft|open.air/i.test(x.kind || ''));
 const OUTDOOR = /lekplats|djurpark|nöjespark|friluftsmuseum|nationalpark|naturreservat|vattenfall|utsikt|fornborg|fornlämning|ruin/i;
 
 // Passar platsen alls? Nöjesparker är oftast stängda när det är kallt.
-export const fitsWeather = (x, c) => (c.swim || !isOutdoorBath(x)) && !(c.cold && !x.indoor && /nöjespark|amusement|theme park/i.test(x.kind || ''));
+export const fitsWeather = (x, c) => (c.swim || !isOutdoorBath(x)) && !(c.cold && !x.indoor && /nöjespark|amusement|theme park|minigolf|höghöjd|zipline|båt och kajak/i.test(x.kind || '')) && (c.winter || x.kind !== 'Skidbacke');
 export const weatherScore = (x, c) => (!c.bad ? 0 : isIndoor(x) ? 2.5 : OUTDOOR.test(x.kind || '') ? -2 : 0);
 
 // Saker att göra inomhus med barn. De hämtas bara när det är kallt eller blött.
@@ -61,10 +61,10 @@ export function indoorKind(t) {
 }
 
 // Meningarna som visas och läses upp vid förslaget. theme: ett tema är valt, halls: bad söktes men simhallar visas.
-export function weatherNotes(c, { later = false, theme = false, halls = false } = {}) {
+export function weatherNotes(c, { later = false, theme = false, inside = false, halls = false } = {}) {
   const out = [c.wx ? (later ? `Det närmaste dygnet blir det som mest ${c.wx.max} °C.` : `Just nu är det ${c.wx.now} °C.`) : 'Jag kunde inte hämta vädret och gick efter årstiden.'];
   if (c.wet) out.push('Regn eller snö väntas.');
   if (halls) out.push('Det är inget badväder, så jag letade efter simhallar i stället.');
-  else if (c.bad) out.push(theme ? 'Klä er efter vädret.' : 'Därför föreslår jag helst sådant som är inomhus, och inga badplatser.');
+  else if (c.bad && !(theme && inside)) out.push(theme ? 'Klä er efter vädret.' : 'Därför föreslår jag helst sådant som är inomhus, och inga badplatser.');
   return out;
 }
