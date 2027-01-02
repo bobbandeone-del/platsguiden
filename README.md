@@ -54,6 +54,9 @@ rutten är som närmast. Valet sparas i `detour` och följer med kontot. Mat och
 Rundan utgår från där användaren är, eller från en plats som skrivs in (`outWhere`, `outingStart` i `app.js`). Har man sökt fram en plats i appen föreslås den.
 Ett förslag från en annan plats, eller ett sparat, visar tidsåtgång i stället för klockslag (`plan.later`). Sparade utflykter ligger i `outings`
 i telefonen och följer med kontot. Hela förslaget sparas (högst 100), så det går att öppna utan ny sökning.
+Förslaget följer vädret där utflykten börjar (`weather.js`, MET Norway, ingen nyckel, ska anges som källa). Bad utomhus föreslås bara när det är badsäsong, minst 20 °C
+och uppehåll. Under 8 °C eller vid nederbörd kommer det som är inomhus först, och för barn hämtas simhallar, lekland, bowling, isbanor och bibliotek från kartan.
+Saknas prognos gäller årstiden. "Hur långt får det vara dit?" (`outing.reach`) är längsta restid enkel väg och kontrolleras med OSRM.
 Vad en sida gör står direkt under rubriken, med `lead`.
 
 ## Upplevelser: byggstenar och mallar
